@@ -163,9 +163,6 @@ export const LANGUAGES: Record<LanguageTag, LanguageInfo> = {
 
 export const ALL_LANGUAGES = [...CORE_LANGUAGES, ...EXTENDED_LANGUAGES] as readonly LanguageTag[];
 export const isLanguageTag = (v: unknown): v is LanguageTag => typeof v === 'string' && v in LANGUAGES;
-export const isCoreLanguage = (v: unknown): v is CoreLanguage => (CORE_LANGUAGES as readonly string[]).includes(v as string);
-export const languageInfo = (tag: LanguageTag): LanguageInfo => LANGUAGES[tag];
-export const isRtl = (tag: LanguageTag) => LANGUAGES[tag].dir === 'rtl';
 export const isCjk = (tag: LanguageTag) => ['Hans', 'Hant', 'Jpan', 'Kore'].includes(LANGUAGES[tag].script);
 export const isChinese = (tag: LanguageTag) => tag === 'zh-Hans' || tag === 'zh-Hant';
 /** 選單標示：實驗性語言加註。 */
@@ -185,6 +182,3 @@ export function normalizeLanguage(raw: unknown): LanguageTag | null {
   const byOnix = ALL_LANGUAGES.find((t) => LANGUAGES[t].onix === base);
   return byOnix ?? null;
 }
-
-/** 語言代碼：ONIX List 74。 */
-export const onixLanguage = (tag: LanguageTag) => LANGUAGES[tag].onix;

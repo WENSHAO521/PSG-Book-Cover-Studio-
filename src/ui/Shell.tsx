@@ -132,7 +132,6 @@ export function workspaceHref(projectId: string, ws: Workspace) {
   return routeHref({ view: 'project', id: projectId, ws, panel });
 }
 
-
 /** 頂列的出版流程：六個工作區依序排成步驟，目前所在的一步有朱砂指示線。 */
 export function GlobalNav({ project, current }: { project: Project; current: Workspace }) {
   const typeset = useTypesetPages(project.id);
@@ -215,7 +214,6 @@ export function ProjectHeader({ project, title, children }: { project: Project; 
   );
 }
 
-
 /** 命令搜尋只調用現有路由及操作，不改動出版資料。 */
 function CommandDialog({ project, onClose, onVersions }: { project: Project; onClose: () => void; onVersions: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -271,20 +269,6 @@ function CommandDialog({ project, onClose, onVersions }: { project: Project; onC
   );
 }
 
-/** 工作區內的子面板分頁（例如出版資訊的「版權頁／全套書號與定價」）。 */
-export function WorkspaceTabs({ label, items }: { label: string; items: { href: string; label: ReactNode; current: boolean; onClick?: () => void }[] }) {
-  return (
-    <nav className="tabs" aria-label={label}>
-      {items.map((it) => (
-        <a key={it.href} className="tab" href={it.href} aria-current={it.current ? 'page' : undefined}
-          onClick={it.onClick ? (e) => { e.preventDefault(); it.onClick!(); } : undefined}>
-          {it.label}
-        </a>
-      ))}
-    </nav>
-  );
-}
-
 /** 頂列的分冊切換：畫布、封底書號與開本都跟著目前分冊。 */
 export function VolumeSwitcher({ project }: { project: Project }) {
   const volume = useEditor((s) => s.volume);
@@ -308,7 +292,6 @@ export function VolumeSwitcher({ project }: { project: Project }) {
     </div>
   );
 }
-
 
 export function useAutosave(project: Project) {
   const id = project.id;
@@ -346,13 +329,3 @@ export function useShortcuts() {
 
 /** 出版資訊工作區的子面板。 */
 export const INFO_LABEL = { book: '書目', volumes: '分冊', spec: '開本與裝幀', colophon: '版權頁', set: '全套書號與定價' } as const;
-export function InfoTabs({ project, current }: { project: Project; current: keyof typeof INFO_LABEL }) {
-  const multi = project.volumes.length > 1;
-  return (
-    <WorkspaceTabs label="出版資訊分頁" items={(Object.keys(INFO_LABEL) as (keyof typeof INFO_LABEL)[]).map((panel) => ({
-      href: routeHref({ view: 'project', id: project.id, ws: 'info', panel }),
-      label: <>{INFO_LABEL[panel]}{panel === 'volumes' && multi && <span className="tab-count num">{project.volumes.length}</span>}</>,
-      current: current === panel,
-    }))} />
-  );
-}

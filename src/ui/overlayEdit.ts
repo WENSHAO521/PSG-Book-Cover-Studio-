@@ -13,10 +13,6 @@ export function setEditingOverlay(id: string | null) {
   for (const l of listeners) l();
 }
 
-export function editingOverlay(): string | null {
-  return editing;
-}
-
 export function useEditingOverlay(): string | null {
   return useSyncExternalStore(
     (cb) => { listeners.add(cb); return () => listeners.delete(cb); },

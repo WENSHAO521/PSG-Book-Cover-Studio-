@@ -77,9 +77,7 @@ export const TITLE_FONTS = [
 ] as const satisfies readonly TitleFontDef[];
 
 export type TypeFont = (typeof TITLE_FONTS)[number]['key'];
-export const TITLE_FONT_KEYS: TypeFont[] = TITLE_FONTS.map((f) => f.key);
 const BY_KEY = new Map<string, TitleFontDef>(TITLE_FONTS.map((f) => [f.key, f]));
-export const titleFontDef = (k: TypeFont): TitleFontDef => BY_KEY.get(k)!;
 /** 書名字體對應的字體庫 ID（宋、黑、楷跟著書籍語言，沒有固定字族） */
 export function libIdOf(k: TypeFont): string | undefined {
   const d = BY_KEY.get(k);

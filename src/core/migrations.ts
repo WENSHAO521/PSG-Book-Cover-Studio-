@@ -1,6 +1,5 @@
 import { migrateLegacyAuthors, parseContributor, type Contributor, type CreditSettings } from './contributors';
 import { isLanguageTag, normalizeLanguage, type LanguageTag } from './languages';
-import { isRoleId } from './roles';
 
 /**
  * 版本化資料遷移。每一步只做一件事、可重複執行（已遷移的資料再跑一次結果不變），
@@ -99,24 +98,4 @@ export function parseCredits(v: Record<string, unknown>): CreditSettings {
     if (Object.keys(custom).length) out.custom = custom;
   }
   return out;
-}
-
-/**
- * 資料完整性比對：遷移前的舊作者資料是否完整保留在新模型（ID、姓名、簡介、順序、著作方式）。
- * 傳回發現的問題；空陣列＝沒有遺失。
- */
-export function verifyContributorMigration(report: MigrationReport, contributors: Contributor[]): string[] {
-  const issues: string[] = [];
-  report.authors.forEach((a, i) => {
-    const c = contributors[i];
-    if (!c) { issues.push(`第 ${i + 1} 位作者遺失。`); return; }
-    if (a.id && c.id !== a.id) issues.push(`第 ${i + 1} 位作者 ID 改變。`);
-    if (c.name !== a.name) issues.push(`第 ${i + 1} 位作者姓名改變。`);
-    if (c.bio !== a.bio) issues.push(`第 ${i + 1} 位作者簡介改變。`);
-    const r = c.roles[0];
-    if (!r) issues.push(`第 ${i + 1} 位作者沒有角色。`);
-    else if (r.role === 'custom' && !r.legacy) issues.push(`第 ${i + 1} 位作者的原始著作方式遺失。`);
-    else if (r.role !== 'custom' && !isRoleId(r.role)) issues.push(`第 ${i + 1} 位作者角色無效。`);
-  });
-  return issues;
 }

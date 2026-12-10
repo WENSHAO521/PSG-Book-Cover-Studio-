@@ -1,4 +1,3 @@
-import { isolateNames } from '../engine/names';
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -450,39 +449,6 @@ export function Plate({ id, src: src0, x, y, w, h, pos = 'center', style, hide }
   return slot ? createPortal(node, slot) : node;
 }
 
-let picN = 0;
-/**
- * 館藏圖片放入矩形（裁切填滿）。id 是永久的圖像元素 ID（art.<id>）。
- * clipShape 換成圓形等其他裁切形狀；place 指定圖像本身的位置（書脊連圖用），預設 cover 裁切。
- */
-export function Pic({ c, id, src: src0, x, y, w, h, pos = 'xMidYMid', fit = 'slice', clip = true, opacity, filter, clipShape, place, hide, style }: {
-  c: Ctx; id: string; src: Img; x: number; y: number; w: number; h: number; pos?: string; fit?: 'slice' | 'meet'; clip?: boolean; opacity?: number; filter?: string;
-  clipShape?: ReactNode; place?: { x: number; y: number; w: number; h: number }; hide?: boolean; style?: CSSProperties;
-}) {
-  const src = useSrc(src0);
-  const a = useArt(id, hide);
-  const e = a?.e;
-  const g = useThumbIm(artGeometry(e, src, x, y, w, h));
-  const [n] = useState(() => picN++);
-  const cid = `${c.uid}-clip-${id}-${n}`;
-  const { attrs, style: es } = elemProps(a, { svg: true });
-  const k = (e?.scale ?? 100) / 100;
-  const shape = clipShape ? <g transform={k !== 1 ? `translate(${x + w / 2} ${y + h / 2}) scale(${k}) translate(${-(x + w / 2)} ${-(y + h / 2)})` : undefined}>{clipShape}</g> : <rect x={g.bx} y={g.by} width={g.bw} height={g.bh} />;
-  const image = g.custom || !place
-    ? g.custom
-      ? <image href={g.im.url} x={g.ox} y={g.oy} width={g.dw} height={g.dh} preserveAspectRatio="none" clipPath={`url(#${cid})`} opacity={opacity} filter={filter} />
-      : <image href={src.url} x={x} y={y} width={w} height={h} preserveAspectRatio={`${pos} ${fit}`} clipPath={clip || clipShape ? `url(#${cid})` : undefined} opacity={opacity} filter={filter} />
-    : <image href={src.url} x={place.x} y={place.y} width={place.w} height={place.h} preserveAspectRatio="none" clipPath={`url(#${cid})`} opacity={opacity} filter={filter} />;
-  const node = (
-    <g {...attrs} className="cm-pic" style={{ ...style, ...es }}>
-      {(clip || clipShape || g.custom || place) && <clipPath id={cid}>{shape}</clipPath>}
-      {image}
-    </g>
-  );
-  const slot = useZ(e, 'svg');
-  return slot ? createPortal(node, slot) : node;
-}
-
 /* ---------------- 自動縮字文字欄 ---------------- */
 
 /** 開本字級適配係數（見 engine/geometry.ts designScale），由 Flat 提供。 */
@@ -779,21 +745,6 @@ export function Span({ field, hide, className, style, children, extra }: { field
 export const hasVolMark = (c: Ctx) => c.vols > 1 || (!!c.book && !!c.t.volLabel);
 export const volText = (c: Ctx) => c.t.volLabel || (VOL_LABELS[c.vol] ?? String(c.vol + 1));
 
-/**
- * 主書名：第一行、連接字、第二行各自是元素（front.title1／connector／title2），
- * 書名欄允許兩行以上時第一行後換行（與文衡相同）。冊次（front.volume）排在書名下方，不計入書名行數。
- * vol 為 false 時冊次由母版另外排。
- */
-/**
- * 窄欄書名的行數上限：書名每行都不長時只准原本的兩行（不在詞中間斷行），
- * 有一行超過 n 字（長書名）時才放寬，讓它可以折行而不溢出。
- */
-export function titleLines(c: Ctx, n = 8, long = 4) {
-  const t = c.t;
-  const len = Math.max(...[t.title1 || t.title, t.title2].map((v) => [...(v ?? '')].length));
-  return len > n ? long : 2;
-}
-
 export function TitleText({ c, vol = true, accent2 }: { c: Ctx; vol?: boolean; accent2?: string }) {
   const lines = useContext(LinesCtx);
   const { title1, connector, title2, title } = c.t;
@@ -809,23 +760,6 @@ export function TitleText({ c, vol = true, accent2 }: { c: Ctx; vol?: boolean; a
         </>
       ) : title}
       {vol && hasVolMark(c) && <Span field="volume" extra className="cm-vol-line">{volText(c)}</Span>}
-    </>
-  );
-}
-
-/** 作者與署名（front.role 是獨立元素）；超過 max 人時以「等」收尾。 */
-export function AuthorText({ c, max = 4, sep = '　', role = true }: { c: Ctx; max?: number; sep?: string; role?: boolean }) {
-  const t = c.t;
-  const names = t.authors.length > max ? [...t.authors.slice(0, max - 1), '等'] : t.authors;
-  const roleEl = role && t.role ? <Span field="role">{t.role}</Span> : null;
-  return (
-    <>
-      <span dir={t.creditDir}>
-        {t.roleFirst && roleEl && <>{roleEl}{' '}</>}
-        {isolateNames(names, t.creditLatin ? ', ' : sep)}
-        {!t.roleFirst && roleEl && <>{sep}{roleEl}</>}
-      </span>
-      <SecondaryCredits c={c} />
     </>
   );
 }
@@ -1411,16 +1345,6 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
   return <SpineRender L={L} look={{ color, font, weight, logoColor, red, volColor, logo, press }} />;
 }
 
-/** 書脊冊次（spine.volume），所有冊位置固定。 */
-export function VolMark({ c, y, color, font = 'serif', hide, text }: { c: Ctx; y: number; color?: string; font?: FontArg; hide?: boolean; text?: string }) {
-  if (!hasVolMark(c)) return null;
-  return (
-    <Txt field="volume" hide={hide} x={0} y={y} w={c.g.S} size={Math.min(10, c.g.S * 0.32 / PT_MM)} font={font} weight={600} color={color} align="center" v style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '14mm' }}>
-      {text ?? volText(c)}
-    </Txt>
-  );
-}
-
 export interface FlapOpts {
   color?: string;
   font?: FontArg;
@@ -1544,14 +1468,6 @@ export function Credits({ c, x, w, color, align = 'left' }: { c: Ctx; x: number;
     </Fit>
   );
 }
-
-/* ---------------- 裝飾字樣 ---------------- */
-
-/** 母版的固定裝飾字樣（不是書稿資料），有自己的永久 ID（<面板>.deco:<名稱>）。 */
-export function Deco(p: Omit<Parameters<typeof Txt>[0], 'field'> & { name: string }) {
-  const { name, ...rest } = p;
-  return <Txt field={'deco:' + name} {...rest} />;
-}
 /* ---------------- SVG 輔助 ---------------- */
 
 /** 展開面各區在 SVG 座標中的矩形；外緣自動含出血。 */
@@ -1585,20 +1501,5 @@ export function rect(c: Ctx, key: 'all' | 'front' | 'back' | 'spine' | 'ff' | 'b
     case 'bf':
       return { x: -b, y: top, w: g.F + b, h };
   }
-}
-
-export function Rect({ r, fill, ...rest }: { r: { x: number; y: number; w: number; h: number }; fill: string } & React.SVGProps<SVGRectElement>) {
-  return <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={fill} {...rest} />;
-}
-
-/** 依種子產生可重現的偽隨機數（圖形排佈用）。 */
-export function rng(seed: number) {
-  let s = seed >>> 0 || 1;
-  return () => {
-    s ^= s << 13;
-    s ^= s >>> 17;
-    s ^= s << 5;
-    return ((s >>> 0) % 100000) / 100000;
-  };
 }
 

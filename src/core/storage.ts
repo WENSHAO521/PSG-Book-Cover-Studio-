@@ -109,11 +109,6 @@ export async function deleteSnapshot(key: string): Promise<void> {
   await deleteSyncRecord(key);
 }
 
-export async function deleteSnapshotsOf(projectId: string): Promise<void> {
-  const all = await listSnapshots(projectId);
-  await Promise.all(all.map((s) => deleteSnapshot(s.key)));
-}
-
 // ---------- 持久儲存 ----------
 export type Persistence = 'persisted' | 'best-effort' | 'unsupported';
 

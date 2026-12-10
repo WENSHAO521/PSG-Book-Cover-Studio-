@@ -25,10 +25,6 @@ export function layoutFor(template: string, script: ChineseScript = 'sc'): Inter
   return { template: t.id, script, ...t.defaults, manuscriptMode: 'faithful', masterRevision: 2 };
 }
 
-/** 圖目錄、表目錄的預設標題 */
-export const listTitle = (kind: 'lof' | 'lot', script: ChineseScript, en = false) =>
-  en ? (kind === 'lof' ? 'List of Figures' : 'List of Tables') : kind === 'lof' ? (script === 'tc' ? '圖目錄' : '图目录') : script === 'tc' ? '表目錄' : '表目录';
-
 export const defaultFront = (script: ChineseScript = 'sc'): FrontMatter => ({ titlePage: true, colophon: true, toc: true, tocDepth: 2, tocTitle: script === 'tc' ? '目錄' : '目录', setToc: 'first', setTocTitle: script === 'tc' ? '總目錄' : '总目录', setTocDepth: 1 });
 
 /** 索引預設：繁體依筆畫、簡體依拼音排序，雙欄，多冊時集中在最後一冊。 */
@@ -63,11 +59,6 @@ export function ensureInterior(p: Project): Interior {
   if (!p.interior.index) p.interior.index = defaultIndex(p.interior.layout.script);
   return p.interior;
 }
-
-export const pagingOf = (p: Project, volumeIndex: number): VolumePaging => {
-  const v = p.volumes[volumeIndex];
-  return (v && interiorOf(p).paging[v.id]) || { startPage: 1 };
-};
 
 // ---------- 章節 ----------
 

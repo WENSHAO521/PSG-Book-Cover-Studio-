@@ -8,7 +8,3 @@ export function download(filename: string, data: string, type: string) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-
-export function readFile(file: File): Promise<string> {
-  return file.text();
-}

@@ -1,4 +1,4 @@
-import type { Interior, InteriorLayout } from '../../core/types';
+import type { Interior } from '../../core/types';
 import { presetById } from './registry';
 import { resolveSlot } from './resolver';
 import type { EditorialStyles } from './types';
@@ -38,6 +38,3 @@ export function tocStyleOf(it: Source, scope: 'set' | 'volume', volumeId?: strin
     bilingual: p.bilingual?.value === true,
   };
 }
-
-/** 副語言的目錄字樣（雙語目錄標題用）；沒有副語言時不加。 */
-export const hasSecondLanguage = (layout: Pick<InteriorLayout, 'language2'>) => !!layout.language2;

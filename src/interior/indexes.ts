@@ -13,7 +13,6 @@ import { parseTerms, type IndexHit, type TermRule } from './indexer';
 export const MAIN_INDEX = 'main';
 /** 正文的原書頁碼標記 [[原頁::12]] 產生的索引鍵前綴 */
 export const ORIG_MARK = '__orig::';
-export const ORIG_PREFIXES = ['原頁', '原页', '原書頁', '原书页', '原版頁', '原版页', 'orig'];
 
 export const INDEX_KIND_LABEL: Record<IndexKind, string> = { subject: '主題', person: '人名', place: '地名', term: '術語', original: '原著', custom: '自訂' };
 export const INDEX_KIND_TITLE: Record<IndexKind, [string, string]> = {
