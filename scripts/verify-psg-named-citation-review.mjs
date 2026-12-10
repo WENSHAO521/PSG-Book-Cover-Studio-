@@ -6,7 +6,7 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {join,resolve,dirname} from 'node:path';
 
 assert.equal(process.env.GITHUB_ACTIONS,'true');
-assert.equal(process.env.GITHUB_REF_NAME,'verify/psg-named-citation-adapter-v1');
+assert.equal(process.env.GITHUB_REF_NAME,'verify/psg-joint-dependency-v1');
 const temp=process.env.RUNNER_TEMP;
 assert(temp);
 const plan=JSON.parse(readFileSync(join(temp,'psg-named-install-plan.json'),'utf8'));
