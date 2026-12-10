@@ -218,6 +218,66 @@ class NoticeTests(unittest.TestCase):
         self.assertEqual(next(p for p in r["packages"] if p["path"]==slot)["notices"],[])
         self.assertIn("package-notice-unavailable",{f["code"] for f in r["findings"]})
 
+    def katex_fixture(self):
+        from unittest.mock import patch
+        import katex_review_notices as k
+        slot=k.SLOT
+        mit=b"MIT code notice"
+        ofl=b"compiled font notice"
+        font=b"test font bytes"
+        path=slot+"/dist/fonts/KaTeX_Main-Regular.ttf"
+        self.put(slot+"/LICENSE",mit)
+        self.put(k.PIN["notice"],ofl)
+        self.put(path,font)
+        pin={"version":"1","integrity":"sha512-fixture","mitSha":k.sha(mit),
+             "noticeSha":k.sha(ofl),"noticeBytes":len(ofl),"fonts":1,"families":1}
+        manifest={"schemaVersion":1,"releaseReady":False,"distributionApproved":False,
+            "version":"1","lockIntegrity":pin["integrity"],"upstreamCommit":k.PIN["commit"],
+            "upstreamTree":k.PIN["tree"],"fontLicenseEvidence":"OFL-1.1",
+            "programLicenseSha256":pin["mitSha"],"notice":{"sha256":pin["noticeSha"],"bytes":len(ofl)},
+            "reservedFontNames":["KaTeX_Main"],"files":[{"path":path,"sha256":k.sha(font),
+                "gitBlob":k.blob(font),"family":"KaTeX_Main"}]}
+        raw=json.dumps(manifest).encode()
+        self.put(k.PIN["manifest"],raw)
+        pin["manifestBlob"]=k.blob(raw)
+        patcher=patch.dict(k.PIN,pin)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.lock["packages"][slot]={"version":"1","license":"MIT","integrity":pin["integrity"]}
+        self.put("package-lock.json",json.dumps(self.lock).encode())
+        self.put(slot+"/package.json",b'{"name":"katex","version":"1","license":"MIT"}')
+        return k,slot,path
+
+    def test_katex_separate_program_and_font_notices(self):
+        k,slot,path=self.katex_fixture()
+        r=notices.collect(self.root,self.output)
+        row=next(p for p in r["packages"] if p["path"]==slot)
+        self.assertEqual(r["findings"],[])
+        self.assertEqual(row["status"],"font-notice-scope-review-required")
+        self.assertEqual(len(row["notices"]),2)
+        self.assertEqual(row["notices"][1]["evidence"]["fontLicense"],"OFL-1.1")
+
+    def test_katex_changed_font_rejected_atomically(self):
+        k,slot,path=self.katex_fixture()
+        self.put(path,b"tampered font")
+        r=notices.collect(self.root,self.output)
+        self.assertEqual(next(p for p in r["packages"] if p["path"]==slot)["notices"],[])
+        self.assertIn("package-notice-unavailable",{f["code"] for f in r["findings"]})
+
+    def test_katex_changed_notice_rejected(self):
+        k,slot,path=self.katex_fixture()
+        self.put(k.PIN["notice"],b"tampered notice")
+        r=notices.collect(self.root,self.output)
+        self.assertEqual(next(p for p in r["packages"] if p["path"]==slot)["notices"],[])
+        self.assertIn("package-notice-unavailable",{f["code"] for f in r["findings"]})
+
+    def test_katex_changed_manifest_rejected(self):
+        k,slot,path=self.katex_fixture()
+        self.put(k.PIN["manifest"],b"{}")
+        r=notices.collect(self.root,self.output)
+        self.assertEqual(next(p for p in r["packages"] if p["path"]==slot)["notices"],[])
+        self.assertIn("package-notice-unavailable",{f["code"] for f in r["findings"]})
+
     def test_inside_checkout_rejected(self):
         with self.assertRaises(ValueError):
             notices.collect(self.root, self.root / "out")
