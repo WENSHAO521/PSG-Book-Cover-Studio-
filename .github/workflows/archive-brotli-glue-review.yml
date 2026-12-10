@@ -1,0 +1,45 @@
+name: Archive exact generated glue review
+on:
+  push:
+    branches:
+      - verify/brotli-glue-final-archive-v1
+permissions:
+  contents: write
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 75bc1889ddd9533852f7d86c465729642aebef68
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48439904992
+          name: brotli-generated-glue-review-only
+          path: ${{ runner.temp }}/glue
+      - name: Verify and preserve original report
+        run: |
+          set -euo pipefail
+          f="$RUNNER_TEMP/glue/generated-glue-review.json"
+          test "$(wc -c < "$f")" -eq 5984
+          echo "35cfdbf3b0366ae1006fdde67b8dc0994f468e6c74653e248c176aeb62f7bc07  $f" | sha256sum -c -
+          test "$(git hash-object "$f")" = 809b4125bc292df8359be286f7437c042bba0bf8
+          python3 - "$f" <<'PY'
+          import json,sys
+          from pathlib import Path
+          j=json.loads(Path(sys.argv[1]).read_bytes())
+          assert j["releaseReady"] is False and j["distributionApproved"] is False
+          assert j["staticLinesCompared"]==j["matchedStaticLines"]==len(j["comparisons"])==26
+          assert all(r["emittedLines"] for r in j["comparisons"])
+          PY
+          target=docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/generated-glue-original.json
+          test ! -e "$target"
+          cp "$f" "$target"
+          git add -- "$target"
+          test "$(git diff --cached --name-only)" = "$target"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'docs(compliance): preserve exact generated glue evidence'
+          test "$(git rev-parse HEAD^)" = 75bc1889ddd9533852f7d86c465729642aebef68
+          git push origin HEAD:refs/heads/feat/licensed-dependency-migration
