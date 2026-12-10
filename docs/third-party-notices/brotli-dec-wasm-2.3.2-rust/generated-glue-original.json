@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 1,
+  "status": "exact-generated-glue-static-template-evidence",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "generatorCommit": "22cfd556870fa897d0b2db4c84603c1a9643298c",
+  "generatorSourceBlob": "14af2ec1a5b6fd0f24dc626719fc0b4ef35de3e6",
+  "generatorSourceSha256": "40a7e7b47bea16a15daf6f95687e509410afc5e8f88938da0c6a31d3347adefe",
+  "generatedJsSha256": "aec0cec2ec1dc814759cc7945394533f0b2dfec1be33bbcda2039d72b62447b6",
+  "sourceLineRange": [
+    889,
+    974
+  ],
+  "staticLinesCompared": 26,
+  "matchedStaticLines": 26,
+  "comparisons": [
+    {
+      "sourceLine": 891,
+      "emittedLines": [
+        438
+      ],
+      "normalizedLineSha256": "ff2965fe536fef82e895a47c9b24983bd121e88864a3c72f9164238abe47199b"
+    },
+    {
+      "sourceLine": 896,
+      "emittedLines": [
+        446
+      ],
+      "normalizedLineSha256": "b80a48d047c9dd419a38070d1c001bf4eefae3717f2345f093988b704a2f1a69"
+    },
+    {
+      "sourceLine": 897,
+      "emittedLines": [
+        447
+      ],
+      "normalizedLineSha256": "c3cf22543418fd163fb7fc6f8a4066a16596eada373b4928b055380581a4f616"
+    },
+    {
+      "sourceLine": 898,
+      "emittedLines": [
+        448
+      ],
+      "normalizedLineSha256": "eab9998b9f3ad335806fbbd5369877c71bd6052d1e33c935448cb50e0390a300"
+    },
+    {
+      "sourceLine": 900,
+      "emittedLines": [
+        450
+      ],
+      "normalizedLineSha256": "bbc45b4668d7c364be484cb19008f6337c64651437116bf2298b45375dd37149"
+    },
+    {
+      "sourceLine": 902,
+      "emittedLines": [
+        452
+      ],
+      "normalizedLineSha256": "ece8e3e2132b47658df3adfa730225e645e2c289742c8810094faf984b9a59d9"
+    },
+    {
+      "sourceLine": 904,
+      "emittedLines": [
+        454
+      ],
+      "normalizedLineSha256": "f0b87656ff24f6479991a640811fb8d0ca7704edd1afc0ce2ba26cd5a9f1d79d"
+    },
+    {
+      "sourceLine": 915,
+      "emittedLines": [
+        461
+      ],
+      "normalizedLineSha256": "07549315a005a9de4dcf84a2ff53c430386b13fabffbab8a8d9e864ec2b8df71"
+    },
+    {
+      "sourceLine": 916,
+      "emittedLines": [
+        462
+      ],
+      "normalizedLineSha256": "6f87bd086c327408628b9e19c2aa6babfe6c456cd2afd7a5c866e9b4bed7b039"
+    },
+    {
+      "sourceLine": 918,
+      "emittedLines": [
+        464
+      ],
+      "normalizedLineSha256": "1afaff2a04c205c3134db7a8a3e890614535c3a93425f01f78ff9e333e4a9b9b"
+    },
+    {
+      "sourceLine": 920,
+      "emittedLines": [
+        466
+      ],
+      "normalizedLineSha256": "f0d45c92f051c23d2196fada3360262bba34ac638539a56e9843edeffe146781"
+    },
+    {
+      "sourceLine": 921,
+      "emittedLines": [
+        467
+      ],
+      "normalizedLineSha256": "1b9f13055f6e3f3f5e386845e7fec72b8f1a1e73499e2d047b3ddce8a0657945"
+    },
+    {
+      "sourceLine": 927,
+      "emittedLines": [
+        473
+      ],
+      "normalizedLineSha256": "6fb1c1b41e8b0afd0bc5ca2728edcb01e1da77a4a2c3c339e5cb3028746ce4bb"
+    },
+    {
+      "sourceLine": 929,
+      "emittedLines": [
+        475
+      ],
+      "normalizedLineSha256": "74e9a02e4d402b9f88d52bc1c57f1231ac891260cc9e168f5a24115cb72988d6"
+    },
+    {
+      "sourceLine": 936,
+      "emittedLines": [
+        482,
+        502
+      ],
+      "normalizedLineSha256": "b38bd4575da4ec575d23fde1c1bad14c8a19f8e80640bb07282994f18d39728d"
+    },
+    {
+      "sourceLine": 939,
+      "emittedLines": [
+        485
+      ],
+      "normalizedLineSha256": "939fffd1b458997473e07a634bb5df2f2b26f66ab6a5b543a22a176628318714"
+    },
+    {
+      "sourceLine": 940,
+      "emittedLines": [
+        486
+      ],
+      "normalizedLineSha256": "c8e48bc5ebb908c0a7701bc371f1036b021a13390222e310406ebe0e718badfd"
+    },
+    {
+      "sourceLine": 948,
+      "emittedLines": [
+        494
+      ],
+      "normalizedLineSha256": "657f76a49b31fbbf75a4e668755570b0f3898a3d9c6bd5082f29b98e1937b061"
+    },
+    {
+      "sourceLine": 949,
+      "emittedLines": [
+        495
+      ],
+      "normalizedLineSha256": "e2004fed5588c2bae931f24a5bbe1ece7a502fe1ea3b40d437d0a7fed9e89d25"
+    },
+    {
+      "sourceLine": 951,
+      "emittedLines": [
+        497
+      ],
+      "normalizedLineSha256": "0e3191f1f39c68e4532de1096e877b81c1f1f31a705d1f5cc21867de319dfcbc"
+    },
+    {
+      "sourceLine": 956,
+      "emittedLines": [
+        482,
+        502
+      ],
+      "normalizedLineSha256": "b38bd4575da4ec575d23fde1c1bad14c8a19f8e80640bb07282994f18d39728d"
+    },
+    {
+      "sourceLine": 959,
+      "emittedLines": [
+        505
+      ],
+      "normalizedLineSha256": "ba9163597bc71e05b4c89586c00aff02eb8b74d2d1033293911b8896a5cdf7cc"
+    },
+    {
+      "sourceLine": 960,
+      "emittedLines": [
+        506
+      ],
+      "normalizedLineSha256": "1fb85caf6abc516876413197b4e69a42b1956b2e9b69e0dcccaba9dc1a95f8c5"
+    },
+    {
+      "sourceLine": 970,
+      "emittedLines": [
+        518
+      ],
+      "normalizedLineSha256": "d985dee47a5ea48dfae00814af3882d7d69c9d24361083b46dd70a89a9f1a312"
+    },
+    {
+      "sourceLine": 971,
+      "emittedLines": [
+        519
+      ],
+      "normalizedLineSha256": "21226a8b91e0036548b3cf7a437def7e7681104aa1e83cc845a3315586d406a9"
+    },
+    {
+      "sourceLine": 974,
+      "emittedLines": [
+        522
+      ],
+      "normalizedLineSha256": "8c504d48acab34ee032db71044aca20863c021fc3f865cfc1bfe2bf5e077102b"
+    }
+  ],
+  "noticeIdentities": [
+    {
+      "path": "docs/third-party-notices/brotli-self-build-toolchain/wasm-bindgen-0.2.114/LICENSE-MIT",
+      "gitBlob": "39e0ed6602151f235148e6c08413aa7eda5b9038"
+    },
+    {
+      "path": "docs/third-party-notices/brotli-self-build-toolchain/wasm-bindgen-0.2.114/LICENSE-APACHE",
+      "gitBlob": "16fe87b06e802f094b3fbb0894b137bca2b16ef1"
+    }
+  ],
+  "limitations": [
+    "Only static substantive lines in one initialization template; whitespace and Rust format-brace normalization permitted.",
+    "Not an exact full template expansion or proof of all emitted code origins.",
+    "Preserve both upstream MIT and Apache notices; no legal clearance."
+  ]
+}
