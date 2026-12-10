@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import re
 import sys
+from brotli_review_notices import PACKAGE as BROTLI_REVIEW_PACKAGE, MAX_PINNED_NOTICE, exact_notice_rows
 
 ROOT = Path(__file__).resolve().parents[1]
 LEGAL = re.compile(r"^(licen[cs]es?|copying|copyright|notice|ofl|third[-_ ]party[-_ ]notices?)(?:[._ -].*)?$", re.I)
@@ -54,12 +55,14 @@ def collect(root, output):
                 raise ValueError('Duplicate upstream notice candidate: ' + key)
             upstream[key] = candidate
 
-    def copy(rel):
+    def copy(rel, *, max_doc=MAX_DOC, expected=None):
         source = safe_under(root, rel)
-        if not source.is_file() or not 0 < source.stat().st_size <= MAX_DOC:
+        if not source.is_file() or not 0 < source.stat().st_size <= max_doc:
             raise ValueError("Missing, empty or oversized notice: " + rel)
         data = source.read_bytes()
         digest = hashlib.sha256(data).hexdigest()
+        if expected is not None and (digest != expected['sha256'] or len(data) != expected['bytes']):
+            raise ValueError('Notice changed during collection: ' + rel)
         # Preserve byte-for-byte text and avoid executing or rendering untrusted content.
         dest = output / "documents" / digest
         dest.parent.mkdir(exist_ok=True)
@@ -93,6 +96,13 @@ def collect(root, output):
             row["installedLicense"] = installed.get("license")
             if row["installedVersion"] != row["version"] or row["installedLicense"] != row["declaredLicense"]:
                 findings.append({"code": "package-metadata-mismatch", "path": rel})
+            if rel == BROTLI_REVIEW_PACKAGE:
+                exact = exact_notice_rows(root, locked)
+                for notice in exact:
+                    row['notices'].append(copy(notice['source'], max_doc=MAX_PINNED_NOTICE, expected=notice))
+                row['noticeOrigin'] = 'exact-retained-nested-review-package'
+                row['status'] = 'nested-notice-candidate-review-required'
+                continue
             for p in sorted(folder.iterdir()):
                 if LEGAL.fullmatch(p.name) and p.is_file():
                     row["notices"].append(copy(p.relative_to(root).as_posix()))
@@ -133,7 +143,7 @@ def collect(root, output):
               "lockfileSha256": hashlib.sha256((root / "package-lock.json").read_bytes()).hexdigest(),
               "packages": packages, "documents": files, "findings": findings,
               "limitations": ["Non-dev lockfile entries include optional/platform packages; not a bundle SBOM.",
-                              "Root notices and exact-version upstream candidates are collected; nested notices, SPDX choices, attribution and source obligations need review.",
+                              "Root notices, exact-version upstream candidates, and pinned nested Brotli review notices are collected; other nested notices, SPDX choices, attribution and source obligations need review.",
                               "Collected bytes are not certified as the complete license or approved for publication.",
                               "No production deployment or source change."]}
     (output / "index.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
