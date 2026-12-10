@@ -7,6 +7,11 @@
  */
 .psg-v3.tpl-psg-jp-bunko { --ink: #1c1917; --soft: #6b6560; --hair: .35pt; --ai: #23439b; }
 
+/* 直排章首頁的灰綠色是正式版式設計色，獨立於 UI 畫布及全書紙色。 */
+.psg-v3.tpl-psg-jp-bunko.is-vertical { --ip-opening-paper-color: #e4e8e1; }
+/* 有出血時，章首頁的設計底色延伸至出血線；裁切線外仍為白色。 */
+.psg-v3.tpl-psg-jp-bunko.is-vertical.ip-bleed .ip-sheet:has(> .ip-page.kind-opening:has(.ip-p))::before { content: ''; position: absolute; inset: var(--ip-paper-bleed-inset, 0mm); background: var(--ip-opening-paper-color); pointer-events: none; }
+
 /* ── 書名頁：黑體書名、藍色細線，作者與出版社 ── */
 .psg-v3.tpl-psg-jp-bunko .ip-t-main { font-family: var(--f-sans); font-weight: 700; font-size: 2.2em; letter-spacing: .14em; line-height: 1.45; }
 .psg-v3.tpl-psg-jp-bunko .ip-t-main::after { content: ""; display: block; inline-size: 12mm; margin-block: 5mm 0; margin-inline: auto; border-block-start: .8pt solid var(--ai); }
