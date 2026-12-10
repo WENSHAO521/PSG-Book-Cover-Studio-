@@ -10,6 +10,7 @@ const need=(v,m)=>{if(!v)throw Error(m)};
 const lockBytes=readFileSync(resolve(root,'package-lock.json'));
 const lock=JSON.parse(lockBytes).packages;
 const packages=[];
+const rejectedFiles=[];
 function checked(path){
   const p=resolve(root,path);
   need(realpathSync(p)===p&&relative(root,p).split(sep)[0]!=='..'&&lstatSync(p).isFile(),'Unsafe file: '+path);
@@ -26,11 +27,14 @@ for(const [slot,record] of Object.entries(lock).sort(([a],[b])=>a.localeCompare(
   const files=readdirSync(resolve(root,slot,'files')).filter(n=>n.endsWith('.woff2')).sort().map(n=>{
     need(/^[a-zA-Z0-9_.-]+\.woff2$/.test(n),'Unexpected filename');
     const path='files/'+n,b=checked(slot+'/'+path);
-    need(b.length>=4&&b.subarray(0,4).toString()==='wOF2','Invalid WOFF2: '+path);
+    if(b.length<4||b.subarray(0,4).toString()!=='wOF2'){
+      rejectedFiles.push({packageName:name,version:record.version,path,bytes:b.length,sha256:sha(b),headerHex:b.subarray(0,4).toString('hex'),reason:'invalid-woff2-signature',deliveryApproved:false});
+      return null;
+    }
     return {path,bytes:b.length,sha256:sha(b)};
-  });
-  need(files.length,'No font slices: '+slot);
+  }).filter(Boolean);
+  // A package with no eligible slices remains inventoried; it cannot bind any font.
   packages.push({name,version:record.version,integrity:record.integrity,license:'OFL-1.1',noticeSha256:sha(notice),noticeBytes:notice.length,files});
 }
 need(packages.length,'No Fontsource packages');
-console.log(JSON.stringify({schemaVersion:1,status:'installed-fontsource-review-only',releaseReady:false,distributionApproved:false,lockfileSha256:sha(lockBytes),packages},null,2));
+console.log(JSON.stringify({schemaVersion:1,status:'installed-fontsource-review-only',releaseReady:false,distributionApproved:false,lockfileSha256:sha(lockBytes),packages,rejectedFiles},null,2));
