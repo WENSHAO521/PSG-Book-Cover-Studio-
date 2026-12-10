@@ -1,7 +1,12 @@
 import {expect,test} from '@playwright/test';
-import {writeFileSync} from 'node:fs';
-import {OPEN_ICC_PROFILES} from '../src/icc/registry';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {proofSamples,summarizeProof} from '../src/icc/quality';
+
+/** Real-browser Little CMS check on the PSG 2.0 self-built profiles.
+ * Node-side JSON is read with readFileSync (Playwright's ESM loader needs import attributes for JSON). */
+type V2={file:string;description:string;sha256:string;tac:number;maxK:number};
+const SET=Object.entries(JSON.parse(readFileSync('src/icc/open-v2/manifest.json','utf8')).profiles as Record<string,V2>)
+  .map(([id,p])=>({id,condition:p.description,sha256:p.sha256,tac:p.tac,maxK:p.maxK}));
 
 test('open ICC sampled digital color quality in real browser WASM',async({page})=>{
   test.skip(process.env.PSG_CMYK_QUALITY!=='1','Dedicated sampled ICC diagnostic');
@@ -11,7 +16,7 @@ test('open ICC sampled digital color quality in real browser WASM',async({page})
   await page.goto('/#/');
   const rgba=Array.from(proofSamples());
   const profiles=[];
-  for(const p of OPEN_ICC_PROFILES){
+  for(const p of SET){
     const intents=[];
     for(const intent of ['relative','perceptual'] as const){
       const data=await page.evaluate(async({id,intent,rgba})=>{

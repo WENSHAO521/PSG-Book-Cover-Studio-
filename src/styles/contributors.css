@@ -2,15 +2,15 @@
 .ctb { display: grid; gap: var(--space-sm); min-width: 0; }
 .ctb-toolbar { display: flex; gap: var(--space-xs); align-items: center; flex-wrap: wrap; }
 .ctb-toolbar .muted { margin-left: auto; font-size: var(--text-xs); }
-.ctb-list { display: grid; gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
+.ctb-list { display: grid; gap: var(--space-2xs); margin: 0; padding: 0; list-style: none; min-width: 0; container: psg-contributor-list / inline-size; }
+.ctb-list > [data-sort-row][data-sort-over="before"]::after { top: calc(-1 * var(--space-3xs)); }
+.ctb-list > [data-sort-row][data-sort-over="after"]::after { bottom: calc(-1 * var(--space-3xs)); }
 .ctb-card { container: psg-contributor / inline-size; border: 1px solid var(--color-rule); border-radius: var(--ui-control-radius); padding: var(--space-xs); display: grid; gap: var(--space-xs); min-width: 0; }
 .ctb-card.ctb-review { border-color: var(--ui-warning, var(--color-error)); }
-.ctb-card[data-dragging="true"] { opacity: 0.5; }
 .ctb-head { display: grid; grid-template-columns: auto 5.6em minmax(0, 1fr) auto; gap: var(--space-2xs); align-items: center; }
 .ctb-head .input { min-width: 0; }
 .ctb-head .row-actions { flex-direction: row; }
 .ctb-head .row-actions .btn-icon { width: 24px; min-width: 24px; padding: 0; }
-.ctb-grip { cursor: grab; color: var(--color-muted); font-size: var(--text-xs); letter-spacing: -2px; user-select: none; }
 .ctb-roles { display: grid; gap: var(--space-2xs); }
 .ctb-role { display: flex; flex-wrap: wrap; gap: var(--space-2xs); align-items: center; }
 .ctb-role > select, .ctb-role > .input { flex: 1 1 8em; min-width: 0; }
@@ -150,7 +150,7 @@ label.field { display: grid; gap: 2px; }
 .ctb-head .row-actions { flex-wrap: wrap; }
 @container psg-contributor (max-width: 380px) {
   .ctb-head { grid-template-columns: auto minmax(0, 1fr); }
-  .ctb-head .ctb-grip { grid-column: 1; grid-row: 1; }
+  .ctb-head .sort-grip { grid-column: 1; grid-row: 1; }
   .ctb-head .ctb-kind { grid-column: 2; grid-row: 1; }
   .ctb-head input.input, .ctb-head .row-actions { grid-column: 1 / -1; }
 }

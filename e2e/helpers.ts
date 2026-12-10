@@ -31,6 +31,15 @@ export async function confirmIsbns(page: Page, id: string): Promise<void> {
     await rec.getByText('已核對獲配通知').click();
     await expect(recs).toHaveCount(n - 1);
   }
+  // The UI updates before the debounced save lands. Wait for storage, so a test that
+  // loads and re-saves the project next does not overwrite the confirmation.
+  await expect.poll(() => page.evaluate(async (id) => {
+    const storage = '/src/core/storage.ts', isbn = '/src/core/isbn.ts';
+    const { loadProject } = await import(storage) as typeof import('../src/core/storage');
+    const { isbnUses, isbnAssignmentStatus } = await import(isbn) as typeof import('../src/core/isbn');
+    const project = await loadProject(id);
+    return !!project && isbnUses(project).every((use) => isbnAssignmentStatus(project.content.colophon.isbnRecords, use) !== 'format-valid');
+  }, id), { timeout: 15000 }).toBe(true);
 }
 
 /** 正文排版右欄先是總覽；點一組（如「字體與間距」）才展開該組設定。 */

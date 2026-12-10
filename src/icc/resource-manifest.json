@@ -2,146 +2,96 @@
   "schemaVersion": 1,
   "baseline": "e68c72c581ab0cdd7988188c1b189cfe5ed4cd35",
   "scope": "standalone ICC only; source identity and experimental bundle admission, not legal certification",
-  "licenseDocument": "src/icc/LICENSE-CC0-1.0.txt",
+  "licenseDocument": "src/icc/open-v2/LICENSE-CC0-1.0.txt",
   "profiles": [
     {
-      "path": "src/icc/PSOcoated_v3_300_mth.icc",
-      "condition": "FOGRA51",
-      "sha256": "5eaa361c344838cb6c46643c2be12cf844c6e9f9af3abc25e8146fce0e83e5b5",
-      "gitBlob": "f6aa55d004387c4fc2788c428454bef2b847baf7",
-      "size": 2730940,
+      "path": "src/icc/open-v2/psg-eu-coated-2026.icc",
+      "condition": "PSG-EU-Coated-2026",
+      "sha256": "4dfc6091fde7fc9d9b975655bcbd160cf77b5eff078420b61585c773ac42c44c",
+      "gitBlob": "0ef74d841e7bbf9113894710008dae41a10b86f2",
+      "size": 1553176,
       "license": "CC0-1.0",
-      "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/PSOcoated_v3_300_mth.icc",
+      "source": "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/tree/main/scripts/icc-build",
       "disposition": "trial"
     },
     {
-      "path": "src/icc/PSOuncoated_v3_300_mth.icc",
-      "condition": "FOGRA52",
-      "sha256": "4fd42bd1d3f6740119273b74c747d42337c2bea9b30c8429d946edbaed471ddc",
-      "gitBlob": "6d70696e45154587bebaf7d341c0ecd2e3e1daf6",
-      "size": 2730944,
+      "path": "src/icc/open-v2/psg-eu-coated-classic-2026.icc",
+      "condition": "PSG-EU-Coated-Classic-2026",
+      "sha256": "5511d07e9947e2b6fd49c004360a35dc7c400605fa82355760dfeee9d63e2420",
+      "gitBlob": "3b33e7e5247dcd5c2b7f6b2ef58ab5cfc4ff85a4",
+      "size": 1553184,
       "license": "CC0-1.0",
-      "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/PSOuncoated_v3_300_mth.icc",
+      "source": "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/tree/main/scripts/icc-build",
       "disposition": "trial"
     },
     {
-      "path": "src/icc/ISOcoated_v2_300_mth.icc",
-      "condition": "FOGRA39",
-      "sha256": "334dbaf67dee77bb9adee00f649f40f162e15c9bd614e7fa7cfb9bd030d874f4",
-      "gitBlob": "99c50542cc56ae9a2b7f34941bfb4644f8dc8485",
-      "size": 2730940,
+      "path": "src/icc/open-v2/psg-eu-uncoated-2026.icc",
+      "condition": "PSG-EU-Uncoated-2026",
+      "sha256": "c0994f3ee053b902f74af0d9f5cd8c9ccde5d393146a7965e587bd3a63b7c367",
+      "gitBlob": "41f979d44e1fb435fa64c32af27b1835a0538b6e",
+      "size": 1553176,
       "license": "CC0-1.0",
-      "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/ISOcoated_v2_300_mth.icc",
+      "source": "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/tree/main/scripts/icc-build",
       "disposition": "trial"
     },
     {
-      "path": "src/icc/PSOuncoated_ISO12647_300_mth.icc",
-      "condition": "FOGRA47",
-      "sha256": "bc17051bc07803ac06c01b3442226d6347329577d7b20845bc1b791a8449b49c",
-      "gitBlob": "32c3ad7dffe54ba4615f18b6efb0f0a237097df3",
-      "size": 2730948,
+      "path": "src/icc/open-v2/psg-na-coated-2026.icc",
+      "condition": "PSG-NA-Coated-2026",
+      "sha256": "2fe13ec7943aba6fd57129e164fb99d7687faa7571f83ff4ce4b21f66c7ec277",
+      "gitBlob": "ead15d441c2edab99aec8ca97905cbec1cd70748",
+      "size": 1553208,
       "license": "CC0-1.0",
-      "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/PSOuncoated_ISO12647_300_mth.icc",
+      "source": "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/tree/main/scripts/icc-build",
       "disposition": "trial"
     },
     {
-      "path": "src/icc/candidates/ISOcoated_v1_300_mth.icc",
-      "condition": "FOGRA27",
-      "sha256": "63ac122a522f51e9f2334d9935270680fef52204b4f94497a95d543a5a95f53b",
-      "gitBlob": "38c747733c85c8b9ca1de004091e7c5a32ed82c8",
-      "size": 2730940,
+      "path": "src/icc/open-v2/psg-na-publication-2026.icc",
+      "condition": "PSG-NA-Publication-2026",
+      "sha256": "8f14d7a8b292bdd5ad853f581d0bd683701b2d1fee5cebc0418bf3904a025037",
+      "gitBlob": "856c54c7b0b925c756db961a1b9483e2fbaf8d73",
+      "size": 1553212,
       "license": "CC0-1.0",
-      "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/ISOcoated_v1_300_mth.icc",
+      "source": "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/tree/main/scripts/icc-build",
       "disposition": "trial"
     },
     {
-      "path": "src/icc/candidates/ISOwebcoated_v1_300_mth.icc",
-      "condition": "FOGRA28",
-      "sha256": "832f860f34da4f4348a6326624f48fdfb3406112dcbce750b0d6b30bc10ed637",
-      "gitBlob": "07cf4efba65ffbfae8b71a75d95b9b05ef30361c",
-      "size": 2730944,
+      "path": "src/icc/open-v2/psg-na-uncoated-2026.icc",
+      "condition": "PSG-NA-Uncoated-2026",
+      "sha256": "4a7e1f443d80a66ebe53692cc603c079a2244246623fb6c42fcfcf2a226f98a9",
+      "gitBlob": "58f44ed12689bfa07af0512a4aabdfb3a0a745c8",
+      "size": 1553208,
       "license": "CC0-1.0",
-      "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/ISOwebcoated_v1_300_mth.icc",
+      "source": "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/tree/main/scripts/icc-build",
       "disposition": "trial"
     },
     {
-      "path": "src/icc/candidates/ISOuncoated_v1_300_mth.icc",
-      "condition": "FOGRA29",
-      "sha256": "364cc640b9e407f1585eaef8624e61c679520aea2665281a2e0ebeea1201cf8c",
-      "gitBlob": "e0e06cab44678bc21a6621985a58bcb79d4dc203",
-      "size": 2730944,
+      "path": "src/icc/open-v2/psg-jp-coated-2026.icc",
+      "condition": "PSG-JP-Coated-2026",
+      "sha256": "08ae7b508eddabc5dcba35377f306863de07af6349f60226930ad5c71c220dcf",
+      "gitBlob": "dd578f12adcf278288372aaa052d25d55d5dbe0b",
+      "size": 1553224,
       "license": "CC0-1.0",
-      "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/ISOuncoated_v1_300_mth.icc",
+      "source": "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/tree/main/scripts/icc-build",
       "disposition": "trial"
     },
     {
-      "path": "src/icc/candidates/GRACoL2006coated_310_mth.icc",
-      "condition": "TR006",
-      "sha256": "9d660f18342de8741423d0f052fdb52e0a0a27cdbecf1e5b04f45ce88789e1fd",
-      "gitBlob": "924c8ebb8390990a5bd558c8716ae0d8f0a92a90",
-      "size": 2730948,
+      "path": "src/icc/open-v2/psg-jp-uncoated-2026.icc",
+      "condition": "PSG-JP-Uncoated-2026",
+      "sha256": "253c5b5908baab2307fb89663cd852c12f2794d8c1302a78e8552a6155f80011",
+      "gitBlob": "014d6131d9f4a0768b9c182f69e5cdcd70e3991c",
+      "size": 1553224,
       "license": "CC0-1.0",
-      "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/GRACoL2006coated_310_mth.icc",
-      "disposition": "isolated"
-    },
-    {
-      "path": "src/icc/candidates/GRACoL2013coated_320_mth.icc",
-      "condition": "CRPC6",
-      "sha256": "ef45e0593ad933b263811f545c2e0de00cfd8045b11be844530360b3fdcd2ba3",
-      "gitBlob": "633414206dc1cfc6a634d4877c9985c6060fba04",
-      "size": 2730948,
-      "license": "CC0-1.0",
-      "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/GRACoL2013coated_320_mth.icc",
+      "source": "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/tree/main/scripts/icc-build",
       "disposition": "trial"
     },
     {
-      "path": "src/icc/candidates/GRACoL2013newspaper_240_mth.icc",
-      "condition": "CRPC1",
-      "sha256": "46fb2111340a0b5e8467a780a4170049619916217e15a3609c17e1ab8f47e88a",
-      "gitBlob": "6afcb853e552854cf602ec7a73f7117126029f07",
-      "size": 2730948,
+      "path": "src/icc/open-v2/psg-micro-cmyk-2026.icc",
+      "condition": "PSG-Micro-CMYK-2026",
+      "sha256": "0fdc4a1f8810f44c13a10bc62f04fac59b2bf3bca4a4293730b7acb3f275c9f5",
+      "gitBlob": "d1c5577094657251c796205d47a8a887671c1688",
+      "size": 19472,
       "license": "CC0-1.0",
-      "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/GRACoL2013newspaper_240_mth.icc",
-      "disposition": "isolated"
-    },
-    {
-      "path": "src/icc/candidates/GRACoL2013uncoated_260_mth.icc",
-      "condition": "CRPC3",
-      "sha256": "1c095c54306e4498fdbc34eff3dc1b2e60ee43ebe394fbb332c3eeb1caa87907",
-      "gitBlob": "6ec6d810fe9fdc29a4d18e8a07f7c8d1684eaabb",
-      "size": 2730948,
-      "license": "CC0-1.0",
-      "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/GRACoL2013uncoated_260_mth.icc",
-      "disposition": "isolated"
-    },
-    {
-      "path": "src/icc/candidates/SWOP2006coated_300_mth.icc",
-      "condition": "TR003",
-      "sha256": "e30370d47804f281071c9786970714b1dbf4e62b4aac03096d3c257304f962b1",
-      "gitBlob": "a39e4c71b2fe86bacaff937c57d8f639e5136b1d",
-      "size": 2730944,
-      "license": "CC0-1.0",
-      "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/SWOP2006coated_300_mth.icc",
-      "disposition": "isolated"
-    },
-    {
-      "path": "src/icc/candidates/SWOP2013coated_260_mth.icc",
-      "condition": "CRPC5",
-      "sha256": "618d5e10d75ceed06f07449b629b013203aa0072912776babb06fce95cddbade",
-      "gitBlob": "28188fc3ea0e305965c17254596da7fa4803ac14",
-      "size": 2730944,
-      "license": "CC0-1.0",
-      "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/SWOP2013coated_260_mth.icc",
-      "disposition": "isolated"
-    },
-    {
-      "path": "src/icc/candidates/JapanColor2011coated_350_mth.icc",
-      "condition": "JCS2011",
-      "sha256": "8836c28126ddd3bd7f95449ca16da5d8077a42ed60eb9e86a130dbdab4f249d9",
-      "gitBlob": "68a81f828d7ed04a7008526857568f79f63152fd",
-      "size": 2730952,
-      "license": "CC0-1.0",
-      "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/JapanColor2011coated_350_mth.icc",
+      "source": "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/tree/main/scripts/icc-build",
       "disposition": "trial"
     }
   ],
@@ -193,6 +143,90 @@
       "sha256": "d5c6630c8de85913bb10e6d350c03eb37468c1b5bf45542f75da4ebb1ce0c0dc",
       "gitBlob": "3e873e822704f035b97d00afe70e4dabb024e50f",
       "size": 1803144
+    },
+    {
+      "path": "src/icc/PSOcoated_v3_300_mth.icc",
+      "sha256": "5eaa361c344838cb6c46643c2be12cf844c6e9f9af3abc25e8146fce0e83e5b5",
+      "gitBlob": "f6aa55d004387c4fc2788c428454bef2b847baf7",
+      "size": 2730940
+    },
+    {
+      "path": "src/icc/PSOuncoated_v3_300_mth.icc",
+      "sha256": "4fd42bd1d3f6740119273b74c747d42337c2bea9b30c8429d946edbaed471ddc",
+      "gitBlob": "6d70696e45154587bebaf7d341c0ecd2e3e1daf6",
+      "size": 2730944
+    },
+    {
+      "path": "src/icc/ISOcoated_v2_300_mth.icc",
+      "sha256": "334dbaf67dee77bb9adee00f649f40f162e15c9bd614e7fa7cfb9bd030d874f4",
+      "gitBlob": "99c50542cc56ae9a2b7f34941bfb4644f8dc8485",
+      "size": 2730940
+    },
+    {
+      "path": "src/icc/PSOuncoated_ISO12647_300_mth.icc",
+      "sha256": "bc17051bc07803ac06c01b3442226d6347329577d7b20845bc1b791a8449b49c",
+      "gitBlob": "32c3ad7dffe54ba4615f18b6efb0f0a237097df3",
+      "size": 2730948
+    },
+    {
+      "path": "src/icc/candidates/ISOcoated_v1_300_mth.icc",
+      "sha256": "63ac122a522f51e9f2334d9935270680fef52204b4f94497a95d543a5a95f53b",
+      "gitBlob": "38c747733c85c8b9ca1de004091e7c5a32ed82c8",
+      "size": 2730940
+    },
+    {
+      "path": "src/icc/candidates/ISOwebcoated_v1_300_mth.icc",
+      "sha256": "832f860f34da4f4348a6326624f48fdfb3406112dcbce750b0d6b30bc10ed637",
+      "gitBlob": "07cf4efba65ffbfae8b71a75d95b9b05ef30361c",
+      "size": 2730944
+    },
+    {
+      "path": "src/icc/candidates/ISOuncoated_v1_300_mth.icc",
+      "sha256": "364cc640b9e407f1585eaef8624e61c679520aea2665281a2e0ebeea1201cf8c",
+      "gitBlob": "e0e06cab44678bc21a6621985a58bcb79d4dc203",
+      "size": 2730944
+    },
+    {
+      "path": "src/icc/candidates/GRACoL2006coated_310_mth.icc",
+      "sha256": "9d660f18342de8741423d0f052fdb52e0a0a27cdbecf1e5b04f45ce88789e1fd",
+      "gitBlob": "924c8ebb8390990a5bd558c8716ae0d8f0a92a90",
+      "size": 2730948
+    },
+    {
+      "path": "src/icc/candidates/GRACoL2013coated_320_mth.icc",
+      "sha256": "ef45e0593ad933b263811f545c2e0de00cfd8045b11be844530360b3fdcd2ba3",
+      "gitBlob": "633414206dc1cfc6a634d4877c9985c6060fba04",
+      "size": 2730948
+    },
+    {
+      "path": "src/icc/candidates/GRACoL2013newspaper_240_mth.icc",
+      "sha256": "46fb2111340a0b5e8467a780a4170049619916217e15a3609c17e1ab8f47e88a",
+      "gitBlob": "6afcb853e552854cf602ec7a73f7117126029f07",
+      "size": 2730948
+    },
+    {
+      "path": "src/icc/candidates/GRACoL2013uncoated_260_mth.icc",
+      "sha256": "1c095c54306e4498fdbc34eff3dc1b2e60ee43ebe394fbb332c3eeb1caa87907",
+      "gitBlob": "6ec6d810fe9fdc29a4d18e8a07f7c8d1684eaabb",
+      "size": 2730948
+    },
+    {
+      "path": "src/icc/candidates/SWOP2006coated_300_mth.icc",
+      "sha256": "e30370d47804f281071c9786970714b1dbf4e62b4aac03096d3c257304f962b1",
+      "gitBlob": "a39e4c71b2fe86bacaff937c57d8f639e5136b1d",
+      "size": 2730944
+    },
+    {
+      "path": "src/icc/candidates/SWOP2013coated_260_mth.icc",
+      "sha256": "618d5e10d75ceed06f07449b629b013203aa0072912776babb06fce95cddbade",
+      "gitBlob": "28188fc3ea0e305965c17254596da7fa4803ac14",
+      "size": 2730944
+    },
+    {
+      "path": "src/icc/candidates/JapanColor2011coated_350_mth.icc",
+      "sha256": "8836c28126ddd3bd7f95449ca16da5d8077a42ed60eb9e86a130dbdab4f249d9",
+      "gitBlob": "68a81f828d7ed04a7008526857568f79f63152fd",
+      "size": 2730952
     }
   ]
 }

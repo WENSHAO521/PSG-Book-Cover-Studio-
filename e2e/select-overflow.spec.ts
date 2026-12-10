@@ -102,7 +102,7 @@ for (const theme of ['light', 'dark'] as const) {
     const grid = dialog.locator('.cmyk-grid');
     const profile = grid.locator('select').first();
     await expect(profile).toBeVisible();
-    await profile.selectOption('psg-open-v1-fogra51');
+    await profile.selectOption('psg-v2-eu-coated');
     await expect(profile.locator('option:checked')).toContainText('FOGRA51');
     await expect(profile).toHaveAttribute('title', /FOGRA51/);
     await expect(profile).toHaveCSS('text-overflow', 'ellipsis');
@@ -115,11 +115,11 @@ for (const theme of ['light', 'dark'] as const) {
           return a.left >= b.left - 2 && a.right <= b.right + 2;
         }) && el.scrollWidth <= el.clientWidth + 2;
       })).toBe(true);
-      await expect(profile).toHaveValue('psg-open-v1-fogra51');
+      await expect(profile).toHaveValue('psg-v2-eu-coated');
       await grid.screenshot({ path: info.outputPath('cmyk-select-' + theme + '-' + width + '.png'), animations: 'disabled' });
     }
-    await profile.selectOption('psg-open-v1-fogra52');
-    await expect(profile).toHaveValue('psg-open-v1-fogra52');
+    await profile.selectOption('psg-v2-eu-uncoated');
+    await expect(profile).toHaveValue('psg-v2-eu-uncoated');
   });
 }
 
@@ -203,5 +203,41 @@ for (const theme of ['light', 'dark'] as const) {
       await page.keyboard.press('Escape');
     }
     await expect(select).toHaveValue(first);
+  });
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test('quick trim identifiers remain on one line in a responsive grid: ' + theme, async ({ page }, info) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    const id = await newBook(page);
+    await page.goto('/#/p/' + encodeURIComponent(id) + '/info/spec');
+    const group = page.getByRole('radiogroup', { name: '常用開本' });
+    const buttons = group.getByRole('radio');
+    await expect(buttons).toHaveCount(6);
+    await expect(group).toHaveCSS('display', 'grid');
+    for (const width of [240, 320, 400]) {
+      await group.evaluate((el, w) => { el.style.width = w + 'px'; }, width);
+      const geometry = await group.evaluate(el => {
+        const parent = el.getBoundingClientRect();
+        const children = Array.from(el.querySelectorAll('button'));
+        const boxes = children.map(b => b.getBoundingClientRect());
+        return {
+          columns: getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length,
+          width: parent.width,
+          fits: children.every(b => getComputedStyle(b).whiteSpace === 'nowrap' && b.scrollWidth <= b.clientWidth + 1),
+          inside: boxes.every(b => b.left >= parent.left && b.right <= parent.right + 1),
+          rowCount: new Set(boxes.map(b => Math.round(b.top))).size,
+        };
+      });
+      expect(geometry.fits).toBe(true);
+      expect(geometry.inside).toBe(true);
+      expect(geometry.columns).toBe(geometry.width >= 274 ? 3 : geometry.width >= 184 ? 2 : 1);
+      expect(geometry.rowCount).toBe(Math.ceil(6 / geometry.columns));
+      await page.screenshot({ path: info.outputPath('ui-proof-trim-quick-' + theme + '-' + width + '.png'), animations: 'disabled' });
+    }
+    await group.getByRole('radio', { name: 'A5', exact: true }).click();
+    await expect(group.getByRole('radio', { name: 'A5', exact: true })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('select[name="trimAll"]')).toHaveValue('a5');
   });
 }

@@ -30,7 +30,15 @@ Additional terms under section 7 of the GNU AGPL v3:
 
 Third-party components and assets bundled with this program are licensed
 under their own terms, as listed in README.md ("第三方元件與素材").
-The bundled Amethyst ICC candidate profiles are CC0-1.0, not covered by the
-application's AGPL. See src/icc/README.md and src/icc/LICENSE-CC0-1.0.txt.
-Retired ECI profiles may remain in prior Git history and deployments; audit
-those separately before any public redistribution.
+PSG Open Color Profiles 2.0 (src/icc/open-v2/psg-*.icc) are built by this
+project with ArgyllCMS from the recipes in scripts/icc-build/ and are
+dedicated to the public domain under CC0 1.0; they are not covered by the
+application's AGPL. Measured input is Fogra characterisation data, used and
+redistributed unmodified under Fogra's terms with Fogra identified as the
+source (https://fogra.org/en/downloads/work-tools/characterisation-data).
+PSG's own conditions (NA, JP) are computed from that data and aligned to
+published aim values; they are not the standards' official data or profiles.
+FOGRAxx designations only identify reference data and imply no certification,
+approval or endorsement by Fogra or any other standards body.
+Earlier Amethyst ICC candidates (CC0-1.0) and ECI profiles have been removed
+from the program; they may remain in prior Git history and deployments.

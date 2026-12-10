@@ -1,4 +1,4 @@
-import { useMemo, useState, type DragEvent } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import {
   creditLines, displayName, mapLegacyRole, needsLocalName, newContributor, PLACEMENTS, rolesAt,
   type Contributor, type ContributorRole, type CreditSettings, type Placement,
@@ -7,7 +7,7 @@ import { ALL_LANGUAGES, CORE_LANGUAGES, isLanguageTag, LANGUAGES, languageLabel,
 import { bookLanguageOf, colophonLang, creditLang, uid } from '../core/project';
 import { isRoleId, ONIX_LIST_17, ROLE_CATEGORIES, ROLE_IDS, roleName, ROLES, type RoleId } from '../core/roles';
 import type { Project } from '../core/types';
-import { Icon, move } from './fields';
+import { Icon, move, useSortableRows } from './fields';
 import { useEditor } from './store';
 import '../styles/contributors.css';
 
@@ -40,10 +40,10 @@ function LangSelect({ value, onChange, label, follow, langs = ALL_LANGUAGES }: {
   );
 }
 
-function ContributorCard({ c, index, count, project, selected, onSelect, onChange, onMove, onRemove, onDuplicate, dragProps }: {
-  c: Contributor; index: number; count: number; project: Project; selected: boolean; onSelect: () => void;
-  onChange: (c: Contributor) => void; onMove: (to: number) => void; onRemove: () => void; onDuplicate: () => void;
-  dragProps: { draggable: boolean; onDragStart: (e: DragEvent) => void; onDragOver: (e: DragEvent) => void; onDrop: (e: DragEvent) => void };
+function ContributorCard({ c, index, project, selected, onSelect, onChange, onRemove, onDuplicate, sortProps, grip }: {
+  c: Contributor; index: number; project: Project; selected: boolean; onSelect: () => void;
+  onChange: (c: Contributor) => void; onRemove: () => void; onDuplicate: () => void;
+  sortProps: ReturnType<ReturnType<typeof useSortableRows<HTMLOListElement>>['rowProps']>; grip: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const book = bookLanguageOf(project);
@@ -61,21 +61,23 @@ function ContributorCard({ c, index, count, project, selected, onSelect, onChang
   if (!selected) {
     const summary = c.roles.map((r) => (r.role === 'custom' ? (r.labels?.[book] ?? r.legacy ?? '自訂') : roleName(r.role))).join('、');
     return (
-      <li className={'ctb-row' + (review ? ' ctb-review' : '')} data-contributor={c.id} {...dragProps}>
-        <button type="button" className="ctb-row-main" aria-label={`編輯貢獻者 ${n}：${c.name || '未填姓名'}`} onClick={onSelect}>
-          <span className="ctb-grip" aria-hidden="true">⋮⋮</span>
-          <span className="ctb-row-name">{c.name || <span className="muted">未填姓名</span>}</span>
+      <li className={'ctb-row' + (review ? ' ctb-review' : '')} data-contributor={c.id} {...sortProps}>
+        {grip}
+        <button type="button" className="ctb-row-main ui-quiet-disclosure" aria-expanded={false} aria-label={`編輯貢獻者 ${n}：${c.name || '未填姓名'}`} onClick={onSelect}>
+          <span className="ctb-row-identity">
+            <span className="ctb-row-name ui-disclosure-title">{c.name || <span className="muted">未填姓名</span>}</span>
+            {(c.primary ?? 0) === 0 && index === 0 && <span className="ctb-row-main-badge" title="第一位為主要署名">主</span>}
+          </span>
           <span className="ctb-row-role">{c.kind === 'organization' ? '機構' : '個人'} · {summary}</span>
           <span className={'ctb-row-bio' + (c.bio ? '' : ' is-empty')}>{c.bio || '簡介未填'}</span>
-          {(c.primary ?? 0) === 0 && index === 0 && <span className="ctb-row-main-badge" title="第一位為主要署名">主</span>}
         </button>
       </li>
     );
   }
   return (
-    <li className={'ctb-card' + (review ? ' ctb-review' : '')} data-contributor={c.id} {...dragProps}>
+    <li className={'ctb-card' + (review ? ' ctb-review' : '')} data-contributor={c.id} {...sortProps}>
       <div className="ctb-head">
-        <span className="ctb-grip" aria-hidden="true" title="拖曳調整順序">⋮⋮</span>
+        {grip}
         <select className="input input-sm ctb-kind" aria-label={`貢獻者 ${n} 類型`} value={c.kind} onChange={(e) => set('kind', e.target.value === 'organization' ? 'organization' : 'person')}>
           <option value="person">個人</option>
           <option value="organization">機構</option>
@@ -84,8 +86,6 @@ function ContributorCard({ c, index, count, project, selected, onSelect, onChang
           onChange={(e) => set('name', e.target.value)} />
         <div className="row-actions">
           <button type="button" className="btn btn-quiet btn-sm" onClick={onSelect}>收合</button>
-          <button type="button" className="btn btn-icon btn-quiet" aria-label={`貢獻者 ${n} 上移`} disabled={index === 0} onClick={() => onMove(index - 1)}><Icon name="up" /></button>
-          <button type="button" className="btn btn-icon btn-quiet" aria-label={`貢獻者 ${n} 下移`} disabled={index === count - 1} onClick={() => onMove(index + 1)}><Icon name="down" /></button>
           <button type="button" className="btn btn-icon btn-quiet" aria-label={`複製貢獻者 ${n}`} title="複製" onClick={onDuplicate}><Icon name="copy" /></button>
           <button type="button" className="btn btn-icon btn-quiet" aria-label={`刪除貢獻者 ${n}`} onClick={onRemove}><Icon name="remove" /></button>
         </div>
@@ -284,9 +284,11 @@ export function ContributorsPanel({ project }: { project: Project }) {
   const list = c.contributors;
   const book = bookLanguageOf(project);
   const [batch, setBatch] = useState<string | null>(null);
-  const [drag, setDrag] = useState<number | null>(null);
   const [sel, setSel] = useState<string | null>(null);
-  const setList = (next: Contributor[]) => edit('content.contributors', (p) => { p.content.contributors = next; });
+  const setList = (next: Contributor[], reorder = false) => edit(reorder ? 'content.contributors.reorder' : 'content.contributors', (p) => { p.content.contributors = next; }, { coalesce: !reorder });
+  const sortId = useId();
+  const sort = useSortableRows<HTMLOListElement>({ id: sortId, label: '貢獻者', count: list.length,
+    onMove: (from, to) => setList(move(list, from, to), true) });
   const review = useMemo(() => list.filter((x) => x.roles.some((r) => r.review)).length, [list]);
   return (
     <div className="ctb" data-field-wrap="authors">
@@ -297,21 +299,16 @@ export function ContributorsPanel({ project }: { project: Project }) {
         <button type="button" className="btn btn-quiet btn-sm" onClick={redo} title="重做">重做</button>
       </div>
       {review > 0 && <p className="note note-warn" role="status">有 {review} 位貢獻者的角色來自舊資料、無法自動對應，請確認後再正式出版。</p>}
-      <ol className="ctb-list">
+      <ol className="ctb-list" ref={sort.root} aria-label="作者與貢獻者排序">
         {list.map((x, i) => (
-          <ContributorCard key={x.id} c={x} index={i} count={list.length} project={project} selected={sel === x.id} onSelect={() => setSel(sel === x.id ? null : x.id)}
+          <ContributorCard key={x.id} c={x} index={i} project={project} selected={sel === x.id} onSelect={() => setSel(sel === x.id ? null : x.id)}
             onChange={(next) => setList(list.map((y) => (y.id === x.id ? next : y)))}
-            onMove={(to) => setList(move(list, i, to))}
             onRemove={() => setList(list.filter((y) => y.id !== x.id))}
             onDuplicate={() => setList([...list.slice(0, i + 1), { ...structuredClone(x), id: uid(), name: x.name + '（副本）' }, ...list.slice(i + 1)])}
-            dragProps={{
-              draggable: true,
-              onDragStart: (e) => { setDrag(i); e.dataTransfer.effectAllowed = 'move'; },
-              onDragOver: (e) => { if (drag !== null) e.preventDefault(); },
-              onDrop: (e) => { e.preventDefault(); if (drag !== null && drag !== i) setList(move(list, drag, i)); setDrag(null); },
-            }} />
+            sortProps={sort.rowProps(i)} grip={sort.grip(i)} />
         ))}
       </ol>
+      {sort.help}
       <div className="ctb-add">
         <button type="button" className="btn btn-quiet" onClick={() => { const n = { ...newContributor(uid()), nameLang: book }; setList([...list, n]); setSel(n.id); }}><Icon name="plus" /> 新增個人</button>
         <button type="button" className="btn btn-quiet" onClick={() => { const n = { ...newContributor(uid(), '', 'corporate-author'), kind: 'organization' as const, nameLang: book }; setList([...list, n]); setSel(n.id); }}><Icon name="plus" /> 新增機構</button>

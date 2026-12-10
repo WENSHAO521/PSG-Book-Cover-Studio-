@@ -1,7 +1,0 @@
-# Expansion output proof
-
-Run 48399331243 job 148644371286 generated a local FOGRA54 profile and passed sampled digital separation for both intents. The retained summary records SHA-256 and ink metrics only. The profile was removed from temporary runner storage. It is not a distributable profile. Run 48399840893 also passed TypeScript and strict parse of all six pinned reference datasets (9702 patches).
-
-FOGRA54 is a registered characterization data set (https://registry.color.org/cmyk-registry/fogra54); that does not register or certify the newly generated profile. The production explicit OutputConditionIdentifier allowlist and admission gate remain unchanged. The new test verifies both reject an unadmitted candidate, and exercises the existing buildRasterPdf path with Custom OutputIntent and an explicit experimental description. A local test-only digest guard rejects tampered bytes. The embedded ICC, 4-component raster, physical page boxes and decoded raster bytes are checked for both intents. This is a structural test, not independent PDF/X verification or final registered-condition proof.
-
-A pilot verification branch regenerates only FOGRA54 and runs digital, A2B and PDF tests on the same temporary bytes before removal. Regenerated profiles can differ in timestamp or other fields; earlier profile evidence is not reused for a different hash. No raw data, profiles or PDFs are uploaded or committed. Subsequent full-sheet and final admission checks remain required; no new binary or runtime menu changes.

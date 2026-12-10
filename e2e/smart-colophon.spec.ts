@@ -31,6 +31,18 @@ test('智能配置版權頁、權利紀錄上下移動、舊版權利資料停�
   await expect(cards).toHaveCount(4);
   await expect(cards.nth(1)).toHaveAttribute('data-auto', 'editorial');
   await expect(cards.nth(1).locator('.rr-summary')).toContainText('宋成文');
+  // 開合紀錄使用與作者清單一致的透明交互表面，不影響權利狀態標記。
+  const disclosure = cards.nth(1).locator('.rr-toggle');
+  const originalExpanded = await disclosure.getAttribute('aria-expanded');
+  await disclosure.hover();
+  await expect(disclosure).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(disclosure.locator('.ui-disclosure-title')).toHaveCSS('text-decoration-line', 'underline');
+  await page.mouse.down();
+  await expect(disclosure).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await page.mouse.up();
+  await expect(disclosure).toHaveAttribute('aria-expanded', originalExpanded === 'true' ? 'false' : 'true');
+  await disclosure.click();
+  await expect(disclosure).toHaveAttribute('aria-expanded', originalExpanded!);
   // 重複執行不新增
   await box.getByRole('button', { name: '智能配置版權頁' }).click();
   await expect(cards).toHaveCount(4);

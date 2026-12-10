@@ -130,7 +130,7 @@
     <tr><td><code>@psg/lcms-wasm</code></td><td>1.0.0</td><td>上游 MIT（PSG 自行構建，不主張上游著作權）</td><td><code>lcms-wasm</code> npm 執行檔</td></tr>
   </tbody>
 </table>
-<p>四個組件的源碼、固定構建配方與驗收摘要見 <a href="packages/README.md">packages/</a>；封裝檔在 <code>vendor/</code>，<code>npm ci</code> 不需另外下載。本機驗收：<code>npm run typecheck</code>、<code>npm run lint</code>、<code>npm test</code>、<code>npm run build</code>、<code>npm run e2e</code>。</p>
+<p>四個組件的源碼、固定構建配方與驗收摘要見 <a href="packages/README.md">packages/</a>；封裝檔在 <code>vendor/</code>，<code>npm ci</code> 不需另外下載。本機驗收：<code>npm run typecheck</code>、<code>npm run lint</code>、<code>npm test</code>、<code>npm run build</code>、<code>npm run audit:resources</code>（建置後跑；新增或更換圖片、字體、封裝檔、ICC 時要先在 <code>config/resource-license-inventory.json</code> 登記來源與授權）、<code>npm run e2e</code>。</p>
 
 <h3>延伸閱讀</h3>
 <p><a href="docs/project-introduction/figures.html">出版圖版 HTML/CSS 源碼</a>（結構示意，非應用程式截圖）。</p>
@@ -157,7 +157,7 @@
       <tr><td>Brotli 解碼器（brotli-dec-wasm 2.3.2 及其 Rust crates，經 PSG 自行構建為 @psg/brotli-wasm）</td><td>MIT OR Apache-2.0、BSD-3-Clause 等；原始聲明隨套件保留</td></tr>
       <tr><td>Little CMS 與 lcms-wasm 1.0.5（經 PSG 自行構建為 @psg/lcms-wasm）</td><td>MIT；原始授權隨套件保留</td></tr>
       <tr><td>其他 npm 依賴</td><td>各套件 LICENSE 及授權聲明</td></tr>
-      <tr><td>Amethyst ICC 候選設定檔</td><td>CC0 1.0；尚未經實際印刷驗證；<a href="src/icc/README.md">詳細說明</a></td></tr>
+      <tr><td>PSG Open Color Profiles 2.0（本專案自建 ICC）</td><td>CC0 1.0；量測數據取自 Fogra（原樣署名）；尚未經實際印刷驗證；<a href="src/icc/README.md">詳細說明</a></td></tr>
     </tbody>
   </table>
 </details>
