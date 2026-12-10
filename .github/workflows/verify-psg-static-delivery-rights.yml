@@ -1,0 +1,46 @@
+name: PSG static delivery rights review
+on:
+  push:
+    branches:
+      - verify/psg-static-delivery-rights-v1
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9b9b6c13ab225213a11a749402be170fa35de6d3
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48461154652
+          name: psg-runtime-module-metadata-review-only
+          path: ${{ runner.temp }}/historical
+      - name: Reconcile exact static delivery and inspect embedded ICC
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/review-static-delivery-rights.py "$RUNNER_TEMP/historical/runtime-delivery-inventory.json" > "$RUNNER_TEMP/static-delivery-rights.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads((Path(os.environ['RUNNER_TEMP'])/'static-delivery-rights.json').read_bytes())
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert j['counts']['images']==94
+          assert j['counts']['imageReviewCategories']=={'met-declared-cc0-preview':21,'met-thumbnail-lineage-review':21,'concept-art-rights-required':48,'brand-image-rights-required':4}
+          assert j['counts']['trialIcc']==9 and j['counts']['isolatedIcc']==5
+          assert len(j['cslSourceRecords'])==17
+          assert all(r['deliveryApproved'] is False for r in j['images']+j['trialIcc']+j['cslSourceRecords'])
+          print(json.dumps({'counts':j['counts'],'embeddedImageIccReview':j['embeddedImageIccReview']},indent=2))
+          PY
+          node scripts/verify-production-release-hold.mjs
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-static-delivery-rights-metadata-only
+          path: ${{ runner.temp }}/static-delivery-rights.json
+          retention-days: 7
