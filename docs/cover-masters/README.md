@@ -11,5 +11,6 @@
 | [references/](references/) | 真實出版案例研究（50 筆，附來源） |
 | [engine.md](engine.md) | 渲染引擎：幾何、字級適配、安全區、書稿文字 |
 | [style-center.md](style-center.md) | 封面樣式中心：分類、篩選、搜尋、收藏、預覽、比較 |
-| [finishes-preflight.md](finishes-preflight.md) | 工藝版、印前檢查、正文配對建議 |
+| [finish-engine.md](finish-engine.md) | 特殊工藝引擎：材質模擬、逐元素加工、母版推薦工藝、專色分版、工藝預檢 |
+| [finishes-preflight.md](finishes-preflight.md) | 印前檢查、正文配對建議（工藝部分已由 finish-engine.md 取代） |
 | [compatibility.md](compatibility.md)、[print-requirements.md](print-requirements.md) | 相容性與印刷要求、輸出限制 |

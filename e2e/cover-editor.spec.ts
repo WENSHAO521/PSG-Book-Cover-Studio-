@@ -148,11 +148,14 @@ test('Cover-09：新母版的工藝版、正文配對建議與印前檢查', asy
 
   // 工藝：新母版的加工元素，書法水印不在其中
   const finish = page.getByRole('group', { name: '特殊工藝' });
-  await expect(finish.getByRole('rowheader', { name: '書法水印' })).toHaveCount(0);
-  await finish.getByRole('checkbox', { name: '封面書名燙金' }).check();
-  await finish.getByRole('checkbox', { name: /^框線、色塊、飾線與幾何圖形壓凹$/ }).check();
+  await finish.getByRole('radio', { name: '自訂特殊工藝' }).click();
+  await expect(finish.getByRole('rowheader', { name: /書法水印/ })).toHaveCount(0);
+  // 逐元素加工：主書名燙金、色塊壓凹（不再整層選裝飾）
+  await finish.getByRole('checkbox', { name: '封面・主書名燙金' }).check();
+  await finish.getByRole('checkbox', { name: '版面・色塊壓凹' }).check();
   await page.getByLabel('輔助線').check();
   await expect(page.locator('#canvas-jacket [data-el="front.title"]').first()).toHaveCSS('outline-style', 'dashed');
+  await expect(page.locator('#canvas-jacket [data-fx="base.panel1"]').first()).toHaveCSS('outline-style', 'dashed');
 
   // 正文配對：沒有同名正文母版時，依書系推薦（書系色碼→國標政經）
   await expect(page.getByRole('group', { name: '正文配對建議' }).locator('li').first()).toContainText('國標政經');

@@ -163,6 +163,15 @@ jobs:
           path: test-results/**/font-studio-*.png
           if-no-files-found: warn
           retention-days: 3
+      - name: Upload finish engine evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: finish-engine-evidence
+          path: test-results/finish-evidence/**
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload performance evidence
         if: always() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/studio-performance-')
         uses: actions/upload-artifact@v4
