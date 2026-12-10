@@ -12,7 +12,7 @@ from urllib.request import urlopen
 from brotli_review_notices import PACKAGE, exact_notice_rows, safe_file, require
 
 ROOT = Path(__file__).resolve().parents[1]
-BRANCH = "verify/brotli-notice-delivery-v1"
+BRANCH = "verify/psg-joint-dependency-v1"
 PREFIX = "third-party-notices/brotli-review"
 
 
