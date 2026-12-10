@@ -5,7 +5,7 @@ import {onlineFamily,onlinePackageKey,onlineIdFromFamily} from '../core/onlineFo
 import {matchesOnlinePin,parsePinnedBookFamily,pinnedBookFamily,type OnlineFontPin} from '../core/onlineFontReference';
 import type {MaterializedFont} from '../core/onlineFontMaterialized';
 import {parseRanges,validateOflNotice} from '../core/onlineFontPreview';
-import type {EpubFontBundle} from './epubFonts';
+import type {EpubFontBundle,EpubFontAsset} from './epubFonts';
 import {inspectEpubCoverage} from '../core/onlineFontCoverageClient';
 const check=(ok:unknown,message:string)=>{if(!ok)throw Error(message)};
 const MAX_BYTES=48_000_000;
@@ -29,7 +29,8 @@ export function appendPinnedEpubFont(bundle:EpubFontBundle,id:string,source:Mate
   const missing=requested.filter(cp=>!faces.some(f=>covers(f.ranges,cp)));
   check(!missing.length,'EPUB 固定字體宣告範圍缺少 '+missing.length+' 個碼位：'+id);
   const selected=faces.filter(f=>requested.some(cp=>covers(f.ranges,cp)));
-  const output=new Map<string,{name:string;bytes:Uint8Array;css:string}>();
+  const output=new Map<string,EpubFontAsset>();
+  const noticeName=id.replaceAll(':','-')+(pin?'-'+pin.manifestSha256:'')+'.txt';
   const existingBytes=bundle.assets.reduce((sum,x)=>sum+x.bytes.byteLength,0);
   let total=existingBytes;
   const sequence:string[]=[];
@@ -41,7 +42,7 @@ export function appendPinnedEpubFont(bundle:EpubFontBundle,id:string,source:Mate
       const bytes=new Uint8Array(rows[0]!.data);
       check(bytes.byteLength===records[0]!.bytes&&bytes.byteLength>=4&&String.fromCharCode(...bytes.subarray(0,4))==='wOF2','EPUB 固定字檔格式不符');
       total+=bytes.byteLength;check(total<=MAX_BYTES,'EPUB 字體資源超過容量限制');
-      asset={name:'fonts/inline-'+(bundle.assets.length+output.size+1)+'.woff2',bytes,css:''};
+      asset={name:'fonts/inline-'+(bundle.assets.length+output.size+1)+'.woff2',bytes,css:'',sources:[{family,noticeName,packageName:manifest.name,kind:'pinned-package',sourcePath:face.file,version:manifest.version,sourceSha256:records[0]!.sha256,originalNoticeSha256:manifest.licenseSha256,manifestSha256:admission.manifestSha256,integrity:admission.integrity}]};
       output.set(face.file,asset);
     }
     // Preserve original face declaration order even when several declarations
@@ -51,8 +52,10 @@ export function appendPinnedEpubFont(bundle:EpubFontBundle,id:string,source:Mate
   const result=[...output.values()];
   if(!result.length)throw Error('EPUB 固定字體沒有可收集資源：'+id);
   result[0]!.css=sequence.join('');
+  const prior=bundle.licenses.find(n=>n.name===noticeName);
+  if(prior&&prior.text!==manifest.license)throw Error('EPUB 固定字體授權文件衝突');
   bundle.assets.push(...result);
-  bundle.licenses.push({name:id.replaceAll(':','-')+(pin?'-'+pin.manifestSha256:'')+'.txt',text:manifest.license});
+  if(!prior)bundle.licenses.push({name:noticeName,text:manifest.license});
 }
 /** Include optional cross-script glyphs when supplied by the package, but
  * require every code point designated to this role. */
