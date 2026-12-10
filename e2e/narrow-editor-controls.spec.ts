@@ -68,9 +68,9 @@ for (const theme of ['light', 'dark'] as const) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/#/');
     const footer = page.locator('.library-rail-foot');
-    const link = footer.getByRole('link', { name: '版權與授權（在新分頁開啟）' });
+    const link = footer.getByRole('link', { name: '版權與授權', exact: true });
     await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).not.toHaveAttribute('target', /.+/);
     await expect(link).toHaveCSS('padding-left', '0px');
     await expect(link).toHaveCSS('border-left-width', '0px');
     for (const width of [1440, 1024, 360]) {
