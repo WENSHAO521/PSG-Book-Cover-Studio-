@@ -89,7 +89,10 @@ jobs:
       - name: Browser font regression
         run: npx playwright test e2e/brotli-replacement.spec.ts --project=desktop --retries=0
       - name: Verify actual Worker and notice delivery in local preview
+        shell: bash
         run: |
+          set -euo pipefail
+          test "$(git hash-object scripts/verify-brotli-self-production-worker.mjs)" = 97f01a4e1fcb9922a49ebd6afef47ec213eea0fa
           python3 scripts/stage-brotli-review-notice-delivery.py stage
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/joint-preview.log" 2>&1 &
           trap 'kill $! 2>/dev/null || true' EXIT
@@ -97,8 +100,26 @@ jobs:
             if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
             sleep 1
           done
-          node scripts/verify-brotli-self-production-worker.mjs | tee "$RUNNER_TEMP/joint-worker-review.json"
+          curl -fsS http://127.0.0.1:4173/ >/dev/null
+          node scripts/verify-brotli-self-production-worker.mjs > "$RUNNER_TEMP/joint-worker-review.json"
           python3 scripts/stage-brotli-review-notice-delivery.py verify-http http://127.0.0.1:4173 > "$RUNNER_TEMP/joint-http-notice-review.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          worker=json.loads((root/'joint-worker-review.json').read_bytes())
+          notice=json.loads((root/'joint-http-notice-review.json').read_bytes())
+          assert worker['status']=='self-built-production-worker-proof'
+          assert worker['releaseReady'] is False
+          assert worker['result']['first']['ok'] is True
+          assert worker['result']['repeat']['ok'] is True
+          assert worker['result']['missing']['ok'] is False
+          assert worker['result']['invalid']['ok'] is False
+          assert any(r['status']==200 and r['sha256']=='b05d9cb2ad059042d3f371597732124a498a8523ffc18d26e8add249d0fe8c93' and 'application/wasm' in r['mime'] for r in worker['wasmResponses'])
+          assert notice['httpBytesVerified'] is True and notice['noticeReferences']==19
+          assert notice['releaseReady'] is False and notice['distributionApproved'] is False
+          print('Actual Worker and HTTP notice evidence verified')
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
