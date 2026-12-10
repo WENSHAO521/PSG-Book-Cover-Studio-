@@ -83,11 +83,55 @@ jobs:
           (t/"psg-lcms-rebuild-review.json").write_text(json.dumps(d,indent=2)+"\n")
           print(json.dumps(d,indent=2))
           PY
+      - name: Install application and Chromium
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Compare actual browser CMYK and PDF engine results
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,pathlib,os
+          p=pathlib.Path("node_modules/lcms-wasm/dist")
+          t=pathlib.Path(os.environ["RUNNER_TEMP"])/"lcms-first"
+          assert hashlib.sha256((p/"lcms.wasm").read_bytes()).hexdigest()=="dbcbee3fb3a49459a60bb6b29d6ab25fe7c219b0cc0c2b9579c0cc78f7390ddd"
+          assert hashlib.sha256((t/"lcms.wasm").read_bytes()).hexdigest()=="c96b86b2ef6ab5ba3f8a990c021135a28c72cc3d58ae8cf05f4134b6c3992b14"
+          assert hashlib.sha256((t/"lcms.js").read_bytes()).hexdigest()=="c8b9b22c6047a539a87b0480c3ac41d308b8b4f399a066d8625c14a0a2ff3f6c"
+          PY
+          PSG_CMYK_PROOF=1 PSG_CMYK_REPORT="$RUNNER_TEMP/lcms-browser-original.json" npx playwright test --config=playwright.lcms-rebuild-review.config.ts
+          cp "$RUNNER_TEMP/lcms-first/"{lcms.js,lcms.wasm,lcms.min.js,lcms.min.js.map} node_modules/lcms-wasm/dist/
+          PSG_CMYK_PROOF=1 PSG_CMYK_REPORT="$RUNNER_TEMP/lcms-browser-rebuilt.json" npx playwright test --config=playwright.lcms-rebuild-review.config.ts
+          python3 - <<'PY'
+          import json,os,pathlib,hashlib
+          t=pathlib.Path(os.environ["RUNNER_TEMP"])
+          a=json.loads((t/"lcms-browser-original.json").read_text())
+          b=json.loads((t/"lcms-browser-rebuilt.json").read_text())
+          assert len(a)==len(b)==4
+          rows=[]
+          for old,new in zip(a,b):
+              for k in ["id","condition","iccSha256","rgb"]:
+                  assert old[k]==new[k]
+              d={"id":old["id"],"iccSha256":old["iccSha256"]}
+              for mode in ["relative","perceptual"]:
+                  assert len(old[mode])==len(new[mode])==32
+                  diffs=[abs(x-y) for x,y in zip(old[mode],new[mode])]
+                  d[mode]={"samples":len(diffs),"changed":sum(x!=0 for x in diffs),"maxChannelDifference":max(diffs)}
+              rows.append(d)
+          exact=a==b
+          report={"status":"lcms-browser-comparison-review-only","releaseReady":False,"distributionApproved":False,"profiles":rows,"exactSamplesMatch":exact,"scope":"Existing browser proof: four pinned ICC profiles, eight pixels per profile and two intents. Both runs validate PDF image and embedded ICC structure, not full print certification."}
+          (t/"lcms-browser-comparison.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report,indent=2))
+          assert exact,"CMYK sample differences require further review"
+          PY
       - run: node scripts/verify-production-release-hold.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: psg-lcms-reconstruction-metadata-only
-          path: ${{ runner.temp }}/psg-lcms-rebuild-review.json
+          path: |
+            ${{ runner.temp }}/psg-lcms-rebuild-review.json
+            ${{ runner.temp }}/lcms-browser-original.json
+            ${{ runner.temp }}/lcms-browser-rebuilt.json
+            ${{ runner.temp }}/lcms-browser-comparison.json
           retention-days: 7
           if-no-files-found: warn
