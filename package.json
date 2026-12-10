@@ -3,7 +3,8 @@
   "version": "1.1.0",
   "private": true,
   "license": "AGPL-3.0-only",
-  "author": "全景印務",
+  "author": "Panorama Scholarly Group Ltd.",
+  "homepage": "https://panorama-sg.com/",
   "type": "module",
   "description": "全景印務：學術圖書展開封面的編輯、印前檢查與 PDF 輸出工具",
   "engines": {

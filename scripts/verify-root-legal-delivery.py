@@ -53,6 +53,8 @@ def main():
     parser.feed(index.decode("utf-8"))
     require(all(x in parser.links for x in ("./LICENSE.txt","./NOTICE.txt")),"Legal index links missing")
     require("Based on PSG Book Cover Studio, © 全景印務" in index.decode("utf-8"),"Attribution missing")
+    require("Copyright © 2026 Panorama Scholarly Group Ltd." in index.decode("utf-8"),"Owner attribution missing")
+    require("https://panorama-sg.com/" in parser.links,"Owner website link missing")
     print(json.dumps({"status":"application-root-legal-http-review-only","releaseReady":False,
         "distributionApproved":False,"documents":docs,"indexSha256":sha(index),
         "httpBytesVerified":True,"limitations":["Local Vite preview only; no Cloudflare deployment.",

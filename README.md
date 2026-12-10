@@ -12,7 +12,7 @@
 
 ## 01 / 產品定位
 
-<p>全景印務是全景出版的開源圖書製作系統，將出版資訊管理、稿件編輯、封面設計、正文排印、品質檢查及多格式交付整合於同一工作台。它以完整圖書而非單張封面或單一文件為設計對象，讓書目、書稿、圖像、字體與版式在出版過程中保持關聯。</p>
+<p>全景印務是 Panorama Scholarly Group Ltd.（PSG）旗下的開源圖書製作系統，將出版資訊管理、稿件編輯、封面設計、正文排印、品質檢查及多格式交付整合於同一工作台。它以完整圖書而非單張封面或單一文件為設計對象，讓書目、書稿、圖像、字體與版式在出版過程中保持關聯。</p>
 
 <p>面向出版社、學術研究機構、編輯與美術設計人員，以及獨立出版者，適用於學術專著、研究報告、人文著作、文獻整理、經典再版及多卷冊圖書。</p>
 
@@ -132,7 +132,8 @@
   <table>
     <thead><tr><th align="left">資源</th><th align="left">授權或來源</th></tr></thead>
     <tbody>
-      <tr><td>Fontsource 字體（Noto／思源、昭源、霞鶩文楷、IBM Plex、Literata、Crimson Pro、Amiri、EB Garamond、Source 系列等）</td><td>SIL Open Font License 1.1；以各字族授權文件為準</td></tr>
+      <tr><td>Fontsource 字體（Noto／思源、霞鶩文楷、IBM Plex、Literata、Crimson Pro、Amiri、EB Garamond、Source 系列等）</td><td>SIL Open Font License 1.1；以各字族授權文件為準</td></tr>
+      <tr><td>昭源黑體、昭源宋體（原作者官方網頁字體）</td><td>SIL OFL 1.1；<a href="docs/third-party-notices/chiron-hei-hk-official-OFL-review.md">黑體</a>／<a href="docs/third-party-notices/chiron-sung-hk-official-OFL-review.md">宋體</a>原始授權</td></tr>
       <tr><td>QJ Xingshu、QJ Maobi</td><td>SIL OFL 1.1 派生字體；<a href="src/fonts/brush/README.md">來源與聲明</a></td></tr>
       <tr><td>QJ Chuanming（I.Ming 派生）</td><td>IPA Font License v1.0；<a href="src/fonts/chuanming/README.md">來源與聲明</a></td></tr>
       <tr><td>The Metropolitan Museum of Art Open Access 館藏圖像</td><td>CC0 1.0；<a href="src/cover/masters/art/provenance.json">逐件來源</a></td></tr>
@@ -149,8 +150,8 @@
 <p>舊版 ECI 內建資源已從現行源碼樹移除；其歷史資源另有授權盤點記錄。各第三方素材的獨立授權仍然有效，使用者須依法取得使用及嵌入權利。</p>
 
 <h2>版權與授權</h2>
-<p>Copyright © 2026 全景印務. All rights reserved except as granted under the applicable license.</p>
-<p>本專案原始碼依 <a href="LICENSE">GNU Affero General Public License v3.0</a>（AGPL-3.0-only）及 <a href="NOTICE">NOTICE</a> 所載第 7 條附加條款授權。使用、修改、再散布及提供網路服務時，須遵循適用的原始碼提供、署名及修改標示義務。開源授權不授予「全景印務」名稱及標誌的商標使用權；第三方資源依各自授權。其他授權安排請聯繫全景印務。</p>
+<p>Copyright © 2026 Panorama Scholarly Group Ltd. All rights reserved except as granted under the applicable license.</p>
+<p>本專案原始碼依 <a href="LICENSE">GNU Affero General Public License v3.0</a>（AGPL-3.0-only）及 <a href="NOTICE">NOTICE</a> 所載第 7 條附加條款授權。使用、修改、再散布及提供網路服務時，須遵循適用的原始碼提供、署名及修改標示義務。開源授權不授予「全景印務」名稱及標誌的商標使用權；第三方資源依各自授權。其他授權安排請聯繫 <a href="https://panorama-sg.com/">Panorama Scholarly Group Ltd.</a>。</p>
 
 <hr>
 <div align="center">

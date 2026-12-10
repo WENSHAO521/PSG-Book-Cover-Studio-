@@ -15,13 +15,16 @@ for (const width of [1440, 360]) {
       const [popup]=await Promise.all([page.waitForEvent('popup'),link.click()]);
       await popup.waitForLoadState('domcontentloaded');
       await expect(popup.getByRole('heading',{name:'版權與授權 / Legal notices'})).toBeVisible();
+      await expect(popup.getByText('Copyright © 2026 Panorama Scholarly Group Ltd.',{exact:true})).toBeVisible();
       await expect(popup.getByText('Based on PSG Book Cover Studio, © 全景印務',{exact:true})).toBeVisible();
+      await expect(popup.getByRole('link',{name:'Panorama Scholarly Group Ltd.',exact:true})).toHaveAttribute('href','https://panorama-sg.com/');
       await expect(popup.getByRole('link',{name:/GNU AGPL/})).toHaveAttribute('href','./LICENSE.txt');
       await expect(popup.getByRole('link',{name:/版權與附加條款/})).toHaveAttribute('href','./NOTICE.txt');
       await popup.close();
       expect(page.url()).toBe(current);
       await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
     }
+    await expect(page.getByText('© 2026 Panorama Scholarly Group Ltd.',{exact:true})).toBeVisible();
     await check();
     const id=await newBook(page);
     await page.goto('/#/p/'+id+'/info/book');
