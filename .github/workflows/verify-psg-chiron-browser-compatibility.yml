@@ -1,0 +1,48 @@
+name: PSG Chiron browser compatibility review
+on:
+  push:
+    branches:
+      - verify/psg-chiron-browser-compatibility-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 57b46f92b324a5bbf40e04ba8af42d9a0d5d5c31
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Compare pinned candidate and original fixture only
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare-chiron-compatibility-fixture.py "$RUNNER_TEMP/chiron-fixture"
+          python3 -m http.server 4178 --bind 127.0.0.1 --directory "$RUNNER_TEMP/chiron-fixture" > "$RUNNER_TEMP/chiron-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do if curl -fsS http://127.0.0.1:4178/fixture.json >/dev/null; then break; fi; sleep 1; done
+          node scripts/review-chiron-browser-compatibility.mjs "$RUNNER_TEMP/chiron-fixture/fixture.json" > "$RUNNER_TEMP/chiron-browser-review.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads((Path(os.environ['RUNNER_TEMP'])/'chiron-browser-review.json').read_bytes())
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert len(j['rows'])==4 and len(j['comparisons'])==2
+          print(json.dumps(j['comparisons'],ensure_ascii=False,indent=2))
+          PY
+          node scripts/verify-production-release-hold.mjs
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-chiron-browser-review-metadata-only
+          path: |
+            ${{ runner.temp }}/chiron-browser-review.json
+            ${{ runner.temp }}/chiron-fixture/fixture.json
+          if-no-files-found: error
+          retention-days: 7
