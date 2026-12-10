@@ -26,6 +26,16 @@ LCMS_CORE = {
     "sha256": "6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31",
     "bytes": 1080,
 }
+CITEPROC = {
+    "slot": "node_modules/citeproc",
+    "version": "2.4.63",
+    "declaredLicense": "CPAL-1.0 OR AGPL-1.0",
+    "integrity": "sha512-68F95Bp4UbgZU/DBUGQn0qV3HDZLCdI9+Bb2ByrTaNJDL5VEm9LqaiNaxljsvoaExSLEXe1/r6n2Z06SCzW3/Q==",
+    "entrypointSha256": "55abba1a8b8b48c14323fd053f9646013b4b7a0c977938064ecf5195a502b9f1",
+    "licenseSha256": "b96ca8e1716f93449b480083c7510c18d129fa9afa4644d62c6347c06177ce30",
+    "sourceCommit": "73bc1b44bc7d54d0bfec4e070fd27f5efe024ff9",
+    "localPath": "docs/third-party-notices/citeproc-2.4.63-LICENSE.txt",
+}
 LOCAL = (
     "LICENSE", "NOTICE", "src/icc/LICENSE-CC0-1.0.txt",
     "src/fonts/brush/OFL.txt", "src/fonts/brush/README.md",
@@ -117,6 +127,27 @@ def collect(root, output):
             for p in sorted(folder.iterdir()):
                 if LEGAL.fullmatch(p.name) and p.is_file():
                     row["notices"].append(copy(p.relative_to(root).as_posix()))
+            if rel == CITEPROC["slot"]:
+                if (locked.get("version") != CITEPROC["version"] or
+                        locked.get("integrity") != CITEPROC["integrity"] or
+                        locked.get("license") != CITEPROC["declaredLicense"] or
+                        installed.get("name") != "citeproc" or
+                        installed.get("version") != CITEPROC["version"] or
+                        installed.get("license") != CITEPROC["declaredLicense"]):
+                    raise ValueError("citeproc release identity mismatch")
+                entry = safe_under(root, rel + "/citeproc_commonjs.js")
+                original = safe_under(root, CITEPROC["localPath"])
+                if (not entry.is_file() or not 0 < entry.stat().st_size <= MAX_DOC or
+                        hashlib.sha256(entry.read_bytes()).hexdigest() != CITEPROC["entrypointSha256"] or
+                        not original.is_file() or original.stat().st_size != 1017 or
+                        hashlib.sha256(original.read_bytes()).hexdigest() != CITEPROC["licenseSha256"] or
+                        not any(n["sha256"] == CITEPROC["licenseSha256"] for n in row["notices"])):
+                    raise ValueError("citeproc source or original LICENSE identity mismatch")
+                row["status"] = "license-election-review-required"
+                row["noticeOrigin"] = "package-root-matches-exact-upstream-license"
+                row["licenseEvidence"] = {"sourceCommit": CITEPROC["sourceCommit"],
+                    "textualOptions": ["CPAL-1.0-or-later", "AGPL-3.0-or-later"],
+                    "metadataDiscrepancy": True, "selectedLicense": None}
             if rel == LCMS_CORE["slot"]:
                 if (locked.get("version") != LCMS_CORE["version"] or
                         locked.get("integrity") != LCMS_CORE["lockIntegrity"] or
