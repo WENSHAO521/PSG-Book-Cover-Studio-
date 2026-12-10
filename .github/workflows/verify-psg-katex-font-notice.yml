@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0c0dd7ffbf44a50d4374d64ab21a4befe50c4e44
+          ref: 59dd12707943491fa8c213f345170fc8a7b200cc
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
@@ -39,5 +39,5 @@ jobs:
           done
           test "$(git diff --cached --name-only | wc -l)" -eq 2
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'docs(compliance): retain verified KaTeX font-specific notice candidate'
-          test "$(git rev-parse HEAD^)" = 0c0dd7ffbf44a50d4374d64ab21a4befe50c4e44
+          test "$(git rev-parse HEAD^)" = 59dd12707943491fa8c213f345170fc8a7b200cc
           git push origin HEAD:refs/heads/feat/licensed-dependency-migration
