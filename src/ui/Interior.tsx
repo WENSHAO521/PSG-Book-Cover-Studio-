@@ -348,7 +348,7 @@ function LayoutOverview({ project, interior, volume, open }: { project: Project;
               onPick={() => { if (t.id !== l.template) editInterior('template', (it) => applyTemplate(it, t.id, 'inherit')); }} />
           ))}
         </div>
-        <button type="button" className="lo-more" onClick={() => open('templates')}>十國版式全部 {TEMPLATE_REGISTRY.length} 款<Icon name="chevron" /></button>
+        <button type="button" className="lo-more" onClick={() => open('templates')}>全部版式模板 {TEMPLATE_REGISTRY.length} 款<Icon name="chevron" /></button>
       </section>
       {rows.map(([k, title, value]) => (
         <button key={k} type="button" className="group lo-row" onClick={() => open(k)}>

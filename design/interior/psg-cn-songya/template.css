@@ -1,0 +1,95 @@
+/* psg-cn-songya · 宋韻圖文 · 宋代生活與名畫圖文書
+ * 2026-12-10 依使用者上傳的宋代生活圖文書內頁（薄荷藍扉頁、目錄、卷首語、綠色章首頁）重新設計，只取構圖與色彩，不沿用原書文字與圖。
+ * 標誌構圖：扉頁整頁薄荷青、書名細宋大字直排反白；章首頁切口一側滿高的綠色色帶，章號白字直書在帶上，章名細宋靠在帶旁。
+ * 目錄、方框、編首語用淡青底、不加框線；標題細宋、字距疏朗，節號與注號綠色；書眉小字淡綠、無線。
+ */
+.psg-v3.tpl-psg-cn-songya { --ink: #26251f; --soft: #77766c; --hair: .3pt; --song: #5f8f5a; --qing: #e6f1ee; --qing2: #cfe5e0; }
+
+/* ── 扉頁：整頁薄荷青，書名細宋大字直排反白，副書名直排在左旁；作者與出版社收在下方（格線排，長書名多欄也不互壓） ── */
+.psg-v3.tpl-psg-cn-songya .ip-page.kind-title:has(.ip-title:not(.ip-title-half)) { background: var(--qing2); }
+.psg-v3.tpl-psg-cn-songya .ip-title:not(.ip-title-half) { display: grid; grid-template-columns: 1fr auto auto; grid-template-rows: auto 1fr auto auto; column-gap: 7mm; padding-block: 6% 0; text-align: start; }
+.psg-v3.tpl-psg-cn-songya .ip-title:not(.ip-title-half) .ip-t-main { grid-column: 3; grid-row: 1; writing-mode: vertical-rl; font-family: var(--f-head); font-weight: 300; font-size: 4.2em; line-height: 1.5; letter-spacing: .12em; color: #fff; max-inline-size: 110mm; }
+.psg-v3.tpl-psg-cn-songya .ip-title:not(.ip-title-half) .ip-t-sub { grid-column: 2; grid-row: 1; align-self: start; margin: 4mm 0 0; writing-mode: vertical-rl; font-family: var(--f-head); line-height: 1.6; letter-spacing: .3em; color: var(--ink); opacity: .72; max-inline-size: 90mm; }
+.psg-v3.tpl-psg-cn-songya .ip-title:not(.ip-title-half) .ip-t-vol { grid-column: 2 / -1; grid-row: 2; align-self: start; justify-self: end; margin-block-start: 4mm; color: var(--ink); }
+.psg-v3.tpl-psg-cn-songya .ip-title:not(.ip-title-half) .ip-t-authors { grid-column: 1 / -1; grid-row: 3; justify-self: end; margin: 0; font-family: var(--f-head); letter-spacing: .2em; color: var(--ink); }
+.psg-v3.tpl-psg-cn-songya .ip-title:not(.ip-title-half) .ip-t-pub { grid-column: 1 / -1; grid-row: 4; justify-self: end; font-size: .82em; color: var(--ink); opacity: .7; letter-spacing: .12em; }
+.psg-v3.tpl-psg-cn-songya .ip-title-half { padding-block-start: 18%; align-items: flex-end; }
+.psg-v3.tpl-psg-cn-songya .ip-title-half .ip-t-main { writing-mode: vertical-rl; font-family: var(--f-head); font-weight: 600; font-size: 1.9em; letter-spacing: .2em; color: var(--song); padding-inline-start: 3mm; border-inline-start: .5pt solid var(--song); }
+
+/* ── 章首頁（獨立一頁）：切口滿高綠帶＋白字直書章號；章名細宋，帶下方可放自己的圖 ── */
+.psg-v3.tpl-psg-cn-songya .ip-page .psg-deco > :is(.psg-band, .psg-vtext) { display: block; }
+.psg-v3.tpl-psg-cn-songya .ip-page .psg-deco > .psg-band { background: var(--accent-fill, var(--song)); }
+.psg-v3.tpl-psg-cn-songya .ip-page .psg-deco > .psg-vtext { display: flex; top: 14%; padding: 0; background: none; color: #fff; font: 300 15pt/1 var(--f-head); letter-spacing: .5em; justify-content: center; }
+.psg-v3.tpl-psg-cn-songya .ip-chead.kind-body { padding-inline: 0; text-align: start; justify-content: flex-start; padding-block: calc(var(--c-top) * var(--ph) - var(--mt)) 0; }
+.psg-v3.tpl-psg-cn-songya .ip-chead.kind-body .ip-cnum { display: none; }
+.psg-v3.tpl-psg-cn-songya .ip-chead.kind-body .ip-ctitle { font-family: var(--f-head); font-weight: var(--c-weight); font-size: var(--c-title); line-height: 1.4; letter-spacing: var(--c-track); color: var(--ink); max-inline-size: 96%; }
+.psg-v3.tpl-psg-cn-songya .ip-chead.kind-body .ip-corn { inline-size: 10mm; margin-block-start: 7mm; margin-inline: 0; border-block-start: 1pt solid var(--song); }
+.psg-v3.tpl-psg-cn-songya .ip-chead .ip-cabs { color: var(--soft); font-family: var(--f-head); margin-block-start: 5mm; line-height: 1.9; }
+/* 章接排（不另起頁）時沒有色帶：章號改成綠色小字 */
+.psg-v3.tpl-psg-cn-songya.chapter-inline .ip-chead.kind-body { padding-block: 10mm 8mm; }
+.psg-v3.tpl-psg-cn-songya.chapter-inline .ip-chead.kind-body .ip-cnum { display: block; margin-block-end: .8em; font-family: var(--f-head); font-size: .9em; letter-spacing: .4em; color: var(--song); }
+
+/* ── 編首頁：整頁淡青，編名細宋居中；編首語接在淡青色塊裡 ── */
+.psg-v3.tpl-psg-cn-songya .ip-chead.kind-part { justify-content: flex-start; padding-block: 34% 0; padding-inline: 0; text-align: center; }
+.psg-v3.tpl-psg-cn-songya .ip-chead.kind-part .ip-cnum { font-family: var(--f-head); letter-spacing: .5em; font-size: .92em; color: var(--song); margin-block-end: 1em; }
+.psg-v3.tpl-psg-cn-songya .ip-chead.kind-part .ip-ctitle { font-family: var(--f-head); font-weight: 400; font-size: 2.1em; letter-spacing: .16em; line-height: 1.35; }
+.psg-v3.tpl-psg-cn-songya .ip-chead.kind-part .ip-corn { inline-size: 8mm; margin-block-start: 6mm; margin-inline: auto; border-block-start: 1pt solid var(--song); }
+.psg-v3.tpl-psg-cn-songya .is-part-leaf .ip-frame .ip-p { background: var(--qing); padding-block: .2em; padding-inline: 1.1em; color: #3c3b33; }
+.psg-v3.tpl-psg-cn-songya .is-part-first .ip-frame:first-child .ip-p:first-of-type { padding-block-start: 1em; }
+.psg-v3.tpl-psg-cn-songya .is-part-last .ip-frame:not(:has(~ .ip-frame > *)) .ip-p:last-child { padding-block-end: 1em; }
+
+/* ── 序、卷首語、目錄、參考文獻、後記：細宋居中，標題下一道短綠線 ── */
+.psg-v3.tpl-psg-cn-songya.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { padding-block: 20mm 10mm; padding-inline: 0; text-align: center; border: 0; }
+.psg-v3.tpl-psg-cn-songya.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-head); font-weight: 500; font-size: 1.6em; letter-spacing: .4em; color: var(--ink); }
+.psg-v3.tpl-psg-cn-songya.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { inline-size: 7mm; margin-block: 4mm 0; margin-inline: auto; border-block-start: 1pt solid var(--song); }
+
+/* ── 目錄：章行細宋、底下一道細線（不用引線）；編行綠色疏排；頁碼綠色 ── */
+.psg-v3.tpl-psg-cn-songya .ip-toc { font-family: var(--f-head); line-height: 2.1; }
+.psg-v3.tpl-psg-cn-songya .ip-toc-d { visibility: hidden; }
+.psg-v3.tpl-psg-cn-songya .ip-toc.l1 { margin-block-start: .5em; background: linear-gradient(var(--qing2), var(--qing2)) left bottom / 100% .4pt no-repeat; }
+.psg-v3.tpl-psg-cn-songya .ip-toc.l1.is-chapter-bold { font-weight: 600; }
+.psg-v3.tpl-psg-cn-songya .ip-toc.is-part { color: var(--song); font-weight: 500; font-size: .9em; letter-spacing: .3em; margin-block-start: 1.3em; }
+.psg-v3.tpl-psg-cn-songya .ip-toc.l2 { font-size: .9em; color: var(--soft); padding-inline-start: 1.8em !important; }
+.psg-v3.tpl-psg-cn-songya .ip-toc-p { color: var(--song); font-weight: 400; }
+.psg-v3.tpl-psg-cn-songya .ip-toc-n { min-inline-size: 4.4em; color: var(--song); }
+
+/* ── 正文標題：細宋，節號綠色；小節加綠色短點 ── */
+.psg-v3.tpl-psg-cn-songya .ip-h { font-family: var(--f-head); }
+.psg-v3.tpl-psg-cn-songya .ip-h2 { font-size: var(--h2); font-weight: 600; letter-spacing: .08em; margin-block: calc(var(--ln) * 1.5) calc(var(--ln) * .6); }
+.psg-v3.tpl-psg-cn-songya .ip-h2 .ip-hn { color: var(--song); margin-inline-end: .6em; }
+.psg-v3.tpl-psg-cn-songya .ip-h3 { font-size: var(--h3); font-weight: 600; color: #3d4a38; }
+.psg-v3.tpl-psg-cn-songya .ip-h4 { font-weight: 500; color: var(--soft); }
+
+.psg-v3.tpl-psg-cn-songya .ip-epigraph { margin-inline-start: 34%; color: var(--soft); font-family: var(--f-head); font-size: .92em; }
+.psg-v3.tpl-psg-cn-songya .ip-quote { margin-inline: 2em 0; color: #4a4a40; font-family: var(--f-head); }
+
+/* ── 方框：淡青底無框；重點：淡青底＋綠色短豎線；規劃原文：上下細青線 ── */
+.psg-v3.tpl-psg-cn-songya .ip-box { --box-bg: var(--qing); background: var(--box-bg); border: 0; padding-inline: 1.2em; }
+.psg-v3.tpl-psg-cn-songya .ip-box.is-box-first { padding-block-start: .9em; }
+.psg-v3.tpl-psg-cn-songya .ip-box.is-box-last { padding-block-end: .9em; }
+.psg-v3.tpl-psg-cn-songya .ip-box-l { color: var(--song); font-family: var(--f-head); letter-spacing: .1em; }
+.psg-v3.tpl-psg-cn-songya .ip-box-t { font-family: var(--f-head); color: var(--song); }
+.psg-v3.tpl-psg-cn-songya .ip-box-plan-text { --box-bg: transparent; font-family: var(--f-body); border-inline: 0; }
+.psg-v3.tpl-psg-cn-songya .ip-box-plan-text.is-box-first { border-block-start: .6pt solid var(--qing2); }
+.psg-v3.tpl-psg-cn-songya .ip-box-plan-text.is-box-last { border-block-end: .6pt solid var(--qing2); }
+.psg-v3.tpl-psg-cn-songya .ip-box-thesis { background: var(--qing); padding: .9em 1.2em; margin-block: 1em; font-family: var(--f-head); font-weight: 600; color: #3d4a38; }
+.psg-v3.tpl-psg-cn-songya .ip-box-thesis::before { content: ""; display: inline-block; inline-size: 1mm; block-size: .9em; background: var(--accent-fill, var(--song)); margin-inline-end: .6em; vertical-align: -.08em; }
+
+.psg-v3.tpl-psg-cn-songya .ip-cl { color: var(--song); font-family: var(--f-head); font-weight: 600; }
+.psg-v3.tpl-psg-cn-songya .ip-tbl table { border-block-start: .8pt solid var(--song); border-block-end: .8pt solid var(--song); }
+.psg-v3.tpl-psg-cn-songya .ip-fig figcaption { font-family: var(--f-head); text-align: start; color: var(--soft); }
+
+/* ── 注：綠色注號，分隔線短而細 ── */
+.psg-v3.tpl-psg-cn-songya .ip-fnref { color: var(--song); }
+.psg-v3.tpl-psg-cn-songya .ip-note .ip-nl { color: var(--song); }
+.psg-v3.tpl-psg-cn-songya .ip-notes { color: #55554c; }
+.psg-v3.tpl-psg-cn-songya .ip-notes::before { inline-size: 16%; border-block-start: .5pt solid var(--song); }
+
+/* ── 書眉、頁碼：細宋小字、淡綠、無線 ── */
+.psg-v3.tpl-psg-cn-songya .ip-rh { border: 0; font-family: var(--f-head); font-size: 7.5pt; letter-spacing: .2em; color: #8aa585; }
+.psg-v3.tpl-psg-cn-songya .ip-folio { font-family: var(--f-head); font-size: 8pt; color: var(--song); }
+.psg-v3.tpl-psg-cn-songya .ip-page:is(.kind-body, .kind-opening) .ip-li .ip-mk { color: var(--song); }
+
+/* 章名不壓進切口色帶：色帶約佔版心寬的三分之一，章名在色帶那一側讓出 33% */
+.psg-v3.tpl-psg-cn-songya:not(.chapter-inline) .ip-page.is-recto .ip-chead.kind-body { padding-inline-end: 33%; }
+.psg-v3.tpl-psg-cn-songya:not(.chapter-inline) .ip-page.is-verso .ip-chead.kind-body { padding-inline-start: 33%; }

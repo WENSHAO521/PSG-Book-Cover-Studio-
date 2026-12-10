@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs';
  * 正文樣式系統樣張：每款母版排同一本小書，截下目錄、編首、章首、正文（含節與小標）。
  * 設定 PROOF_DIR 時另存 PNG（Phase 0 基線與各階段前後比較）。
  */
-const MASTERS = ['psg-cn-gb', 'psg-tw-wenku', 'psg-jp-bunko', 'psg-kr-essay', 'psg-uk-penguin', 'psg-us-chicago', 'psg-de-bauhaus', 'psg-fr-gallimard', 'psg-ch-swiss', 'psg-se-nordic'];
+const MASTERS = ['psg-cn-gb', 'psg-tw-wenku', 'psg-jp-bunko', 'psg-kr-essay', 'psg-uk-penguin', 'psg-us-chicago', 'psg-de-bauhaus', 'psg-fr-gallimard', 'psg-ch-swiss', 'psg-se-nordic', 'psg-cn-songya'];
 const dir = process.env.PROOF_DIR;
 
 for (const template of MASTERS) {

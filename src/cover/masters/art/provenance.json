@@ -942,5 +942,237 @@
    }
   ],
   "visuallyReviewed": false
+ },
+ {
+  "id": "met-55417",
+  "objectId": 55417,
+  "title": "Kinkakuji seen in Falling Snow",
+  "artist": "Hasegawa Sadanobu",
+  "culture": "Japan",
+  "date": "",
+  "medium": "Woodblock print; ink and color on paper",
+  "creditLine": "Rogers Fund, 1922",
+  "accessionNumber": "JP1405",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/55417",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP130165.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 3875,
+   "height": 2660
+  },
+  "crop": {
+   "x": 95,
+   "y": 75,
+   "width": 3685,
+   "height": 2505
+  },
+  "preview": {
+   "file": "met-55417.jpg",
+   "width": 2400,
+   "height": 1631,
+   "sha256": "87a5801f6dbece864c9b2f662c0e369e18a824eabb5a94192713e37774675b1c"
+  },
+  "uses": [
+   {
+    "master": "pcm-g-yege",
+    "use": "封面直條窗景（金閣）",
+    "placedMm": [
+     40,
+     172
+    ],
+    "effectivePpiFromOriginal": 370,
+    "printReady": true
+   },
+   {
+    "master": "pcm-g-xuege",
+    "use": "封面上半滿版版畫",
+    "placedMm": [
+     182,
+     140
+    ],
+    "effectivePpiFromOriginal": 454,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-749407",
+  "objectId": 749407,
+  "title": "The Fury of Monk Raigō",
+  "artist": "Kobayashi Kiyochika",
+  "culture": "Japan",
+  "date": "ca. 1900",
+  "medium": "Hanging scroll; ink, color, and gold paint on silk",
+  "creditLine": "Purchase, Friends of Asian Art Gifts, 2017",
+  "accessionNumber": "2017.292",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/749407",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP-14063-022.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 3001,
+   "height": 4000
+  },
+  "crop": {
+   "x": 1000,
+   "y": 300,
+   "width": 1800,
+   "height": 2260
+  },
+  "preview": {
+   "file": "met-749407.jpg",
+   "width": 1400,
+   "height": 1758,
+   "sha256": "0854e3250d6e0f22a8768611d63a0a381f50a90f142a812d8e468c51e5c7924c"
+  },
+  "uses": [
+   {
+    "master": "pcm-g-fenjin",
+    "use": "封面書名後的火焰局部（正片疊底）",
+    "placedMm": [
+     96,
+     124
+    ],
+    "effectivePpiFromOriginal": 463,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-40004",
+  "objectId": 40004,
+  "title": "In the Palace",
+  "artist": "Unidentified artist",
+  "culture": "China",
+  "date": "before 1140",
+  "medium": "Handscroll; ink and touches of color on silk",
+  "creditLine": "Purchase, Douglas Dillon Gift, 1978",
+  "accessionNumber": "1978.4",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/40004",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP204392_93_CRD.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 2180,
+   "height": 740
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 2180,
+   "height": 740
+  },
+  "preview": {
+   "file": "met-40004.jpg",
+   "width": 2180,
+   "height": 740,
+   "sha256": "ad178ab97f92e5519b713dd9977ee5ee9ad30e3822e3b82a73b420c7dada109d"
+  },
+  "uses": [
+   {
+    "master": "pcm-g-songyun",
+    "use": "封面下方白描仕女長條（去絹色）",
+    "placedMm": [
+     182,
+     62
+    ],
+    "effectivePpiFromOriginal": 303,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false,
+  "processing": "Silk tone removed for a white ground: luminance divided by a blurred local background, then levels; ink lines kept, colour reduced."
+ },
+ {
+  "id": "met-40433",
+  "objectId": 40433,
+  "title": "Scholar admiring plum blossoms",
+  "artist": "Unidentified artist",
+  "culture": "China",
+  "date": "13th century",
+  "medium": "Hanging scroll; ink and color on silk",
+  "creditLine": "Purchase, The Dillon Fund Gift, 1988",
+  "accessionNumber": "1988.153.2",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/40433",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP-36423-002.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 1699,
+   "height": 4000
+  },
+  "crop": {
+   "x": 300,
+   "y": 210,
+   "width": 1110,
+   "height": 3630
+  },
+  "preview": {
+   "file": "met-40433.jpg",
+   "width": 1000,
+   "height": 3270,
+   "sha256": "80039db4f54cb218002aa43d323e73c40c60ad8f26f6c581d8913c3bad562ef2"
+  },
+  "uses": [
+   {
+    "master": "pcm-g-qingci",
+    "use": "封面左半滿版立軸",
+    "placedMm": [
+     88,
+     256
+    ],
+    "effectivePpiFromOriginal": 320,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false,
+  "processing": "Brightness +18% and contrast +12% on the cropped painting (hue unchanged)."
+ },
+ {
+  "id": "met-40063",
+  "objectId": 40063,
+  "title": "Sparrows, plum blossoms, and bamboo",
+  "artist": "Unidentified artist",
+  "culture": "China",
+  "date": "late 12th century",
+  "medium": "Fan mounted as an album leaf; ink and color on silk",
+  "creditLine": "Bequest of Mary Clark Thompson, 1923",
+  "accessionNumber": "24.80.487",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/40063",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP153502.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 3857,
+   "height": 3480
+  },
+  "crop": {
+   "x": 230,
+   "y": 110,
+   "width": 3520,
+   "height": 3220
+  },
+  "preview": {
+   "file": "met-40063.jpg",
+   "width": 1600,
+   "height": 1464,
+   "sha256": "117a9c8c1f0d7a89d49c8f2535e5eed5f77622f994266075a11eb0f74eb906f3"
+  },
+  "uses": [
+   {
+    "master": "pcm-g-tuanshan",
+    "use": "封面中央團扇",
+    "placedMm": [
+     104,
+     96
+    ],
+    "effectivePpiFromOriginal": 852,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
  }
 ]

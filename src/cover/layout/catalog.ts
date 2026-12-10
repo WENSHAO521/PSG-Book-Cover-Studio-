@@ -5,6 +5,7 @@ import { cBlock, cDetail, cSlip, cSlips } from './styles/oriental';
 import { dBleed, dObject, dWindow } from './styles/image';
 import { eBars, eCircles, eLetter, eNumber, ePhoto } from './styles/geometric';
 import { fAlbum, fDisc, fGhost, fMark, fMoonGate, fScroll, fStagger, fColophon } from './styles/glyph';
+import { gCeladon, gFan, gFlame, gNight, gSnow, gSong } from './styles/literary';
 
 /**
  * 新母版：版式＋館藏圖＋四色＋樣式表預設。編號 101 起（01 文衡保留）。
@@ -89,6 +90,26 @@ export const LAYOUT_MASTER_SPECS: MasterSpec[] = [
   { id: 'pcm-f-juanzhou', no: 158, zh: '卷軸', en: 'Handscroll', series: 'glyph', layout: fScroll,
     pal: { paper: '#f5f2ea', ink: '#1a1814', accent: '#7a5a2e', mute: '#7d7568' },
     art: [{ met: 36019, focus: '35% 50%' }] },
+
+  /* G 文學書衣（2026-12-10 參考兩本書的整套書籍設計：只取構圖，圖用館藏 CC0） */
+  { id: 'pcm-g-fenjin', no: 161, zh: '焚金', en: 'Burning Gold', series: 'literary', layout: gFlame,
+    pal: { paper: '#a07d4c', ink: '#221d19', accent: '#9b1c17', mute: '#4d3b28' },
+    art: [{ met: 749407, focus: '50% 30%' }] },
+  { id: 'pcm-g-yege', no: 162, zh: '夜閣', en: 'Night Pavilion', series: 'literary', layout: gNight,
+    pal: { paper: '#1f1d1b', ink: '#c8a46b', accent: '#a52a20', mute: '#8b7a60' },
+    art: [{ met: 55417, focus: '70% 60%' }] },
+  { id: 'pcm-g-xuege', no: 163, zh: '雪閣', en: 'Snow Pavilion', series: 'literary', layout: gSnow,
+    pal: { paper: '#f7f5f0', ink: '#1c2331', accent: '#b23a2a', mute: '#6b7282' },
+    art: [{ met: 55417, focus: '60% 55%' }] },
+  { id: 'pcm-g-songyun', no: 164, zh: '宋韻', en: 'Song Grace', series: 'literary', layout: gSong,
+    pal: { paper: '#ffffff', ink: '#2a2a28', accent: '#7a9c62', mute: '#85857c' },
+    art: [{ met: 40004, focus: '50% 50%' }] },
+  { id: 'pcm-g-qingci', no: 165, zh: '青瓷', en: 'Celadon', series: 'literary', layout: gCeladon,
+    pal: { paper: '#b7d6cf', ink: '#24403b', accent: '#3f6b63', mute: '#4f6e68' },
+    art: [{ met: 40433, focus: '50% 62%' }] },
+  { id: 'pcm-g-tuanshan', no: 166, zh: '團扇', en: 'Round Fan', series: 'literary', layout: gFan,
+    pal: { paper: '#f3efe4', ink: '#2a2925', accent: '#557f52', mute: '#837d70' },
+    art: [{ met: 40063, focus: '50% 50%' }] },
 ];
 
 /** 方向（書系欄）說明，樣張庫與選擇器分組用。 */
@@ -99,4 +120,5 @@ export const LAYOUT_SERIES = [
   { id: 'image', zh: 'D 圖像主導', en: 'D · Image-led' },
   { id: 'geometric', zh: 'E 現代平面・幾何', en: 'E · Modern Geometric' },
   { id: 'glyph', zh: 'F 書名造型', en: 'F · Title Glyphs' },
+  { id: 'literary', zh: 'G 文學書衣', en: 'G · Literary Jackets' },
 ] as const;

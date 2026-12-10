@@ -116,7 +116,7 @@ export function PaletteRow({ layout, onColors }: { layout: InteriorLayout; onCol
 }
 
 /**
- * 正文版式模板：上方是目前模板與配色，下方依系列直接列出全部 10 款（十國版式），按一下就換。
+ * 正文版式模板：上方是目前模板與配色，下方依系列直接列出全部模板（十國版式＋宋韻圖文），按一下就換。
  */
 export function TemplatePicker({ layout, size, onPick, onReset, onColors, onTrim, differs }: { layout: InteriorLayout; size: Size; onPick: (id: string) => void; onReset: () => void; onColors?: (c: ColorChoice) => void; onTrim?: (width: number, height: number) => void; differs: boolean }) {
   const cur = templateInfo(interiorTemplate(layout.template));

@@ -19,11 +19,11 @@ test('七個工作區都能開啟，舊網址導到新工作區', async ({ page 
   expect(errors).toEqual([]);
 });
 
-test('正文模板：依系列列出 10 款，按一下就換', async ({ page }) => {
+test('正文模板：依系列列出 11 款，按一下就換', async ({ page }) => {
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/layout/design`);
-  await page.getByRole('button', { name: /十國版式全部/ }).click();
-  await expect(page.locator('.ip-gallery .ip-tpl')).toHaveCount(10);
+  await page.getByRole('button', { name: /全部版式模板/ }).click();
+  await expect(page.locator('.ip-gallery .ip-tpl')).toHaveCount(11);
   await expect(page.getByRole('radiogroup', { name: '現代網格的版式模板' }).locator('.ip-tpl')).toHaveCount(3);
   await page.getByRole('radiogroup', { name: '東亞學術的版式模板' }).getByRole('radio', { name: /和式縱書/ }).click();
   await expect(page.locator('.tpl-current-name')).toContainText('和式縱書');

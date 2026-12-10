@@ -7,13 +7,13 @@ import { MASTERS, RETIRED_TEMPLATE_IDS, SERIES } from '../src/cover/masters/regi
 import { templateDef } from '../src/template/templates';
 
 describe('PSG Cover Masters 樣張庫', () => {
-  it('登記文衡＋A–F 27 款，ID 唯一且以 pcm- 開頭', () => {
-    expect(MASTERS).toHaveLength(28);
+  it('登記文衡＋A–G 33 款，ID 唯一且以 pcm- 開頭', () => {
+    expect(MASTERS).toHaveLength(34);
     expect(MASTERS[0]!.id).toBe('pcm-wenheng');
-    expect(new Set(MASTERS.map((m) => m.id)).size).toBe(28);
-    expect(new Set(MASTERS.map((m) => m.no)).size).toBe(28);
+    expect(new Set(MASTERS.map((m) => m.id)).size).toBe(34);
+    expect(new Set(MASTERS.map((m) => m.no)).size).toBe(34);
     for (const m of MASTERS) {
-      expect(m.id).toMatch(/^pcm-([a-f]-)?[a-z]+$/);
+      expect(m.id).toMatch(/^pcm-([a-g]-)?[a-z]+$/);
       expect(SERIES.some((s) => s.id === m.series)).toBe(true);
     }
   });

@@ -52,7 +52,7 @@ test('樣式工作室：另存自訂樣式、收藏、改名、刪除檢查、�
 
   // 換模板：全部重設 → 章首回到新模板預設，樣式庫保留
   await page.goto(`/#/p/${id}/layout/design`);
-  await page.getByRole('button', { name: /十國版式全部/ }).click();
+  await page.getByRole('button', { name: /全部版式模板/ }).click();
   const resetMode = page.getByRole('radiogroup', { name: '換模板時的正文樣式' }).getByRole('radio', { name: '全部重設' });
   await resetMode.click();
   await expect(resetMode).toHaveAttribute('aria-checked', 'true');

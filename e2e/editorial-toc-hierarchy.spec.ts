@@ -139,6 +139,6 @@ test('all contents profiles preserve their design contract, long titles and foli
     }
     return result;
   },{engineURL:'/src/interior/engine.ts',coreURL:'/src/core/interior.ts',composeURL:'/src/interior/compose.ts',mastersURL:'/src/interior/masters/index.ts'});
-  expect(result.length).toBe(10);
+  expect(result.length).toBe(11);
   for(const row of result){expect(row.violations,row.id+' measured layout').toEqual([]);expect(row.complete,row.id+' original folios').toBe(true);}
 });
