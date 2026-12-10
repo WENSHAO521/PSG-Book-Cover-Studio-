@@ -1,0 +1,97 @@
+{
+  "status": "cross-runner-evidence-from-successful-job-logs",
+  "run": 48525090963,
+  "releaseReady": false,
+  "distributionApproved": false,
+  "results": [
+    {
+      "status": "lcms-cross-runner-review-only",
+      "runner": "ubuntu-22.04",
+      "releaseReady": false,
+      "distributionApproved": false,
+      "historicalOriginalMatch": false,
+      "candidateReferenceRun": 48524192680,
+      "allCandidateDigestsMatch": true,
+      "records": [
+        {
+          "path": "lcms.js",
+          "bytes": 66837,
+          "sha256": "c8b9b22c6047a539a87b0480c3ac41d308b8b4f399a066d8625c14a0a2ff3f6c",
+          "expected": "c8b9b22c6047a539a87b0480c3ac41d308b8b4f399a066d8625c14a0a2ff3f6c",
+          "match": true
+        },
+        {
+          "path": "lcms.wasm",
+          "bytes": 321576,
+          "sha256": "c96b86b2ef6ab5ba3f8a990c021135a28c72cc3d58ae8cf05f4134b6c3992b14",
+          "expected": "c96b86b2ef6ab5ba3f8a990c021135a28c72cc3d58ae8cf05f4134b6c3992b14",
+          "match": true
+        },
+        {
+          "path": "lcms.min.js",
+          "bytes": 40697,
+          "sha256": "65b762863a5e84644e9afd05e2185b4e671a135589e5c779a063cb0ae6474283",
+          "expected": "65b762863a5e84644e9afd05e2185b4e671a135589e5c779a063cb0ae6474283",
+          "match": true
+        },
+        {
+          "path": "lcms.min.js.map",
+          "bytes": 121568,
+          "sha256": "40d17f674ad4e053964f1838df187e0046f4ed36da942bf0b39a18dfa79879ae",
+          "expected": "40d17f674ad4e053964f1838df187e0046f4ed36da942bf0b39a18dfa79879ae",
+          "match": true
+        }
+      ]
+    },
+    {
+      "status": "lcms-cross-runner-review-only",
+      "runner": "ubuntu-24.04",
+      "releaseReady": false,
+      "distributionApproved": false,
+      "historicalOriginalMatch": false,
+      "candidateReferenceRun": 48524192680,
+      "allCandidateDigestsMatch": true,
+      "records": [
+        {
+          "path": "lcms.js",
+          "bytes": 66837,
+          "sha256": "c8b9b22c6047a539a87b0480c3ac41d308b8b4f399a066d8625c14a0a2ff3f6c",
+          "expected": "c8b9b22c6047a539a87b0480c3ac41d308b8b4f399a066d8625c14a0a2ff3f6c",
+          "match": true
+        },
+        {
+          "path": "lcms.wasm",
+          "bytes": 321576,
+          "sha256": "c96b86b2ef6ab5ba3f8a990c021135a28c72cc3d58ae8cf05f4134b6c3992b14",
+          "expected": "c96b86b2ef6ab5ba3f8a990c021135a28c72cc3d58ae8cf05f4134b6c3992b14",
+          "match": true
+        },
+        {
+          "path": "lcms.min.js",
+          "bytes": 40697,
+          "sha256": "65b762863a5e84644e9afd05e2185b4e671a135589e5c779a063cb0ae6474283",
+          "expected": "65b762863a5e84644e9afd05e2185b4e671a135589e5c779a063cb0ae6474283",
+          "match": true
+        },
+        {
+          "path": "lcms.min.js.map",
+          "bytes": 121568,
+          "sha256": "40d17f674ad4e053964f1838df187e0046f4ed36da942bf0b39a18dfa79879ae",
+          "expected": "40d17f674ad4e053964f1838df187e0046f4ed36da942bf0b39a18dfa79879ae",
+          "match": true
+        }
+      ]
+    }
+  ],
+  "denseProof": {
+    "run": 48524192680,
+    "artifact": 16392898435,
+    "reportedZipSha256": "a2d1b35967e3a2baf02c872ad53fedabb759d026def6f3d55afa2abbdde27159",
+    "denseCases": 8,
+    "denseChannelComparisons": 329248,
+    "chunkChannelComparisons": 4194372,
+    "exact": true,
+    "scope": "Reported successful job log; original ZIP not independently hashed in this record."
+  },
+  "scope": "Two Linux runner images match the accepted newly built candidate, not original upstream bytes; no distribution or complete corresponding-source finding."
+}
