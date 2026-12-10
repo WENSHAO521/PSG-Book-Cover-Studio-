@@ -28,3 +28,27 @@ assets/__vite-browser-external-BIHI7g3E.js, 33 bytes, SHA-256 82507b0bb9ac4affae
 Cloudflare Worker source entry worker/fontsource.mjs is a separate scope (2864 bytes, SHA-256 4ae202f3d6b2ae120bc4d87e89abcdbf7fbac822a7ae682149fd58b2b2203f6d). Browser module capture is not a Cloudflare bundle proof. The npm deployment hold does not prevent direct Wrangler or external deployment. No live Cloudflare action authorized.
 
 Virtual module contents, generated code, WASM internals, font and copied asset rights, remote fonts and document embeddings, IPA first-release original replacement and corresponding source remain separate obligations. Raw reports are in the retained Actions artifact (time-limited); this document preserves their fingerprints and key findings, not the full raw bytes. A final release needs a fresh review against its actual lock and outputs.
+
+
+## Follow-up evidence accepted — 2026-12-10
+
+The original unresolved finding remains intact in the historical report. Its specific origin now has reproducible evidence: [48462184849](https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48462184849) reproduced the exact 33-byte stub and its historical SHA-256 using Vite 6.4.6. The installed generator and original combined LICENSE.md (115624 bytes) were fingerprinted. Original report archived at [vite-generated-stub-original-48462184849.json](third-party-notices/vite-generated-stub-original-48462184849.json), Git blob 4255a2819eea4fd310a73c68ffa223a26914d29a, SHA-256 da6e03b8bbdec302c39d1c8ce5d3e81c6ff4d051d86f1489db8710d2d1eea171. The exact stub origin question is resolved within the tested baseline; this does not clear all generated code or decide the scope of Vite's bundled license material.
+
+[48462284922](https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48462284922) accepted Wrangler 4.172.1 dry-run: one Worker JS bundle of 3168 bytes, SHA-256 a7f632cc3ce7308ba23d3c6d823ed56302a299c03a756f7a9392eb6b24d0b8c3; one source-map record with exact 2864-byte project entry content; no unmatched source-map entries. Original report archived at [wrangler-worker-scope-original-48462284922.json](third-party-notices/wrangler-worker-scope-original-48462284922.json), Git blob f505fb8999ef9b0bb748495c3dd7ddf839805028, SHA-256 083e2beaae71c1c575e7a6882122b7d1c8095772d397274654ba3fe489cb5ef7. The Worker scope uses the same lock SHA-256 but placeholder static assets. It is not a live deployment or comprehensive generated-code attribution.
+
+## Consolidated delivery boundary
+
+The original instrumented browser build at 447826f contains 8175 files and 303488755 bytes, including 188 JS, 16 CSS, 15 HTML, 7847 fonts, 9 ICC, 2 WASM, 42 JPG, 51 PNG, 1 SVG, 1 JSON, 1 webmanifest and 2 TXT files. The browser and Worker evidence is baseline-specific, not the joint-candidate release.
+
+| Scope | Accepted evidence | Outstanding release issue |
+| --- | --- | --- |
+| Browser JS | 188/188 distinct exact output paths; 111 mapped package slots; one generated stub reproduced | 2 actual missing notice digests; full generated/virtual/embedded content review |
+| Browser Worker | Four Vite capture events | Verify final migrated runtime outputs |
+| Cloudflare Worker | Local dry-run, one matching map source, zero unmatched map records | Actual final asset binding/configuration and deployment review |
+| Static fonts | Historical 7847/7847 exact source matches, 75 OFL packages; KaTeX font-specific candidate notice | IPA first-release Original Program, applicable attribution, recipient access, remote and document embedding scope |
+| WASM | Baseline Brotli 208439 bytes SHA-256 79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f; Little CMS 315910 bytes SHA-256 dbcbee3fb3a49459a60bb6b29d6ab25fe7c219b0cc0c2b9579c0cc78f7390ddd | Self-built Brotli candidate differs from baseline; final source/toolchain and notice scope |
+| Other assets | Built file inventory | Applicable ICC/image/data and transformed CSS rights and attribution |
+| Legal/source delivery | Root legal center and candidate notice collection | Authorized elections, selected notices, corresponding source availability and exact release revision |
+
+Do not combine historical and candidate evidence into a claim of a single final distribution. The two first-party parser elections and rights authority remain unresolved; the candidate packages are not approved for production. No public source offer or actual third-party notice delivery is certified. ReleaseReady=false; distributionApproved=false. The npm hold is not a substitute for actual Cloudflare controls. Keep PR 167 draft and do not merge or deploy.
+
