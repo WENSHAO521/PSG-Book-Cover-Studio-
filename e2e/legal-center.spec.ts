@@ -35,9 +35,16 @@ for (const width of [1440, 360]) {
     const id=await newBook(page);
     await page.goto('/#/p/'+id+'/info/book');
     await expect(page.getByRole('textbox',{name:'書稿名稱'})).toBeVisible();
-    const name=await page.getByRole('textbox',{name:'書稿名稱'}).inputValue();
+    const title=page.getByRole('textbox',{name:'書稿名稱'});
+    const name=(await title.inputValue())+'（法律中心往返）';
+    await title.fill(name);
+    await title.blur();
+    const undo=page.locator('button[aria-label="復原"]').first();
+    await expect(undo).toBeEnabled();
     await check('返回編輯');
     await expect(page.getByRole('textbox',{name:'書稿名稱'})).toHaveValue(name);
+    // the editing session survives the round trip: undo history is still there
+    await expect(undo).toBeEnabled();
   });
 }
 
