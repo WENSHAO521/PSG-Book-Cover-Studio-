@@ -48,7 +48,11 @@ The following are verified engineering results, not approved legal dispositions:
 
 Do not infer these decisions from repeated instructions to continue engineering, successful tests or repository ownership. No further repeated core functional test can resolve a missing rights decision. Review-only work may proceed without making an election. The existing deployment hold remains.
 
-## Owner decision — intentionally unset
+## Owner declaration received — 2026-12-10
+
+The project representative states that PSG-owned copyright belongs to the PSG website/organization and that 全景印務 is a product under PSG. Record Panorama Scholarly Group (PSG) as the declared umbrella rights holder for its own original contributions; do not treat the product name as a separate legal entity. See `third-party-notices/psg-owner-declaration-2026-12-10.json` for the bounded declaration, five brand file identities and seven mixed-content documentation file identities. Exact registered legal name, applicable website notice text, per-file distribution grants and third-party rights are not independently verified. Existing AGPL and historical NOTICE remain unchanged. This declaration is not a license election or release approval.
+
+## Owner decision — remaining fields
 
 - Authorized legal entity/rights holder: UNCONFIRMED
 - Date parser release license: UNDECIDED
