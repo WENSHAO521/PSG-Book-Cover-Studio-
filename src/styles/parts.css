@@ -4,14 +4,15 @@
 .list-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; align-items: start; width: 100%; }
 /* Shared sortable content rows: grip / editable content / remove. */
 .sortable-list { min-width: 0; position: relative; }
+:is(.sortable-list, .ctb-list) > [data-sort-row] { position: relative; }
 .sortable-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-2xs); position: relative; }
 .sortable-row > .input, .sortable-row > .stack { width: 100%; min-width: 0; }
-.sortable-row > .sort-grip { cursor: grab; touch-action: none; user-select: none; color: var(--color-muted); }
-.sortable-row > .sort-grip:active:not(:disabled) { cursor: grabbing; }
-.sortable-row[data-sort-source="true"] { opacity: .55; }
-.sortable-row[data-sort-over]::after { content: ""; position: absolute; pointer-events: none; inset-inline: 0; height: 2px; background: var(--ui-primary); border-radius: 2px; }
-.sortable-row[data-sort-over="before"]::after { top: -5px; }
-.sortable-row[data-sort-over="after"]::after { bottom: -5px; }
+:is(.sortable-list, .ctb-list) .sort-grip { cursor: grab; touch-action: none; user-select: none; color: var(--color-muted); }
+:is(.sortable-list, .ctb-list) .sort-grip:active:not(:disabled) { cursor: grabbing; }
+:is(.sortable-list, .ctb-list) > [data-sort-row][data-sort-source="true"] { opacity: .55; }
+:is(.sortable-list, .ctb-list) > [data-sort-row][data-sort-over]::after { content: ""; position: absolute; pointer-events: none; inset-inline: 0; height: 2px; background: var(--ui-primary); border-radius: 2px; }
+:is(.sortable-list, .ctb-list) > [data-sort-row][data-sort-over="before"]::after { top: -5px; }
+:is(.sortable-list, .ctb-list) > [data-sort-row][data-sort-over="after"]::after { bottom: -5px; }
 .sort-a11y { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .stack { display: grid; gap: 4px; }
 .color-row { display: flex; align-items: center; gap: var(--space-sm); }
