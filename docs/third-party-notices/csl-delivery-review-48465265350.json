@@ -1,0 +1,138 @@
+{
+  "status": "isolated-csl-delivery-review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "exactDecodedModules": 17,
+  "files": [
+    {
+      "source": "src/interior/csl/american-medical-association.csl",
+      "chunk": "assets/american-medical-association-CRGJH5gH.js",
+      "chunkSha256": "6e3d258baeac24fdddf7cf64885270cdf15831c3a05a1fe89940bfe4874cecde",
+      "decodedSha256": "d70f843d93c2b1e8c59c0e26e2396bea4ed99fb4a1aac69b6dddc249a10fadf7",
+      "decodedBytes": 11575
+    },
+    {
+      "source": "src/interior/csl/apa.csl",
+      "chunk": "assets/apa-Aq06tqS8.js",
+      "chunkSha256": "5e560a041b22b7f1a909fee96a929a6daa72e13b6cd15ec11f05d3982abe7ec1",
+      "decodedSha256": "3917def5fc951b104d64216c3373096042368b9704ba269ca83c14ebaba889fc",
+      "decodedBytes": 85817
+    },
+    {
+      "source": "src/interior/csl/chicago-author-date.csl",
+      "chunk": "assets/chicago-author-date-DRfNaWBN.js",
+      "chunkSha256": "8a689cb8f0236f10c8170b2a29c3c522900a43906b0949522dcf40e1d83db5da",
+      "decodedSha256": "002fade78d7e4fe9d42936a16b43a8066b097013f6255df40b1bfba6631eff9b",
+      "decodedBytes": 167761
+    },
+    {
+      "source": "src/interior/csl/chicago-notes-bibliography.csl",
+      "chunk": "assets/chicago-notes-bibliography-yQwEs47e.js",
+      "chunkSha256": "4c620cd8df37ebde2a1e3fb57147651e994de4fd599d0f52f3be43bff0d6b938",
+      "decodedSha256": "4b6be4bceaf8f3c31b49331c9f9e38c977f666d6ab80e19a2ac8482c7511abeb",
+      "decodedBytes": 242663
+    },
+    {
+      "source": "src/interior/csl/china-national-standard-gb-t-7714-2015-author-date.csl",
+      "chunk": "assets/china-national-standard-gb-t-7714-2015-author-date-BxdvsbrT.js",
+      "chunkSha256": "a47d65a59aff04272fa1e8c5501dabe1cc687f4a25a57e6409df0e60c72ce382",
+      "decodedSha256": "7665fb1198c3dd3684b5a8238d019420baf0b53ad4694876b796255d6aa389a1",
+      "decodedBytes": 16728
+    },
+    {
+      "source": "src/interior/csl/china-national-standard-gb-t-7714-2015-note.csl",
+      "chunk": "assets/china-national-standard-gb-t-7714-2015-note-CwLYm6ss.js",
+      "chunkSha256": "9c345dfc2e539c92d657fbecda34e553a83c63744dbddee31def92903eb98d19",
+      "decodedSha256": "50a2ad2f1863ef607661bb9c02d6e74f78d696aae81744343ed8ad0c8839f2ee",
+      "decodedBytes": 16620
+    },
+    {
+      "source": "src/interior/csl/china-national-standard-gb-t-7714-2015-numeric.csl",
+      "chunk": "assets/china-national-standard-gb-t-7714-2015-numeric-DyAWzsBp.js",
+      "chunkSha256": "bbf0a0b9e0c455e0f023fa8cac366c4b8fbce0bbb7810ffb28dd140e26eb15c2",
+      "decodedSha256": "d9cd04f94bc21a99dc320d0a2230d5a1fb47e3634c17c5820cf975c40db3c0c7",
+      "decodedBytes": 15530
+    },
+    {
+      "source": "src/interior/csl/china-national-standard-gb-t-7714-2025-author-date.csl",
+      "chunk": "assets/china-national-standard-gb-t-7714-2025-author-date-BS28OwZY.js",
+      "chunkSha256": "67d67be88f742e1472a2743a07b480e7c2933a8634931d6ae73a6386ef355c90",
+      "decodedSha256": "499b234519c2f0f7b56d201137a4df5f19b993c5fa4ceb3ad8b870fef82d0132",
+      "decodedBytes": 18912
+    },
+    {
+      "source": "src/interior/csl/china-national-standard-gb-t-7714-2025-note.csl",
+      "chunk": "assets/china-national-standard-gb-t-7714-2025-note-DD0XTV3E.js",
+      "chunkSha256": "f0263ab3ecd7e063a23dd1b08eaa823f7371bb9ed4926b83e4d01a90c443dace",
+      "decodedSha256": "143f81129ae59a0791d40603be07cc026c823cdb61d1d98472ef564c2065548e",
+      "decodedBytes": 18002
+    },
+    {
+      "source": "src/interior/csl/china-national-standard-gb-t-7714-2025-numeric.csl",
+      "chunk": "assets/china-national-standard-gb-t-7714-2025-numeric-158TL_oS.js",
+      "chunkSha256": "08e2f382e6433bd86b9c378d6a04cb14c210544fef122cc5664d22475aaedfbd",
+      "decodedSha256": "3b5ab6249ce23b57954c9a4a67e0df422d8759b0573cae7e7de2f2ef94895faf",
+      "decodedBytes": 17228
+    },
+    {
+      "source": "src/interior/csl/harvard-cite-them-right.csl",
+      "chunk": "assets/harvard-cite-them-right-D9oBn6QT.js",
+      "chunkSha256": "16f1ba96e9694dcdc1d5259c41b8d12baa57f5b8fde11612462a92e100cd646a",
+      "decodedSha256": "0ca3d2c7c881cd98cdd81098b5349f5921edf430498aa9a5a41918621cf7cc45",
+      "decodedBytes": 10569
+    },
+    {
+      "source": "src/interior/csl/ieee.csl",
+      "chunk": "assets/ieee-WxUSfsye.js",
+      "chunkSha256": "cc67fc8c35b09c919dd11642451764bfc2d2175b84cebc82037546e650ece812",
+      "decodedSha256": "b4c7619fc16c45a31e4cc3271eab94ffe83192d3b4c7fc729470a3b459448de3",
+      "decodedBytes": 17587
+    },
+    {
+      "source": "src/interior/csl/locales-en-US.xml",
+      "chunk": "assets/locales-en-US-E1SNZ62V.js",
+      "chunkSha256": "a07a04eeb17047b175f0cc735be8d8b48ab4f39ed6eab0f672b2a5a3789624a1",
+      "decodedSha256": "ac864c7c21166b4390d82c31792cdc509400727fa0060b43d8aa17e07f9cb079",
+      "decodedBytes": 32649
+    },
+    {
+      "source": "src/interior/csl/locales-zh-CN.xml",
+      "chunk": "assets/locales-zh-CN-A8XCB5st.js",
+      "chunkSha256": "21ef98222f942695a10b85184c432b4fdffe9704485f9b7c3d94607959849eac",
+      "decodedSha256": "95cebc667f2da8fb5b9864e49941e3f867d59f79feba929bc58e8ed6bfd4d582",
+      "decodedBytes": 18641
+    },
+    {
+      "source": "src/interior/csl/locales-zh-TW.xml",
+      "chunk": "assets/locales-zh-TW-BZxFgbsF.js",
+      "chunkSha256": "45e6e177d46ecc8a79f8f5dd3dbd1d66ee98d80ebd14ec0a738195e794321004",
+      "decodedSha256": "207f39ff0c6f287fbffbd08d48b263d6aee8053125b7db54f4ef26899f5a7912",
+      "decodedBytes": 22273
+    },
+    {
+      "source": "src/interior/csl/modern-language-association.csl",
+      "chunk": "assets/modern-language-association-_WYuxjCt.js",
+      "chunkSha256": "ea58e1cf96a06f7628a6b581bc27d514e9a1f3de74acbade9a37f1affb4014fd",
+      "decodedSha256": "e1432698ef28938d044b06bd45ddcc57d6b974cec25f71007075646a11f99484",
+      "decodedBytes": 44381
+    },
+    {
+      "source": "src/interior/csl/nlm-citation-sequence.csl",
+      "chunk": "assets/nlm-citation-sequence-C2xHC31x.js",
+      "chunkSha256": "39b26bba38d9b3077d8190b081bcb5c4e8d57e77e08194587343c4bce0617e59",
+      "decodedSha256": "492f7935df42054b33d515f7275122f419780df990ea35925dcbbff0fecf1137",
+      "decodedBytes": 18126
+    }
+  ],
+  "notice": {
+    "path": "legal/csl-attribution-review.txt",
+    "bytes": 7881,
+    "sha256": "4ae2694dcaceabe4bb0086a6eae9dd99313559a9aef5c8ea744bc00056857d90"
+  },
+  "indexSha256": "7ff21381cd1a00d1a49336e5df82a042e79c2b0912268f494a72ae4bea7015a8",
+  "httpBytesVerified": true,
+  "limitations": [
+    "Local preview of isolated candidate build only; no production legal-center change or public delivery.",
+    "Does not decide final CC BY-SA obligations, source availability or complete application distribution scope."
+  ]
+}
