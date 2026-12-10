@@ -15,6 +15,17 @@ ROOT = Path(__file__).resolve().parents[1]
 LEGAL = re.compile(r"^(licen[cs]es?|copying|copyright|notice|ofl|third[-_ ]party[-_ ]notices?)(?:[._ -].*)?$", re.I)
 MAX_DOC = 4 * 1024 * 1024
 UPSTREAM_PROVENANCE = 'docs/third-party-notices/provenance.json'
+LCMS_CORE = {
+    "slot": "node_modules/lcms-wasm",
+    "version": "1.0.5",
+    "lockIntegrity": "sha512-7Zl0TivhTVJMf2aU8aAoIvzH4E+MO5aAh/cBeQettFAm4UEFrQVKcAlXbK2U3dFDvWw19V0Fu8iFVDdbUstT9w==",
+    "wasmSha256": "dbcbee3fb3a49459a60bb6b29d6ab25fe7c219b0cc0c2b9579c0cc78f7390ddd",
+    "wrapperNoticeSha256": "0ab16b2bfb8b51ce0889f89b59724f9f8f15a5af5d32965f75b7949010fe0383",
+    "sourceCommit": "c2a54017d73080f97c5cd34a78ff2fb51564aade",
+    "localPath": "docs/third-party-notices/little-cms-c2a5401-LICENSE.txt",
+    "sha256": "6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31",
+    "bytes": 1080,
+}
 LOCAL = (
     "LICENSE", "NOTICE", "src/icc/LICENSE-CC0-1.0.txt",
     "src/fonts/brush/OFL.txt", "src/fonts/brush/README.md",
@@ -106,6 +117,21 @@ def collect(root, output):
             for p in sorted(folder.iterdir()):
                 if LEGAL.fullmatch(p.name) and p.is_file():
                     row["notices"].append(copy(p.relative_to(root).as_posix()))
+            if rel == LCMS_CORE["slot"]:
+                if (locked.get("version") != LCMS_CORE["version"] or
+                        locked.get("integrity") != LCMS_CORE["lockIntegrity"] or
+                        installed.get("name") != "lcms-wasm" or installed.get("version") != LCMS_CORE["version"] or
+                        installed.get("license") != "MIT" or locked.get("license") != "MIT"):
+                    raise ValueError("Little CMS installed release identity mismatch")
+                wasm = safe_under(root, rel + "/dist/lcms.wasm")
+                if (not wasm.is_file() or not 0 < wasm.stat().st_size <= 16 * 1024 * 1024 or
+                        hashlib.sha256(wasm.read_bytes()).hexdigest() != LCMS_CORE["wasmSha256"] or
+                        not any(n["sha256"] == LCMS_CORE["wrapperNoticeSha256"] for n in row["notices"])):
+                    raise ValueError("Little CMS WASM or wrapper notice identity mismatch")
+                row["notices"].append(copy(LCMS_CORE["localPath"], expected=LCMS_CORE))
+                row["noticeOrigin"] = "package-root-plus-exact-core-source-notice-candidate"
+                row["status"] = "core-notice-scope-review-required"
+                row["coreSourceCommit"] = LCMS_CORE["sourceCommit"]
             if not row["notices"]:
                 candidate = upstream.get(rel)
                 if candidate is None:
