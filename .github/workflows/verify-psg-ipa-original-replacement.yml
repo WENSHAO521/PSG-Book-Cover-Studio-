@@ -1,0 +1,54 @@
+name: PSG IPA original replacement review
+on:
+  push:
+    branches:
+      - verify/psg-ipa-original-replacement-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d11c4b06e2ca08929aaf80999b410461a0407b25
+      - name: Verify pinned original and generate local replacement candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/ipa-original"
+          original="$RUNNER_TEMP/ipa-original/I.Ming-8.10.ttf"
+          curl --fail --silent --show-error --location --max-time 120 --max-filesize 25887784 --output "$original" 'https://raw.githubusercontent.com/ichitenfont/I.Ming/55fcbf7ffeee83046a94a087bfa88841358e09de/8.10/I.Ming-8.10.ttf'
+          curl --fail --silent --show-error --location --max-time 60 --max-filesize 100000 --output "$RUNNER_TEMP/ipa-original/LICENSE.md" 'https://raw.githubusercontent.com/ichitenfont/I.Ming/55fcbf7ffeee83046a94a087bfa88841358e09de/8.10/IPA_Font_License_Agreement_v1.0.md'
+          cmp "$RUNNER_TEMP/ipa-original/LICENSE.md" src/fonts/chuanming/IPA_Font_License_Agreement_v1.0.md
+          python3 scripts/prepare-chuanming-original-replacement.py "$original" "$RUNNER_TEMP/chuanming-original.css" > "$RUNNER_TEMP/ipa-replacement-review.json"
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])
+          j=json.loads((p/'ipa-replacement-review.json').read_bytes())
+          css=(p/'chuanming-original.css').read_bytes()
+          assert hashlib.sha256(css).hexdigest()==j['stylesheetSha256']
+          assert b"url('./source/I.Ming-8.10.ttf')" in css and b'woff2' not in css and b'unicode-range' not in css
+          assert j['original']['bytes']==25887784 and j['original']['gitBlob']=='8bd6ad7fe243a36e4c1a5be0b154ec9b5d849e40'
+          assert j['releaseReady'] is False and j['distributionApproved'] is False and j['fontCopied'] is False and j['checkoutModified'] is False
+          print(json.dumps(j,indent=2))
+          PY
+          # Negative cases must not create a replacement output or overwrite existing files.
+          printf 'wrong font' > "$RUNNER_TEMP/wrong.ttf"
+          if python3 scripts/prepare-chuanming-original-replacement.py "$RUNNER_TEMP/wrong.ttf" "$RUNNER_TEMP/wrong.css"; then exit 1; fi
+          test ! -e "$RUNNER_TEMP/wrong.css"
+          ln -s "$original" "$RUNNER_TEMP/alias.ttf"
+          if python3 scripts/prepare-chuanming-original-replacement.py "$RUNNER_TEMP/alias.ttf" "$RUNNER_TEMP/alias.css"; then exit 1; fi
+          test ! -e "$RUNNER_TEMP/alias.css"
+          if python3 scripts/prepare-chuanming-original-replacement.py "$original" "$RUNNER_TEMP/chuanming-original.css"; then exit 1; fi
+          if python3 scripts/prepare-chuanming-original-replacement.py "$original" "$PWD/chuanming-review.css"; then exit 1; fi
+          test ! -e "$PWD/chuanming-review.css"
+          git diff --exit-code
+          node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-ipa-replacement-metadata-review-only
+          path: ${{ runner.temp }}/ipa-replacement-review.json
+          retention-days: 7
