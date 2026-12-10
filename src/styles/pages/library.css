@@ -75,7 +75,8 @@
 .lib-search { flex: 0 1 440px; margin: 0 auto; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 1px solid var(--ui-control-border); border-radius: 8px; background: var(--ui-surface); color: var(--color-muted); }
 .lib-search:focus-within { border-color: var(--ui-focus); outline: 2px solid var(--ui-focus); outline-offset: 0; }
 .lib-search input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; font: 400 14px var(--font-body); color: var(--color-ink); }
-.lib-top-actions { display: flex; gap: var(--space-xs); flex: none; }
+.lib-top-actions { display: flex; align-items: center; gap: var(--space-xs); flex: none; max-width: 100%; flex-wrap: wrap; }
+.lib-top-actions > .icon-btn { flex: none; }
 .library-body { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: calc(100dvh - var(--bar)); }
 .library-rail { position: sticky; top: var(--bar); align-self: start; height: calc(100dvh - var(--bar)); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: var(--space-lg) var(--space-sm); border-right: 1px solid var(--ui-divider); background: var(--ui-workspace); scrollbar-width: thin; scrollbar-color: var(--ui-control-border) transparent; }
 .library-rail ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
