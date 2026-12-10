@@ -1,0 +1,111 @@
+PSG Citation Style Language attribution — review candidate
+Citation Style Language (CSL) project: https://citationstyles.org/
+CSL styles and locales are separately licensed under Creative Commons Attribution-ShareAlike 3.0 Unported.
+License: https://creativecommons.org/licenses/by-sa/3.0/
+
+Source files listed below are byte-identical to the cited upstream revisions.
+Bundling/serialization does not replace the original license; final delivery and any transformation obligations require review.
+The application is not claiming ownership of these CSL resources.
+
+AMA Manual of Style 11th edition (american-medical-association.csl)
+Credits: Julian Onions [author]; Christian Pietsch [contributor]; Daniel W. Chan [contributor]; Patrick O'Brien [contributor]; Andrew Dunning [contributor]
+Source: https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/american-medical-association.csl
+License: http://creativecommons.org/licenses/by-sa/3.0/
+Source modifications: none detected against the pinned upstream file.
+
+APA Style 7th edition (apa.csl)
+Credits: Brenton M. Wiernik [author]; Andrew Dunning [author]; Jay Pfaffman [contributor]
+Source: https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/apa.csl
+License: http://creativecommons.org/licenses/by-sa/3.0/
+Source modifications: none detected against the pinned upstream file.
+
+Chicago Manual of Style 18th edition (author-date) (chicago-author-date.csl)
+Credits: Andrew Dunning [author]
+Source: https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/chicago-author-date.csl
+License: http://creativecommons.org/licenses/by-sa/3.0/
+Source modifications: none detected against the pinned upstream file.
+
+Chicago Manual of Style 18th edition (notes and bibliography) (chicago-notes-bibliography.csl)
+Credits: Andrew Dunning [author]
+Source: https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/chicago-notes-bibliography.csl
+License: http://creativecommons.org/licenses/by-sa/3.0/
+Source modifications: none detected against the pinned upstream file.
+
+China National Standard GB/T 7714-2015 (author-date, 中文) (china-national-standard-gb-t-7714-2015-author-date.csl)
+Credits: 牛耕田 [author]; Zeping Lee [contributor]
+Source: https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/china-national-standard-gb-t-7714-2015-author-date.csl
+License: http://creativecommons.org/licenses/by-sa/3.0/
+Source modifications: none detected against the pinned upstream file.
+
+China National Standard GB/T 7714-2015 (note, 中文) (china-national-standard-gb-t-7714-2015-note.csl)
+Credits: 牛耕田 [author]; Zeping Lee [contributor]
+Source: https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/china-national-standard-gb-t-7714-2015-note.csl
+License: http://creativecommons.org/licenses/by-sa/3.0/
+Source modifications: none detected against the pinned upstream file.
+
+China National Standard GB/T 7714-2015 (numeric, 中文) (china-national-standard-gb-t-7714-2015-numeric.csl)
+Credits: 牛耕田 [author]; Zeping Lee [contributor]
+Source: https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/china-national-standard-gb-t-7714-2015-numeric.csl
+License: http://creativecommons.org/licenses/by-sa/3.0/
+Source modifications: none detected against the pinned upstream file.
+
+China National Standard GB/T 7714-2025 (author-date, 中文) (china-national-standard-gb-t-7714-2025-author-date.csl)
+Credits: Zeping Lee [author]
+Source: https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/china-national-standard-gb-t-7714-2025-author-date.csl
+License: http://creativecommons.org/licenses/by-sa/3.0/
+Source modifications: none detected against the pinned upstream file.
+
+China National Standard GB/T 7714-2025 (note, 中文) (china-national-standard-gb-t-7714-2025-note.csl)
+Credits: Zeping Lee [author]
+Source: https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/china-national-standard-gb-t-7714-2025-note.csl
+License: http://creativecommons.org/licenses/by-sa/3.0/
+Source modifications: none detected against the pinned upstream file.
+
+China National Standard GB/T 7714-2025 (numeric, 中文) (china-national-standard-gb-t-7714-2025-numeric.csl)
+Credits: Zeping Lee [author]
+Source: https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/china-national-standard-gb-t-7714-2025-numeric.csl
+License: http://creativecommons.org/licenses/by-sa/3.0/
+Source modifications: none detected against the pinned upstream file.
+
+Cite Them Right 12th edition (author-date/Harvard) (harvard-cite-them-right.csl)
+Credits: Patrick O'Brien [author]
+Source: https://github.com/citation-style-language/styles/blob/c4b23ac4ba0de5b165fde037cbdc1df52645f861/harvard-cite-them-right.csl
+License: http://creativecommons.org/licenses/by-sa/3.0/
+Source modifications: none detected against the pinned upstream file.
+
+IEEE Reference Guide version 11.29.2023 (ieee.csl)
+Credits: Michael Berkowitz [author]; Julian Onions [contributor]; Rintze Zelle [contributor]; Stephen Frank [contributor]; Sebastian Karcher [contributor]; Giuseppe Silano [contributor]; Patrick O'Brien [contributor]; Brenton M. Wiernik [contributor]; Oliver Couch [contributor]; Andrew Dunning [contributor]
+Source: https://github.com/citation-style-language/styles/blob/1ccf4696be22ea0b55f83cc9163bde3061fddb0a/ieee.csl
+License: http://creativecommons.org/licenses/by-sa/3.0/
+Source modifications: none detected against the pinned upstream file.
+
+en-US (locales-en-US.xml)
+Credits: Andrew Dunning [translator]; Sebastian Karcher [translator]; Rintze M. Zelle [translator]; Denis Meier [translator]; Brenton M. Wiernik [translator]
+Source: https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-en-US.xml
+License: http://creativecommons.org/licenses/by-sa/3.0/
+Source modifications: none detected against the pinned upstream file.
+
+zh-CN (locales-zh-CN.xml)
+Credits: rongls [translator]; sati-bodhi [translator]; Heromyth [translator]; Zeping Lee [translator]; 韩小土 [translator]; 韩敏义 [translator]
+Source: https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-zh-CN.xml
+License: http://creativecommons.org/licenses/by-sa/3.0/
+Source modifications: none detected against the pinned upstream file.
+
+zh-TW (locales-zh-TW.xml)
+Credits: sati-bodhi [translator]
+Source: https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-zh-TW.xml
+License: http://creativecommons.org/licenses/by-sa/3.0/
+Source modifications: none detected against the pinned upstream file.
+
+MLA Handbook 9th edition (in-text citations) (modern-language-association.csl)
+Credits: Sebastian Karcher [author]; Andrew Dunning [author]; Patrick O'Brien [contributor]
+Source: https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/modern-language-association.csl
+License: http://creativecommons.org/licenses/by-sa/3.0/
+Source modifications: none detected against the pinned upstream file.
+
+NLM/Vancouver: Citing Medicine 2nd edition (citation-sequence) (nlm-citation-sequence.csl)
+Credits: Michael Berkowitz [author]; Andrew Dunning [author]; Petr Hlustik [contributor]; Sebastian Karcher [contributor]; Charles Parnot [contributor]; Sean Takats [contributor]
+Source: https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/nlm-citation-sequence.csl
+License: http://creativecommons.org/licenses/by-sa/3.0/
+Source modifications: none detected against the pinned upstream file.
+

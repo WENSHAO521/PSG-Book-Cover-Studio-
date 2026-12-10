@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "status": "toolchain-source-notice-candidates",
+  "releaseReady": false,
+  "sourceBuildRun": 48427486140,
+  "documents": [
+    {
+      "repository": "rust-lang/rust",
+      "ref": "1.94.0",
+      "path": "LICENSE-MIT",
+      "gitBlob": "a2070c4be7acd5316f8d0357ca3c12419a2f3c62",
+      "archivedPath": "rust-1.94.0/LICENSE-MIT"
+    },
+    {
+      "repository": "rust-lang/rust",
+      "ref": "1.94.0",
+      "path": "LICENSE-APACHE",
+      "gitBlob": "1b5ec8b78e237b5c3b3d812a7c0a6589d0f7161d",
+      "archivedPath": "rust-1.94.0/LICENSE-APACHE"
+    },
+    {
+      "repository": "rust-lang/rust",
+      "ref": "1.94.0",
+      "path": "COPYRIGHT",
+      "gitBlob": "4dad74f234eaaaa3c311ca031216e16fc9c4e940",
+      "archivedPath": "rust-1.94.0/COPYRIGHT"
+    },
+    {
+      "repository": "wasm-bindgen/wasm-bindgen",
+      "ref": "0.2.114",
+      "path": "LICENSE-MIT",
+      "gitBlob": "39e0ed6602151f235148e6c08413aa7eda5b9038",
+      "archivedPath": "wasm-bindgen-0.2.114/LICENSE-MIT"
+    },
+    {
+      "repository": "wasm-bindgen/wasm-bindgen",
+      "ref": "0.2.114",
+      "path": "LICENSE-APACHE",
+      "gitBlob": "16fe87b06e802f094b3fbb0894b137bca2b16ef1",
+      "archivedPath": "wasm-bindgen-0.2.114/LICENSE-APACHE"
+    }
+  ],
+  "remaining": [
+    "Obtain exact installed Rust release COPYRIGHT-library.html and any target standard-library notices, with provenance; upstream source COPYRIGHT specifically identifies the generated release notice.",
+    "Review compiler-provided runtime code and wasm-bindgen-generated glue, including third-party source-level notices.",
+    "Do not treat host CLI executable itself as a distributed runtime component when it is not shipped; distinguish generated output and embedded material.",
+    "Review final packaged files and their attribution; no binary redistribution approval."
+  ],
+  "scope": "Root source notices only, not a complete Rust standard library or toolchain distribution notice."
+}

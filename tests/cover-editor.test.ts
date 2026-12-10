@@ -7,11 +7,11 @@ import { usedProcesses } from '../src/template/finishes';
 import { coverMaster, RETIRED_TEMPLATE_IDS } from '../src/template/masters';
 
 describe('Cover-06 新母版接入正式編輯器', () => {
-  it('選擇器 28 款依編號、依書系分組；文衡存 classic，其餘存母版 ID', () => {
-    expect(PICKABLE.map((p) => p.master.no)).toEqual([1, 101, 102, 103, 104, 111, 112, 113, 121, 122, 123, 124, 131, 132, 133, 141, 142, 143, 144, 145, 151, 152, 153, 154, 155, 156, 157, 158]);
+  it('選擇器 34 款依編號、依書系分組；文衡存 classic，其餘存母版 ID', () => {
+    expect(PICKABLE.map((p) => p.master.no)).toEqual([1, 101, 102, 103, 104, 111, 112, 113, 121, 122, 123, 124, 131, 132, 133, 141, 142, 143, 144, 145, 151, 152, 153, 154, 155, 156, 157, 158, 161, 162, 163, 164, 165, 166]);
     expect(PICKABLE[0]!.templateId).toBe('classic');
     expect(PICKABLE.slice(1).every((p) => p.templateId === p.master.id && p.templateId.startsWith('pcm-'))).toBe(true);
-    expect(PICKABLE_BY_SERIES.flatMap((g) => g.items)).toHaveLength(28);
+    expect(PICKABLE_BY_SERIES.flatMap((g) => g.items)).toHaveLength(34);
     expect(PICKABLE_BY_SERIES.map((g) => g.series.id)).not.toContain('legacy');
     for (const id of RETIRED_TEMPLATE_IDS) expect(pickableOf(id)).toBeUndefined();
   });

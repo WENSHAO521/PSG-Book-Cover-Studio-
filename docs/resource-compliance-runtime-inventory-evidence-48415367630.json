@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "runId": 48415367630,
+  "jobId": 148701882543,
+  "status": "build-derived-review-inventory",
+  "revision": "eb6f61a1ceca7c9a16578eef35487ebcbbc5cf06",
+  "components": 111,
+  "devMarkedComponents": 0,
+  "outputFiles": 8170,
+  "outputBytes": 303407130,
+  "unmappedOutputs": 0,
+  "unlinkedObservations": 0,
+  "unresolvedPackageModules": [],
+  "licenseReviewTargets": [
+    {
+      "path": "node_modules/@citation-js/date",
+      "version": "0.5.1",
+      "kinds": [
+        "chunk-module"
+      ],
+      "fileCount": 1
+    },
+    {
+      "path": "node_modules/@citation-js/name",
+      "version": "0.4.2",
+      "kinds": [
+        "chunk-module"
+      ],
+      "fileCount": 1
+    },
+    {
+      "path": "node_modules/brotli",
+      "version": "2.2.0",
+      "kinds": [
+        "chunk-module"
+      ],
+      "fileCount": 2
+    }
+  ],
+  "releaseReady": false,
+  "limitations": "Build-derived conservative inventory, not final runtime SBOM, exact release artifact or legal clearance; raw report retained temporarily in Actions."
+}

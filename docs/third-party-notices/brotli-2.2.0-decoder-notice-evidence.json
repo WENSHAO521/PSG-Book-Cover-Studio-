@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "status": "source-notice-evidence-only",
+  "upstream": "foliojs/brotli.js",
+  "revision": "b382e31f2aec134a22003303c1e8aaa8bfe9ea43",
+  "package": "brotli",
+  "version": "2.2.0",
+  "declaredLicense": "MIT",
+  "headers": [
+    {
+      "path": "decompress.js",
+      "gitBlob": "92a91dea37dc377ad3c8077aeb897e383e2ea3fc",
+      "copyrightHeader": null,
+      "licenseHeader": null,
+      "status": "no-initial-apache-header"
+    },
+    {
+      "path": "dec/bit_reader.js",
+      "gitBlob": "8f5b71c4d82da6954657e688cc955e99deec1890",
+      "copyrightHeader": "Copyright 2013 Google Inc. All Rights Reserved.",
+      "licenseHeader": "Apache-2.0",
+      "status": "explicit-source-header",
+      "header": "/* Copyright 2013 Google Inc. All Rights Reserved.\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n   http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n\n   Bit reading helpers\n*/"
+    },
+    {
+      "path": "dec/context.js",
+      "gitBlob": "e161e377c1b4b24df51562f3ec53771b3c181492",
+      "copyrightHeader": "Copyright 2013 Google Inc. All Rights Reserved.",
+      "licenseHeader": "Apache-2.0",
+      "status": "explicit-source-header",
+      "header": "/* Copyright 2013 Google Inc. All Rights Reserved.\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n   http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n\n   Lookup table to map the previous two bytes to a context id.\n\n   There are four different context modeling modes defined here:\n     CONTEXT_LSB6: context id is the least significant 6 bits of the last byte,\n     CONTEXT_MSB6: context id is the most significant 6 bits of the last byte,\n     CONTEXT_UTF8: second-order context model tuned for UTF8-encoded text,\n     CONTEXT_SIGNED: second-order context model tuned for signed integers.\n\n   The context id for the UTF8 context model is calculated as follows. If p1\n   and p2 are the previous two bytes, we calculate the context as\n\n     context = kContextLookup[p1] | kContextLookup[p2 + 256].\n\n   If the previous two bytes are ASCII characters (i.e. < 128), this will be\n   equivalent to\n\n     context = 4 * context1(p1) + context2(p2),\n\n   where context1 is based on the previous byte in the following way:\n\n     0  : non-ASCII control\n     1  : \\t, \\n, \\r\n     2  : space\n     3  : other punctuation\n     4  : \" '\n     5  : %\n     6  : ( < [ {\n     7  : ) > ] }\n     8  : , ; :\n     9  : .\n     10 : =\n     11 : number\n     12 : upper-case vowel\n     13 : upper-case consonant\n     14 : lower-case vowel\n     15 : lower-case consonant\n\n   and context2 is based on the second last byte:\n\n     0 : control, space\n     1 : punctuation\n     2 : upper-case letter, number\n     3 : lower-case letter\n\n   If the last byte is ASCII, and the second last byte is not (in a valid UTF8\n   stream it will be a continuation byte, value between 128 and 191), the\n   context is the same as if the second last byte was an ASCII control or space.\n\n   If the last byte is a UTF8 lead byte (value >= 192), then the next byte will\n   be a continuation byte and the context id is 2 or 3 depending on the LSB of\n   the last byte and to a lesser extent on the second last byte if it is ASCII.\n\n   If the last byte is a UTF8 continuation byte, the second last byte can be:\n     - continuation byte: the next byte is probably ASCII or lead byte (assuming\n       4-byte UTF8 characters are rare) and the context id is 0 or 1.\n     - lead byte (192 - 207): next byte is ASCII or lead byte, context is 0 or 1\n     - lead byte (208 - 255): next byte is continuation byte, context is 2 or 3\n\n   The possible value combinations of the previous two bytes, the range of\n   context ids and the type of the next byte is summarized in the table below:\n\n   |--------\\-----------------------------------------------------------------|\n   |         \\                         Last byte                              |\n   | Second   \\---------------------------------------------------------------|\n   | last byte \\    ASCII            |   cont. byte        |   lead byte      |\n   |            \\   (0-127)          |   (128-191)         |   (192-)         |\n   |=============|===================|=====================|==================|\n   |  ASCII      | next: ASCII/lead  |  not valid          |  next: cont.     |\n   |  (0-127)    | context: 4 - 63   |                     |  context: 2 - 3  |\n   |-------------|-------------------|---------------------|------------------|\n   |  cont. byte | next: ASCII/lead  |  next: ASCII/lead   |  next: cont.     |\n   |  (128-191)  | context: 4 - 63   |  context: 0 - 1     |  context: 2 - 3  |\n   |-------------|-------------------|---------------------|------------------|\n   |  lead byte  | not valid         |  next: ASCII/lead   |  not valid       |\n   |  (192-207)  |                   |  context: 0 - 1     |                  |\n   |-------------|-------------------|---------------------|------------------|\n   |  lead byte  | not valid         |  next: cont.        |  not valid       |\n   |  (208-)     |                   |  context: 2 - 3     |                  |\n   |-------------|-------------------|---------------------|------------------|\n\n   The context id for the signed context mode is calculated as:\n\n     context = (kContextLookup[512 + p1] << 3) | kContextLookup[512 + p2].\n\n   For any context modeling modes, the context ids can be calculated by |-ing\n   together two lookups from one table using context model dependent offsets:\n\n     context = kContextLookup[offset1 + p1] | kContextLookup[offset2 + p2].\n\n   where offset1 and offset2 are dependent on the context mode.\n*/"
+    },
+    {
+      "path": "dec/decode.js",
+      "gitBlob": "6a5c11aa1f01261185d2c5f125cc2b643fce2eee",
+      "copyrightHeader": "Copyright 2013 Google Inc. All Rights Reserved.",
+      "licenseHeader": "Apache-2.0",
+      "status": "explicit-source-header",
+      "header": "/* Copyright 2013 Google Inc. All Rights Reserved.\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n   http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n*/"
+    },
+    {
+      "path": "dec/dictionary-browser.js",
+      "gitBlob": "da7ef6eec15ecd6656e4d184b14af5595046e139",
+      "copyrightHeader": null,
+      "licenseHeader": null,
+      "status": "no-initial-apache-header"
+    },
+    {
+      "path": "dec/dictionary.js",
+      "gitBlob": "98a40e3c7bb578aa6316025bcba226e45e7d99cc",
+      "copyrightHeader": "Copyright 2013 Google Inc. All Rights Reserved.",
+      "licenseHeader": "Apache-2.0",
+      "status": "explicit-source-header",
+      "header": "/* Copyright 2013 Google Inc. All Rights Reserved.\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n   http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n\n   Collection of static dictionary words.\n*/"
+    },
+    {
+      "path": "dec/huffman.js",
+      "gitBlob": "589e80bfbb02439db83f6dfe0e1da2a5fff451d6",
+      "copyrightHeader": null,
+      "licenseHeader": null,
+      "status": "no-initial-apache-header"
+    },
+    {
+      "path": "dec/prefix.js",
+      "gitBlob": "193275c199eb4e1de11214624a4266c7decc9317",
+      "copyrightHeader": "Copyright 2013 Google Inc. All Rights Reserved.",
+      "licenseHeader": "Apache-2.0",
+      "status": "explicit-source-header",
+      "header": "/* Copyright 2013 Google Inc. All Rights Reserved.\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n   http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n\n   Lookup tables to map prefix codes to value ranges. This is used during\n   decoding of the block lengths, literal insertion lengths and copy lengths.\n*/"
+    },
+    {
+      "path": "dec/streams.js",
+      "gitBlob": "2fde673b976520842fd203130d7b77ab722c3c0c",
+      "copyrightHeader": null,
+      "licenseHeader": null,
+      "status": "no-initial-apache-header"
+    },
+    {
+      "path": "dec/transform.js",
+      "gitBlob": "9224e4e322d34b6ba021b8dd1dfbe5db0251e54f",
+      "copyrightHeader": "Copyright 2013 Google Inc. All Rights Reserved.",
+      "licenseHeader": "Apache-2.0",
+      "status": "explicit-source-header",
+      "header": "/* Copyright 2013 Google Inc. All Rights Reserved.\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n   http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n\n   Transformations on dictionary words.\n*/"
+    },
+    {
+      "path": "dec/dictionary-data.js",
+      "gitBlob": "3efce7e8b9c80631d938b5a6e75add0ceb422e59",
+      "copyrightHeader": "Copyright 2013 Google Inc. All Rights Reserved.",
+      "licenseHeader": "Apache-2.0",
+      "status": "explicit-source-header",
+      "header": "/* Copyright 2013 Google Inc. All Rights Reserved.\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n   http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n\n   Collection of static dictionary words.\n*/"
+    },
+    {
+      "path": "dec/dictionary.bin.js",
+      "gitBlob": "c8d162b905ef6c4eac9de2c85c50d9505c25f765",
+      "copyrightHeader": null,
+      "licenseHeader": null,
+      "status": "no-explicit-header-found"
+    },
+    {
+      "path": "compress.c",
+      "gitBlob": "adb23534359e0ea40a400119a85339d51e6a3e23",
+      "copyrightHeader": null,
+      "licenseHeader": null,
+      "status": "no-explicit-header-found"
+    },
+    {
+      "path": "compress.js",
+      "gitBlob": "1306d45df53a21cedd96dd6b19f46b802e81e3e7",
+      "copyrightHeader": null,
+      "licenseHeader": null,
+      "status": "no-explicit-header-found"
+    }
+  ],
+  "excluded": [
+    "generated encoder build files, tests and other native components"
+  ],
+  "limitations": "Selected decoder and encoder source files; no determination of runtime bundle coverage, generated encoder obligations or original MIT notice scope.",
+  "releaseReady": false,
+  "dictionary": {
+    "browserPath": "dec/dictionary.bin.js",
+    "browserGitBlob": "c8d162b905ef6c4eac9de2c85c50d9505c25f765",
+    "rawPath": "dec/dictionary-data.js",
+    "rawGitBlob": "3efce7e8b9c80631d938b5a6e75add0ceb422e59",
+    "sourceCopyright": "Copyright 2013 Google Inc. All Rights Reserved.",
+    "sourceLicense": "Apache-2.0",
+    "relationship": "Browser module states that its base64 Brotli stream is the compressed form of the dictionary; byte equality pending independent verification."
+  }
+}

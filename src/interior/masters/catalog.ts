@@ -44,6 +44,7 @@ export const CATALOG: CatalogEntry[] = [
   E(8, 'fr-gallimard', '法式純排', '零色塊・斜體書眉', 'Pure · French', 'b', '不用任何框與底色，只靠字級、斜體與疏排建立層次；斜體書眉、法式引號強調句；1/4 欄寬細線注', ['literary', 'poetry']),
   E(9, 'ch-swiss', '瑞士網格', '八欄網格・側欄座標', 'Grid · Swiss', 'c', '八欄網格：正文六欄、切口兩欄放注釋 [01] 與座標；巨大紅色編號；重點框深炭灰反白', ['modern', 'swiss', 'tech', 'science', 'medical', 'interdisciplinary']),
   E(10, 'se-nordic', '北歐留白', '鼠尾草綠・圓角', 'Air · Nordic', 'c', '大留白、鼠尾草綠圓角色塊、膠囊形編號；頁下注不用分隔線，只以留白與 01 02 膠囊區隔', ['nordic']),
+  E(11, 'cn-songya', '宋韻圖文', '宋代生活・名畫圖文', 'Song · Illustrated', 'a', '綠色直書章名立在切口滿高色帶上、薄荷青扉頁大字直排；目錄與方框淡青底無框；細宋標題、綠色節號；適合名畫多的生活史與藝術普及讀物', []),
 ];
 
 /**

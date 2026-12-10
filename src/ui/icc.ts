@@ -178,15 +178,15 @@ async function hash(bytes: Uint8Array) {
   return [...d.slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-// ---------- Little CMS（lcms-wasm，MIT） ----------
+// ---------- Little CMS（@psg/lcms-wasm，上游 lcms-wasm／Little CMS，MIT） ----------
 
-type Lcms = import('lcms-wasm').LcmsInstance;
-let engine: Promise<{ lcms: Lcms; L: typeof import('lcms-wasm') }> | null = null;
+type Lcms = import('@psg/lcms-wasm').LcmsInstance;
+let engine: Promise<{ lcms: Lcms; L: typeof import('@psg/lcms-wasm') }> | null = null;
 
 export function lcmsEngine() {
   engine ??= (async () => {
-    const L = await import('lcms-wasm');
-    const wasm = (await import('lcms-wasm/dist/lcms.wasm?url')).default;
+    const L = await import('@psg/lcms-wasm');
+    const wasm = (await import('@psg/lcms-wasm/dist/lcms.wasm?url')).default;
     const lcms = await L.instantiate({ locateFile: () => wasm });
     return { lcms, L };
   })();

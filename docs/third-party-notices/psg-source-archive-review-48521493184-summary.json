@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "status": "independently-verified-metadata-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "correspondingSourceComplete": false,
+  "run": 48521493184,
+  "job": 149065086140,
+  "revision": "8981dad28261c835ac2db25e11b6b082ffcd1358",
+  "tree": "dc5745b1d6e8bc4e77863e2c11f5e409679e0136",
+  "trackedFiles": 1186,
+  "trackedBytes": 119848241,
+  "archiveBytes": 92128649,
+  "archiveSha256": "916d6e712b53468f56332b1ddf231fc4a3151ade0e115da1c4daa594dfadc25a",
+  "repeatArchiveMatch": true,
+  "allArchivedGitBlobsMatch": true,
+  "artifact": {
+    "id": 16392116482,
+    "zipBytes": 91984,
+    "zipSha256": "01753524d21123712198a0dd65bf657fa3fd60918f5eed96f9898a1d2135cd5c",
+    "crcVerified": true,
+    "reportBytes": 278949,
+    "reportSha256": "37741319d130d49b36a320b1a417a98b31795dfd0acbefb7c10f7ab35ef27415",
+    "reportGitBlob": "1badd625b770907aebcf3edb7640aebdcd8803af",
+    "uniqueReportEntries": 1186,
+    "fullReportPermanentlyArchived": false
+  },
+  "localArchive": {
+    "path": "vendor/lcms-wasm-1.0.5-psg.tgz",
+    "sha256": "e1a238aa0e2ed82001896faaef655e686c148ab12a8c4e568e8a2c0bb484206a",
+    "bytes": 187224,
+    "scope": "underlying source review open",
+    "existingEvidence": "docs/third-party-notices/lcms-source-original-48452137415.json",
+    "upstreamGitHead": "762214c66e907674c8a5538223c624291f5039dd",
+    "littleCmsGitlink": "c2a54017d73080f97c5cd34a78ff2fb51564aade",
+    "limitations": "Exact source provenance and npm file match previously verified; compiler identity and exhaustive linkage not established."
+  },
+  "limitations": [
+    "Runner validated archive bytes; downloaded artifact is metadata only, not archive itself.",
+    "Full tracked tree is not legal corresponding source.",
+    "No approval, deployment, or change to original images."
+  ]
+}

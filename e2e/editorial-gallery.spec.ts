@@ -4,7 +4,7 @@ test('the official master gallery uses real 2.0 pagination and artwork', async (
   test.setTimeout(120_000);
   const master = 'psg-cn-gb';
   await page.goto('/masters/?master=' + master + '&uniform');
-  await expect(page.locator('button[data-master]')).toHaveCount(10);
+  await expect(page.locator('button[data-master]')).toHaveCount(11);
   await expect(page.locator('#proof-output')).toHaveAttribute('data-master', master, { timeout: 60000 });
   await expect(page.locator('#proof-output .kind-body').first()).toBeVisible();
   await expect(page.locator('#proof-output .kind-toc-first')).toBeVisible();

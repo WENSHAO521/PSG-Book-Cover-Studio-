@@ -1,0 +1,620 @@
+{
+  "schemaVersion": 1,
+  "runId": 48408917078,
+  "status": "representative-render-regression-pass",
+  "reports": [
+    {
+      "jobId": 148678796709,
+      "report": {
+        "schemaVersion": 1,
+        "status": "synthetic-pdf-render-diagnostic-only",
+        "dpi": 300,
+        "geometry": {
+          "width": 518.6,
+          "height": 246
+        },
+        "template": "pcm-d-chuangjing",
+        "binding": "flapped",
+        "originalImageSizes": {
+          "native": [
+            6125,
+            2904
+          ],
+          "rgb": [
+            6125,
+            2906
+          ],
+          "cmyk": [
+            6126,
+            2906
+          ]
+        },
+        "comparisonSize": [
+          6125,
+          2906
+        ],
+        "method": "Poppler PDF rasterization; small dimension normalization; luminance masks include artwork, not only text. No local registration or shift optimization.",
+        "panels": {
+          "backFlap": {
+            "native-rgb": {
+              "maskIoU": {
+                "96": 0.7518363551836356,
+                "160": 0.7864414189357981,
+                "224": 1
+              },
+              "meanAbsLuminanceDifference": 1.4202309129442692
+            },
+            "native-cmyk": {
+              "maskIoU": {
+                "96": 0.668713725490196,
+                "160": 0.7655103574481267,
+                "224": 1
+              },
+              "meanAbsLuminanceDifference": 6.661100916414979
+            },
+            "rgb-cmyk": {
+              "maskIoU": {
+                "96": 0.7259688939432367,
+                "160": 0.8317556914733724,
+                "224": 1
+              },
+              "meanAbsLuminanceDifference": 6.2468809768200915
+            }
+          },
+          "back": {
+            "native-rgb": {
+              "maskIoU": {
+                "96": 0.8472145285961429,
+                "160": 0.8596710982565735,
+                "224": 0.99996247837211
+              },
+              "meanAbsLuminanceDifference": 0.634402847663096
+            },
+            "native-cmyk": {
+              "maskIoU": {
+                "96": 0.7831717316327195,
+                "160": 0.7790329233538323,
+                "224": 0.9999600577347288
+              },
+              "meanAbsLuminanceDifference": 6.101916798727056
+            },
+            "rgb-cmyk": {
+              "maskIoU": {
+                "96": 0.8576920165204445,
+                "160": 0.8224410871412249,
+                "224": 0.9999963688109914
+              },
+              "meanAbsLuminanceDifference": 5.806841508167303
+            }
+          },
+          "spine": {
+            "native-rgb": {
+              "maskIoU": {
+                "96": 0.826648753309361,
+                "160": 0.8016945077016648,
+                "224": 1
+              },
+              "meanAbsLuminanceDifference": 2.2434338071768543
+            },
+            "native-cmyk": {
+              "maskIoU": {
+                "96": 0.7524571513829054,
+                "160": 0.7242169408897015,
+                "224": 1
+              },
+              "meanAbsLuminanceDifference": 7.847996333919695
+            },
+            "rgb-cmyk": {
+              "maskIoU": {
+                "96": 0.8762614030838782,
+                "160": 0.807460017107753,
+                "224": 1
+              },
+              "meanAbsLuminanceDifference": 6.53368937629092
+            }
+          },
+          "front": {
+            "native-rgb": {
+              "maskIoU": {
+                "96": 0.22993153956376372,
+                "160": 0.40112388972998353,
+                "224": 0.9999572338015963
+              },
+              "meanAbsLuminanceDifference": 3.913506832713107
+            },
+            "native-cmyk": {
+              "maskIoU": {
+                "96": 0.23146812203333125,
+                "160": 0.39593994797621485,
+                "224": 0.9999372645149942
+              },
+              "meanAbsLuminanceDifference": 8.540304978811166
+            },
+            "rgb-cmyk": {
+              "maskIoU": {
+                "96": 0.8129734014444249,
+                "160": 0.6811904896975705,
+                "224": 0.9999651021186645
+              },
+              "meanAbsLuminanceDifference": 6.112324219821645
+            }
+          },
+          "frontFlap": {
+            "native-rgb": {
+              "maskIoU": {
+                "96": 0.7983740486986397,
+                "160": 0.8474247957675847,
+                "224": 1
+              },
+              "meanAbsLuminanceDifference": 0.9488774962646798
+            },
+            "native-cmyk": {
+              "maskIoU": {
+                "96": 0.7161380744205905,
+                "160": 0.8119230047861514,
+                "224": 1
+              },
+              "meanAbsLuminanceDifference": 6.170065069648031
+            },
+            "rgb-cmyk": {
+              "maskIoU": {
+                "96": 0.7454783698220041,
+                "160": 0.8302951263798023,
+                "224": 1
+              },
+              "meanAbsLuminanceDifference": 5.998542794339544
+            }
+          }
+        },
+        "previewSha256": "2af80b02460b585d2d7d3a9ad24d52986ecf9137ff63dd6e997199ef78f19c7c"
+      }
+    },
+    {
+      "jobId": 148678797275,
+      "report": {
+        "schemaVersion": 1,
+        "status": "synthetic-pdf-render-diagnostic-only",
+        "dpi": 600,
+        "geometry": {
+          "width": 518.6,
+          "height": 246
+        },
+        "template": "classic",
+        "binding": "flapped",
+        "originalImageSizes": {
+          "native": [
+            12250,
+            5808
+          ],
+          "rgb": [
+            12250,
+            5811
+          ],
+          "cmyk": [
+            12251,
+            5812
+          ]
+        },
+        "comparisonSize": [
+          12250,
+          5811
+        ],
+        "method": "Poppler PDF rasterization; small dimension normalization; luminance masks include artwork, not only text. No local registration or shift optimization.",
+        "panels": {
+          "backFlap": {
+            "native-rgb": {
+              "maskIoU": {
+                "96": 0.7748947587546838,
+                "160": 0.8006213641674521,
+                "224": 0.8126412711075655
+              },
+              "meanAbsLuminanceDifference": 1.5933575198463097
+            },
+            "native-cmyk": {
+              "maskIoU": {
+                "96": 0.6679132129329747,
+                "160": 0.7063815530153725,
+                "224": 0.7317816683128372
+              },
+              "meanAbsLuminanceDifference": 2.760728225574408
+            },
+            "rgb-cmyk": {
+              "maskIoU": {
+                "96": 0.8512786597232915,
+                "160": 0.8652521580709059,
+                "224": 0.8707846703742022
+              },
+              "meanAbsLuminanceDifference": 1.5099253684973273
+            }
+          },
+          "back": {
+            "native-rgb": {
+              "maskIoU": {
+                "96": 0.8925238281889584,
+                "160": 0.8697414556401629,
+                "224": 0.8851466042767829
+              },
+              "meanAbsLuminanceDifference": 0.6862788629638166
+            },
+            "native-cmyk": {
+              "maskIoU": {
+                "96": 0.8420186174363519,
+                "160": 0.8429569604232767,
+                "224": 0.8232507372261936
+              },
+              "meanAbsLuminanceDifference": 1.4374518387165656
+            },
+            "rgb-cmyk": {
+              "maskIoU": {
+                "96": 0.907748161236193,
+                "160": 0.9481820594479831,
+                "224": 0.8870394832526416
+              },
+              "meanAbsLuminanceDifference": 0.9918911939477337
+            }
+          },
+          "spine": {
+            "native-rgb": {
+              "maskIoU": {
+                "96": 0.9336236902050113,
+                "160": 0.9083932291201885,
+                "224": 0.9095387871198222
+              },
+              "meanAbsLuminanceDifference": 2.1709355632148823
+            },
+            "native-cmyk": {
+              "maskIoU": {
+                "96": 0.9202329879095604,
+                "160": 0.8867710850683034,
+                "224": 0.8870000827041907
+              },
+              "meanAbsLuminanceDifference": 3.9202734102217
+            },
+            "rgb-cmyk": {
+              "maskIoU": {
+                "96": 0.9748546435688642,
+                "160": 0.9703805176638866,
+                "224": 0.9592890387327924
+              },
+              "meanAbsLuminanceDifference": 2.274086744189273
+            }
+          },
+          "front": {
+            "native-rgb": {
+              "maskIoU": {
+                "96": 0.925024881296296,
+                "160": 0.9181696590916095,
+                "224": 0.9212795398308987
+              },
+              "meanAbsLuminanceDifference": 0.681636458348891
+            },
+            "native-cmyk": {
+              "maskIoU": {
+                "96": 0.9082159525514814,
+                "160": 0.8946076370994958,
+                "224": 0.8960517613861823
+              },
+              "meanAbsLuminanceDifference": 1.2565028580908737
+            },
+            "rgb-cmyk": {
+              "maskIoU": {
+                "96": 0.9763706414327857,
+                "160": 0.9713119948893193,
+                "224": 0.9614356227298927
+              },
+              "meanAbsLuminanceDifference": 0.6763631383981209
+            }
+          },
+          "frontFlap": {
+            "native-rgb": {
+              "maskIoU": {
+                "96": 0.8803335106924932,
+                "160": 0.892726451209279,
+                "224": 0.9025642644681029
+              },
+              "meanAbsLuminanceDifference": 0.702722808624844
+            },
+            "native-cmyk": {
+              "maskIoU": {
+                "96": 0.7646076934456935,
+                "160": 0.794499126334634,
+                "224": 0.8215150532517467
+              },
+              "meanAbsLuminanceDifference": 1.7464870486036392
+            },
+            "rgb-cmyk": {
+              "maskIoU": {
+                "96": 0.8567779725036645,
+                "160": 0.8757175731489719,
+                "224": 0.8940382735203826
+              },
+              "meanAbsLuminanceDifference": 1.2458010052528417
+            }
+          }
+        },
+        "previewSha256": "46dbfe3399179a0e2515dee6919d1b57c59417c97096aeb691da0da974d09e57"
+      }
+    },
+    {
+      "jobId": 148678797414,
+      "report": {
+        "schemaVersion": 1,
+        "status": "synthetic-pdf-render-diagnostic-only",
+        "dpi": 300,
+        "geometry": {
+          "width": 518.6,
+          "height": 246
+        },
+        "template": "pcm-c-tiqian",
+        "binding": "flapped",
+        "originalImageSizes": {
+          "native": [
+            6125,
+            2904
+          ],
+          "rgb": [
+            6125,
+            2906
+          ],
+          "cmyk": [
+            6126,
+            2906
+          ]
+        },
+        "comparisonSize": [
+          6125,
+          2906
+        ],
+        "method": "Poppler PDF rasterization; small dimension normalization; luminance masks include artwork, not only text. No local registration or shift optimization.",
+        "panels": {
+          "backFlap": {
+            "native-rgb": {
+              "maskIoU": {
+                "96": 0.9904979165795182,
+                "160": 0.9908155573754054,
+                "224": 0.9906239888438843
+              },
+              "meanAbsLuminanceDifference": 1.733588282786512
+            },
+            "native-cmyk": {
+              "maskIoU": {
+                "96": 0.9869337901291277,
+                "160": 0.9868297764703915,
+                "224": 0.9890162158655422
+              },
+              "meanAbsLuminanceDifference": 3.258813694287114
+            },
+            "rgb-cmyk": {
+              "maskIoU": {
+                "96": 0.989925982705344,
+                "160": 0.9895204971488798,
+                "224": 0.9915286846577187
+              },
+              "meanAbsLuminanceDifference": 2.710055457505963
+            }
+          },
+          "back": {
+            "native-rgb": {
+              "maskIoU": {
+                "96": 0.9946911661351346,
+                "160": 0.9960860128978231,
+                "224": 0.9966556892589405
+              },
+              "meanAbsLuminanceDifference": 0.84314735680189
+            },
+            "native-cmyk": {
+              "maskIoU": {
+                "96": 0.9920116784099707,
+                "160": 0.9942399270428444,
+                "224": 0.9949097530279878
+              },
+              "meanAbsLuminanceDifference": 2.510700925982707
+            },
+            "rgb-cmyk": {
+              "maskIoU": {
+                "96": 0.995562154610146,
+                "160": 0.9959376978164314,
+                "224": 0.995935750633881
+              },
+              "meanAbsLuminanceDifference": 2.0704456110227123
+            }
+          },
+          "spine": {
+            "native-rgb": {
+              "maskIoU": {
+                "96": 0.9823862463907168,
+                "160": 0.9845393551248995,
+                "224": 0.9852949039425177
+              },
+              "meanAbsLuminanceDifference": 2.743658314976519
+            },
+            "native-cmyk": {
+              "maskIoU": {
+                "96": 0.9780638785400827,
+                "160": 0.9799670907656578,
+                "224": 0.9806815001589497
+              },
+              "meanAbsLuminanceDifference": 4.9007279335245615
+            },
+            "rgb-cmyk": {
+              "maskIoU": {
+                "96": 0.9904833378816823,
+                "160": 0.9916041974841788,
+                "224": 0.9857989037463065
+              },
+              "meanAbsLuminanceDifference": 3.188603719962177
+            }
+          },
+          "front": {
+            "native-rgb": {
+              "maskIoU": {
+                "96": 0.9931240619102197,
+                "160": 0.9912530613809104,
+                "224": 0.9910467456222573
+              },
+              "meanAbsLuminanceDifference": 4.960789965884848
+            },
+            "native-cmyk": {
+              "maskIoU": {
+                "96": 0.9928078835639992,
+                "160": 0.9909938982786239,
+                "224": 0.9887292112247547
+              },
+              "meanAbsLuminanceDifference": 5.73930895837435
+            },
+            "rgb-cmyk": {
+              "maskIoU": {
+                "96": 0.998246573687531,
+                "160": 0.9984533424987111,
+                "224": 0.9965396098345329
+              },
+              "meanAbsLuminanceDifference": 1.9263930084916714
+            }
+          },
+          "frontFlap": {
+            "native-rgb": {
+              "maskIoU": {
+                "96": 0.9936588858256101,
+                "160": 0.9936788667554806,
+                "224": 0.993672860023055
+              },
+              "meanAbsLuminanceDifference": 1.1591760265053894
+            },
+            "native-cmyk": {
+              "maskIoU": {
+                "96": 0.9906370574807287,
+                "160": 0.9904231613920575,
+                "224": 0.9920515852429314
+              },
+              "meanAbsLuminanceDifference": 2.6185788798716083
+            },
+            "rgb-cmyk": {
+              "maskIoU": {
+                "96": 0.9919411672147406,
+                "160": 0.9915934020771798,
+                "224": 0.9928174062578512
+              },
+              "meanAbsLuminanceDifference": 2.3810202039595625
+            }
+          }
+        },
+        "previewSha256": "87f2a0e5eaa6eb8bb2f96fdd6a84b3cf7368927603494df05e90d5e6861518ed"
+      }
+    },
+    {
+      "jobId": 148678797526,
+      "report": {
+        "schemaVersion": 1,
+        "status": "synthetic-pdf-render-diagnostic-only",
+        "dpi": 400,
+        "geometry": {
+          "width": 324.6,
+          "height": 246
+        },
+        "template": "pcm-a-sujian",
+        "binding": "paperback",
+        "originalImageSizes": {
+          "native": [
+            5111,
+            3872
+          ],
+          "rgb": [
+            5112,
+            3874
+          ],
+          "cmyk": [
+            5112,
+            3875
+          ]
+        },
+        "comparisonSize": [
+          5112,
+          3874
+        ],
+        "method": "Poppler PDF rasterization; small dimension normalization; luminance masks include artwork, not only text. No local registration or shift optimization.",
+        "panels": {
+          "back": {
+            "native-rgb": {
+              "maskIoU": {
+                "96": 0.8816566717062999,
+                "160": 0.8480774370919089,
+                "224": 0.8475377320952893
+              },
+              "meanAbsLuminanceDifference": 0.925665688364101
+            },
+            "native-cmyk": {
+              "maskIoU": {
+                "96": 0.8542085695130127,
+                "160": 0.8189988700057622,
+                "224": 0.8257733948656758
+              },
+              "meanAbsLuminanceDifference": 4.329503199344469
+            },
+            "rgb-cmyk": {
+              "maskIoU": {
+                "96": 0.9156687391761065,
+                "160": 0.9266503959042198,
+                "224": 0.9327396807995717
+              },
+              "meanAbsLuminanceDifference": 3.7769239761303255
+            }
+          },
+          "spine": {
+            "native-rgb": {
+              "maskIoU": {
+                "96": 0.8094358998026976,
+                "160": 0.9035058430717863,
+                "224": 0.9099664099207436
+              },
+              "meanAbsLuminanceDifference": 2.832625141192557
+            },
+            "native-cmyk": {
+              "maskIoU": {
+                "96": 0.7672260679479005,
+                "160": 0.8803733479827165,
+                "224": 0.8909649649846839
+              },
+              "meanAbsLuminanceDifference": 6.877432227572677
+            },
+            "rgb-cmyk": {
+              "maskIoU": {
+                "96": 0.9036404115771105,
+                "160": 0.9534698539789234,
+                "224": 0.9544606776499844
+              },
+              "meanAbsLuminanceDifference": 4.883838654063373
+            }
+          },
+          "front": {
+            "native-rgb": {
+              "maskIoU": {
+                "96": 0.8245785595316206,
+                "160": 0.8052473263798946,
+                "224": 0.8420028433914765
+              },
+              "meanAbsLuminanceDifference": 0.7668690232182296
+            },
+            "native-cmyk": {
+              "maskIoU": {
+                "96": 0.7664409404303956,
+                "160": 0.7441046090318402,
+                "224": 0.7878602763132849
+              },
+              "meanAbsLuminanceDifference": 4.076830685560845
+            },
+            "rgb-cmyk": {
+              "maskIoU": {
+                "96": 0.9139754310173467,
+                "160": 0.9105834806769386,
+                "224": 0.9156803793600743
+              },
+              "meanAbsLuminanceDifference": 3.4207552223425237
+            }
+          }
+        },
+        "previewSha256": "458ce33ce0766cafd0d46a70db3dd91d49ffa782b4b448ec3083c92aede4675d"
+      }
+    }
+  ],
+  "limitations": "Successful execution and structural checks, not mask IoU acceptance, full visual review, all masters or original manuscript proof."
+}

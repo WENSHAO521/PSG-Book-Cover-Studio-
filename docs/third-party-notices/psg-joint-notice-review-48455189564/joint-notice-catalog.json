@@ -1,0 +1,2296 @@
+{
+  "schemaVersion": 1,
+  "status": "third-party-notice-catalog-review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "lockfileSha256": "4c07d011019c5b5693d360e85c9b689b2b88d60121dc15622b85305359ed8f8f",
+  "packageCount": 132,
+  "documentReferences": 158,
+  "uniqueDocuments": 132,
+  "packages": [
+    {
+      "resolutionPath": "node_modules/@citation-js/core",
+      "installedName": "@citation-js/core",
+      "version": "0.9.0",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-IIIfDFirx8B7eYiYIg412If3WVJAefJUS7IsAnkW3YSuThHK4fW9Ibog6wCqmT6pfXW1VM9wfGPFvO2J5k859A==",
+      "noticeDigests": [
+        "f1b1ce790ec4a574930a32b6d684e0a69a3abe044655bc4ba2841ec12ad52705"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@citation-js/date",
+      "installedName": "@psg/date-parser",
+      "version": "1.0.0-review.1",
+      "licenseDeclaration": "UNLICENSED",
+      "integrity": "sha512-xIiD75u/HG8Sflk41+kxxLLpcyVSqTqJYSUZFqslxJXynq6iCLLLLpEcyvLdvw43rR7CTrcvWrBA1LeSmAkbPA==",
+      "noticeDigests": [],
+      "status": "review-required",
+      "noticeOrigin": null,
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@citation-js/name",
+      "installedName": "@psg/name-parser",
+      "version": "1.0.0-review.1",
+      "licenseDeclaration": "UNLICENSED",
+      "integrity": "sha512-BoXmnbyNWUD6ZOWtzqY3uV20IgCcPWXf8iVd+w53TV0XKXmTk4AOXWhyeudt45CItsrsqsLJtTG9X70Sk5IGJA==",
+      "noticeDigests": [],
+      "status": "review-required",
+      "noticeOrigin": null,
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@citation-js/plugin-bibtex",
+      "installedName": "@citation-js/plugin-bibtex",
+      "version": "0.9.0",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-9n8EVP/kq+v7VuoWVI+p8SRE3KikQYd2c78NSRq9btC4b3XzuBA3qFI3uF6xyxbNLPtY7+Y4BQDayta2yrl1zQ==",
+      "noticeDigests": [
+        "f1b1ce790ec4a574930a32b6d684e0a69a3abe044655bc4ba2841ec12ad52705"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@citation-js/plugin-csl",
+      "installedName": "@citation-js/plugin-csl",
+      "version": "0.9.0",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-P0uxGr/rE9LaT5mY0T+Xh6JqDc+rdA7U3HDR/tLkiJ1ITRszQVhV9wBaOLc7vwCD+vuwh+m0Bha13hlgZEB7Ng==",
+      "noticeDigests": [
+        "f1b1ce790ec4a574930a32b6d684e0a69a3abe044655bc4ba2841ec12ad52705"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@citation-js/plugin-doi",
+      "installedName": "@citation-js/plugin-doi",
+      "version": "0.9.0",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-X82nWiv9G6BTQN0oo1lpzaVa1MKKr8nkJNvcNrWBz0unRJ303CoDf8KHvzKjHjd6gJFe/XiM9em+eAHYyneBjQ==",
+      "noticeDigests": [
+        "f1b1ce790ec4a574930a32b6d684e0a69a3abe044655bc4ba2841ec12ad52705"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@citation-js/plugin-ris",
+      "installedName": "@citation-js/plugin-ris",
+      "version": "0.9.0",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-cqnZtV5C260xFYnwzu5fnrH/RDOUPuCLH9JOtkIgwUZvGtSbsBJ3sDrBtSXoH1h3/r2Aa1lCiWanVqv6jDRegQ==",
+      "noticeDigests": [
+        "f1b1ce790ec4a574930a32b6d684e0a69a3abe044655bc4ba2841ec12ad52705"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource-variable/chiron-hei-hk",
+      "installedName": "@fontsource-variable/chiron-hei-hk",
+      "version": "5.3.2",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-GkBxpWTLbyoIhuFHiRq1yDXHiJH2pc8ecCIIM+BYfUvaiABHrNCBmp4Ln8bJsN8eB//AYulCjs1/tsWvlZ0YnA==",
+      "noticeDigests": [
+        "033b3f5fb96266efc41643dcb0d95191ea34e006c8022656e2d07048cbe941c5"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource-variable/chiron-sung-hk",
+      "installedName": "@fontsource-variable/chiron-sung-hk",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-o5HccS8q07hOqHKP+yh9knbYNjhOlGa/kp1a3KDyr7ug0sJlrzdScGHjzid+nMjScbsO9bonoWsccxr+ig2tzg==",
+      "noticeDigests": [
+        "96d9dc6d4e6f9c6de9a7a327e36fb65e9120009739c4b69cc070ff8a6a0dd153"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource-variable/crimson-pro",
+      "installedName": "@fontsource-variable/crimson-pro",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-CmtGOKsw1H/JcXOcncu8SWOnhWlyLaAMbCVlG9yR5kz95hrxYU3A1+0DxdRbz/MFhCJGxchgqwPxLAlL0cWvdQ==",
+      "noticeDigests": [
+        "a36998c273ee904e6303921fce9da2fe49c96b42cfb0bc1b70de9c3b58546a41"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource-variable/literata",
+      "installedName": "@fontsource-variable/literata",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-1Jw7xvOcoGyB83lxB2nG4bfNbqtX2/TTbdh9sHAOmU064SvmSdulDtA5RBu5JYWf64fdaKX7xU+z3GO1T2bCHA==",
+      "noticeDigests": [
+        "9895ebc015226accf416b758ac1ca02a2fb4f83a89d316791ef697c3dc0852aa"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/amiri",
+      "installedName": "@fontsource/amiri",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-i4SWJnVIphj8556EdVzNrEG/Qu82k6JXjXTtSUIohx3tHmo2GHw1Kv60TWo+xjk7Yf1Etb2Gskh0lUFclTKyUw==",
+      "noticeDigests": [
+        "1833b55414d413b07e5b4ea64710c2832ad4cb2a24484d30febdf992819b09ed"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/black-han-sans",
+      "installedName": "@fontsource/black-han-sans",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-HZtn51La10fZU1DdnbY06YcvLxF9NAkNk/GdA6rKDWPztH9zWLqVcfVvCKNmosBuFrhToGbw/pMNJ/TjdC296Q==",
+      "noticeDigests": [
+        "8befe5add11ccb5c9b7a8e2590d9af0f83950922ce29498e30369d28b57430cc"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/cactus-classical-serif",
+      "installedName": "@fontsource/cactus-classical-serif",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-NQ5PU3v+DpOMaK51CMGHvo/XNgR0xzhSwIP6AE4A2JI/ISZMZ4D7kSnqPNRGpDB5GHvzIRkrYQ90l8n03Qyx7A==",
+      "noticeDigests": [
+        "70f457b31005688fc541942c9c5751e36eb39dc09f7cd8e8dcc05af53423755b"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/chivo-mono",
+      "installedName": "@fontsource/chivo-mono",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-JhGFmYUkWc/jQ5yQt8tp02VO1gouolfnSfNbo8qCuET7Cu6X2VieLpic2ZXQPvDQBcqjjrmruPnkGnoYmxMlaQ==",
+      "noticeDigests": [
+        "7f3169de22ef42f67ffa761b8b0d68f637244aab62b31a3aa1366d6d065a24f9"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/chocolate-classical-sans",
+      "installedName": "@fontsource/chocolate-classical-sans",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-9ft5KIeWoKv6V5wAVUKs3YbtfWJrwQL7aQxfvCpHsx+cVP3cQrdwmg5kT4yMK9iG5Azthm5kIVjQVBFXH6ZaTw==",
+      "noticeDigests": [
+        "7f82feb195d7f35c9e0fb7b1af573fb97d0aeea077c45e3ca78583c5dc59e350"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/cinzel",
+      "installedName": "@fontsource/cinzel",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-KEOYTsrRppW0uRIPWBDPrQgunCS6f8u4nzZxYRBfo9SCknKojLYjK7B0ZoVmJhyVLefz271ZQRF9EOpHZlfhRw==",
+      "noticeDigests": [
+        "f5a242cf68ad6ebd0603b3359a74c593ca080318a681035be5296ba2c6b04ae6"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/cormorant-garamond",
+      "installedName": "@fontsource/cormorant-garamond",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-weuGsCirGVWBWqpt6YUp0yLThTe4G8YO45noq8wxeJCRvEpq5lFrxNMFSTxcyOyV5k5otzJ8guDzYegdYlcLMQ==",
+      "noticeDigests": [
+        "732f37009943e7f4378cf37113c9bcc4716af002a8583511aa91ed5d37683e73"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/dm-serif-display",
+      "installedName": "@fontsource/dm-serif-display",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-ecRclUcYeto9fB7ghkB36H4MtUoaUYFjjornWYYeLCMHzaWEDPk2kIWgZOq0mKBNRxclRSieKcFeLonlMYDTKg==",
+      "noticeDigests": [
+        "e9d4ced9825bf03a6b634c37fe8ae974f6d1b80fbb0bd3ae9b089987e4dc541b"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/eb-garamond",
+      "installedName": "@fontsource/eb-garamond",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-VplwHpB8FLuzl+4G5LDci1b3Z4SghiuXH8XEgaxjnOb5aue5mEt1njmDKeO6iyLeGa73LffU7PC7hzncLRx0ZA==",
+      "noticeDigests": [
+        "f03c8eda63076cd52317dcd40aa04db8472d4cb592dfaafa385129dfdafc7f9c"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/gowun-batang",
+      "installedName": "@fontsource/gowun-batang",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-wWDwzFKhKbk7l94OFQjZTH6x9PjqErCXBsXQ+h/SopIOosN2LjAN5W22Zua4unCmOIK2hc1fI6jNrB4OqYh6Qg==",
+      "noticeDigests": [
+        "ae9f51ce35e378ce4069b07167e40f1860025189ed1dae7117845aef1c323c39"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/huninn",
+      "installedName": "@fontsource/huninn",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-HtOVUW6s2t0pLPG0eKNh+WFAb345BYax0/4HJWpbfcEE9vXteHrm/guhmP+gBu/zBcgze3I1IstEz6ztr8JYfw==",
+      "noticeDigests": [
+        "b70c2795a905b4938921ad3165aab787e73ab1b75a9466914f8be994ea836b79"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/iansui",
+      "installedName": "@fontsource/iansui",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-bUH6dwlGa7XWRWH8R5isywTWA2Xw6dxWFDct19uMHA3+thRojBq4x0BQzyNoM3oUDLPAwBC+lEb3PuvoSYOQbQ==",
+      "noticeDigests": [
+        "030443ea5b8d916001e2757f35fa6f1a0e96e887aaa9687ec83190e212152039"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/ibm-plex-mono",
+      "installedName": "@fontsource/ibm-plex-mono",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-eTgnZjZEGk1QtD3ZstF+Vclo2HLAni8YMy34/DxllwZvyz1lR/1RF/xTiAquOBO7MvqBx8D2Ig2WCPMVfdZu7Q==",
+      "noticeDigests": [
+        "23b0a9d0c6d3f140a0b77e483c5cfa6bba574325ef5cb189ed9f2fec4884533f"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/ibm-plex-sans-kr",
+      "installedName": "@fontsource/ibm-plex-sans-kr",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-Malq1TQAnpPHASG76fAthnCY0E41py2r7pZ5JEjgmGfA5tVGz7gwBfvrkhPvT3ZmyMobQrJakHhKZVuXQp7FjQ==",
+      "noticeDigests": [
+        "ac79862d95040358b197a7326fb0f94cbe1104fbdd3a65c735e29a7cfd3eabcb"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/kaisei-decol",
+      "installedName": "@fontsource/kaisei-decol",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-xh0zK2I+0UzXwa2SjRjwdHpr7ph8KA5mgowdsA/XI1z0yNBhWPqrbYtsfdbrYa8vpgGv/WcxnTjXjolZwRMBLw==",
+      "noticeDigests": [
+        "812c6f04e6726b47c92448ef942999f3ec5cea21b6020158debdbe64a68299fb"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/libre-baskerville",
+      "installedName": "@fontsource/libre-baskerville",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-IA6OLq36/JWMX70Fha15sri2qWsijFh7hgdDXCRZHjKUHtWarLQoiGilvm7iMqm7HiYFEv9acF3+IuRHO9kUiA==",
+      "noticeDigests": [
+        "8490e863633e537100d6d18755d994ea30b0b44741876a17809d28becf45ce11"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/liu-jian-mao-cao",
+      "installedName": "@fontsource/liu-jian-mao-cao",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-OaFm4okm77XoGA9jp1J89tDjdWlzb68yJCUL7LV75QxUWF/qOBRVqmhP7XFFsgcn/PL+nc2dPvRGT/8yit5LZg==",
+      "noticeDigests": [
+        "0dc83e45ee36138a3f1ebf33e7cea92cdb59453f13393e6b7dcc75b4fa356379"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/long-cang",
+      "installedName": "@fontsource/long-cang",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-lCcBJb+LWZpYCVtGvQRiZPy5/EaGPuYLycpJXUIOz28EYGGqhTVWBRqY6ucaW8l1F8gvfjutY1PoAPUrFiP0wg==",
+      "noticeDigests": [
+        "d4287e3b6cbd40361ce5264bfc2377ccd8560f2ed4cbd420c877e64c80c651e7"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/lxgw-marker-gothic",
+      "installedName": "@fontsource/lxgw-marker-gothic",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-00dBlpZRAsFgLF/L6pfWDy3SwBVnMLrwGX229eNnIRKqZARPkrc7fJWkonFSnZoP4e1PFGlNqvOnp1bNsKW4Gw==",
+      "noticeDigests": [
+        "d541e15d97c7712f1d8ab691214fc3263c537ec98dedd47c7807eade70570b49"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/lxgw-wenkai-tc",
+      "installedName": "@fontsource/lxgw-wenkai-tc",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-oulAMD2B40s+em16ZgcawwoVcBLBackzByuNzOg6D99J4G5Jjf6QyDvQFHWt3lIy3GgzQGGiU9mjIUvx5k7r4A==",
+      "noticeDigests": [
+        "7facda36589a8e365cee4f4c105a781b261a181db25cf577017db9ac4cbdbd77"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/ma-shan-zheng",
+      "installedName": "@fontsource/ma-shan-zheng",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-cGGn7Yje2RSduXVxEk+rCfNZyD/T/7FMGj03LNPiK8TRL9Sing0tq1zJF3n+W29szPqgb2RNs5oIvmm+ikeI+Q==",
+      "noticeDigests": [
+        "37784825d863bab31cdff1f4bfabae5b8d8e9913b91db2064a6b803b2edc92db"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/nanum-brush-script",
+      "installedName": "@fontsource/nanum-brush-script",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-CbQQAKx0oQ7JgBn6YrxZcS/2SJfSTjAM8G/+LXpSyhxZ9l2P1yItpEkPutLNS+EaZU1bpuOPniuQdOv8g/4CNg==",
+      "noticeDigests": [
+        "1dd95eaa65cececb5f3051339367509e7df84987f943c47c1335557889627f4a"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/nanum-myeongjo",
+      "installedName": "@fontsource/nanum-myeongjo",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-NydSAjJbL1XKHI9JIPhB0+4VgyivHhP+Po0hN33e46iMvyE8uej1d25E1/vvD0ucGuQ8A0otsqNw52Ic6JYigQ==",
+      "noticeDigests": [
+        "2004c8d26456f10d33f7379896f4dc7a0a6b287e73c85fc10953116d46a0cf58"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-naskh-arabic",
+      "installedName": "@fontsource/noto-naskh-arabic",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-S/GDgQ6mh/PKo4mz5+eXNYbEarvpI7yh6eCdOz8tTVbeM7+OUiacIEscaYEibr/+egDtGbO2ZB00sjy1bJC1kQ==",
+      "noticeDigests": [
+        "91053c23e8a0fe5fc9b5fdbe5ff74ceffd66f6f996c123f1a6ca4c23487c1fff"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans",
+      "installedName": "@fontsource/noto-sans",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-fBCog2PY7DiVVTEEqtI/Qdinx/knobHYfoGpjFXdfBX5RoJaBp1Prw2G75p0OIsdlMZg3cLo0c+YbIUYOxnQJw==",
+      "noticeDigests": [
+        "54ec7b5a35310ad66f9f3091426f7028484cbf9ae1ab5da30122ee412a3009e1"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-arabic",
+      "installedName": "@fontsource/noto-sans-arabic",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-i3t6GR0LOReyJVEk+YfYCnxv53wuIelg7Y9NGNvOq4Diq/EP0YszaGXkQwfQNigLjfO4POrLaPGM0sNliGYk7A==",
+      "noticeDigests": [
+        "91053c23e8a0fe5fc9b5fdbe5ff74ceffd66f6f996c123f1a6ca4c23487c1fff"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-armenian",
+      "installedName": "@fontsource/noto-sans-armenian",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-ot9KkRsd2hDXGIMZQeRSvtsw1uoFIBIS+yL7ZLDHY8GpT2LJz7FaCxGT07Iudu0yNTlSEYNLLAbKcy2ZUIjzUA==",
+      "noticeDigests": [
+        "8c7ec17f853c07fc50356b1f6a1e3e70813e2c59094a171da0d7b46a6e628ddd"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-bengali",
+      "installedName": "@fontsource/noto-sans-bengali",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-EFBMU0UvzyFSc1ERK369zfqEu6DMRuWmCQ2+2ahhQTQAIDPEyN1UYlQdQeFkheu2DWG2hfdwrhiLlGFl2sSr/A==",
+      "noticeDigests": [
+        "c0d17a4a6f928d78749dbebfa9d2953b6086c2a1f64cdd1e450cc77fb8199b32"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-devanagari",
+      "installedName": "@fontsource/noto-sans-devanagari",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-7khYmipS/5KAUUmrO1DKir8yL8XI00d0+ZE9BqbS8XF1jzObv6CpPOk3UeYxF+Pvi8bx9bBvprBCOcbx/eQWTQ==",
+      "noticeDigests": [
+        "79c44862256af9a67fc23df7c45ae289e730c7f6d4f8fb8ef593bd3c314b6d6d"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-ethiopic",
+      "installedName": "@fontsource/noto-sans-ethiopic",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-ivXPkx5Grhse+0GEyedQysDI5vSMUIeDNBhev6OIcSX6WyAPtvutU/CSWqf2wv67POnvQ0QaQ8Aq36vy9WfZpw==",
+      "noticeDigests": [
+        "3ffc81d38a5445271ce8e18ecc31fb1610e9fb8ee21b6fd1f09eb1b1ccc48651"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-georgian",
+      "installedName": "@fontsource/noto-sans-georgian",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-+a+N1mvCugsggDb5eKPKcwDXQQtbaV+x9/Zo2/p2c9yAZeib+qD2ftbezbPAoLvBf4MP+F8BdDwHdrlnNRSdng==",
+      "noticeDigests": [
+        "ce5a578b196eda1214696ddd63fb65ec30c58d9ff1f5c2affaed550d2254a1ca"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-gujarati",
+      "installedName": "@fontsource/noto-sans-gujarati",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-vTIzI/j4B6FTQ8LV+0e8Ozp8eXNMHWWD8fsVvfaUjhD6w/TPDugOss88k3eMzDcR5lR+XxQCKgUd6V8qRROjtg==",
+      "noticeDigests": [
+        "b31f1c1cece80ac67ece3e29678436faead9924b08674cd17e4447b2d64e2a00"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-gurmukhi",
+      "installedName": "@fontsource/noto-sans-gurmukhi",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-kORmHl4RCqVsPwDPgWxCHWUETSnI+6m6aPsJmGf7K3PJorPKHUZesABxhZcsnYVZkKS/4abE3QgJgjuhWpA13g==",
+      "noticeDigests": [
+        "f8712907be9e05ad0461ea8af2417851ffc0da41c40ec623052883ea84c4a2c9"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-hebrew",
+      "installedName": "@fontsource/noto-sans-hebrew",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-7owtzuw9D+ipt0g8mcBGOm7MS/mv/REKsjSwEUe749UUsrnG54TSmusNn7oxv2GxbUORAzADLQ8ggdtt7oKkpg==",
+      "noticeDigests": [
+        "7387750a626d005e86adc8b9321567f001fc2f6ef5c8f275261c454fe86981d4"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-hk",
+      "installedName": "@fontsource/noto-sans-hk",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-Qa0JCgSJEzudHLzLLX0gwEjfx/BHEHgmBvvLJK6kk37u+UPflbHxcUCfWpLdKYpBfXZxijavK7jI1Cvo98DffQ==",
+      "noticeDigests": [
+        "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-jp",
+      "installedName": "@fontsource/noto-sans-jp",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-9NNBB/M9PextLYVXGSfIaLZsPnrt5UDw8g2B6T0M775H2yb/oekApSjuS1XKOP7FPcMMEnTavR5rJGDM66qKtA==",
+      "noticeDigests": [
+        "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-kannada",
+      "installedName": "@fontsource/noto-sans-kannada",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-mcZlaZfzFIwrjah3hze5W6JnFMk8+bXtw0aKOneeuM/sadyV/F6nIgFiJc9/d9yHeecpVfANt+dWf8VSXDf+3Q==",
+      "noticeDigests": [
+        "9c599f3447330d7339871ffeb177d9f4c87a5bf4ead932b8705ae055990adf96"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-khmer",
+      "installedName": "@fontsource/noto-sans-khmer",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-gdbZkSmmMa7up92bksz5uKkjt70hCmLr9Q9B/Bxu4qYfXr+BvRLvf7NDAO4WP64coTdCcrzmHFciXirbdJEToQ==",
+      "noticeDigests": [
+        "cebe68e383ee6acd931f8b173ee33bdcb6d3895ad0deae5272446b0ff95a96dd"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-kr",
+      "installedName": "@fontsource/noto-sans-kr",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-aKnPug5P6zBHaiLbGEVNyBQesyOeEUYl6C3Xedb00xO3iAHJZPQs2JOsPNVqHanKSVe1fTVmTPuYIao4noImXw==",
+      "noticeDigests": [
+        "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-lao",
+      "installedName": "@fontsource/noto-sans-lao",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-wadhgoP3CjhzZMlEShAgJgfmQEby/0QVjXAVZeR053XnGufjZPM4+UZW1AjsDwYhgUNbC/hPW8aHdoHIR/fqQg==",
+      "noticeDigests": [
+        "7c9678e9b14919fdc1defe98d9360f9d2f6b559ff31668bd4c3bce47305a287e"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-malayalam",
+      "installedName": "@fontsource/noto-sans-malayalam",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-JVWpPkzNkbZTLradEAu8y5dDCgDsPLzvJrY1mEtt0NGG095aPyfhpTmq+wnGBBhvNRU9WEeATGI/w/YocbjQsg==",
+      "noticeDigests": [
+        "29b7a0d250007948e23d1d2c734fdcf0bf6c3e278c98d6ad2c7c6bb9fedbd11c"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-math",
+      "installedName": "@fontsource/noto-sans-math",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-CzodkZ4R2VC73rqbNbVpiI94fXZJLFEMNBTAM3DFadjAKrjLQ2Fr+s2yM2c5uS+frBZ2IM+LyMo6COhAzV7hCA==",
+      "noticeDigests": [
+        "14526a1947ee905c1d4e9d8f4bbd1356d2c19362e62e1387ae35a8c797efe5e0"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-mongolian",
+      "installedName": "@fontsource/noto-sans-mongolian",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-/0CnBiuUOjfdnE5vZXOiu36iu0ETlXCY40t3/IG1n4n+fL/knRTJ0/jgu/jxELacS301kg4YduK+r9JYJ8/gSA==",
+      "noticeDigests": [
+        "121f2ca6613209d9adb0ef677ebe797dcc42a4911210ba284468e71effb25a54"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-myanmar",
+      "installedName": "@fontsource/noto-sans-myanmar",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-/ja/Fbmtv4TRpd8LgnVFvDRFIzR0bvYaVCwGNK6Hnn5uBGccCfGFnZ7wRPG1/IyMnScVIjrnOmN+2jOL0b8tRQ==",
+      "noticeDigests": [
+        "2d7975c18ae25af40957362606d19048d6cd06fa6776aaa86188666e147f630d"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-sc",
+      "installedName": "@fontsource/noto-sans-sc",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-YxZ/VWAWo9FWzH08Q6fGTzIW6vYNP2TMhUFCnfhlimbhdXnWrxJLrzX3KWt2FKnV0s8XiM5vjpGHQiyFRlTj0w==",
+      "noticeDigests": [
+        "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-sinhala",
+      "installedName": "@fontsource/noto-sans-sinhala",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-g52kQSjsB3vHmFbp6zrPfumJxZADhsssOHd3fMkN+hCK1JrpKvSudtJMAAGuVUcrC7r9dqNmmslj7I9VU1dzbw==",
+      "noticeDigests": [
+        "a29ed2ae23a746779f6083f93e04c60cfda2dafb94c7ac1e62fb8847e1576b18"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-symbols-2",
+      "installedName": "@fontsource/noto-sans-symbols-2",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-hFnEnIXOIgLLJ61SO9icRXKoS+LSWoq7ZqKJQ/NaQR7ptdC6+7yW4ci6EuXgsS1S9JmWpciX6w0AFZkU1DKn1A==",
+      "noticeDigests": [
+        "83c38c8ecdf62ac46a0e2f940df20d8ac5984fdb55a88451bff94f78c3767e23"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-syriac",
+      "installedName": "@fontsource/noto-sans-syriac",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-9GSaPnxN9rmYGhvyGyWUKlNPvncWZDFwGc5VwrJu7Gik1aovVudrqQ49wwtYxUJ6fxzvCEDhX36j6DKO8osceg==",
+      "noticeDigests": [
+        "df23fa03eab54f06a9f5a34e2ee7dac94acd58c294262ff21f35b76d2b8102cd"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-tamil",
+      "installedName": "@fontsource/noto-sans-tamil",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-webid7fyBljiIEJ1hXuey48vCUe2Oq3/EwYjo6XBtXItO9FoUmqy0bEnXA5iE++iC324BTI8QMy80SYtDheCzA==",
+      "noticeDigests": [
+        "8127ad10afbdf273676361de0b3a486e1c30ac5711458309b2cbb51a4a7ea8cb"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-tc",
+      "installedName": "@fontsource/noto-sans-tc",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-kiOTKRnkEV4dsMqfmIuH3TnkYp5Rqq2f4LgAArx0Y5eVzCebU2TgWup5TWCWWSk28nBf4mgunLTyQP+xQ74gcQ==",
+      "noticeDigests": [
+        "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-telugu",
+      "installedName": "@fontsource/noto-sans-telugu",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-D5AD91Ok2wURk6Vf4sOe2KA3nf0M7qePboNVuvJbguOqLAplh3cGkEIX1qi9u1Jjcz9QWblQ5BbTXI/c+QjB9Q==",
+      "noticeDigests": [
+        "eacb6e3b470b5894f81fa7091663983068a391ad1741f868e70b131051ad48ea"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-thai",
+      "installedName": "@fontsource/noto-sans-thai",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-ngqUyvDukkZUHypQbUJvUdAeYa2aYZsyeDTsdqMudf7GK2F2TK19OZ5kbo+37qsBtkNpmAMhEObQnWnzPqzKUw==",
+      "noticeDigests": [
+        "bd85ada3eef71267263e0fd24a40ae20380015c7cf1afa0c27a4340b03431320"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-sans-yi",
+      "installedName": "@fontsource/noto-sans-yi",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-OCdHUNNeZpgmaBQcuTntatxV5VsC9nKRyJtJ4bTUTt8t72Z2jy/VG22f+5L7hMcekuQXc6gctdAOcBCjyLDdug==",
+      "noticeDigests": [
+        "9e25d482093b7d79e0dd952499b99751274f895eb20fe893e5bca975ea139c56"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-serif",
+      "installedName": "@fontsource/noto-serif",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-ZrMzjuQlBIcw+qma1slZQdU3YDJvrjLG+9CWU1bxSf3YTkucwqd3EYa/Kfo4Ts19w8IMTGAmtOE3d6wWlgnBtA==",
+      "noticeDigests": [
+        "45d545469122348b916bfa4d362f691c3f7f3af7169fd46f920845cae97923df"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-serif-devanagari",
+      "installedName": "@fontsource/noto-serif-devanagari",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-POketgM+TcAbtQCpl5GUmlCVvV7zGnFmLlQTIVxp0ePZkKTJ1UhpeyscIpgljOzHjrVzXPj7x1lSXl2W/wI3Gg==",
+      "noticeDigests": [
+        "79c44862256af9a67fc23df7c45ae289e730c7f6d4f8fb8ef593bd3c314b6d6d"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-serif-hebrew",
+      "installedName": "@fontsource/noto-serif-hebrew",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-UbTqdsCCQRYAxQ1ZNjWTcL+tbqYvCG0nhCSD0Y2CmWEfl32e71/DAlRw9IvhjEdCJnKJm0t9AOfiNiut1mHKeA==",
+      "noticeDigests": [
+        "38d5fbc95848cf88131f2611c9f3f3a44f0262141601abf3aee6df2f8c4c71f5"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-serif-jp",
+      "installedName": "@fontsource/noto-serif-jp",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-ewMVFXmG1Ip5u1Po1E1M3qqm8hsFqja0/26vkoaNylPXW9pnmEcBREqXxp+Fs03wpmhICE6qyYBN2bbfNtsR9Q==",
+      "noticeDigests": [
+        "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-serif-kr",
+      "installedName": "@fontsource/noto-serif-kr",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-xtsAgK4S4MjPllHRSAFaMiB7xnFb8Nlhx47uPaD/qvyTP5WgRICNawZmwGzLVshCyA/QmydSVzA9kWF8otycpQ==",
+      "noticeDigests": [
+        "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-serif-sc",
+      "installedName": "@fontsource/noto-serif-sc",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-nIK2HyNGcUi2TGwIfrk2MItkh0O3Y5+TI8iPfPSzoNY6uyXYfQ9qqch8czk3aa1VhV4EU52uwCYCe1UDKJELpg==",
+      "noticeDigests": [
+        "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-serif-tc",
+      "installedName": "@fontsource/noto-serif-tc",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-bX+7aXbMU9IyncD2v00P4E+aciwQl2e9F9qmHp3H3By+hQVh6bwa4rR2RD0QP/Vtt+9mwgjEPzsnEKb2oyIxog==",
+      "noticeDigests": [
+        "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-serif-thai",
+      "installedName": "@fontsource/noto-serif-thai",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-BPE5PdY1NqA/aIvFhJz5Bgp/mL/ZS6eWJJXtpG+rlpK5sNXWcJilRBy2kdZfOZFamk5+r9lWFpq6cIRxWVMftQ==",
+      "noticeDigests": [
+        "bd85ada3eef71267263e0fd24a40ae20380015c7cf1afa0c27a4340b03431320"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/noto-serif-tibetan",
+      "installedName": "@fontsource/noto-serif-tibetan",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-0BEcd06ijxHuEBkZJcRqB0g0hPAY/wGrqEzvCaq84j1ZjgQRey+ZDqRBA/bMKfoz0jB+nnW9dXaHAmCsctkMrw==",
+      "noticeDigests": [
+        "0f2ce09ed114c2710b5d8f8f457ab9485452b003554a130005b59c6f4347a53e"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/playfair-display",
+      "installedName": "@fontsource/playfair-display",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-uJSABalvdWc10fEPppQjQocamT21LEyRfzzWfRfqbkPz+sRv+kKpYDKyluBUskvJREkJTos9epj1WjQROGu99Q==",
+      "noticeDigests": [
+        "c052aafd2a71e90bcee6e69f475029d430a10d548c08ffcae350171f0e9668b1"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/shippori-mincho-b1",
+      "installedName": "@fontsource/shippori-mincho-b1",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-H4NvSJntaViHN8LjwmPTzZgJ8pyWcNetaJMHT4kfg6n1VR60QO2cYl/KDEIP4z2SR83//nlZb5gfQyZUpeNVNA==",
+      "noticeDigests": [
+        "95e6ae24d7c3b012b80e3afdaae8401cb0a702ebe3cb95585ab8ea8663fa121a"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/source-sans-3",
+      "installedName": "@fontsource/source-sans-3",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-O3YxvbotUOgYI2Zx0bBcEMNjnwitRf9P2+9pd54sMoux1NHrdXnMwZusw2P78lFhEzOPN4glOEQmX0ASaS68uA==",
+      "noticeDigests": [
+        "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/source-serif-4",
+      "installedName": "@fontsource/source-serif-4",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-cWcTCXjYYrgF9A67fThVir1VSc0lPEYmwQ6jA4pPt01s2MSCi/maINUcZoCzaqnU8fyUReDO97eGcBUkHgOeug==",
+      "noticeDigests": [
+        "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/yuji-syuku",
+      "installedName": "@fontsource/yuji-syuku",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-ELjsWAESeJykf71gnjkcgL+UmV9K3dSAis/oQhFdwpGBL8wMAvXH89BypDFNELw1U/MnpfPj9x2Wvy/6dWVM5g==",
+      "noticeDigests": [
+        "9391614f28bbbbf8a89b8acba2091e0a249a25d78240e93f39c05f0e9036208f"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/zcool-qingke-huangyou",
+      "installedName": "@fontsource/zcool-qingke-huangyou",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-6/ld8x/knq1NjDQxLSyg9pDnBPOmtWDb30ZTFk+n8OxfkBoUvPAxh3aV/6+UFGmA5CekJfcgpUwd2/x/weLvSQ==",
+      "noticeDigests": [
+        "50b72b139fd95a876853c42bbb22c24e0690d88fb50cb992c06b166f8ba7304a"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/zcool-xiaowei",
+      "installedName": "@fontsource/zcool-xiaowei",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-iRuUPl9ONFbYzi6JcEshpE4VedINyzQ4hv0Z5XEt0cB0pMPiQeqc2Qvv1NwJCNzkPwG02VCdcO+cF2K8ylYn2A==",
+      "noticeDigests": [
+        "44577d402f4a9b5086ffd021b2b35bd37f3c4ea4a9279fac90afe7e46f9a11b1"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/zen-old-mincho",
+      "installedName": "@fontsource/zen-old-mincho",
+      "version": "5.3.1",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-wahFUlw1s0zKkxiTRj9jJiyVrdNT5uHNYWakr6cDEIgp91YoP/LOvfD2+JVIKiXIwTChDM1oW1yqXJbdtlI56w==",
+      "noticeDigests": [
+        "29693abdb19484b9148458f0c63c0fba01f8cf8c64b05eeae91136cbb20a8199"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@fontsource/zhi-mang-xing",
+      "installedName": "@fontsource/zhi-mang-xing",
+      "version": "5.3.0",
+      "licenseDeclaration": "OFL-1.1",
+      "integrity": "sha512-V21yCCm5o2PHdXF2P9KKh7uiqL8QFFuII4DRQkpG24tfyDzJPchXKsxkcvKM43xEPvQKdbhHCBbXEFjcm/TUCQ==",
+      "noticeDigests": [
+        "97cde1ce49e11780fd639df937c9c091c61d5fd9c55dea4a6ff53293e83f47f7"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@pdf-lib/standard-fonts",
+      "installedName": "@pdf-lib/standard-fonts",
+      "version": "1.0.0",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-hU30BK9IUN/su0Mn9VdlVKsWBS6GyhVfqjwl1FjZN4TxP6cCw0jP2w7V3Hf5uX7M0AZJ16vey9yE0ny7Sa59ZA==",
+      "noticeDigests": [
+        "45cc2bb9957ed43f5c7f5eb1912f9f670730394d614079510477cae626194649"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@pdf-lib/upng",
+      "installedName": "@pdf-lib/upng",
+      "version": "1.0.1",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-dQK2FUMQtowVP00mtIksrlZhdFXQZPC+taih1q4CvPZ5vqdxR/LKBaFg0oAfzd1GlHZXXSPdQfzQnt+ViGvEIQ==",
+      "noticeDigests": [
+        "c1fb8861eca211bf5aea574358aba7039396c0c1824c2a1477cc126d398efd89"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@psg/brotli-wasm",
+      "installedName": "@psg/brotli-wasm",
+      "version": "2.3.2-review.1",
+      "licenseDeclaration": "SEE LICENSE IN THIRD-PARTY-NOTICES.md",
+      "integrity": "sha512-YpReBGgPaHZZcRMc+Mqeyyhvdc8Wl1sjE4M11jHy/AusDeoPfUSSnlgrUrfoex07Bhxfxp42cVZAKzx7r0ca5g==",
+      "noticeDigests": [
+        "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+        "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "e896322d037d6154296c5b3d1876a90977770704dd74799751f52f27e0483905",
+        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee",
+        "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+        "353b508bbc50274d47a23729f568bab2618e3d0eaa10208616f5fd475255b896",
+        "77674336af8ded214dc3ae07da631c7dd35cc8205f39298474ba98a889e57272",
+        "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+        "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1",
+        "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+        "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+        "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "af70aaabed1b73e872f14f9130db37e09f3f4d73a5f7c598b9173697a5d2729f",
+        "339573987987fb12edfd4ad47fe65976af4ccf6a0c54b379eb42fccc6dceb2a5",
+        "07865a1785c74d7211ccadf96f527a3d3cbc7caa411cdde1fddca76c5fea73ef"
+      ],
+      "status": "nested-notice-candidate-review-required",
+      "noticeOrigin": "exact-retained-nested-review-package",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@types/prop-types",
+      "installedName": "@types/prop-types",
+      "version": "15.7.15",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-F6bEyamV9jKGAFBEmlQnesRPGOQqS2+Uwi0Em15xenOxHaf2hv6L8YCVn3rPdPJOiJfPiCnLIRyvwVaqMY3MIw==",
+      "noticeDigests": [
+        "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@types/react",
+      "installedName": "@types/react",
+      "version": "18.3.32",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-hKTeN+STHjfr2eS1uLImPsGpmIQD5SD8DUTQ+14zSne5CTwRpYh25ggOKG/pFIs2r0JmNYrSv4ZqIL07ipSvOA==",
+      "noticeDigests": [
+        "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/@xmldom/xmldom",
+      "installedName": "@xmldom/xmldom",
+      "version": "0.8.15",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-/5NV/vDALVFDXgLmfsy9TRCBlKwO2LNBFzpzvb9iIj+jR+eSc6DLYYvVOdivT/jm7MtU6TebYuRmzEOI7w40UA==",
+      "noticeDigests": [
+        "4da724fc305d81606b245b324d4d2586916b9d248b23d82183df753ace0fdf71"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/base64-js",
+      "installedName": "base64-js",
+      "version": "1.5.1",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA==",
+      "noticeDigests": [
+        "5b37224c080cdcc97c871ada971c224e9926370fe74f11b539aa1cf9f3b1aca1"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/citeproc",
+      "installedName": "citeproc",
+      "version": "2.4.63",
+      "licenseDeclaration": "CPAL-1.0 OR AGPL-1.0",
+      "integrity": "sha512-68F95Bp4UbgZU/DBUGQn0qV3HDZLCdI9+Bb2ByrTaNJDL5VEm9LqaiNaxljsvoaExSLEXe1/r6n2Z06SCzW3/Q==",
+      "noticeDigests": [
+        "b96ca8e1716f93449b480083c7510c18d129fa9afa4644d62c6347c06177ce30"
+      ],
+      "status": "license-election-review-required",
+      "noticeOrigin": "package-root-matches-exact-upstream-license",
+      "licenseEvidence": {
+        "sourceCommit": "73bc1b44bc7d54d0bfec4e070fd27f5efe024ff9",
+        "textualOptions": [
+          "CPAL-1.0-or-later",
+          "AGPL-3.0-or-later"
+        ],
+        "metadataDiscrepancy": true,
+        "selectedLicense": null
+      }
+    },
+    {
+      "resolutionPath": "node_modules/commander",
+      "installedName": "commander",
+      "version": "15.1.0",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==",
+      "noticeDigests": [
+        "04512a63dce4d2d506ad612dc0bd7681ccf6e3655f7b6eaef7dfac8323d1ec0b"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/core-util-is",
+      "installedName": "core-util-is",
+      "version": "1.0.3",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-ZQBvi1DcpJ4GDqanjucZ2Hj3wEO5pZDS89BWbkcrvdxksJorwUDDZamX9ldFkp9aw2lmBDLgkObEA4DWNJ9FYQ==",
+      "noticeDigests": [
+        "33b734d60042d0fe0c92dd1fc1e874193a1c899ec3e276a2eb935d2d0bf5b710"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/csstype",
+      "installedName": "csstype",
+      "version": "3.2.4",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==",
+      "noticeDigests": [
+        "11d55bd4541c75ee7879547ac49089c489163dae49551389713c3d026cab383e"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/dingbat-to-unicode",
+      "installedName": "dingbat-to-unicode",
+      "version": "1.0.2",
+      "licenseDeclaration": "BSD-2-Clause",
+      "integrity": "sha512-R0bRerYzy/EZP6QzD3Hkl6JjUDA1Mnn+pd928w0nWjPzihnbAR6dcjGJGiRyznj5E4S1duEKzWrTqw02DPcdzg==",
+      "noticeDigests": [
+        "1013cef4b629a3c7eaf737c110fb5bebbf3abbc16e154d769468d71c3653fa37"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/duck",
+      "installedName": "duck",
+      "version": "0.1.12",
+      "licenseDeclaration": "BSD",
+      "integrity": "sha512-wkctla1O6VfP89gQ+J/yDesM0S7B7XLXjKGzXxMDVFg7uEn706niAtyYovKbyq1oT9YwDcly721/iUWoc8MVRg==",
+      "noticeDigests": [
+        "6663bbd049205d38a496ccacb412a151980b444627d38de218b3b809aef330f1"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/html-to-image",
+      "installedName": "html-to-image",
+      "version": "1.11.13",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-cuOPoI7WApyhBElTTb9oqsawRvZ0rHhaHwghRLlTuffoD1B2aDemlCruLeZrUIIdvG7gs9xeELEPm6PhuASqrg==",
+      "noticeDigests": [
+        "9fe73723f7a9e91057f73aafc9b6a3c3b2174db2b3ddc0a3a6a8ddf2bad68e37"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/idb-keyval",
+      "installedName": "idb-keyval",
+      "version": "6.3.0",
+      "licenseDeclaration": "Apache-2.0",
+      "integrity": "sha512-um+2dgAWmYsu615EXpWVwSmapJhON0G43t3Ka/EVaohzPQXSMqKEqeDK/oIW3Ow+BXaF2PvSc+oBTFp793A5Ow==",
+      "noticeDigests": [
+        "20c27d6339619eeb3113cb865d4e98a3f559e52964fc75caea9cb5fa72674565"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/immediate",
+      "installedName": "immediate",
+      "version": "3.0.6",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-XXOFtyqDjNDAQxVfYxuF7g9Il/IbWmmlQg2MYKOH8ExIT1qg6xc4zyS3HaEEATgs1btfzxq15ciUiY7gjSXRGQ==",
+      "noticeDigests": [
+        "809e66de579fb7d92503848bbe6d1f348f4f6521a71e5d294fe7cc0c87a3b4ff"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/immer",
+      "installedName": "immer",
+      "version": "11.2.10",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-pzANBj+0A9u+prdhBJ14DVi44vCvVUQzBa8DKt6I0AMCokPHtt722BK9IX5bFC70xUSU9TnzLRIJLTGqIzjEFw==",
+      "noticeDigests": [
+        "99cf22f6960a6fe228ec84ea9aefb0d75b27999ece83a3a9801e1c2081fa270b"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/inherits",
+      "installedName": "inherits",
+      "version": "2.0.4",
+      "licenseDeclaration": "ISC",
+      "integrity": "sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ==",
+      "noticeDigests": [
+        "5ffe28e7ade7d8f10d85d5337a73fd793dac5c462fb9a28fbf8c5046c7fbca3b"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/isarray",
+      "installedName": "isarray",
+      "version": "1.0.0",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-VLghIWNM6ELQzo7zwmcg0NmTVyWKYjvIeM83yjp0wRDTmUnrM678fQbcKBo6n2CJEF0szoG//ytg+TKla89ALQ==",
+      "noticeDigests": [
+        "ff138e683771b187f3629c383db72ee7d632009010a36d08e18e8d2a34222ec7"
+      ],
+      "status": "upstream-notice-candidate-review-required",
+      "noticeOrigin": "exact-upstream-candidate-not-package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/js-tokens",
+      "installedName": "js-tokens",
+      "version": "4.0.0",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==",
+      "noticeDigests": [
+        "2213d91c606205c71eb051a199478cdc2adde945893404d7f1421436dd6d5cc1"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/jszip",
+      "installedName": "jszip",
+      "version": "3.10.1",
+      "licenseDeclaration": "(MIT OR GPL-3.0-or-later)",
+      "integrity": "sha512-xXDvecyTpGLrqFrvkrUSoxxfJI5AH7U8zxxtVclpsUtMCq4JQ290LY8AW5c7Ggnr/Y/oK+bQMbqK2qmtk3pN4g==",
+      "noticeDigests": [
+        "566c953c6090b1218ca6217dd7359d45dde46581968586dc607d59a78af6a9c4"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/katex",
+      "installedName": "katex",
+      "version": "0.19.1",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-jG8uKntjSEcm2EpQOh0XturpPuuC9r3Sq5HLHdsFdWZT27E672SF19QEi+of0/YeOy15lDgRhKvr5614uRrEfA==",
+      "noticeDigests": [
+        "766ccc1f306c885aa45542a9846bbd0a505b27a0374f146778171c2254ce18e3"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/lcms-wasm",
+      "installedName": "lcms-wasm",
+      "version": "1.0.5",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-7Zl0TivhTVJMf2aU8aAoIvzH4E+MO5aAh/cBeQettFAm4UEFrQVKcAlXbK2U3dFDvWw19V0Fu8iFVDdbUstT9w==",
+      "noticeDigests": [
+        "0ab16b2bfb8b51ce0889f89b59724f9f8f15a5af5d32965f75b7949010fe0383",
+        "6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31"
+      ],
+      "status": "core-notice-scope-review-required",
+      "noticeOrigin": "package-root-plus-exact-core-source-notice-candidate",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/lie",
+      "installedName": "lie",
+      "version": "3.3.0",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-UaiMJzeWRlEujzAuw5LokY1L5ecNQYZKfmyZ9L7wDHb/p5etKaxXhohBcrw0EYby+G/NA52vRSN4N39dxHAIwQ==",
+      "noticeDigests": [
+        "5c81b0caa98593408b03125efa25efe622341ed87ae55561968828cd887d64a4"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/loose-envify",
+      "installedName": "loose-envify",
+      "version": "1.4.0",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q==",
+      "noticeDigests": [
+        "4eb7543b08d955a6d23fcc224601d43ff566e775be918805e26210d7f6eb4893"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/lop",
+      "installedName": "lop",
+      "version": "0.4.2",
+      "licenseDeclaration": "BSD-2-Clause",
+      "integrity": "sha512-RefILVDQ4DKoRZsJ4Pj22TxE3omDO47yFpkIBoDKzkqPRISs5U1cnAdg/5583YPkWPaLIYHOKRMQSvjFsO26cw==",
+      "noticeDigests": [
+        "6663bbd049205d38a496ccacb412a151980b444627d38de218b3b809aef330f1"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/mammoth",
+      "installedName": "mammoth",
+      "version": "1.13.0",
+      "licenseDeclaration": "BSD-2-Clause",
+      "integrity": "sha512-2cawcYFcP7ISfXbBcL9lmVgTNWo88v/52ND1gnywHtVT/pX0//puPnf0iMPV9ZgmuvNOE+zkIhDgZ9M2c2dDDg==",
+      "noticeDigests": [
+        "6663bbd049205d38a496ccacb412a151980b444627d38de218b3b809aef330f1"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/mammoth/node_modules/argparse",
+      "installedName": "argparse",
+      "version": "1.0.10",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-o5Roy6tNG4SL/FOkCAN6RzjiakZS25RLYFrcMttJqbdd8BWrnA+fGz57iN5Pb06pvBGvl5gQ0B48dJlslXvoTg==",
+      "noticeDigests": [
+        "c8442419dc614089ea022b3da6bfc089b41a58fb7b9030d1e651f2f36189dce2"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/moo",
+      "installedName": "moo",
+      "version": "0.5.3",
+      "licenseDeclaration": "BSD-3-Clause",
+      "integrity": "sha512-m2fmM2dDm7GZQsY7KK2cme8agi+AAljILjQnof7p1ZMDe6dQ4bdnSMx0cPppudoeNv5hEFQirN6u+O4fDE0IWA==",
+      "noticeDigests": [
+        "db0b57e1acff55e7283e4de70069ef7c92524ce055bebb9a9795ebb9e97e6cb1"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/opencc-js",
+      "installedName": "opencc-js",
+      "version": "1.4.2",
+      "licenseDeclaration": "MIT AND Apache-2.0",
+      "integrity": "sha512-EdcspgdROiCCZDM+jZR6Pa670xW+EW2QhctPBQ8gRjg6lrx4IHEl+2s+kt5izk/TkxVRgdWuFgaGkaEdIUfdaw==",
+      "noticeDigests": [
+        "960f7fc16d8baa126802316a7df9078a383af4fb6bc60033adb28e85c08d5e5e"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/option",
+      "installedName": "option",
+      "version": "0.2.4",
+      "licenseDeclaration": "BSD-2-Clause",
+      "integrity": "sha512-pkEqbDyl8ou5cpq+VsnQbe/WlEy5qS7xPzMS1U55OCG9KPvwFD46zDbxQIj3egJSFc3D+XhYOPUzz49zQAVy7A==",
+      "noticeDigests": [
+        "6663bbd049205d38a496ccacb412a151980b444627d38de218b3b809aef330f1"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/pako",
+      "installedName": "pako",
+      "version": "1.0.11",
+      "licenseDeclaration": "(MIT AND Zlib)",
+      "integrity": "sha512-4hLB8Py4zZce5s4yd9XzopqwVv/yGNhV1Bl8NTmCq1763HeK2+EwVTv+leGeL13Dnh2wfbqowVPXCIO0z4taYw==",
+      "noticeDigests": [
+        "a04665b3b2de56c66730c1f720f528175739e4104f79073614aa611da1e85539"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/pdf-lib",
+      "installedName": "pdf-lib",
+      "version": "1.17.1",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-V/mpyJAoTsN4cnP31vc0wfNA1+p20evqqnap0KLoRUN0Yk/p3wN52DOEsL4oBFcLdb76hlpKPtzJIgo67j/XLw==",
+      "noticeDigests": [
+        "f2c9fc00fdb66eb99ac156ba52d734af66d8d309f65753ae809ad34ee2883bcb"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/pdf-lib/node_modules/tslib",
+      "installedName": "tslib",
+      "version": "1.14.1",
+      "licenseDeclaration": "0BSD",
+      "integrity": "sha512-Xni35NKzjgMrwevysHTCArtLDpPvye8zV/0E4EyYn43P7/7qvQwPh9BGkHewbMulVntbigmcT7rdX3BNo9wRJg==",
+      "noticeDigests": [
+        "210b19e543130388c68654b7497e967119ce17145f66ab7d85688fbd70f08751"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/process-nextick-args",
+      "installedName": "process-nextick-args",
+      "version": "2.0.1",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-3ouUOpQhtgrbOa17J7+uxOTpITYWaGP7/AhoR3+A+/1e9skrzelGi/dXzEYyvbxubEF6Wn2ypscTKiKJFFn1ag==",
+      "noticeDigests": [
+        "ecdccbcf39024f624ded480c01c0b25458e1eca8f26ecf040933865ce56d9a4f"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/qrcode-generator",
+      "installedName": "qrcode-generator",
+      "version": "2.0.4",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-mZSiP6RnbHl4xL2Ap5HfkjLnmxfKcPWpWe/c+5XxCuetEenqmNFf1FH/ftXPCtFG5/TDobjsjz6sSNL0Sr8Z9g==",
+      "noticeDigests": [
+        "3a850fa5f08101db6f40676c2786e10bd2cd5fff7b12ffdf1e0c434d4e49d90c"
+      ],
+      "status": "upstream-notice-candidate-review-required",
+      "noticeOrigin": "exact-upstream-candidate-not-package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/react",
+      "installedName": "react",
+      "version": "18.3.1",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-wS+hAgJShR0KhEvPJArfuPVN1+Hz1t0Y6n5jLrGQbkb4urgPE/0Rve+1kMB1v/oWgHgm4WIcV+i7F2pTVj+2iQ==",
+      "noticeDigests": [
+        "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/react-dom",
+      "installedName": "react-dom",
+      "version": "18.3.1",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-5m4nQKp+rZRb09LNH59GM4BxTh9251/ylbKIbpe7TpGxfJ+9kv6BLkLBXIjjspbgbnIBNqlI23tRnTWT0snUIw==",
+      "noticeDigests": [
+        "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/readable-stream",
+      "installedName": "readable-stream",
+      "version": "2.3.8",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-8p0AUk4XODgIewSi0l8Epjs+EVnWiK7NoDIEGU0HhE7+ZyY8D1IMY7odu5lRrFXGg71L15KG8QrPmum45RTtdA==",
+      "noticeDigests": [
+        "ec62dc96da0099b87f4511736c87309335527fb7031639493e06c95728dc8c54"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/safe-buffer",
+      "installedName": "safe-buffer",
+      "version": "5.1.2",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-Gd2UZBJDkXlY7GbJxfsE8/nvKkUEU1G38c1siN6QP6a9PT9MmHB8GnpscSmMJSoF8LOIrt8ud/wPtojys4G6+g==",
+      "noticeDigests": [
+        "c7cc929b57080f4b9d0c6cf57669f0463fc5b39906344dfc8d3bc43426b30eac"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/scheduler",
+      "installedName": "scheduler",
+      "version": "0.23.2",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-UOShsPwz7NrMUqhR6t0hWjFduvOzbtv7toDH1/hIrfRNIDBnnBWd0CwJTGvTpngVlmwGCdP9/Zl/tVrDqcuYzQ==",
+      "noticeDigests": [
+        "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/setimmediate",
+      "installedName": "setimmediate",
+      "version": "1.0.5",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-MATJdZp8sLqDl/68LfQmbP8zKPLQNV6BIZoIgrscFDQ+RsvK/BxeDQOgyxKKoh0y/8h3BqVFnCqQ/gd+reiIXA==",
+      "noticeDigests": [
+        "c4b4ad3a5746f1f5249a6dd90396ec519264e1bb02e01e48a6522c48a3a97cb4"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/sprintf-js",
+      "installedName": "sprintf-js",
+      "version": "1.0.3",
+      "licenseDeclaration": "BSD-3-Clause",
+      "integrity": "sha512-D9cPgkvLlV3t3IzL0D0YLvGA9Ahk4PcvVwUbN0dSGr1aP0Nrt4AEnTUbuGvquEC0mA64Gqt1fzirlRs5ibXx8g==",
+      "noticeDigests": [
+        "a4cdda44b5adea4731d53dcae78fb5124f8fd853e994f01e25d8c33a7daf818b"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/string_decoder",
+      "installedName": "string_decoder",
+      "version": "1.1.1",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-n/ShnvDi6FHbbVfviro+WojiFzv+s8MPMHBczVePfUpDJLwoLT0ht1l4YwBCbi8pJAveEEdnkHyPyTP/mzRfwg==",
+      "noticeDigests": [
+        "11f2aafb37d06b3ee5bdaf06e9811141d0da05263c316f3d627f45c20d43261b"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/sync-fetch-undici",
+      "installedName": "sync-fetch-undici",
+      "version": "0.7.1",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-t/rJBTRr3/WCs/04MnLStgGGFac1Ge6WDugNxO+KoMqtfmWENMPJbtAmGqIWnwsXi+B7Uh0P0ea2QRkKIZTIPg==",
+      "noticeDigests": [
+        "232541b7438b28b2af4c758b1fa2a4b512f6dff458e20986bce061d02d69fee4"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/underscore",
+      "installedName": "underscore",
+      "version": "1.13.8",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-DXtD3ZtEQzc7M8m4cXotyHR+FAS18C64asBYY5vqZexfYryNNnDc02W4hKg3rdQuqOYas1jkseX0+nZXjTXnvQ==",
+      "noticeDigests": [
+        "92905fb54f5d168a27e6d5dc7c2197020add11842be4c70689d084bae3bfe37a"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/util-deprecate",
+      "installedName": "util-deprecate",
+      "version": "1.0.2",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==",
+      "noticeDigests": [
+        "0154425673db15cdfa80ecba2c9b1f1a867f7197a006764712849bfc3a93cbb7"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/whatwg-mimetype",
+      "installedName": "whatwg-mimetype",
+      "version": "5.0.0",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-sXcNcHOC51uPGF0P/D4NVtrkjSU2fNsm9iog4ZvZJsL3rjoDAzXZhkm2MWt1y+PUdggKAYVoMAIYcs78wJ51Cw==",
+      "noticeDigests": [
+        "528eec83cb836a0adda9f8fc3d6a2a70a710d6cc0be9a155f92212c8df28acfa"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/xmlbuilder",
+      "installedName": "xmlbuilder",
+      "version": "10.1.1",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-OyzrcFLL/nb6fMGHbiRDuPup9ljBycsdCypwuyg5AAHvyWzGfChJpCXMG88AGTIMFhGZ9RccFN1e6lhg3hkwKg==",
+      "noticeDigests": [
+        "8ad16994acb18814fcd2ff6d0b559906b842047b995baf33fd0c55e4d24cbac8"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    },
+    {
+      "resolutionPath": "node_modules/zustand",
+      "installedName": "zustand",
+      "version": "5.1.0",
+      "licenseDeclaration": "MIT",
+      "integrity": "sha512-ciJZlP48M1PTQbVQq81CGVFxHTLpZNrFjKqwjtCU34AWuXTZT/jrF3p9+fI84Cf1eSCMLapxqBy/SNTfwOBuqA==",
+      "noticeDigests": [
+        "c1e6e266563517467b1bf874817d23e426f3149252bd7d42758cd697514b8417"
+      ],
+      "status": "review-required",
+      "noticeOrigin": "package-root",
+      "licenseEvidence": null
+    }
+  ],
+  "documents": [
+    {
+      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+      "bytes": 34523
+    },
+    {
+      "sha256": "235453c118bfa7b9c544a177164b4a6e14aa30ab9e38ec8eb47702936d04cb02",
+      "bytes": 1493
+    },
+    {
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "bytes": 7048
+    },
+    {
+      "sha256": "e564f06d018e7b95bc3594c96a17f1d41865af4038c375e7aa974dd69df38602",
+      "bytes": 4302
+    },
+    {
+      "sha256": "ecc0a18bd1c11bb072ec8c5b41d594e30b17186512f88f6da81c792a55f4cce5",
+      "bytes": 1772
+    },
+    {
+      "sha256": "70decd302f0fe2860c88f1d2c1ce4eb2d0bc6ef05e635d091074d0bf9b7ad6d1",
+      "bytes": 20643
+    },
+    {
+      "sha256": "17a4c0c3df4035737b89534d0ad852a53c632dfba9441ece36687cf42c74e4ce",
+      "bytes": 1907
+    },
+    {
+      "sha256": "b400367f1818a08f3d2fb138004696ac720ebadc28ac54cdcbcfcd1ee3a559ae",
+      "bytes": 1355
+    },
+    {
+      "sha256": "d3219fb280867c8975ff4f4f45dd01bfc62a52fd4776a36d69a92967a8db8d32",
+      "bytes": 23105
+    },
+    {
+      "sha256": "f1b1ce790ec4a574930a32b6d684e0a69a3abe044655bc4ba2841ec12ad52705",
+      "bytes": 1088
+    },
+    {
+      "sha256": "033b3f5fb96266efc41643dcb0d95191ea34e006c8022656e2d07048cbe941c5",
+      "bytes": 4526
+    },
+    {
+      "sha256": "96d9dc6d4e6f9c6de9a7a327e36fb65e9120009739c4b69cc070ff8a6a0dd153",
+      "bytes": 4531
+    },
+    {
+      "sha256": "a36998c273ee904e6303921fce9da2fe49c96b42cfb0bc1b70de9c3b58546a41",
+      "bytes": 4511
+    },
+    {
+      "sha256": "9895ebc015226accf416b758ac1ca02a2fb4f83a89d316791ef697c3dc0852aa",
+      "bytes": 4506
+    },
+    {
+      "sha256": "1833b55414d413b07e5b4ea64710c2832ad4cb2a24484d30febdf992819b09ed",
+      "bytes": 4690
+    },
+    {
+      "sha256": "8befe5add11ccb5c9b7a8e2590d9af0f83950922ce29498e30369d28b57430cc",
+      "bytes": 4397
+    },
+    {
+      "sha256": "70f457b31005688fc541942c9c5751e36eb39dc09f7cd8e8dcc05af53423755b",
+      "bytes": 4405
+    },
+    {
+      "sha256": "7f3169de22ef42f67ffa761b8b0d68f637244aab62b31a3aa1366d6d065a24f9",
+      "bytes": 4492
+    },
+    {
+      "sha256": "7f82feb195d7f35c9e0fb7b1af573fb97d0aeea077c45e3ca78583c5dc59e350",
+      "bytes": 4409
+    },
+    {
+      "sha256": "f5a242cf68ad6ebd0603b3359a74c593ca080318a681035be5296ba2c6b04ae6",
+      "bytes": 4382
+    },
+    {
+      "sha256": "732f37009943e7f4378cf37113c9bcc4716af002a8583511aa91ed5d37683e73",
+      "bytes": 4504
+    },
+    {
+      "sha256": "e9d4ced9825bf03a6b634c37fe8ae974f6d1b80fbb0bd3ae9b089987e4dc541b",
+      "bytes": 4599
+    },
+    {
+      "sha256": "f03c8eda63076cd52317dcd40aa04db8472d4cb592dfaafa385129dfdafc7f9c",
+      "bytes": 4519
+    },
+    {
+      "sha256": "ae9f51ce35e378ce4069b07167e40f1860025189ed1dae7117845aef1c323c39",
+      "bytes": 4510
+    },
+    {
+      "sha256": "b70c2795a905b4938921ad3165aab787e73ab1b75a9466914f8be994ea836b79",
+      "bytes": 4381
+    },
+    {
+      "sha256": "030443ea5b8d916001e2757f35fa6f1a0e96e887aaa9687ec83190e212152039",
+      "bytes": 4382
+    },
+    {
+      "sha256": "23b0a9d0c6d3f140a0b77e483c5cfa6bba574325ef5cb189ed9f2fec4884533f",
+      "bytes": 5299
+    },
+    {
+      "sha256": "ac79862d95040358b197a7326fb0f94cbe1104fbdd3a65c735e29a7cfd3eabcb",
+      "bytes": 4784
+    },
+    {
+      "sha256": "812c6f04e6726b47c92448ef942999f3ec5cea21b6020158debdbe64a68299fb",
+      "bytes": 4585
+    },
+    {
+      "sha256": "8490e863633e537100d6d18755d994ea30b0b44741876a17809d28becf45ce11",
+      "bytes": 4541
+    },
+    {
+      "sha256": "0dc83e45ee36138a3f1ebf33e7cea92cdb59453f13393e6b7dcc75b4fa356379",
+      "bytes": 4405
+    },
+    {
+      "sha256": "d4287e3b6cbd40361ce5264bfc2377ccd8560f2ed4cbd420c877e64c80c651e7",
+      "bytes": 4388
+    },
+    {
+      "sha256": "d541e15d97c7712f1d8ab691214fc3263c537ec98dedd47c7807eade70570b49",
+      "bytes": 4399
+    },
+    {
+      "sha256": "7facda36589a8e365cee4f4c105a781b261a181db25cf577017db9ac4cbdbd77",
+      "bytes": 4609
+    },
+    {
+      "sha256": "37784825d863bab31cdff1f4bfabae5b8d8e9913b91db2064a6b803b2edc92db",
+      "bytes": 4394
+    },
+    {
+      "sha256": "1dd95eaa65cececb5f3051339367509e7df84987f943c47c1335557889627f4a",
+      "bytes": 4403
+    },
+    {
+      "sha256": "2004c8d26456f10d33f7379896f4dc7a0a6b287e73c85fc10953116d46a0cf58",
+      "bytes": 4601
+    },
+    {
+      "sha256": "91053c23e8a0fe5fc9b5fdbe5ff74ceffd66f6f996c123f1a6ca4c23487c1fff",
+      "bytes": 4380
+    },
+    {
+      "sha256": "54ec7b5a35310ad66f9f3091426f7028484cbf9ae1ab5da30122ee412a3009e1",
+      "bytes": 4518
+    },
+    {
+      "sha256": "8c7ec17f853c07fc50356b1f6a1e3e70813e2c59094a171da0d7b46a6e628ddd",
+      "bytes": 4382
+    },
+    {
+      "sha256": "c0d17a4a6f928d78749dbebfa9d2953b6086c2a1f64cdd1e450cc77fb8199b32",
+      "bytes": 4381
+    },
+    {
+      "sha256": "79c44862256af9a67fc23df7c45ae289e730c7f6d4f8fb8ef593bd3c314b6d6d",
+      "bytes": 4384
+    },
+    {
+      "sha256": "3ffc81d38a5445271ce8e18ecc31fb1610e9fb8ee21b6fd1f09eb1b1ccc48651",
+      "bytes": 4382
+    },
+    {
+      "sha256": "ce5a578b196eda1214696ddd63fb65ec30c58d9ff1f5c2affaed550d2254a1ca",
+      "bytes": 4382
+    },
+    {
+      "sha256": "b31f1c1cece80ac67ece3e29678436faead9924b08674cd17e4447b2d64e2a00",
+      "bytes": 4382
+    },
+    {
+      "sha256": "f8712907be9e05ad0461ea8af2417851ffc0da41c40ec623052883ea84c4a2c9",
+      "bytes": 4382
+    },
+    {
+      "sha256": "7387750a626d005e86adc8b9321567f001fc2f6ef5c8f275261c454fe86981d4",
+      "bytes": 4380
+    },
+    {
+      "sha256": "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3",
+      "bytes": 4314
+    },
+    {
+      "sha256": "9c599f3447330d7339871ffeb177d9f4c87a5bf4ead932b8705ae055990adf96",
+      "bytes": 4381
+    },
+    {
+      "sha256": "cebe68e383ee6acd931f8b173ee33bdcb6d3895ad0deae5272446b0ff95a96dd",
+      "bytes": 4379
+    },
+    {
+      "sha256": "7c9678e9b14919fdc1defe98d9360f9d2f6b559ff31668bd4c3bce47305a287e",
+      "bytes": 4377
+    },
+    {
+      "sha256": "29b7a0d250007948e23d1d2c734fdcf0bf6c3e278c98d6ad2c7c6bb9fedbd11c",
+      "bytes": 4383
+    },
+    {
+      "sha256": "14526a1947ee905c1d4e9d8f4bbd1356d2c19362e62e1387ae35a8c797efe5e0",
+      "bytes": 4350
+    },
+    {
+      "sha256": "121f2ca6613209d9adb0ef677ebe797dcc42a4911210ba284468e71effb25a54",
+      "bytes": 4383
+    },
+    {
+      "sha256": "2d7975c18ae25af40957362606d19048d6cd06fa6776aaa86188666e147f630d",
+      "bytes": 4381
+    },
+    {
+      "sha256": "a29ed2ae23a746779f6083f93e04c60cfda2dafb94c7ac1e62fb8847e1576b18",
+      "bytes": 4381
+    },
+    {
+      "sha256": "83c38c8ecdf62ac46a0e2f940df20d8ac5984fdb55a88451bff94f78c3767e23",
+      "bytes": 4381
+    },
+    {
+      "sha256": "df23fa03eab54f06a9f5a34e2ee7dac94acd58c294262ff21f35b76d2b8102cd",
+      "bytes": 4380
+    },
+    {
+      "sha256": "8127ad10afbdf273676361de0b3a486e1c30ac5711458309b2cbb51a4a7ea8cb",
+      "bytes": 4379
+    },
+    {
+      "sha256": "eacb6e3b470b5894f81fa7091663983068a391ad1741f868e70b131051ad48ea",
+      "bytes": 4380
+    },
+    {
+      "sha256": "bd85ada3eef71267263e0fd24a40ae20380015c7cf1afa0c27a4340b03431320",
+      "bytes": 4378
+    },
+    {
+      "sha256": "9e25d482093b7d79e0dd952499b99751274f895eb20fe893e5bca975ea139c56",
+      "bytes": 4376
+    },
+    {
+      "sha256": "45d545469122348b916bfa4d362f691c3f7f3af7169fd46f920845cae97923df",
+      "bytes": 4519
+    },
+    {
+      "sha256": "38d5fbc95848cf88131f2611c9f3f3a44f0262141601abf3aee6df2f8c4c71f5",
+      "bytes": 4380
+    },
+    {
+      "sha256": "0f2ce09ed114c2710b5d8f8f457ab9485452b003554a130005b59c6f4347a53e",
+      "bytes": 4381
+    },
+    {
+      "sha256": "c052aafd2a71e90bcee6e69f475029d430a10d548c08ffcae350171f0e9668b1",
+      "bytes": 4630
+    },
+    {
+      "sha256": "95e6ae24d7c3b012b80e3afdaae8401cb0a702ebe3cb95585ab8ea8663fa121a",
+      "bytes": 4901
+    },
+    {
+      "sha256": "9391614f28bbbbf8a89b8acba2091e0a249a25d78240e93f39c05f0e9036208f",
+      "bytes": 4386
+    },
+    {
+      "sha256": "50b72b139fd95a876853c42bbb22c24e0690d88fb50cb992c06b166f8ba7304a",
+      "bytes": 4418
+    },
+    {
+      "sha256": "44577d402f4a9b5086ffd021b2b35bd37f3c4ea4a9279fac90afe7e46f9a11b1",
+      "bytes": 4396
+    },
+    {
+      "sha256": "29693abdb19484b9148458f0c63c0fba01f8cf8c64b05eeae91136cbb20a8199",
+      "bytes": 4886
+    },
+    {
+      "sha256": "97cde1ce49e11780fd639df937c9c091c61d5fd9c55dea4a6ff53293e83f47f7",
+      "bytes": 4394
+    },
+    {
+      "sha256": "45cc2bb9957ed43f5c7f5eb1912f9f670730394d614079510477cae626194649",
+      "bytes": 1070
+    },
+    {
+      "sha256": "c1fb8861eca211bf5aea574358aba7039396c0c1824c2a1477cc126d398efd89",
+      "bytes": 1065
+    },
+    {
+      "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+      "bytes": 1483
+    },
+    {
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357
+    },
+    {
+      "sha256": "e896322d037d6154296c5b3d1876a90977770704dd74799751f52f27e0483905",
+      "bytes": 1081
+    },
+    {
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847
+    },
+    {
+      "sha256": "65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee",
+      "bytes": 1059
+    },
+    {
+      "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+      "bytes": 1057
+    },
+    {
+      "sha256": "353b508bbc50274d47a23729f568bab2618e3d0eaa10208616f5fd475255b896",
+      "bytes": 10848
+    },
+    {
+      "sha256": "77674336af8ded214dc3ae07da631c7dd35cc8205f39298474ba98a889e57272",
+      "bytes": 1059
+    },
+    {
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023
+    },
+    {
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "bytes": 9723
+    },
+    {
+      "sha256": "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1",
+      "bytes": 1995
+    },
+    {
+      "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+      "bytes": 1068
+    },
+    {
+      "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+      "bytes": 1571
+    },
+    {
+      "sha256": "af70aaabed1b73e872f14f9130db37e09f3f4d73a5f7c598b9173697a5d2729f",
+      "bytes": 425661
+    },
+    {
+      "sha256": "339573987987fb12edfd4ad47fe65976af4ccf6a0c54b379eb42fccc6dceb2a5",
+      "bytes": 13854550
+    },
+    {
+      "sha256": "07865a1785c74d7211ccadf96f527a3d3cbc7caa411cdde1fddca76c5fea73ef",
+      "bytes": 5634
+    },
+    {
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+      "bytes": 1141
+    },
+    {
+      "sha256": "4da724fc305d81606b245b324d4d2586916b9d248b23d82183df753ace0fdf71",
+      "bytes": 1298
+    },
+    {
+      "sha256": "5b37224c080cdcc97c871ada971c224e9926370fe74f11b539aa1cf9f3b1aca1",
+      "bytes": 1081
+    },
+    {
+      "sha256": "b96ca8e1716f93449b480083c7510c18d129fa9afa4644d62c6347c06177ce30",
+      "bytes": 1017
+    },
+    {
+      "sha256": "04512a63dce4d2d506ad612dc0bd7681ccf6e3655f7b6eaef7dfac8323d1ec0b",
+      "bytes": 1098
+    },
+    {
+      "sha256": "33b734d60042d0fe0c92dd1fc1e874193a1c899ec3e276a2eb935d2d0bf5b710",
+      "bytes": 1077
+    },
+    {
+      "sha256": "11d55bd4541c75ee7879547ac49089c489163dae49551389713c3d026cab383e",
+      "bytes": 1062
+    },
+    {
+      "sha256": "1013cef4b629a3c7eaf737c110fb5bebbf3abbc16e154d769468d71c3653fa37",
+      "bytes": 1304
+    },
+    {
+      "sha256": "6663bbd049205d38a496ccacb412a151980b444627d38de218b3b809aef330f1",
+      "bytes": 1307
+    },
+    {
+      "sha256": "9fe73723f7a9e91057f73aafc9b6a3c3b2174db2b3ddc0a3a6a8ddf2bad68e37",
+      "bytes": 1066
+    },
+    {
+      "sha256": "20c27d6339619eeb3113cb865d4e98a3f559e52964fc75caea9cb5fa72674565",
+      "bytes": 555
+    },
+    {
+      "sha256": "809e66de579fb7d92503848bbe6d1f348f4f6521a71e5d294fe7cc0c87a3b4ff",
+      "bytes": 1115
+    },
+    {
+      "sha256": "99cf22f6960a6fe228ec84ea9aefb0d75b27999ece83a3a9801e1c2081fa270b",
+      "bytes": 1074
+    },
+    {
+      "sha256": "5ffe28e7ade7d8f10d85d5337a73fd793dac5c462fb9a28fbf8c5046c7fbca3b",
+      "bytes": 749
+    },
+    {
+      "sha256": "ff138e683771b187f3629c383db72ee7d632009010a36d08e18e8d2a34222ec7",
+      "bytes": 1890
+    },
+    {
+      "sha256": "2213d91c606205c71eb051a199478cdc2adde945893404d7f1421436dd6d5cc1",
+      "bytes": 1103
+    },
+    {
+      "sha256": "566c953c6090b1218ca6217dd7359d45dde46581968586dc607d59a78af6a9c4",
+      "bytes": 33753
+    },
+    {
+      "sha256": "766ccc1f306c885aa45542a9846bbd0a505b27a0374f146778171c2254ce18e3",
+      "bytes": 1107
+    },
+    {
+      "sha256": "0ab16b2bfb8b51ce0889f89b59724f9f8f15a5af5d32965f75b7949010fe0383",
+      "bytes": 1083
+    },
+    {
+      "sha256": "6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31",
+      "bytes": 1080
+    },
+    {
+      "sha256": "5c81b0caa98593408b03125efa25efe622341ed87ae55561968828cd887d64a4",
+      "bytes": 1084
+    },
+    {
+      "sha256": "4eb7543b08d955a6d23fcc224601d43ff566e775be918805e26210d7f6eb4893",
+      "bytes": 1100
+    },
+    {
+      "sha256": "c8442419dc614089ea022b3da6bfc089b41a58fb7b9030d1e651f2f36189dce2",
+      "bytes": 1079
+    },
+    {
+      "sha256": "db0b57e1acff55e7283e4de70069ef7c92524ce055bebb9a9795ebb9e97e6cb1",
+      "bytes": 1517
+    },
+    {
+      "sha256": "960f7fc16d8baa126802316a7df9078a383af4fb6bc60033adb28e85c08d5e5e",
+      "bytes": 1080
+    },
+    {
+      "sha256": "a04665b3b2de56c66730c1f720f528175739e4104f79073614aa611da1e85539",
+      "bytes": 1104
+    },
+    {
+      "sha256": "f2c9fc00fdb66eb99ac156ba52d734af66d8d309f65753ae809ad34ee2883bcb",
+      "bytes": 1070
+    },
+    {
+      "sha256": "210b19e543130388c68654b7497e967119ce17145f66ab7d85688fbd70f08751",
+      "bytes": 655
+    },
+    {
+      "sha256": "ecdccbcf39024f624ded480c01c0b25458e1eca8f26ecf040933865ce56d9a4f",
+      "bytes": 1064
+    },
+    {
+      "sha256": "3a850fa5f08101db6f40676c2786e10bd2cd5fff7b12ffdf1e0c434d4e49d90c",
+      "bytes": 1071
+    },
+    {
+      "sha256": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85",
+      "bytes": 1086
+    },
+    {
+      "sha256": "ec62dc96da0099b87f4511736c87309335527fb7031639493e06c95728dc8c54",
+      "bytes": 2337
+    },
+    {
+      "sha256": "c7cc929b57080f4b9d0c6cf57669f0463fc5b39906344dfc8d3bc43426b30eac",
+      "bytes": 1081
+    },
+    {
+      "sha256": "c4b4ad3a5746f1f5249a6dd90396ec519264e1bb02e01e48a6522c48a3a97cb4",
+      "bytes": 1103
+    },
+    {
+      "sha256": "a4cdda44b5adea4731d53dcae78fb5124f8fd853e994f01e25d8c33a7daf818b",
+      "bytes": 1518
+    },
+    {
+      "sha256": "11f2aafb37d06b3ee5bdaf06e9811141d0da05263c316f3d627f45c20d43261b",
+      "bytes": 2338
+    },
+    {
+      "sha256": "232541b7438b28b2af4c758b1fa2a4b512f6dff458e20986bce061d02d69fee4",
+      "bytes": 1073
+    },
+    {
+      "sha256": "92905fb54f5d168a27e6d5dc7c2197020add11842be4c70689d084bae3bfe37a",
+      "bytes": 1139
+    },
+    {
+      "sha256": "0154425673db15cdfa80ecba2c9b1f1a867f7197a006764712849bfc3a93cbb7",
+      "bytes": 1102
+    },
+    {
+      "sha256": "528eec83cb836a0adda9f8fc3d6a2a70a710d6cc0be9a155f92212c8df28acfa",
+      "bytes": 1069
+    },
+    {
+      "sha256": "8ad16994acb18814fcd2ff6d0b559906b842047b995baf33fd0c55e4d24cbac8",
+      "bytes": 1080
+    },
+    {
+      "sha256": "c1e6e266563517467b1bf874817d23e426f3149252bd7d42758cd697514b8417",
+      "bytes": 1070
+    }
+  ],
+  "findings": [
+    {
+      "code": "no-root-notice-document",
+      "path": "node_modules/@citation-js/date"
+    },
+    {
+      "code": "no-root-notice-document",
+      "path": "node_modules/@citation-js/name"
+    }
+  ],
+  "limitations": [
+    "Metadata only; no notice bytes are published, no files are staged in dist.",
+    "Includes non-dev lock entries; not a complete runtime SBOM or legal determination.",
+    "Missing or unconfirmed notices and declared license choices remain subject to review."
+  ]
+}

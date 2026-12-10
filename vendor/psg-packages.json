@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "copyright": "Copyright © 2026 Panorama Scholarly Group Limited.",
+  "packages": [
+    {
+      "name": "@psg/date-parser",
+      "version": "1.0.0",
+      "archive": "vendor/psg-date-parser-1.0.0.tgz",
+      "bytes": 15730,
+      "sha256": "48b7e92bbad5997a12ff7c31e484e88c6fea55fd7f194b3e523cc5acda5efa22",
+      "integrity": "sha512-69QVDUw+Kn141l25dNk55IN9+qo5u9Hms3nJHnRITSqLkLjmdiXm7K1MwgogALlOxZlXSbKA6pi1zY9khpr7GA==",
+      "files": {
+        "LICENSE": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+        "NOTICE": "feda796632ad826935403f05de7ee8db026c69830a7a2f91a898b3ca915388fd",
+        "README.md": "82689cd7549f5f6e4fbd71f374775ed030054e0890b18bc9cd172835b9d50d4a",
+        "package.json": "d033363c22b70f5273bcc37799eb81bb866f0d0068a5350d98c0f411b527e6ef",
+        "psgDateAdapter.js": "c1de9e1149ebe3bcedd1cc3603e06737ac8530cc92b8c832cf64fbaa011c5100",
+        "psgDateParser.js": "2533fa9f027b8ce7fb5f01b1808a3f3980064c0b12c1165434c11b77c169f82e",
+        "src/psgDateAdapter.ts": "5af2f171f86a3767e052e8041f8c449ebf2725f5b29cb13d58abb2ad6a247cdd",
+        "src/psgDateParser.ts": "08b248471ff0a2b92695c6418c059d81accd6d7d60cad1150496d8e4a30804bd"
+      }
+    },
+    {
+      "name": "@psg/name-parser",
+      "version": "1.0.0",
+      "archive": "vendor/psg-name-parser-1.0.0.tgz",
+      "bytes": 14859,
+      "sha256": "2915ad210cd4a7379d0fb2a67e979b1b0f27981abdccb18f7f81e034b71a1d4f",
+      "integrity": "sha512-ICHhq3gNUezpTnDdQ7UA0Tpbn9bRM0OGj+OS+1q+1+CIb1bEfgfZtfMo1ii4ed06QoU0vutiHRV0FkpNPxPZ+w==",
+      "files": {
+        "LICENSE": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+        "NOTICE": "5416b9a9e9315ac1cb7b74d623cd6b25a1cb8a069fea6d0b112b21698366e5dd",
+        "README.md": "e6161cc899deffa687b133cfdfa06dd06685c9cb7207b9469ae1e0954e738c99",
+        "package.json": "a41c59eaf68e691cf4ba97401efaa4f8200bfec971fce513ccec5f9d37399bb0",
+        "psgNameAdapter.js": "e2035fe12eb983e6f6d4d706f3bfe857aa563f565331de5d52d69a16c9e1b4f9",
+        "psgNameParser.js": "b6b37ddd8ef7de34fd7365dbe44fbf349f37dadac3a20560a06c0f0e76fc7486",
+        "src/psgNameAdapter.ts": "96fc654a78690d7cbd4ee032925a6df830f472e95b604f1e0b5b40b48a5dc998",
+        "src/psgNameParser.ts": "2c8b7066f3a234ea725df5a7fcc5de76ed916333092b725c02ac5b8a656e6368"
+      }
+    },
+    {
+      "name": "@psg/brotli-wasm",
+      "version": "1.0.0",
+      "archive": "vendor/psg-brotli-wasm-1.0.0.tgz",
+      "bytes": 544257,
+      "sha256": "7f60c724f6852b8e05a491dd7d8905f20132ff4d247e8003c0e0a1bfd41beac3",
+      "integrity": "sha512-HngIVBtrvHEfzOTi7BBl/OrNdHSgbARC31vKexN8VudXiFyr5d7V5wZnBR/6v1S9zOV5H19qMIzWRGclVVK9Ow==",
+      "files": {
+        "LICENSES/crates/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+        "LICENSES/crates/353b508bbc50274d47a23729f568bab2618e3d0eaa10208616f5fd475255b896": "353b508bbc50274d47a23729f568bab2618e3d0eaa10208616f5fd475255b896",
+        "LICENSES/crates/378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+        "LICENSES/crates/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "LICENSES/crates/65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee": "65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee",
+        "LICENSES/crates/77674336af8ded214dc3ae07da631c7dd35cc8205f39298474ba98a889e57272": "77674336af8ded214dc3ae07da631c7dd35cc8205f39298474ba98a889e57272",
+        "LICENSES/crates/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "LICENSES/crates/c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+        "LICENSES/crates/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "LICENSES/crates/e896322d037d6154296c5b3d1876a90977770704dd74799751f52f27e0483905": "e896322d037d6154296c5b3d1876a90977770704dd74799751f52f27e0483905",
+        "LICENSES/crates/f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1": "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1",
+        "LICENSES/rust-release/COPYRIGHT-library.html": "af70aaabed1b73e872f14f9130db37e09f3f4d73a5f7c598b9173697a5d2729f",
+        "LICENSES/rust-release/COPYRIGHT.html": "339573987987fb12edfd4ad47fe65976af4ccf6a0c54b379eb42fccc6dceb2a5",
+        "LICENSES/toolchain/rust-1.94.0/COPYRIGHT": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+        "LICENSES/toolchain/rust-1.94.0/LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "LICENSES/toolchain/rust-1.94.0/LICENSE-MIT": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+        "LICENSES/toolchain/wasm-bindgen-0.2.114/LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "LICENSES/toolchain/wasm-bindgen-0.2.114/LICENSE-MIT": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+        "README.md": "e5dc0957d713203861b479b2c2708015bd9bc5d9ff845faa2001efa891a19955",
+        "THIRD-PARTY-NOTICES.md": "465fd14d2bdc4c2914ffe7a87943998491861dd66f750cf4866ad6ebca6a384a",
+        "evidence/controlled-package-review-manifest.json": "e5ba19984d5271857e520245415927fc8938609aa7ec30d50162438334354f32",
+        "evidence/source-attribution-review.json": "a86a7c6a34c71b5ac729f5ccd92b665f7f708875d253db4fd3986131065ac285",
+        "package.json": "53a4d9cc8a485c61bf4abd669fd4ed673d4658a4910cd47b8ac60f911b2d1d40",
+        "pkg/brotli_dec_wasm.d.ts": "0606a9dbab2b1e92bbf33b09152e1eb426bee30dfac95eb0b7784425c0b051c6",
+        "pkg/brotli_dec_wasm.js": "aec0cec2ec1dc814759cc7945394533f0b2dfec1be33bbcda2039d72b62447b6",
+        "pkg/brotli_dec_wasm_bg.wasm": "b05d9cb2ad059042d3f371597732124a498a8523ffc18d26e8add249d0fe8c93",
+        "pkg/brotli_dec_wasm_bg.wasm.d.ts": "a413554a20cadc51d7bdaedf27a4ec62322987e4d9366e19ddc9b4f3027e26ed"
+      }
+    },
+    {
+      "name": "@psg/lcms-wasm",
+      "version": "1.0.0",
+      "archive": "vendor/psg-lcms-wasm-1.0.0.tgz",
+      "bytes": 188193,
+      "sha256": "5239eba0d3a1e2dd5322ffff85fe38bac242d84b01e16620b8bf17034d30b1ae",
+      "integrity": "sha512-kQebSto6AZLjR+DdEAH6lMGKm1rWmb5SZO5iIsM8TyCCFgequ/cX0uZdy7ApE+NFTJjpG8xq7k31wOxtXOSnfw==",
+      "files": {
+        "LICENSE.md": "0ab16b2bfb8b51ce0889f89b59724f9f8f15a5af5d32965f75b7949010fe0383",
+        "Little-CMS/LICENSE": "6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31",
+        "PSG-BUILD-PROVENANCE.json": "8509a4471dc21989eb34c38f3642784f0eabf59adbf6521ddc000f2ea023a750",
+        "README.md": "4c397eae2dc4cb99829e0f2dd86b3155f5e44ec1fac555efe1cdd7fc1b13eb4c",
+        "THIRD-PARTY-NOTICES.md": "452e19a1553938fb128916321ca7d959bfa251273168ede727da17fd4b20de88",
+        "UPSTREAM-PACKAGE.json": "7326f83e3a0ad6403fdcf20a448cb8457086d4b8dc8729e70cea52da7478b3a1",
+        "build.sh": "4be8f94c2de6dd5d670827bee5db96555210d38211677abf0084ea8f664ca18e",
+        "dist/lcms.js": "c8b9b22c6047a539a87b0480c3ac41d308b8b4f399a066d8625c14a0a2ff3f6c",
+        "dist/lcms.min.js": "65b762863a5e84644e9afd05e2185b4e671a135589e5c779a063cb0ae6474283",
+        "dist/lcms.min.js.map": "40d17f674ad4e053964f1838df187e0046f4ed36da942bf0b39a18dfa79879ae",
+        "dist/lcms.wasm": "c96b86b2ef6ab5ba3f8a990c021135a28c72cc3d58ae8cf05f4134b6c3992b14",
+        "lib/api.js": "5abb7b489b9aebffcadee265502ed5101fa641a5846b5b4724833368f6f0cc58",
+        "lib/constants.js": "cd9ccb6c326a8f6fe106e5c3fd70c972ceecbb48b095afd7e98e40b2a0cfe5da",
+        "lib/export.txt": "e5c5f728b4e5e16cfec92313dee55501456a6b59805428e38a8ad42d2ec4dda6",
+        "lib/post.js": "6f66e79703871b83696e524c17b701f3cf5bb9f066e897232febff678c7d0baa",
+        "package.json": "b5048636693b7f261d5aec4d378d1192395778f0eb855db01bc3a6008d863b66"
+      }
+    }
+  ]
+}

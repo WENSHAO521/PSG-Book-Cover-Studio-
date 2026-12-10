@@ -1,0 +1,16 @@
+PSG Date Parser (@psg/date-parser)
+Copyright © 2026 Panorama Scholarly Group Limited.
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU Affero General Public License version 3 only
+(AGPL-3.0-only). See LICENSE.
+
+Independently written CSL-JSON date parser with a compatibility adapter for the
+public parse/format API previously provided by @citation-js/date. It contains no
+Citation.js code. Citation.js is a separate project by Lars Willighagen and
+remains under its own terms.
+
+Corresponding source: src/*.ts in this package and packages/psg-date-parser in
+the PSG Book Cover Studio source archive. The header comments in src/ are kept
+byte-identical to the accepted review sources so that the compiled output
+matches the recorded acceptance digests.

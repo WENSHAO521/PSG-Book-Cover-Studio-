@@ -57,6 +57,8 @@ export interface TextSpec {
   slip?: { bg?: Tone; line?: Tone };
   /** 作者另成一組（例如放在下方，與書名之間大段留白）；有它時主文字區不排作者 */
   byline?: { box: Box; align?: 'left' | 'center' | 'right'; valign?: 'top' | 'center' | 'bottom'; dir?: 'h' | 'v'; on?: Tone };
+  /** 書名顏色（預設依底色自動選深字或淺字；G 文學書衣用強調色或反白書名） */
+  titleTone?: Tone;
   /** 書名字級上限的倍數（版式本身要求更大或更小的書名時用；樣式表的書名字級仍可再調） */
   titleScale?: number;
 }
@@ -133,6 +135,8 @@ export interface ArtSpec {
   gray?: boolean;
   /** 透明度 0–1 */
   opacity?: number;
+  /** 邊緣淡出：x 左右、y 上下、xy 四邊（圖與底色融在一起，不留硬邊） */
+  fade?: 'x' | 'y' | 'xy';
 }
 
 /**
@@ -174,6 +178,8 @@ export interface GlyphSpec {
   hi?: { at?: number; kind: 'block' | 'disc' | 'ring' | 'box' | 'color'; tone?: Tone };
   /** 書名底下的顏色（書名壓在深色色塊上時給，決定字用深色或淺色）；預設跟文字區 text.on */
   on?: Tone;
+  /** 書名顏色（預設依底色自動選；給了就用這個色） */
+  tone?: Tone;
 }
 
 /** 直線（水平或垂直），B5 毫米。 */

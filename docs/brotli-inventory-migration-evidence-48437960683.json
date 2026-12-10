@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "status": "integrated-review-blockers-confirmed",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "runId": 48437960683,
+  "artifact": {
+    "id": 16351025611,
+    "zipSha256": "df4c0725e23d1ad29dc50d8bbabea92071f4c40114e5b6ae8e3855d678e67f35",
+    "files": [
+      {
+        "name": "inventory-migration.json",
+        "sha256": "a820f2b03e343d958ab5c0620862ec93695de7112be4d3699dae023a4b381db5",
+        "gitBlob": "dac0cd3950c88b9a83e76da6971c6cf158b646e6"
+      },
+      {
+        "name": "migrated-inventory.json",
+        "sha256": "5fbab0285fa856daa86ea058cc87c9448c6bc85d0216e87f5a1824571f297cb1",
+        "gitBlob": "a450c2e42d21ecd76deb871d532b9915a3adbc67"
+      },
+      {
+        "name": "local-evidence.json",
+        "sha256": "856cb3b88bed0d9f94b7f48d4deb828a0107a9a631c94b98f4a382ddf72a806f",
+        "gitBlob": "0e56d25b3f73b46aacd1896490ad2d99afc83aa6"
+      },
+      {
+        "name": "distribution-review.json",
+        "sha256": "142f38f427436399ecf804d184995529a9794b9bf029f7a525f28633d41b47c1",
+        "gitBlob": "1d18ec3628cc07d0e549985605cb12630f41d6ce"
+      }
+    ]
+  },
+  "technicalChecksPassed": false,
+  "inventory": {
+    "assets": 249,
+    "packages": 541,
+    "unrelatedLockEntriesUnchanged": true,
+    "archiveSha256": "c11a933b9552bc7f98cd3520718a28e36a5b7cfc61caebf5399ba3fb8c46058d"
+  },
+  "noticeFindings": [
+    {
+      "code": "no-root-notice-document",
+      "path": "node_modules/@citation-js/date"
+    },
+    {
+      "code": "no-root-notice-document",
+      "path": "node_modules/@citation-js/name"
+    }
+  ],
+  "blockers": [
+    "notices:collection-gaps",
+    "distribution:notice-obligations-not-reviewed",
+    "distribution:citation-js-subpackage-notice-scope-unconfirmed",
+    "distribution:wasm-transitive-and-toolchain-attribution-not-reviewed",
+    "distribution:asset-rights-and-runtime-sbom-not-reviewed",
+    "legacy:deployment-and-artifact-content-not-reviewed"
+  ],
+  "limitations": [
+    "Historical isolated review only. Original reports remain in artifact; this is a fingerprinted summary, not raw archive.",
+    "Workflow success does not mean technicalChecksPassed or releaseReady."
+  ]
+}

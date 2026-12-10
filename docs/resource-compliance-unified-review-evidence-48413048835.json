@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "runId": 48413048835,
+  "jobId": 148693545573,
+  "strictReviewRefused": true,
+  "technicalChecksPassed": true,
+  "releaseReady": false,
+  "dictionary": {
+    "compressedBytes": 51749,
+    "decodedBytes": 122784,
+    "sha256": "20e42eb1b511c21806d4d227d07e5dd06877d8ce7b3a817f378f313653f35c70",
+    "identical": true,
+    "sourceLicense": "Apache-2.0",
+    "sourceCopyright": "Copyright 2013 Google Inc. All Rights Reserved."
+  },
+  "blockers": [
+    "notices:collection-gaps",
+    "distribution:notice-obligations-not-reviewed",
+    "distribution:citation-js-subpackage-and-brotli-mit-notice-scope-unconfirmed",
+    "distribution:asset-rights-and-runtime-sbom-not-reviewed",
+    "legacy:deployment-and-artifact-content-not-reviewed"
+  ]
+}

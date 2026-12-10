@@ -1,0 +1,32 @@
+{
+  "id": "psg-cn-songya",
+  "status": "v3",
+  "character": "宋韻圖文：扉頁整頁薄荷青、書名細宋大字直排反白；章首頁切口一側滿高的綠色色帶，章號白字直書，章名細宋靠在帶旁；目錄、方框淡青底不加框線，節號與注號綠色。適合名畫插圖多的生活史、藝術普及與文化讀物。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "chapterOpening": "dedicated",
+    "folio": "bottom-outer",
+    "runningHead": "both",
+    "headingNumbers": false,
+    "noteNumbering": "chapter"
+  },
+  "epub": {
+    "accent": "#5f8f5a",
+    "headFont": "serif",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 600,
+    "thesis": {
+      "bg": "#e6f1ee",
+      "color": null,
+      "rule": null
+    },
+    "plan": {
+      "side": "left",
+      "w": 0.8,
+      "color": "#5f8f5a"
+    }
+  }
+}

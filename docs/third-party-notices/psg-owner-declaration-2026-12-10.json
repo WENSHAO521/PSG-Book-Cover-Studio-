@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "status": "owner-declaration-recorded-review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "recordedDate": "2026-12-10",
+  "declaration": {
+    "text": "psg方面的版权，都是官网版权，全景印務屬於psg旗下的",
+    "source": "direct user statement in project review conversation",
+    "declaredRightsHolder": "Panorama Scholarly Group (PSG)",
+    "product": "全景印務 / PSG Book Cover Studio",
+    "relationship": "product under PSG",
+    "scope": "PSG-owned material only",
+    "independentLegalVerification": false,
+    "registeredEntityName": null,
+    "websiteNoticeExactText": "©2025~2026 Panorama Scholarly Group Ltd. All rights reserved.",
+    "websiteNoticeSource": "https://panorama-sg.com/",
+    "websitePublishedName": "Panorama Scholarly Group Ltd.",
+    "websiteNoticeObservedDate": "2026-12-10",
+    "websiteEvidenceLimit": "Retrieved indexed page; not a corporate registry verification. Product year retained as 2026."
+  },
+  "reviewedRevision": "0be54077533014d50bfdd1067cb017a62220ddf1",
+  "consolidatedCandidate": "a8ec41cbcd5438a6ce7da986320c9acb937cf463",
+  "priorImageRegisterGitBlob": "700a58ffdd2a7063e983b2b9dd1a5fd16272b8ba",
+  "brandRecords": [
+    {
+      "path": "public/apple-touch-icon.png",
+      "gitBlob": "fa67928c893de8aff6975e0c1e5e303aec5cbd1d",
+      "bytes": 3773,
+      "declaredRightsHolder": "Panorama Scholarly Group (PSG)",
+      "ownershipStatus": "user-declared-PSG-owned; exact-file scope to confirm",
+      "license": null,
+      "distributionScope": null,
+      "deliveryApproved": false
+    },
+    {
+      "path": "public/favicon-32.png",
+      "gitBlob": "aa150992bc1fd5612870f44c4c98bbd04ed36686",
+      "bytes": 799,
+      "declaredRightsHolder": "Panorama Scholarly Group (PSG)",
+      "ownershipStatus": "user-declared-PSG-owned; exact-file scope to confirm",
+      "license": null,
+      "distributionScope": null,
+      "deliveryApproved": false
+    },
+    {
+      "path": "public/favicon.svg",
+      "gitBlob": "dff71e3c11ed60f66dd710d153d184a2f2b33653",
+      "bytes": 356,
+      "declaredRightsHolder": "Panorama Scholarly Group (PSG)",
+      "ownershipStatus": "user-declared-PSG-owned; exact-file scope to confirm",
+      "license": null,
+      "distributionScope": null,
+      "deliveryApproved": false
+    },
+    {
+      "path": "public/icon-512.png",
+      "gitBlob": "212453d93498f66665788d7ccb0802b62e9e76fd",
+      "bytes": 13803,
+      "declaredRightsHolder": "Panorama Scholarly Group (PSG)",
+      "ownershipStatus": "user-declared-PSG-owned; exact-file scope to confirm",
+      "license": null,
+      "distributionScope": null,
+      "deliveryApproved": false
+    },
+    {
+      "path": "src/template/psg-logo.svg",
+      "gitBlob": "588e555192531330fa5166ae1c4f2d88c8e8608b",
+      "bytes": 21790,
+      "declaredRightsHolder": "Panorama Scholarly Group (PSG)",
+      "ownershipStatus": "user-declared-PSG-owned; exact-file scope to confirm",
+      "license": null,
+      "distributionScope": null,
+      "deliveryApproved": false
+    }
+  ],
+  "documentationRecords": [
+    {
+      "path": "docs/colophon-comparison.png",
+      "gitBlob": "a235e2c03b7e647d927f8d5a9f677b458337515c",
+      "bytes": 89822,
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group (PSG)",
+      "embeddedThirdPartyRights": "unresolved",
+      "deliveryApproved": false
+    },
+    {
+      "path": "docs/cover-masters/baseline/wenheng-classic-flapped.png",
+      "gitBlob": "692f9c77608e77ff442c18d11443c846ad42216f",
+      "bytes": 485649,
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group (PSG)",
+      "embeddedThirdPartyRights": "unresolved",
+      "deliveryApproved": false
+    },
+    {
+      "path": "docs/project-introduction/color.png",
+      "gitBlob": "0a83c20ad0d72076590eae836e15ce8543b7f608",
+      "bytes": 133324,
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group (PSG)",
+      "embeddedThirdPartyRights": "unresolved",
+      "deliveryApproved": false
+    },
+    {
+      "path": "docs/project-introduction/cover.png",
+      "gitBlob": "b5543f0671e19a59ddde576a3775e4c5bc4c099d",
+      "bytes": 102552,
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group (PSG)",
+      "embeddedThirdPartyRights": "unresolved",
+      "deliveryApproved": false
+    },
+    {
+      "path": "docs/project-introduction/delivery.png",
+      "gitBlob": "6b89353b5fcd334c81d4500c162bc2a72243204a",
+      "bytes": 134088,
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group (PSG)",
+      "embeddedThirdPartyRights": "unresolved",
+      "deliveryApproved": false
+    },
+    {
+      "path": "docs/project-introduction/editorial.png",
+      "gitBlob": "49008319512d346f1635269507ecaee40b32c9bc",
+      "bytes": 127395,
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group (PSG)",
+      "embeddedThirdPartyRights": "unresolved",
+      "deliveryApproved": false
+    },
+    {
+      "path": "docs/project-introduction/workflow.png",
+      "gitBlob": "30a969e9a9694178842d7be83ca40b3c68ab031d",
+      "bytes": 151031,
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group (PSG)",
+      "embeddedThirdPartyRights": "unresolved",
+      "deliveryApproved": false
+    }
+  ],
+  "parserScope": {
+    "psgOwnedOriginalContributions": "covered by general PSG declaration only; exact contribution and third-party scope not independently certified",
+    "dateParserLicense": null,
+    "nameParserLicense": null
+  },
+  "excludedFromOwnershipAssertion": [
+    "third-party components and libraries",
+    "third-party font files and derivatives",
+    "third-party artwork and incorporated content",
+    "48 retired concept image historical rights"
+  ],
+  "unchanged": {
+    "existingApplicationLicense": "AGPL-3.0-only",
+    "existingNoticeGitBlob": "396b0e09970bb190916a9dcbc7e311534ebc8fe0",
+    "existingImageRegisterPreserved": true,
+    "licenseElectionsApproved": false,
+    "productionReleaseApproved": false
+  }
+}

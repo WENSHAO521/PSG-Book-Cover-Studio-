@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "status": "exact-local-wasm-review-only",
+  "releaseReady": false,
+  "oldBrotliAbsent": true,
+  "name": "@psg/brotli-wasm",
+  "version": "2.3.2-review.1",
+  "wasmSha256": "b05d9cb2ad059042d3f371597732124a498a8523ffc18d26e8add249d0fe8c93",
+  "documents": [
+    {
+      "file": "brotli-dec-wasm-2.3.2-LICENSE-MIT.txt",
+      "gitBlob": "f0f7ac16fdd2eb3f77865d8bb2b5f54285e503c6",
+      "sha256": "e896322d037d6154296c5b3d1876a90977770704dd74799751f52f27e0483905"
+    },
+    {
+      "file": "brotli-dec-wasm-2.3.2-LICENSE-Apache.txt",
+      "gitBlob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "file": "brotli-dec-wasm-2.3.2-Cargo.toml",
+      "gitBlob": "615503a862650c436ea35891647afa281393a2b8",
+      "sha256": "4bbc891f09994baaadb9a276021b81f0bc0851095e1ba9fe559869bac920c3bd"
+    },
+    {
+      "file": "brotli-dec-wasm-2.3.2-Cargo.lock",
+      "gitBlob": "4abaf03f76acb2b75040c07105a390abfad9c625",
+      "sha256": "6dc833ba79a912ad3cd563c79afb58e5b5ac959292387246ebd77bd203a11efb"
+    },
+    {
+      "file": "alloc-stdlib-0.2.2-LICENSE",
+      "gitBlob": "cd496ba72eb37e83a44958358d1f89a8a28cbc15",
+      "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae"
+    },
+    {
+      "file": "alloc-stdlib-0.2.2-Cargo.toml",
+      "gitBlob": "d08da1c949e27e34d60d6c5f8013e7a8e3ae4882",
+      "sha256": "6f9e548b53d4a84c8c6a9c4c671ce5598df1847c074a784f932369150a85da63"
+    },
+    {
+      "file": "citation-js-project-LICENSE.md",
+      "gitBlob": "21e6a3f453bd141d8e4f2bb96656bd07704ab2ad",
+      "sha256": "f1b1ce790ec4a574930a32b6d684e0a69a3abe044655bc4ba2841ec12ad52705"
+    }
+  ],
+  "declarations": [
+    {
+      "name": "@citation-js/date",
+      "version": "0.5.1",
+      "gitBlob": "8d32665990029b24caa59defe80d30d84e90549d",
+      "status": "declaration-verified-not-full-notice"
+    },
+    {
+      "name": "@citation-js/name",
+      "version": "0.4.2",
+      "gitBlob": "a941acf8ca46d8c5b0425320ed6493383b60452b",
+      "status": "declaration-verified-not-full-notice"
+    }
+  ],
+  "rustReleaseNotices": [
+    {
+      "file": "COPYRIGHT-library.html",
+      "bytes": 425661,
+      "sha256": "af70aaabed1b73e872f14f9130db37e09f3f4d73a5f7c598b9173697a5d2729f",
+      "gitBlob": "dc7700da442de7427b5cee17425c5bee2654397e"
+    },
+    {
+      "file": "COPYRIGHT.html",
+      "bytes": 13854550,
+      "sha256": "339573987987fb12edfd4ad47fe65976af4ccf6a0c54b379eb42fccc6dceb2a5",
+      "gitBlob": "942ed71d5c74fdf1293cd7604246d6458c3d6745"
+    },
+    {
+      "file": "index.json",
+      "bytes": 1005,
+      "sha256": "c117dab0fcd38016be477338bd10ae1405952273980abd176f44660cf3852243",
+      "gitBlob": "612430df4a02e92b426fb779f5ba707613da92ba"
+    },
+    {
+      "file": "rustc.txt",
+      "bytes": 196,
+      "sha256": "b75985398e5509a90a7d5d68f8ec6690675f703c5cfa11893b04fc9c3fceca69",
+      "gitBlob": "0962dec114a9ab48c04f5d8c94228640161d669b"
+    }
+  ],
+  "controlledPackageReview": {
+    "status": "review-evidence-verified-not-release-approved",
+    "releaseReady": false,
+    "candidateFiles": 4,
+    "components": 17,
+    "targetCompiledCandidates": 10,
+    "hostOnlyObservations": 7,
+    "noticeReferences": 32,
+    "uniqueSourceNoticeFiles": 11,
+    "toolchainSourceNotices": 5,
+    "standardLibraryReleaseEntries": 35,
+    "limitations": [
+      "Candidate hashes are linked to historical build and browser evidence, not to a newly assembled package.",
+      "No final linked SBOM or distribution clearance."
+    ]
+  },
+  "retainedPackageEvidence": {
+    "status": "archived-review-evidence-verified",
+    "releaseReady": false,
+    "retainedFiles": 25,
+    "embeddedDictionaryBytes": 122784,
+    "observedTargetLibraries": 27,
+    "retainedBomComponents": 26,
+    "sourceBomComponents": 17,
+    "composition": "incomplete"
+  },
+  "localDependencyEvidence": {
+    "status": "historical-isolated-local-install-review",
+    "releaseReady": false,
+    "package": "@psg/brotli-wasm",
+    "version": "2.3.2-review.1",
+    "retainedFiles": 25,
+    "finalWasmSha256": "b05d9cb2ad059042d3f371597732124a498a8523ffc18d26e8add249d0fe8c93",
+    "functionNameCount": 284,
+    "limitations": [
+      "The current installed package remains separately checked below.",
+      "No distribution approval, complete linked SBOM or production deployment claim."
+    ]
+  },
+  "limitations": [
+    "No claim of exact binary-linked Rust or toolchain SBOM, full attribution or legal clearance.",
+    "Citation.js notice coverage remains open."
+  ]
+}

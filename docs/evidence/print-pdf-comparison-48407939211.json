@@ -1,0 +1,198 @@
+{
+  "runId": 48407939211,
+  "jobId": 148675263938,
+  "artifactId": 16336424915,
+  "artifactSha256": "026da774afd9fedd9d9bb2f425fa611e105d99904b80409e3920ac0469798aaa",
+  "summary": {
+    "screenRuns": 84,
+    "printRuns": 84,
+    "preRasterRuns": 84,
+    "screenPrint": {
+      "missing": 0,
+      "added": 0,
+      "fragments": 0,
+      "styles": 0,
+      "maxDeltaMm": 0.0018000000000002458
+    },
+    "nativeRaster": {
+      "missing": 0,
+      "added": 0,
+      "fragments": 0,
+      "styles": 0,
+      "maxDeltaMm": 0.0018000000000002458
+    },
+    "rasterSerialized": {
+      "contentDifferences": 0,
+      "missing": 4,
+      "added": 2,
+      "fragments": 0,
+      "styles": 0,
+      "maxDeltaMm": 0.011099999999999
+    }
+  },
+  "report": {
+    "schemaVersion": 1,
+    "status": "synthetic-pdf-render-diagnostic-only",
+    "dpi": 300,
+    "geometry": {
+      "width": 518.6,
+      "height": 246
+    },
+    "originalImageSizes": {
+      "native": [
+        6125,
+        2904
+      ],
+      "rgb": [
+        6125,
+        2906
+      ],
+      "cmyk": [
+        6126,
+        2906
+      ]
+    },
+    "comparisonSize": [
+      6125,
+      2906
+    ],
+    "method": "Poppler PDF rasterization; small dimension normalization; luminance masks include artwork, not only text. No local registration or shift optimization.",
+    "panels": {
+      "backFlap": {
+        "native-rgb": {
+          "maskIoU": {
+            "96": 0.7060532832720882,
+            "160": 0.7730583866635063,
+            "224": 0.7927487264107702
+          },
+          "meanAbsLuminanceDifference": 1.9323547040420226
+        },
+        "native-cmyk": {
+          "maskIoU": {
+            "96": 0.5868235148947547,
+            "160": 0.677119833158262,
+            "224": 0.742512038867031
+          },
+          "meanAbsLuminanceDifference": 2.8116838602165624
+        },
+        "rgb-cmyk": {
+          "maskIoU": {
+            "96": 0.6687020611046836,
+            "160": 0.7374004050784544,
+            "224": 0.7878956638864425
+          },
+          "meanAbsLuminanceDifference": 2.3239430335969598
+        }
+      },
+      "back": {
+        "native-rgb": {
+          "maskIoU": {
+            "96": 0.8628794796294207,
+            "160": 0.84104386547066,
+            "224": 0.8523937153945519
+          },
+          "meanAbsLuminanceDifference": 0.8534287019136115
+        },
+        "native-cmyk": {
+          "maskIoU": {
+            "96": 0.7497449457619355,
+            "160": 0.8010074324562331,
+            "224": 0.793628901871452
+          },
+          "meanAbsLuminanceDifference": 1.721768460751437
+        },
+        "rgb-cmyk": {
+          "maskIoU": {
+            "96": 0.8196934550263403,
+            "160": 0.8959730069971016,
+            "224": 0.8348424031416172
+          },
+          "meanAbsLuminanceDifference": 1.3114784819564087
+        }
+      },
+      "spine": {
+        "native-rgb": {
+          "maskIoU": {
+            "96": 0.933797499963278,
+            "160": 0.8904053695656609,
+            "224": 0.8979654318238749
+          },
+          "meanAbsLuminanceDifference": 2.393860636123041
+        },
+        "native-cmyk": {
+          "maskIoU": {
+            "96": 0.9158094565361353,
+            "160": 0.876453695594615,
+            "224": 0.8762559492332099
+          },
+          "meanAbsLuminanceDifference": 4.025122422782523
+        },
+        "rgb-cmyk": {
+          "maskIoU": {
+            "96": 0.9608877898736468,
+            "160": 0.9397545947653905,
+            "224": 0.929379131801581
+          },
+          "meanAbsLuminanceDifference": 2.8343013581401246
+        }
+      },
+      "front": {
+        "native-rgb": {
+          "maskIoU": {
+            "96": 0.9159271338996764,
+            "160": 0.9087689879660683,
+            "224": 0.9032416077125814
+          },
+          "meanAbsLuminanceDifference": 0.7975417402278001
+        },
+        "native-cmyk": {
+          "maskIoU": {
+            "96": 0.8948106147093894,
+            "160": 0.8786145442695034,
+            "224": 0.891979733849097
+          },
+          "meanAbsLuminanceDifference": 1.3185433765931969
+        },
+        "rgb-cmyk": {
+          "maskIoU": {
+            "96": 0.9471427549008764,
+            "160": 0.9457009933358481,
+            "224": 0.9306668046946778
+          },
+          "meanAbsLuminanceDifference": 0.9055136153992634
+        }
+      },
+      "frontFlap": {
+        "native-rgb": {
+          "maskIoU": {
+            "96": 0.7741089521993086,
+            "160": 0.8156287128249745,
+            "224": 0.845923308673912
+          },
+          "meanAbsLuminanceDifference": 1.2935475573343966
+        },
+        "native-cmyk": {
+          "maskIoU": {
+            "96": 0.6448328024498531,
+            "160": 0.7183894984682236,
+            "224": 0.7887899555168675
+          },
+          "meanAbsLuminanceDifference": 2.0931725484114736
+        },
+        "rgb-cmyk": {
+          "maskIoU": {
+            "96": 0.6820050837320574,
+            "160": 0.7575516913387572,
+            "224": 0.8105982308417181
+          },
+          "meanAbsLuminanceDifference": 1.9084243471497107
+        }
+      }
+    },
+    "previewSha256": "6a77153e23401424a07f672597b788991b6786f13c61e69c24d2d91a7c5207ad"
+  },
+  "visualReview": {
+    "scope": "1400px-wide synthetic contact sheet, hash verified",
+    "observation": "No conspicuous flap reflow; long Latin title line clipped in all three outputs; common template behavior, not CMYK-specific. Not a native-size glyph/baseline proof."
+  }
+}

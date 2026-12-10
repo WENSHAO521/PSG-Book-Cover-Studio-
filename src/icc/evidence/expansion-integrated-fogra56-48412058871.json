@@ -1,0 +1,232 @@
+{
+  "schemaVersion": 1,
+  "runId": 48412058871,
+  "jobId": 148690059462,
+  "status": "local-integrated-full-sheet-pass",
+  "releaseAllowed": false,
+  "reports": [
+    {
+      "schemaVersion": 2,
+      "engine": "lcms-wasm",
+      "status": "local-expansion-digital-diagnostic-only",
+      "releaseAllowed": false,
+      "method": "sRGB to CMYK with application BPC; source and predicted Lab D50 relative without BPC; includes out-of-gamut colors; neutralKMetrics uses actual application pure-K postprocessing",
+      "profiles": [
+        {
+          "id": "FOGRA56",
+          "condition": "FOGRA56",
+          "file": "candidate.icc",
+          "sha256": "456f1e10e29175719ab87cc2e8df5cd4c5c5bf0ab387502e5a0eff2f11d16f0c",
+          "intents": [
+            {
+              "intent": "relative",
+              "metrics": {
+                "sampleCount": 5169,
+                "gridCount": 4913,
+                "neutralCount": 256,
+                "tac": {
+                  "limit": 300,
+                  "peak": 269.4117647058824,
+                  "violations": 0
+                },
+                "maxK": {
+                  "limit": 100,
+                  "peak": 97.25490196078431,
+                  "violations": 0
+                },
+                "deltaE00": {
+                  "mean": 6.856902662462223,
+                  "p95": 15.675622560762097,
+                  "max": 19.115791629032774
+                }
+              },
+              "neutralKMetrics": {
+                "sampleCount": 5169,
+                "gridCount": 4913,
+                "neutralCount": 256,
+                "tac": {
+                  "limit": 300,
+                  "peak": 269.4117647058824,
+                  "violations": 0
+                },
+                "maxK": {
+                  "limit": 100,
+                  "peak": 100,
+                  "violations": 0
+                },
+                "deltaE00": {
+                  "mean": 6.999345291837503,
+                  "p95": 15.762861374334694,
+                  "max": 19.115791629032774
+                }
+              }
+            },
+            {
+              "intent": "perceptual",
+              "metrics": {
+                "sampleCount": 5169,
+                "gridCount": 4913,
+                "neutralCount": 256,
+                "tac": {
+                  "limit": 300,
+                  "peak": 285.88235294117646,
+                  "violations": 0
+                },
+                "maxK": {
+                  "limit": 100,
+                  "peak": 100,
+                  "violations": 0
+                },
+                "deltaE00": {
+                  "mean": 7.14054698042304,
+                  "p95": 15.517133578385092,
+                  "max": 18.844411368039353
+                }
+              },
+              "neutralKMetrics": {
+                "sampleCount": 5169,
+                "gridCount": 4913,
+                "neutralCount": 256,
+                "tac": {
+                  "limit": 300,
+                  "peak": 285.88235294117646,
+                  "violations": 0
+                },
+                "maxK": {
+                  "limit": 100,
+                  "peak": 100,
+                  "violations": 0
+                },
+                "deltaE00": {
+                  "mean": 7.267443883327386,
+                  "p95": 15.653399808063995,
+                  "max": 18.844411368039353
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "status": "local-characterization-fit-only",
+      "condition": "FOGRA56",
+      "iccSha256": "456f1e10e29175719ab87cc2e8df5cd4c5c5bf0ab387502e5a0eff2f11d16f0c",
+      "referenceSha256": "485219e5185558abecfe56c56a85feb12c163793249fdf81e05fcffde2345f05",
+      "method": "CMYK16 to absolute D50 Lab, no BPC; fit to generation data, not independent holdout",
+      "metrics": {
+        "count": 1617,
+        "mean": 0.3969349491619139,
+        "p95": 0.8500993588063795,
+        "max": 1.4002489121251653
+      },
+      "releaseAllowed": false
+    },
+    {
+      "schemaVersion": 1,
+      "status": "local-custom-structural-proof-only",
+      "releaseAllowed": false,
+      "results": [
+        {
+          "condition": "FOGRA56",
+          "intent": "relative",
+          "iccSha256": "456f1e10e29175719ab87cc2e8df5cd4c5c5bf0ab387502e5a0eff2f11d16f0c",
+          "pdfSha256": "d6d285efa94794967a94b6969252b3e0fdad2ac74de11aa51d75766d6408846a",
+          "rasterSha256": "3489ba0f8d735d535730823f359598b0275ea5f285ab9527d083105dee4425fd",
+          "identifier": "Custom",
+          "tamperRejected": true,
+          "registryRejected": true,
+          "admissionRejected": true
+        },
+        {
+          "condition": "FOGRA56",
+          "intent": "perceptual",
+          "iccSha256": "456f1e10e29175719ab87cc2e8df5cd4c5c5bf0ab387502e5a0eff2f11d16f0c",
+          "pdfSha256": "7ba0377f586c5ca86ac54d51022702d65ea061f58d16d48d79f4b2c2b76361d7",
+          "rasterSha256": "ba52a9a6fc9466f24994a7ca3c21d7488b709903a841890d1ff87d68540ad4cf",
+          "identifier": "Custom",
+          "tamperRejected": true,
+          "registryRejected": true,
+          "admissionRejected": true
+        }
+      ]
+    }
+  ],
+  "fullSheet": {
+    "schemaVersion": 1,
+    "status": "local-full-sheet-structural-only",
+    "releaseAllowed": false,
+    "condition": "FOGRA56",
+    "iccSha256": "456f1e10e29175719ab87cc2e8df5cd4c5c5bf0ab387502e5a0eff2f11d16f0c",
+    "reports": [
+      {
+        "phase": "first",
+        "intent": "relative",
+        "geometry": {
+          "width": 518.6,
+          "height": 246
+        },
+        "dpi": 300,
+        "width": 6125,
+        "height": 2906,
+        "sourceSha256": "401ea903eb6348a2103723902f0e6d8c945de18ef1eb04f25d3b415a4a07f883",
+        "rasterSha256": "d4454117c1a56eaa78b43314bd3bb6ff79856598164caf6cfaeca4fa05eea77b",
+        "rawInk": {
+          "max": 247,
+          "over": 0
+        },
+        "ink": {
+          "max": 246,
+          "over": 0
+        },
+        "pdfSha256": "0d4188302673c905df3098817e3957f0db0df09e3560519307edc42ccab1be19"
+      },
+      {
+        "phase": "repeat",
+        "intent": "relative",
+        "geometry": {
+          "width": 518.6,
+          "height": 246
+        },
+        "dpi": 300,
+        "width": 6125,
+        "height": 2906,
+        "sourceSha256": "401ea903eb6348a2103723902f0e6d8c945de18ef1eb04f25d3b415a4a07f883",
+        "rasterSha256": "d4454117c1a56eaa78b43314bd3bb6ff79856598164caf6cfaeca4fa05eea77b",
+        "rawInk": {
+          "max": 247,
+          "over": 0
+        },
+        "ink": {
+          "max": 246,
+          "over": 0
+        },
+        "pdfSha256": "f5a2f782fc919a9e4501b68e179de2921da916b028685b8eab6d181bbed024e4"
+      },
+      {
+        "phase": "repeat",
+        "intent": "perceptual",
+        "geometry": {
+          "width": 518.6,
+          "height": 246
+        },
+        "dpi": 300,
+        "width": 6125,
+        "height": 2906,
+        "sourceSha256": "401ea903eb6348a2103723902f0e6d8c945de18ef1eb04f25d3b415a4a07f883",
+        "rasterSha256": "08f9b300392a271f985471e1c95f05e564acad8e452bbe10e680f5e48e3200ff",
+        "rawInk": {
+          "max": 256,
+          "over": 0
+        },
+        "ink": {
+          "max": 247,
+          "over": 0
+        },
+        "pdfSha256": "36a2022b1724ecf9c4f4ba5b4bdf4423e3ccc1db27f611dd039e0884c0a426e6"
+      }
+    ],
+    "complete": true
+  }
+}

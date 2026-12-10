@@ -1,0 +1,12 @@
+{
+  "status": "joint-candidate-review-only",
+  "assets": 251,
+  "packages": 541,
+  "stagedArchives": [
+    "vendor/psg-brotli-wasm-2.3.2-review.1.tgz",
+    "vendor/psg-date-parser-1.0.0-review.1.tgz",
+    "vendor/psg-name-parser-1.0.0-review.1.tgz"
+  ],
+  "releaseReady": false,
+  "distributionApproved": false
+}

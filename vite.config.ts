@@ -2,6 +2,9 @@ import { defineConfig } from 'vitest/config';
 import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { readdirSync } from 'node:fs';
+import { legalCenter } from './scripts/legal-center';
+
+const legal = legalCenter();
 
 /**
  * 字型全部隨網站一起部署，從自己的網域載入，不依賴 Google Fonts。
@@ -33,9 +36,9 @@ function designPages(): Record<string, string> {
 }
 
 export default defineConfig({
-  plugins: [react(), woff2Only()],
+  plugins: [react(), woff2Only(), legal.main],
   // The font inspection worker dynamically imports Brotli; IIFE cannot code-split.
-  worker: { format: 'es' },
+  worker: { format: 'es', plugins: () => [legal.worker] },
   build: {
     target: 'es2022', outDir: 'dist', emptyOutDir: true, assetsInlineLimit: 0,
     // 第二、三個入口：正文母版樣張庫（/masters/）與封面母版樣張庫（/cover-masters/）

@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "status": "lcms-exact-release-source-review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "correspondingSourceComplete": false,
+  "npmVersion": "1.0.5",
+  "npmGitHead": "762214c66e907674c8a5538223c624291f5039dd",
+  "npmArchiveSha256": "4b73babc672f79df9aa114b916313077ad6bb5807e86b13cacbbbb7b7cdf8cdd",
+  "npmIntegrity": "sha512-bQpBF4BvoHY//Gq7k67VD9l+BEk6dmaROAB+ci83ZajOurOUPAcwfi3z5VzzAf27qccIE867kYc+jk6/wPelcA==",
+  "candidateArchiveSha256": "e1a238aa0e2ed82001896faaef655e686c148ab12a8c4e568e8a2c0bb484206a",
+  "upstreamSourceTree": "2ff13cc16caf623284663db6af8a5d68c93c19c3",
+  "littleCmsCommit": "c2a54017d73080f97c5cd34a78ff2fb51564aade",
+  "littleCmsTree": "f671822529e90cdb9cd19f4744d2d70f153eb43b",
+  "littleCmsSourceFiles": 334,
+  "littleCmsCFiles": 26,
+  "littleCmsNotices": [
+    {
+      "path": "LICENSE",
+      "bytes": 1080,
+      "sha256": "6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31"
+    },
+    {
+      "path": "plugins/fast_float/COPYING.GPL3",
+      "bytes": 35146,
+      "sha256": "c53a65c2fd561c87eaabf1072ef5dcab8653042bc15308465f52413585eb6271"
+    },
+    {
+      "path": "plugins/threaded/COPYING.GPL3",
+      "bytes": 35146,
+      "sha256": "c53a65c2fd561c87eaabf1072ef5dcab8653042bc15308465f52413585eb6271"
+    },
+    {
+      "path": "utils/jpgicc/LICENSE_iccjpeg",
+      "bytes": 3234,
+      "sha256": "8baac37d14eed89b82ffcb041677dd701164eb5cc0f26e165fe47eb11afa0dca"
+    }
+  ],
+  "npmGitFileComparison": [
+    {
+      "path": ".gitmodules",
+      "presentInGit": true,
+      "exact": true,
+      "npmSha256": "c17f7358e4af44db323ecd20d451300fa4b6609256e72fd950f3a76d690fda8e",
+      "gitSha256": "c17f7358e4af44db323ecd20d451300fa4b6609256e72fd950f3a76d690fda8e"
+    },
+    {
+      "path": "LICENSE.md",
+      "presentInGit": true,
+      "exact": true,
+      "npmSha256": "0ab16b2bfb8b51ce0889f89b59724f9f8f15a5af5d32965f75b7949010fe0383",
+      "gitSha256": "0ab16b2bfb8b51ce0889f89b59724f9f8f15a5af5d32965f75b7949010fe0383"
+    },
+    {
+      "path": "README.md",
+      "presentInGit": true,
+      "exact": true,
+      "npmSha256": "01ced6e10cc9db4174bf830e9b1a45285e7d02c52296e43b3fcd79da0d65024b",
+      "gitSha256": "01ced6e10cc9db4174bf830e9b1a45285e7d02c52296e43b3fcd79da0d65024b"
+    },
+    {
+      "path": "build.sh",
+      "presentInGit": true,
+      "exact": true,
+      "npmSha256": "4be8f94c2de6dd5d670827bee5db96555210d38211677abf0084ea8f664ca18e",
+      "gitSha256": "4be8f94c2de6dd5d670827bee5db96555210d38211677abf0084ea8f664ca18e"
+    },
+    {
+      "path": "dist/lcms.js",
+      "presentInGit": true,
+      "exact": true,
+      "npmSha256": "1a5c8f81186211856ba7c5d6841e35fe3fa901b857a247f72318e1652c5e1cec",
+      "gitSha256": "1a5c8f81186211856ba7c5d6841e35fe3fa901b857a247f72318e1652c5e1cec"
+    },
+    {
+      "path": "dist/lcms.min.js",
+      "presentInGit": true,
+      "exact": true,
+      "npmSha256": "64a9de84e747063caf5fcf762285f6db04695177ed3e3409c616c7c5ceb47d2e",
+      "gitSha256": "64a9de84e747063caf5fcf762285f6db04695177ed3e3409c616c7c5ceb47d2e"
+    },
+    {
+      "path": "dist/lcms.min.js.map",
+      "presentInGit": true,
+      "exact": true,
+      "npmSha256": "74e25a091fe807abaf66b0e98b75ce39315f228f6f3a6c42d1f471b759dfa494",
+      "gitSha256": "74e25a091fe807abaf66b0e98b75ce39315f228f6f3a6c42d1f471b759dfa494"
+    },
+    {
+      "path": "dist/lcms.wasm",
+      "presentInGit": true,
+      "exact": true,
+      "npmSha256": "dbcbee3fb3a49459a60bb6b29d6ab25fe7c219b0cc0c2b9579c0cc78f7390ddd",
+      "gitSha256": "dbcbee3fb3a49459a60bb6b29d6ab25fe7c219b0cc0c2b9579c0cc78f7390ddd"
+    },
+    {
+      "path": "lib/api.js",
+      "presentInGit": true,
+      "exact": true,
+      "npmSha256": "5abb7b489b9aebffcadee265502ed5101fa641a5846b5b4724833368f6f0cc58",
+      "gitSha256": "5abb7b489b9aebffcadee265502ed5101fa641a5846b5b4724833368f6f0cc58"
+    },
+    {
+      "path": "lib/constants.js",
+      "presentInGit": true,
+      "exact": true,
+      "npmSha256": "cd9ccb6c326a8f6fe106e5c3fd70c972ceecbb48b095afd7e98e40b2a0cfe5da",
+      "gitSha256": "cd9ccb6c326a8f6fe106e5c3fd70c972ceecbb48b095afd7e98e40b2a0cfe5da"
+    },
+    {
+      "path": "lib/export.txt",
+      "presentInGit": true,
+      "exact": true,
+      "npmSha256": "e5c5f728b4e5e16cfec92313dee55501456a6b59805428e38a8ad42d2ec4dda6",
+      "gitSha256": "e5c5f728b4e5e16cfec92313dee55501456a6b59805428e38a8ad42d2ec4dda6"
+    },
+    {
+      "path": "lib/post.js",
+      "presentInGit": true,
+      "exact": true,
+      "npmSha256": "6f66e79703871b83696e524c17b701f3cf5bb9f066e897232febff678c7d0baa",
+      "gitSha256": "6f66e79703871b83696e524c17b701f3cf5bb9f066e897232febff678c7d0baa"
+    },
+    {
+      "path": "package.json",
+      "presentInGit": true,
+      "exact": true,
+      "npmSha256": "7326f83e3a0ad6403fdcf20a448cb8457086d4b8dc8729e70cea52da7478b3a1",
+      "gitSha256": "7326f83e3a0ad6403fdcf20a448cb8457086d4b8dc8729e70cea52da7478b3a1"
+    }
+  ],
+  "requiredSourceAndBinaryFilesExact": true,
+  "buildRecipe": "SRC_DIR=Little-CMS/src\nINCLUDE_DIR=Little-CMS/include\nBIN_DIR=dist\n\nSYMBOLS=$(cat lib/export.txt)\nexported_opt=\"\"\nfirst=1\nfor s in $SYMBOLS; do\n  if [[ $first -eq 1 ]]; then\n    exported_opt=\"_$s\"\n    first=0\n  else\n    exported_opt=\"_$s,$exported_opt\"\n  fi\ndone\n\nmkdir -p $BIN_DIR\n\nemcc \\\n  -o $BIN_DIR/lcms.js\\\n  -I $INCLUDE_DIR $SRC_DIR/*.c\\\n  -s WASM=1\\\n  -s ENVIRONMENT=web,worker,node\\\n  -s MODULARIZE=1\\\n  -s FILESYSTEM=0\\\n  -s ASSERTIONS=1\\\n  -s EXPORT_ES6=1\\\n  -s DISABLE_EXCEPTION_CATCHING=0\\\n  -s USE_PTHREADS=0\\\n  -s EXPORT_NAME=\"instantiate\"\\\n  -s ALLOW_MEMORY_GROWTH=1\\\n  -s EXPORTED_RUNTIME_METHODS=[\"cwrap\",\"ccall\"]\\\n  -s EXPORTED_FUNCTIONS=$exported_opt\\\n  -s TOTAL_STACK=15MB\\\n  --post-js lib/api.js\\\n  --extern-post-js lib/post.js\\\n  --extern-pre-js lib/constants.js\\\n  -O3\\\n  --closure 0\\\n  -g0\n",
+  "wasmProducerStringHints": [
+    "emscripten.cpp",
+    "emscripten_date_now",
+    "emscripten_memcpy_js",
+    "emscripten_resize_heap",
+    "emscripten_stack_get_base",
+    "emscripten_stack_get_current",
+    "emscripten_stack_get_end",
+    "emscripten_stack_get_free",
+    "emscripten_stack_init"
+  ],
+  "limitations": [
+    "Registry gitHead and exact file comparison identify provenance, not compiler reproduction.",
+    "No source archive or binaries uploaded; no exact Emscripten toolchain established.",
+    "No nested dependency legal scope or corresponding-source completeness determination."
+  ]
+}

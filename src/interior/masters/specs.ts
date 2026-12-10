@@ -205,4 +205,18 @@ export const SPECS: Record<string, MasterSpec> = {
     ],
     refs: ['北歐設計書的大留白與柔和色塊', 'Norstedts、Gyldendal 的現代人文書'],
   }),
+  'psg-cn-songya': D({
+    id: 'psg-cn-songya', trim: [170, 240], m: { t: 22, b: 24, i: 20, o: 18 },
+    body: { font: 'serif', size: 10, lead: 18.5 }, head: 'serif', cols: 1, color: '彩色',
+    accent: '#5f8f5a', accent2: '#cfe5e0', ink: '#26251f', folio: 'bottom-outer', rh: 'quiet', toc: 'quiet',
+    book: '晴窗讀畫', chapter: { label: '第一章', num: '一', title: '窗前的一幅小景' },
+    sections: ['第一節　看畫的距離', '一、留白', '（一）'],
+    layout: { kind: 'band', band: 'solid', size: 52, bandText: '第一章' },
+    decisions: [
+      '16 開（170×240）圖文書，正文宋體 10 pt、行距 1.85，四邊留白寬，給名畫插圖留位置。',
+      '章首頁：切口一側一條滿高的綠色色帶，章號白字直書在色帶上；章名細宋靠在色帶旁，帶下方可放自己的圖。',
+      '扉頁整頁薄荷青，書名細宋大字直排反白；目錄、方框用淡青底、不加框線；節號與注號綠色。',
+    ],
+    refs: ['2026-12-10 使用者上傳的圖文書內頁版式（只取扉頁、目錄、章首頁的構圖與配色）', '宋畫圖錄的留白與綠青設色'],
+  }),
 };

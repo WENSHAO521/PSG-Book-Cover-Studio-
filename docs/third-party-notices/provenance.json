@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "noticeEvidence": [
+    {
+      "package": "isarray",
+      "version": "1.0.0",
+      "upstream": "juliangruber/isarray",
+      "commit": "2a23a281f369e9ae06394c0fb4d2381355a6ba33",
+      "upstreamPath": "README.md",
+      "gitBlob": "16d2c59c6195f9a1ac9af37cb9d75f1a6b85ab01",
+      "localPath": "docs/third-party-notices/isarray-1.0.0-README.md",
+      "status": "upstream-notice-located; distribution-review-pending",
+      "lockIntegrity": "sha512-VLghIWNM6ELQzo7zwmcg0NmTVyWKYjvIeM83yjp0wRDTmUnrM678fQbcKBo6n2CJEF0szoG//ytg+TKla89ALQ==",
+      "declaredLicense": "MIT"
+    },
+    {
+      "package": "qrcode-generator",
+      "version": "2.0.4",
+      "upstream": "kazuhikoarase/qrcode-generator",
+      "commit": "83b7e8fe3fddd3b0368dbafd6ce56995bd25e3c8",
+      "upstreamPath": "LICENSE",
+      "gitBlob": "150770c0fc2994865ccdbef6662735cc083e780d",
+      "localPath": "docs/third-party-notices/qrcode-generator-2.0.4-LICENSE.txt",
+      "status": "upstream-notice-located; distribution-review-pending",
+      "lockIntegrity": "sha512-mZSiP6RnbHl4xL2Ap5HfkjLnmxfKcPWpWe/c+5XxCuetEenqmNFf1FH/ftXPCtFG5/TDobjsjz6sSNL0Sr8Z9g==",
+      "declaredLicense": "MIT"
+    },
+    {
+      "package": "chiron-hei-hk-webfont-truetype",
+      "version": "2.6.9",
+      "upstream": "chiron-fonts/chiron-hei-hk",
+      "commit": "106b59c99e6164b26a11d46214a98dd68386b31a",
+      "upstreamPath": "LICENSE.md",
+      "gitBlob": "fa096e89aaf4e235144b936efbe9832e6dff2e6e",
+      "localPath": "docs/third-party-notices/chiron-hei-hk-official-OFL-review.md",
+      "status": "upstream-notice-located; distribution-review-pending",
+      "lockIntegrity": "sha512-rMXhcePqPFM+oIjy9VOe54HZxwB7WAWIcbdv0BK6Xe9wwPSpC2RTOrakuvdcHuQ7D18AmWnwD4OeHuMcbZfpKQ==",
+      "declaredLicense": "OFL-1.1"
+    },
+    {
+      "package": "chiron-sung-hk-webfont-truetype",
+      "version": "1.0.24",
+      "upstream": "chiron-fonts/chiron-sung-hk",
+      "commit": "afbff1d96113607c7dab761c445604b20838ec76",
+      "upstreamPath": "LICENSE.md",
+      "gitBlob": "fe6aff9a01cea150d8ad9ade51c15852f2e59eb8",
+      "localPath": "docs/third-party-notices/chiron-sung-hk-official-OFL-review.md",
+      "status": "upstream-notice-located; distribution-review-pending",
+      "lockIntegrity": "sha512-Og++dT+67yFW92grQdIf20IIhc8XrpdHNLyGvJkPH/A0+IyowkbzGAB1kEvCT9NUgMATW2fVIlVspbn1onRZiw==",
+      "declaredLicense": "OFL-1.1"
+    }
+  ],
+  "remaining": [
+    "@citation-js/date 0.5.1",
+    "@citation-js/name 0.4.2"
+  ],
+  "limitations": "Evidence only; not a complete notice bundle or clearance.",
+  "historicalRemovedCandidates": [
+    "brotli 2.2.0 (candidate branch only; exact notice evidence retained)"
+  ],
+  "additionalReview": [
+    "brotli-dec-wasm 2.3.2 compiled WASM provenance, transitive Rust and toolchain attribution"
+  ]
+}

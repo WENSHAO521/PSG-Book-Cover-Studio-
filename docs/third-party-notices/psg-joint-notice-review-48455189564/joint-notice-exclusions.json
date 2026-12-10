@@ -1,0 +1,18 @@
+{
+  "releaseReady": false,
+  "distributionApproved": false,
+  "excludedParsers": [
+    {
+      "resolutionPath": "node_modules/@citation-js/date",
+      "installedName": "@psg/date-parser",
+      "reason": "unresolved ownership and release license",
+      "deliveryApproved": false
+    },
+    {
+      "resolutionPath": "node_modules/@citation-js/name",
+      "installedName": "@psg/name-parser",
+      "reason": "unresolved ownership and release license",
+      "deliveryApproved": false
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "status": "lcms-private-package-review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "correspondingSourceComplete": false,
+  "name": "@psg/lcms-wasm",
+  "version": "1.0.5-review.1",
+  "archiveSha256": "b156c28d9eb477c718a4d067850c554205b6932ea65b7ed040246e4ccbd8705b",
+  "archiveIntegrity": "sha512-Yc7ax5rn/InpDDq0s2gPCiJPk2qJh3SHHM7Y6ymFcdZSgHubK2AvPWowYRzgrSDe/9shH3o34V6OJCrCZBhe+A==",
+  "archiveBytes": 187610,
+  "repeatArchiveMatch": true,
+  "files": [
+    {
+      "path": "LICENSE.md",
+      "sha256": "0ab16b2bfb8b51ce0889f89b59724f9f8f15a5af5d32965f75b7949010fe0383",
+      "bytes": 1083
+    },
+    {
+      "path": "Little-CMS/LICENSE",
+      "sha256": "6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31",
+      "bytes": 1080
+    },
+    {
+      "path": "PSG-BUILD-PROVENANCE.json",
+      "sha256": "d45f435c38b56ae12b502c687ebf7abe4666540c1748c4bbf957d8c28e17add9",
+      "bytes": 594
+    },
+    {
+      "path": "THIRD-PARTY-NOTICES.md",
+      "sha256": "709205c5e730c64a67529b70d1ac6e651c8c623fc8ed5ec87291e7814cbef119",
+      "bytes": 342
+    },
+    {
+      "path": "UPSTREAM-PACKAGE.json",
+      "sha256": "7326f83e3a0ad6403fdcf20a448cb8457086d4b8dc8729e70cea52da7478b3a1",
+      "bytes": 878
+    },
+    {
+      "path": "build.sh",
+      "sha256": "4be8f94c2de6dd5d670827bee5db96555210d38211677abf0084ea8f664ca18e",
+      "bytes": 815
+    },
+    {
+      "path": "dist/lcms.js",
+      "sha256": "c8b9b22c6047a539a87b0480c3ac41d308b8b4f399a066d8625c14a0a2ff3f6c",
+      "bytes": 66837
+    },
+    {
+      "path": "dist/lcms.min.js",
+      "sha256": "65b762863a5e84644e9afd05e2185b4e671a135589e5c779a063cb0ae6474283",
+      "bytes": 40697
+    },
+    {
+      "path": "dist/lcms.min.js.map",
+      "sha256": "40d17f674ad4e053964f1838df187e0046f4ed36da942bf0b39a18dfa79879ae",
+      "bytes": 121568
+    },
+    {
+      "path": "dist/lcms.wasm",
+      "sha256": "c96b86b2ef6ab5ba3f8a990c021135a28c72cc3d58ae8cf05f4134b6c3992b14",
+      "bytes": 321576
+    },
+    {
+      "path": "lib/api.js",
+      "sha256": "5abb7b489b9aebffcadee265502ed5101fa641a5846b5b4724833368f6f0cc58",
+      "bytes": 7320
+    },
+    {
+      "path": "lib/constants.js",
+      "sha256": "cd9ccb6c326a8f6fe106e5c3fd70c972ceecbb48b095afd7e98e40b2a0cfe5da",
+      "bytes": 17159
+    },
+    {
+      "path": "lib/export.txt",
+      "sha256": "e5c5f728b4e5e16cfec92313dee55501456a6b59805428e38a8ad42d2ec4dda6",
+      "bytes": 372
+    },
+    {
+      "path": "lib/post.js",
+      "sha256": "6f66e79703871b83696e524c17b701f3cf5bb9f066e897232febff678c7d0baa",
+      "bytes": 24
+    },
+    {
+      "path": "package.json",
+      "sha256": "e880061f2849355edb78a508132c596bd05052ce83e151383722e58ad9d3cd06",
+      "bytes": 405
+    }
+  ],
+  "scope": "Private candidate, original notices retained, no publication or production dependency migration."
+}

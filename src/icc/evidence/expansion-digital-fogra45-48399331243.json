@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "runId": 48399331243,
+  "jobId": 148644371774,
+  "status": "local-digital-pass-only",
+  "releaseAllowed": false,
+  "profiles": [
+    {
+      "condition": "FOGRA45",
+      "sha256": "cb864a27b07ab03f69b2c3ea8e85d6f2b6ae63a45e4f755a5ea1e9aac1e9e793",
+      "intents": [
+        {
+          "intent": "relative",
+          "tac": {
+            "limit": 300,
+            "peak": 290.19607843137254,
+            "violations": 0
+          },
+          "maxK": {
+            "limit": 100,
+            "peak": 98.03921568627452,
+            "violations": 0
+          },
+          "pureKTac": {
+            "limit": 300,
+            "peak": 290.19607843137254,
+            "violations": 0
+          }
+        },
+        {
+          "intent": "perceptual",
+          "tac": {
+            "limit": 300,
+            "peak": 290.5882352941176,
+            "violations": 0
+          },
+          "maxK": {
+            "limit": 100,
+            "peak": 100,
+            "violations": 0
+          },
+          "pureKTac": {
+            "limit": 300,
+            "peak": 290.5882352941176,
+            "violations": 0
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "status": "self-built-production-worker-proof",
+  "result": {
+    "first": {
+      "ok": true
+    },
+    "repeat": {
+      "ok": true
+    },
+    "missing": {
+      "ok": false,
+      "error": "實際字檔缺字：U+10FFFF"
+    },
+    "invalid": {
+      "ok": false,
+      "error": "無效字體資源"
+    }
+  },
+  "wasmResponses": [
+    {
+      "url": "http://127.0.0.1:4173/assets/brotli_dec_wasm_bg-DATrV3Ms.wasm",
+      "status": 200,
+      "sha256": "b05d9cb2ad059042d3f371597732124a498a8523ffc18d26e8add249d0fe8c93",
+      "mime": "application/wasm"
+    }
+  ],
+  "worker": "onlineFontInspect.worker-CuD6c2Md.js",
+  "releaseReady": false
+}

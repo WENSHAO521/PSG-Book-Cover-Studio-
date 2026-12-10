@@ -176,7 +176,7 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
         );
       case 'title':
         return (
-          <Fit key={blk} field="title" x={0} y={0} w={fw} h={fh} v={v} max={tMax} min={Math.min(14, tMax)} lines={T.titleLines ?? (v ? 2 : 3)} lh={ty.titleLeading} font={tf.font} weight={tf.weight} tracking={ty.titleTracking} color={col.main} align={ta} style={{ ...s, ...tf.style }}>
+          <Fit key={blk} field="title" x={0} y={0} w={fw} h={fh} v={v} max={tMax} min={Math.min(14, tMax)} lines={T.titleLines ?? (v ? 2 : 3)} lh={ty.titleLeading} font={tf.font} weight={tf.weight} tracking={ty.titleTracking} color={T.titleTone ? toneOf(c, T.titleTone) : col.main} align={ta} style={{ ...s, ...tf.style }}>
             {v ? <TitleText c={c} accent2={ty.titleAccent2 ? col.accent : undefined} /> : <HTitle c={c} accent={col.accent} />}
           </Fit>
         );
@@ -408,7 +408,8 @@ function Glyphs({ c, L }: { c: Ctx; L: LayoutSpec }) {
   const G = L.glyph!;
   const el = useElem('title');
   const col = inks(c, G.on ?? L.text.on);
-  const { attrs, style: es } = elemProps(el, { color: col.main });
+  const main = G.tone ? toneOf(c, G.tone) : col.main;
+  const { attrs, style: es } = elemProps(el, { color: main });
   // 書名分段（第一行、連接字、第二行各自是元素），每段拆成單字
   const { title1, connector, title2, title } = c.t;
   const segs = (title1 || connector || title2 ? [['title1', title1], ['connector', connector], ['title2', title2]] : [['', title]])
@@ -436,7 +437,7 @@ function Glyphs({ c, L }: { c: Ctx; L: LayoutSpec }) {
   return (
     <div {...attrs} data-field="title" className="cm-b cm-l-glyph" data-mode={lay.mode} style={{
       left: all.x0 + 'mm', top: all.y0 + 'mm', width: all.w + 'mm', height: all.h + 'mm',
-      fontFamily: fontCss(titleFace(c).font), fontWeight: titleFace(c).weight, fontVariationSettings: titleFace(c).style.fontVariationSettings, fontSynthesis: 'none', lineHeight: 1, letterSpacing: 0, color: col.main, ...es,
+      fontFamily: fontCss(titleFace(c).font), fontWeight: titleFace(c).weight, fontVariationSettings: titleFace(c).style.fontVariationSettings, fontSynthesis: 'none', lineHeight: 1, letterSpacing: 0, color: main, ...es,
     }}>
       {segs.map((g) => {
         const start = i0;
@@ -513,6 +514,13 @@ function SeriesMark({ c, L }: { c: Ctx; L: LayoutSpec }) {
   );
 }
 
+/** 圖區邊緣淡出（CSS 遮罩）：x 左右、y 上下、xy 四邊；圖仍是原圖，只是邊緣漸隱到底色。 */
+function fadeMask(f: 'x' | 'y' | 'xy'): CSSProperties {
+  const g = (dir: string) => `linear-gradient(${dir}, transparent 0, #000 16%, #000 84%, transparent 100%)`;
+  const image = f === 'x' ? g('to right') : f === 'y' ? g('to bottom') : `${g('to right')}, ${g('to bottom')}`;
+  return { maskImage: image, WebkitMaskImage: image, ...(f === 'xy' ? { maskComposite: 'intersect', WebkitMaskComposite: 'source-in' } : {}) };
+}
+
 function ArtZone({ c, a, src, focus, i }: { c: Ctx; a: ArtSpec; src: ReturnType<typeof img>; focus?: string; i: number }) {
   const m = mapper(c);
   const r = m.box(a.box, a.bleed);
@@ -523,6 +531,7 @@ function ArtZone({ c, a, src, focus, i }: { c: Ctx; a: ArtSpec; src: ReturnType<
       <Plate id={id} src={src} x={r.x} y={r.y} w={r.w} h={r.h} pos={focus ?? 'center'} style={{
         ...(a.multiply ? { mixBlendMode: 'multiply' } : {}), ...(a.fit === 'contain' ? { backgroundSize: 'contain' } : {}),
         ...(a.round ? { borderRadius: '50%' } : {}), ...(a.gray ? { filter: 'grayscale(1)' } : {}), ...(a.opacity !== undefined ? { opacity: a.opacity } : {}),
+        ...(a.fade ? fadeMask(a.fade) : {}),
       }} />
     </>
   );

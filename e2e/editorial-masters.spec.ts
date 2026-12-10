@@ -100,8 +100,8 @@ for (const revision of [2] as const) {
       mastersURL: '/src/interior/masters/index.ts', projectURL: '/src/core/project.ts', interiorURL: '/src/core/interior.ts', fontsURL: '/src/styles/fonts.css',
     });
 
-    expect(rows).toHaveLength(10);
-    expect(new Set(rows.map((r) => r.id)).size).toBe(10);
+    expect(rows).toHaveLength(11);
+    expect(new Set(rows.map((r) => r.id)).size).toBe(11);
     expect(rows.filter((r) => !r.hasToc || !r.complete || r.ordinaryHasArt)).toEqual([]);
     expect(rows.filter((r) => r.width <= 0 || r.height <= 0)).toEqual([]);
     // 各款都是 3.0 模板，外觀全由 template.css 負責

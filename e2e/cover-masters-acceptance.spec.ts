@@ -5,17 +5,17 @@ import { newBook } from './helpers';
  * A–E 版式母版逐款驗收（正式編輯器）：同一本書依序換成 19 款母版，每款都檢查
  * 物理尺寸不變、書稿資料不變、元素可選取、方向鍵微調、復原與重做，最後確認調整已保存。
  */
-test('A–F 27 款母版：換母版尺寸與書稿不變，元素可選取、調整、復原、重做並保存', async ({ page }) => {
+test('A–G 33 款母版：換母版尺寸與書稿不變，元素可選取、調整、復原、重做並保存', async ({ page }) => {
   test.setTimeout(600_000);
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
   const open = async () => {
-    await page.getByRole('button', { name: /瀏覽全部 28 款母版/ }).click();
+    await page.getByRole('button', { name: /瀏覽全部 34 款母版/ }).click();
     return page.getByRole('dialog', { name: '封面母版' });
   };
   const dlg = await open();
   const ids = await dlg.locator('.gallery-item[data-template^="pcm-"]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.template!));
-  expect(ids).toHaveLength(27);
+  expect(ids).toHaveLength(33);
   await page.keyboard.press('Escape');
 
   const cover = page.locator('#canvas-jacket [data-cover]').first();
@@ -82,7 +82,7 @@ test('專業編輯：在畫布上直接點選館藏圖像，整層圖層只給�
   test.setTimeout(120_000);
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
-  await page.getByRole('button', { name: /瀏覽全部 28 款母版/ }).click();
+  await page.getByRole('button', { name: /瀏覽全部 34 款母版/ }).click();
   await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="pcm-d-qiwu"]').click();
   await page.keyboard.press('Escape');
   await page.getByRole('group', { name: '專業編輯' }).getByRole('checkbox', { name: /在畫布上點選、拖曳個別文字/ }).check();

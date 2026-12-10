@@ -1,0 +1,549 @@
+{
+  "schemaVersion": 1,
+  "status": "controlled-source-build-packaging-review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "package": {
+    "proposedName": "@psg/brotli-wasm",
+    "nameStatus": "proposed-not-published",
+    "upstreamName": "brotli-dec-wasm",
+    "upstreamVersion": "2.3.2",
+    "upstreamCommit": "04947d5b2cbcf0487435d26d6598ea624a6b191b",
+    "sourceLicenseDeclaration": "MIT OR Apache-2.0",
+    "licenseScope": "Upstream package declaration only, not an aggregate artifact license conclusion.",
+    "target": "wasm32-unknown-unknown",
+    "rust": "1.94.0",
+    "wasmBindgen": "0.2.114",
+    "buildEvidenceRun": 48427486140,
+    "browserEvidenceRun": 48428177462,
+    "archiveEvidenceRun": 48428788195,
+    "installedPackageIdentity": "Existing npm package remains unchanged; no local package created."
+  },
+  "candidateFiles": [
+    {
+      "name": "brotli_dec_wasm_bg.wasm",
+      "sha256": "b05d9cb2ad059042d3f371597732124a498a8523ffc18d26e8add249d0fe8c93",
+      "role": "runtime-wasm",
+      "bytes": 234034,
+      "distributionStatus": "not-approved"
+    },
+    {
+      "name": "brotli_dec_wasm.js",
+      "sha256": "aec0cec2ec1dc814759cc7945394533f0b2dfec1be33bbcda2039d72b62447b6",
+      "role": "generated-js-glue",
+      "distributionStatus": "not-approved"
+    },
+    {
+      "name": "brotli_dec_wasm.d.ts",
+      "sha256": "0606a9dbab2b1e92bbf33b09152e1eb426bee30dfac95eb0b7784425c0b051c6",
+      "role": "type-declaration",
+      "distributionStatus": "not-approved"
+    },
+    {
+      "name": "brotli_dec_wasm_bg.wasm.d.ts",
+      "sha256": "a413554a20cadc51d7bdaedf27a4ec62322987e4d9366e19ddc9b4f3027e26ed",
+      "role": "type-declaration",
+      "distributionStatus": "not-approved"
+    }
+  ],
+  "components": [
+    {
+      "name": "alloc-no-stdlib",
+      "version": "2.0.4",
+      "declaredLicense": "BSD-3-Clause",
+      "observedCompilation": "target-compiled-candidate",
+      "finalBinaryLinkage": "not-determined",
+      "noticeReferences": [
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+          "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+          "bytes": 1483,
+          "sourcePath": "LICENSE",
+          "origin": "source-package"
+        }
+      ],
+      "attributionReview": "pending"
+    },
+    {
+      "name": "alloc-stdlib",
+      "version": "0.2.2",
+      "declaredLicense": "BSD-3-Clause",
+      "observedCompilation": "target-compiled-candidate",
+      "finalBinaryLinkage": "not-determined",
+      "noticeReferences": [
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+          "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+          "bytes": 1483,
+          "sourcePath": "upstream-root-LICENSE",
+          "origin": "exact-upstream-mapping"
+        }
+      ],
+      "attributionReview": "pending"
+    },
+    {
+      "name": "brotli-dec-wasm",
+      "version": "2.3.2",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "observedCompilation": "target-compiled-candidate",
+      "finalBinaryLinkage": "not-determined",
+      "noticeReferences": [
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "bytes": 11357,
+          "sourcePath": "LICENSE-Apache.txt",
+          "origin": "source-package"
+        },
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/e896322d037d6154296c5b3d1876a90977770704dd74799751f52f27e0483905",
+          "sha256": "e896322d037d6154296c5b3d1876a90977770704dd74799751f52f27e0483905",
+          "bytes": 1081,
+          "sourcePath": "LICENSE-MIT.txt",
+          "origin": "source-package"
+        }
+      ],
+      "attributionReview": "pending"
+    },
+    {
+      "name": "brotli-decompressor",
+      "version": "5.0.0",
+      "declaredLicense": "BSD-3-Clause/MIT",
+      "observedCompilation": "target-compiled-candidate",
+      "finalBinaryLinkage": "not-determined",
+      "noticeReferences": [
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+          "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+          "bytes": 1483,
+          "sourcePath": "LICENSE",
+          "origin": "source-package"
+        }
+      ],
+      "attributionReview": "pending"
+    },
+    {
+      "name": "bumpalo",
+      "version": "3.20.2",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "observedCompilation": "host-only-observed",
+      "finalBinaryLinkage": "not-determined",
+      "noticeReferences": [
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "bytes": 10847,
+          "sourcePath": "LICENSE-APACHE",
+          "origin": "source-package"
+        },
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee",
+          "sha256": "65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee",
+          "bytes": 1059,
+          "sourcePath": "LICENSE-MIT",
+          "origin": "source-package"
+        }
+      ],
+      "attributionReview": "pending"
+    },
+    {
+      "name": "cfg-if",
+      "version": "1.0.4",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "observedCompilation": "target-compiled-candidate",
+      "finalBinaryLinkage": "not-determined",
+      "noticeReferences": [
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "bytes": 10847,
+          "sourcePath": "LICENSE-APACHE",
+          "origin": "source-package"
+        },
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+          "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+          "bytes": 1057,
+          "sourcePath": "LICENSE-MIT",
+          "origin": "source-package"
+        }
+      ],
+      "attributionReview": "pending"
+    },
+    {
+      "name": "console_error_panic_hook",
+      "version": "0.1.7",
+      "declaredLicense": "Apache-2.0/MIT",
+      "observedCompilation": "target-compiled-candidate",
+      "finalBinaryLinkage": "not-determined",
+      "noticeReferences": [
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/353b508bbc50274d47a23729f568bab2618e3d0eaa10208616f5fd475255b896",
+          "sha256": "353b508bbc50274d47a23729f568bab2618e3d0eaa10208616f5fd475255b896",
+          "bytes": 10848,
+          "sourcePath": "LICENSE-APACHE",
+          "origin": "source-package"
+        },
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/77674336af8ded214dc3ae07da631c7dd35cc8205f39298474ba98a889e57272",
+          "sha256": "77674336af8ded214dc3ae07da631c7dd35cc8205f39298474ba98a889e57272",
+          "bytes": 1059,
+          "sourcePath": "LICENSE-MIT",
+          "origin": "source-package"
+        }
+      ],
+      "attributionReview": "pending"
+    },
+    {
+      "name": "once_cell",
+      "version": "1.21.4",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "observedCompilation": "target-compiled-candidate",
+      "finalBinaryLinkage": "not-determined",
+      "noticeReferences": [
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "bytes": 10847,
+          "sourcePath": "LICENSE-APACHE",
+          "origin": "source-package"
+        },
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "bytes": 1023,
+          "sourcePath": "LICENSE-MIT",
+          "origin": "source-package"
+        }
+      ],
+      "attributionReview": "pending"
+    },
+    {
+      "name": "proc-macro2",
+      "version": "1.0.106",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "observedCompilation": "host-only-observed",
+      "finalBinaryLinkage": "not-determined",
+      "noticeReferences": [
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "bytes": 9723,
+          "sourcePath": "LICENSE-APACHE",
+          "origin": "source-package"
+        },
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "bytes": 1023,
+          "sourcePath": "LICENSE-MIT",
+          "origin": "source-package"
+        }
+      ],
+      "attributionReview": "pending"
+    },
+    {
+      "name": "quote",
+      "version": "1.0.45",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "observedCompilation": "host-only-observed",
+      "finalBinaryLinkage": "not-determined",
+      "noticeReferences": [
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "bytes": 9723,
+          "sourcePath": "LICENSE-APACHE",
+          "origin": "source-package"
+        },
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "bytes": 1023,
+          "sourcePath": "LICENSE-MIT",
+          "origin": "source-package"
+        }
+      ],
+      "attributionReview": "pending"
+    },
+    {
+      "name": "rustversion",
+      "version": "1.0.22",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "observedCompilation": "host-only-observed",
+      "finalBinaryLinkage": "not-determined",
+      "noticeReferences": [
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "bytes": 9723,
+          "sourcePath": "LICENSE-APACHE",
+          "origin": "source-package"
+        },
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "bytes": 1023,
+          "sourcePath": "LICENSE-MIT",
+          "origin": "source-package"
+        }
+      ],
+      "attributionReview": "pending"
+    },
+    {
+      "name": "syn",
+      "version": "2.0.117",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "observedCompilation": "host-only-observed",
+      "finalBinaryLinkage": "not-determined",
+      "noticeReferences": [
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "bytes": 9723,
+          "sourcePath": "LICENSE-APACHE",
+          "origin": "source-package"
+        },
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "bytes": 1023,
+          "sourcePath": "LICENSE-MIT",
+          "origin": "source-package"
+        }
+      ],
+      "attributionReview": "pending"
+    },
+    {
+      "name": "unicode-ident",
+      "version": "1.0.24",
+      "declaredLicense": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "observedCompilation": "target-compiled-candidate",
+      "finalBinaryLinkage": "not-determined",
+      "noticeReferences": [
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "bytes": 9723,
+          "sourcePath": "LICENSE-APACHE",
+          "origin": "source-package"
+        },
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "bytes": 1023,
+          "sourcePath": "LICENSE-MIT",
+          "origin": "source-package"
+        },
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1",
+          "sha256": "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1",
+          "bytes": 1995,
+          "sourcePath": "LICENSE-UNICODE",
+          "origin": "source-package"
+        }
+      ],
+      "attributionReview": "pending"
+    },
+    {
+      "name": "wasm-bindgen",
+      "version": "0.2.114",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "observedCompilation": "target-compiled-candidate",
+      "finalBinaryLinkage": "not-determined",
+      "noticeReferences": [
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "bytes": 10847,
+          "sourcePath": "LICENSE-APACHE",
+          "origin": "source-package"
+        },
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+          "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+          "bytes": 1057,
+          "sourcePath": "LICENSE-MIT",
+          "origin": "source-package"
+        }
+      ],
+      "attributionReview": "pending"
+    },
+    {
+      "name": "wasm-bindgen-macro",
+      "version": "0.2.114",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "observedCompilation": "host-only-observed",
+      "finalBinaryLinkage": "not-determined",
+      "noticeReferences": [
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "bytes": 10847,
+          "sourcePath": "LICENSE-APACHE",
+          "origin": "source-package"
+        },
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+          "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+          "bytes": 1057,
+          "sourcePath": "LICENSE-MIT",
+          "origin": "source-package"
+        }
+      ],
+      "attributionReview": "pending"
+    },
+    {
+      "name": "wasm-bindgen-macro-support",
+      "version": "0.2.114",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "observedCompilation": "host-only-observed",
+      "finalBinaryLinkage": "not-determined",
+      "noticeReferences": [
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "bytes": 10847,
+          "sourcePath": "LICENSE-APACHE",
+          "origin": "source-package"
+        },
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+          "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+          "bytes": 1057,
+          "sourcePath": "LICENSE-MIT",
+          "origin": "source-package"
+        }
+      ],
+      "attributionReview": "pending"
+    },
+    {
+      "name": "wasm-bindgen-shared",
+      "version": "0.2.114",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "observedCompilation": "target-compiled-candidate",
+      "finalBinaryLinkage": "not-determined",
+      "noticeReferences": [
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "bytes": 10847,
+          "sourcePath": "LICENSE-APACHE",
+          "origin": "source-package"
+        },
+        {
+          "path": "docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+          "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+          "bytes": 1057,
+          "sourcePath": "LICENSE-MIT",
+          "origin": "source-package"
+        }
+      ],
+      "attributionReview": "pending"
+    }
+  ],
+  "standardLibrary": {
+    "scopeIndex": "docs/third-party-notices/brotli-self-build-toolchain/rust-1.94.0/standard-library-scope-index.json",
+    "releaseWideExternalEntryCount": 35,
+    "sourceExceptions": [
+      {
+        "path": "library/backtrace",
+        "license": "Apache-2.0 OR MIT",
+        "copyright": [
+          "2014 Alex Crichton",
+          "The Rust Project Developers"
+        ]
+      },
+      {
+        "path": "library/core/src/unicode/unicode_data.rs",
+        "license": "Unicode-3.0",
+        "copyright": [
+          "1991-2024 Unicode, Inc"
+        ]
+      },
+      {
+        "path": "library/std/src/sync/mpmc",
+        "license": "Apache-2.0 OR MIT",
+        "copyright": [
+          "2019 The Crossbeam Project Developers",
+          "The Rust Project Developers"
+        ]
+      },
+      {
+        "path": "library/std/src/sys/sync/mutex/fuchsia.rs",
+        "license": "BSD-2-Clause AND (Apache-2.0 OR MIT)",
+        "copyright": [
+          "2016 The Fuchsia Authors",
+          "The Rust Project Developers"
+        ]
+      }
+    ],
+    "linkedScope": "not-determined",
+    "noticeDisposition": "Retain full original standard-library notice for candidate review; no inference all entries are linked.",
+    "archive": [
+      {
+        "path": "docs/third-party-notices/brotli-self-build-toolchain/rust-1.94.0/release-notices/COPYRIGHT-library.html",
+        "bytes": 425661,
+        "sha256": "af70aaabed1b73e872f14f9130db37e09f3f4d73a5f7c598b9173697a5d2729f",
+        "gitBlob": "dc7700da442de7427b5cee17425c5bee2654397e"
+      },
+      {
+        "path": "docs/third-party-notices/brotli-self-build-toolchain/rust-1.94.0/release-notices/COPYRIGHT.html",
+        "bytes": 13854550,
+        "sha256": "339573987987fb12edfd4ad47fe65976af4ccf6a0c54b379eb42fccc6dceb2a5",
+        "gitBlob": "942ed71d5c74fdf1293cd7604246d6458c3d6745"
+      }
+    ]
+  },
+  "toolchainSourceNotices": [
+    {
+      "repository": "rust-lang/rust",
+      "ref": "1.94.0",
+      "path": "LICENSE-MIT",
+      "gitBlob": "a2070c4be7acd5316f8d0357ca3c12419a2f3c62",
+      "archivedPath": "docs/third-party-notices/brotli-self-build-toolchain/rust-1.94.0/LICENSE-MIT"
+    },
+    {
+      "repository": "rust-lang/rust",
+      "ref": "1.94.0",
+      "path": "LICENSE-APACHE",
+      "gitBlob": "1b5ec8b78e237b5c3b3d812a7c0a6589d0f7161d",
+      "archivedPath": "docs/third-party-notices/brotli-self-build-toolchain/rust-1.94.0/LICENSE-APACHE"
+    },
+    {
+      "repository": "rust-lang/rust",
+      "ref": "1.94.0",
+      "path": "COPYRIGHT",
+      "gitBlob": "4dad74f234eaaaa3c311ca031216e16fc9c4e940",
+      "archivedPath": "docs/third-party-notices/brotli-self-build-toolchain/rust-1.94.0/COPYRIGHT"
+    },
+    {
+      "repository": "wasm-bindgen/wasm-bindgen",
+      "ref": "0.2.114",
+      "path": "LICENSE-MIT",
+      "gitBlob": "39e0ed6602151f235148e6c08413aa7eda5b9038",
+      "archivedPath": "docs/third-party-notices/brotli-self-build-toolchain/wasm-bindgen-0.2.114/LICENSE-MIT"
+    },
+    {
+      "repository": "wasm-bindgen/wasm-bindgen",
+      "ref": "0.2.114",
+      "path": "LICENSE-APACHE",
+      "gitBlob": "16fe87b06e802f094b3fbb0894b137bca2b16ef1",
+      "archivedPath": "docs/third-party-notices/brotli-self-build-toolchain/wasm-bindgen-0.2.114/LICENSE-APACHE"
+    }
+  ],
+  "openGates": [
+    "Review source copyright attribution including generic MIT texts, embedded Brotli dictionary and generated glue.",
+    "Review compiler-provided runtime and target-specific standard library linkage; distinguish host-only observations from generated material.",
+    "Choose and document applicable license alternatives and all cumulative terms; verify complete notices in final distributed package.",
+    "Produce actual package with retained-byte verification and a reviewed SPDX or CycloneDX SBOM, not this preliminary evidence inventory.",
+    "Update lockfile, runtime inventory and exact-notice review for the new identity; rerun affected final packaging and browser checks.",
+    "Resolve Citation.js notice scope and remaining project-wide release gates before deployment."
+  ],
+  "limitations": [
+    "No actual WASM or JS binary copied by this manifest.",
+    "Compiler outputs and source notices are not final linked SBOM evidence.",
+    "Host-only compiled dependencies may still contribute generated code; not a blanket exclusion.",
+    "Proposed package name is not an existing registry namespace or authorization to publish."
+  ]
+}

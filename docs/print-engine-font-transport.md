@@ -1,0 +1,7 @@
+# Full-sheet font transport evidence
+
+Run 48406908812 is still executing after passing TypeScript. The eight-reader bound addresses one hypothesis only. Do not infer the underlying request failure or that layout parity is restored.
+
+The independent transport test reproduces the exact default TC sample and flapped 518.6 × 246 mm geometry used by the failed ICC full-sheet jobs. It records local font asset requests (path only, no query/credentials), status counts, requestfailed reasons, peak outstanding requests, and the real renderToCanvas result. The count includes browser font loading and embedding requests; it is not a direct assertion of the embedding pool's limit. It uses the actual dev-server application and keeps strict resource validation. Report on failure is retained in job logs and the test fails normally. No private manuscript, font bytes or raw image artifact is uploaded.
+
+If failures are HTTP 404, investigate URL resolution and asset generation rather than weakening font checks. If browser resource exhaustion, verify bounded loading, and examine the existing family-wide Unicode selection for unnecessary slices. Do not silently drop a required or fixed-version font. Actual PDF comparison and wider template coverage remain pending.
