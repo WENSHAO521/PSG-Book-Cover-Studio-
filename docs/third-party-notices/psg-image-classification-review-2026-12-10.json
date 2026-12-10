@@ -33,11 +33,21 @@
       "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group Ltd.",
       "evidence": {
         "observed": "Before/after colophon contains named authors, ISBN, pricing, work copyright and typographical arrangement claims.",
-        "proposedDisposition": "Replace public documentation example with synthetic, non-real-book sample after review; retain historical reference separately subject to rights and privacy review."
+        "proposedDisposition": "Replace public documentation example with synthetic, non-real-book sample after review; retain historical reference separately subject to rights and privacy review.",
+        "priorProposedDispositionSuperseded": true
       },
       "license": null,
       "distributionApproved": false,
-      "inventoryStatusUnchanged": "review-required"
+      "inventoryStatusUnchanged": "review-required",
+      "currentDisposition": {
+        "decision": "retain-original-exact-bytes-and-book-content",
+        "source": "Direct user instruction on 2026-12-10: 兩張示範圖的替換設計還是按照原先的來吧，不要新方案",
+        "historicalRegressionUse": "preserve historical colophon comparison",
+        "psgOriginalElementsRightsHolder": "Panorama Scholarly Group Ltd. (declared)",
+        "incorporatedContentRights": "preserve existing rights and claims; independent permissions review remains open",
+        "newLicenseGranted": false,
+        "distributionApproved": false
+      }
     },
     {
       "path": "docs/cover-masters/baseline/wenheng-classic-flapped.png",
@@ -47,11 +57,21 @@
       "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group Ltd.",
       "evidence": {
         "observed": "Actual book spread contains named authors, biographies, book description, cover typography, ISBN/barcode and multiple brand marks.",
-        "proposedDisposition": "Replace public documentation example with synthetic, non-real-book sample after review; retain historical reference separately subject to rights and privacy review."
+        "proposedDisposition": "Replace public documentation example with synthetic, non-real-book sample after review; retain historical reference separately subject to rights and privacy review.",
+        "priorProposedDispositionSuperseded": true
       },
       "license": null,
       "distributionApproved": false,
-      "inventoryStatusUnchanged": "review-required"
+      "inventoryStatusUnchanged": "review-required",
+      "currentDisposition": {
+        "decision": "retain-original-exact-bytes-and-book-content",
+        "source": "Direct user instruction on 2026-12-10: 兩張示範圖的替換設計還是按照原先的來吧，不要新方案",
+        "historicalRegressionUse": "preserve exact historical baseline; no substitute diagram",
+        "psgOriginalElementsRightsHolder": "Panorama Scholarly Group Ltd. (declared)",
+        "incorporatedContentRights": "preserve existing rights and claims; independent permissions review remains open",
+        "newLicenseGranted": false,
+        "distributionApproved": false
+      }
     },
     {
       "path": "docs/project-introduction/color.png",
@@ -215,5 +235,22 @@
     "Named font fallback rendering and source font distribution are distinct; no font licensing determination inferred.",
     "No public redistribution of mixed book samples approved; existing Git history unchanged.",
     "Inventory review-required flags remain unchanged; no production release authorized."
-  ]
+  ],
+  "supersedingOwnerDesignDecision": {
+    "date": "2026-12-10",
+    "scope": "Both mixed-content documentation images only",
+    "action": "Retain original files, designs, publication information and original visual baseline. Do not replace, redraw or remove either image as part of this review.",
+    "exactOriginalBlobsVerifiedOnBranch": {
+      "docs/colophon-comparison.png": "a235e2c03b7e647d927f8d5a9f677b458337515c",
+      "docs/cover-masters/baseline/wenheng-classic-flapped.png": "692f9c77608e77ff442c18d11443c846ad42216f"
+    },
+    "resourceInventoryGitBlob": "2027e915ab45f266bdc40d6fbc5860e3481c46c7",
+    "supersededSyntheticTrial": {
+      "source": "5a75f3b9ff95825aceffc9f890e822a9e1c496dd",
+      "workflow": 48517049270,
+      "technicalResult": "success",
+      "decision": "not selected; do not migrate or merge synthetic design"
+    },
+    "rightsBoundary": "Design retention instruction is not a new license election or blanket third-party distribution authorization. Existing inventory review-required flags, releaseReady=false and distributionApproved=false retained."
+  }
 }
