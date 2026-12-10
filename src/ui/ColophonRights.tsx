@@ -114,8 +114,8 @@ function RecordCard({ r, index, count, project, proposals, stale, onChange, onMo
   return (
     <li className="rr-card" data-record={r.id} data-auto={r.auto?.key}>
       <div className="rr-head">
-        <button type="button" className="btn btn-quiet btn-sm rr-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <Icon name="chevron" /> <span className="rr-label"><span>{name}</span>{summary && <span className="rr-summary">{summary}</span>}</span>
+        <button type="button" className="btn btn-quiet btn-sm rr-toggle ui-quiet-disclosure" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <Icon name="chevron" /> <span className="rr-label"><span className="ui-disclosure-title">{name}</span>{summary && <span className="rr-summary">{summary}</span>}</span>
         </button>
         {stale && <span className="rr-state is-warn rr-stale" title={stale}>可能已不適用</span>}
         <span className={'rr-state' + (done ? ' is-done' : highRisk(r) ? ' is-warn' : '')}>{done ? '已確認' : r.status === 'pending' ? '待確認' : status + '・未核對'}</span>
