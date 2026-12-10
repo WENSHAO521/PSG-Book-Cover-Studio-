@@ -95,6 +95,50 @@ class NoticeTests(unittest.TestCase):
         self.assertEqual(report["packages"][0]["notices"], [])
         self.assertIn("package-notice-unavailable", {x["code"] for x in report["findings"]})
 
+    def lcms_fixture(self):
+        from unittest.mock import patch
+        core = b"exact core notice"
+        wrapper = b"exact wrapper notice"
+        wasm = b"fixture wasm"
+        pins = {
+            "lockIntegrity": "sha512-lcms-fixture",
+            "wasmSha256": hashlib.sha256(wasm).hexdigest(),
+            "wrapperNoticeSha256": hashlib.sha256(wrapper).hexdigest(),
+            "sha256": hashlib.sha256(core).hexdigest(),
+            "bytes": len(core),
+        }
+        patcher = patch.dict(notices.LCMS_CORE, pins)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.lock["packages"]["node_modules/lcms-wasm"] = {"version":"1.0.5","license":"MIT","integrity":pins["lockIntegrity"]}
+        self.put("package-lock.json", json.dumps(self.lock).encode())
+        self.put("node_modules/lcms-wasm/package.json", b'{"name":"lcms-wasm","version":"1.0.5","license":"MIT"}')
+        self.put("node_modules/lcms-wasm/LICENSE.md", wrapper)
+        self.put("node_modules/lcms-wasm/dist/lcms.wasm", wasm)
+        self.put(notices.LCMS_CORE["localPath"], core)
+        return core
+
+    def test_lcms_core_notice_bound_to_installed_release(self):
+        core = self.lcms_fixture()
+        report = notices.collect(self.root, self.output)
+        row = next(r for r in report["packages"] if r["path"]=="node_modules/lcms-wasm")
+        self.assertEqual(report["findings"], [])
+        self.assertEqual(row["status"], "core-notice-scope-review-required")
+        self.assertEqual(len(row["notices"]), 2)
+        self.assertEqual((self.output / row["notices"][1]["file"]).read_bytes(), core)
+
+    def test_lcms_core_notice_tampering_rejected(self):
+        self.lcms_fixture()
+        self.put(notices.LCMS_CORE["localPath"], b"altered")
+        report = notices.collect(self.root, self.output)
+        self.assertIn("package-notice-unavailable", {x["code"] for x in report["findings"]})
+
+    def test_lcms_core_wrong_wasm_rejected(self):
+        self.lcms_fixture()
+        self.put("node_modules/lcms-wasm/dist/lcms.wasm", b"altered")
+        report = notices.collect(self.root, self.output)
+        self.assertIn("package-notice-unavailable", {x["code"] for x in report["findings"]})
+
     def test_inside_checkout_rejected(self):
         with self.assertRaises(ValueError):
             notices.collect(self.root, self.root / "out")
