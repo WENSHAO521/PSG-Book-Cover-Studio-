@@ -85,6 +85,3 @@ export function isLatinText(s: string): boolean {
   }
   return latin >= 3 && cjk * 8 <= latin;
 }
-
-/** 西文段落的 lang（讓瀏覽器依英文規則斷字）。 */
-export const latinLang = (s: string) => (isLatinText(s) ? 'en' : undefined);

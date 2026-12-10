@@ -23,8 +23,6 @@ export const FIGURE_SIZES: { id: FigureSize; name: string; width: number; wrapWi
 
 const FIG_LINE = /^(\s*!\[[^\]]*\]\([^)]*\))(\{[^}]*\})?\s*$/;
 
-export const isFigureLine = (line: string) => FIG_LINE.test(line);
-
 /** 圖片那一行目前的佈局與寬度 */
 export function readFigure(line: string): { layout: FigureLayout; width?: number } | undefined {
   const m = FIG_LINE.exec(line);

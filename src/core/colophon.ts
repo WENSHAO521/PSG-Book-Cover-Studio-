@@ -11,7 +11,7 @@ import { applyLegalVocabulary } from './jurisdictionLaw';
 import { effectiveTypeStyle, orderCredits, TYPE_STYLE_RULES, type TypeStyleRule } from './colophonStyles';
 import { validateIsbn } from './isbn';
 import { COLOPHON_FIELD_KEYS, presentation, type ColophonFieldKey, type ColophonPresentation } from './colophonFields';
-import { bibliographicTitle, bookLanguageOf, bookOf, colophonLang, volumeName } from './project';
+import { bibliographicTitle, bookOf, colophonLang, volumeName } from './project';
 import type { Colophon, CreativeCommons, Project } from './types';
 
 export interface ColophonText {
@@ -29,7 +29,7 @@ export interface ColophonText {
   second?: ColophonText;
 }
 
-export { COLOPHON_TYPE_TEMPLATES, type ColophonTypeTemplate } from './colophonTerms';
+export type { ColophonTypeTemplate } from './colophonTerms';
 
 const SP = '　';
 const plainPrice = (price: string) => price.replace(/^\s*定\s*[价價]\s*[:：]?\s*/, '').trim();
@@ -491,9 +491,6 @@ export function colophonText(p: Project, volume = 0, medium: ColophonMedium = 'p
   if (!lang2 || lang2 === lang) return main;
   return { ...main, second: colophonFor(p, volume, medium, draftPreview, lang2, true, forceMerge) };
 }
-
-/** 書目語言：ONIX、EPUB 的內容語言來自書籍語言，不是版權頁語言。 */
-export const metadataLanguages = (p: Project) => ({ book: bookLanguageOf(p), second: p.interior?.layout.language2, original: p.content.original?.language });
 
 export function colophonPlain(t: ColophonText): string {
   const one = (x: ColophonText) => {

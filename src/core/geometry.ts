@@ -103,5 +103,3 @@ export function suggestedSpine(spec: Pick<Spec, 'pages' | 'paperThickness' | 'bi
 
 export const mmToPx = (mm: number) => round(mm * PX_PER_MM, 3);
 
-export const formatMm = (n: number) => `${round(n, 2)}`;
-

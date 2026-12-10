@@ -7,7 +7,6 @@
  */
 import type { BibSettings, Chapter, ChineseScript, CslItem, Interior } from '../core/types';
 
-export { defaultBib } from '../core/interior';
 
 export interface StyleDef {
   id: string;

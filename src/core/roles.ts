@@ -1,4 +1,4 @@
-import { CORE_LANGUAGES, isCjk, type CoreLanguage, type LanguageTag } from './languages';
+import { CORE_LANGUAGES, type CoreLanguage, type LanguageTag } from './languages';
 
 /**
  * 出版貢獻者角色登錄（Contributor Role Registry）。
@@ -267,14 +267,6 @@ export function roleTerm(role: RoleId, lang: LanguageTag): RoleTerm {
   }
   if (t.length === 2) return { verb: t[0], noun: t[1], kind: 'v' };
   return { verb: t[0], noun: t[1], kind: t[2], ...(t[3] !== undefined ? { by: t[3] } : {}) };
-}
-
-/** 這個語言的署名寫法是中日韓式（姓名在前、角色在後）。 */
-export const cjkStyle = (lang: LanguageTag) => isCjk(lang);
-
-/** 詞典完整度：第一批語言必須全部有；第二批列出缺少的角色。 */
-export function missingRoleTerms(lang: LanguageTag): RoleId[] {
-  return ROLE_IDS.filter((id) => roleTerm(id, lang).missing);
 }
 
 export const isRoleId = (v: unknown): v is RoleId => typeof v === 'string' && (ROLE_IDS as readonly string[]).includes(v);

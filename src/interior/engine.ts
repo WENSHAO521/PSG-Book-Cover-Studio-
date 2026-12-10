@@ -47,12 +47,6 @@ import { WORLD_SANS, WORLD_SERIF } from '../core/worldFonts';
 
 const WORLD: Record<FontRole, readonly string[]> = { serif: WORLD_SERIF, sans: WORLD_SANS, kai: WORLD_SERIF };
 
-/**
- * 只含西文字母、數字與半形標點的字族（latin.css，和 Noto Serif／Noto Sans 同一份字檔，限定 unicode-range）。
- * 排在中文字族前面：英文用西文字體，而“”‘’—…這些中西共用的標點仍由中文字族排成全形。
- */
-export const LATIN_ONLY: Record<FontRole, string> = { serif: 'QJ Latin Serif', sans: 'QJ Latin Sans', kai: 'QJ Latin Serif' };
-
 /** 字族堆疊：中文書中文字族在前（標點用全形，英數用西文字體），西文模板西文字族在前。 */
 export function fontStack(role: FontRole, layout: InteriorLayout): string[] {
   const cjk = cjkFamilies(role, layout);
@@ -998,7 +992,6 @@ export function isRuntTail(el: HTMLElement, vertical: boolean): boolean {
   return false;
 }
 
-
 /** 排一章（同步）。 */
 export function paginateChapter(c: PreparedChapter, m: Measurer, layout: InteriorLayout, images: InteriorImage[]): ChapterLayout {
   const g = paginateSteps(c, m, layout, images);
@@ -1417,7 +1410,6 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     }
     return true;
   };
-
 
   let closePage = false;
   /**

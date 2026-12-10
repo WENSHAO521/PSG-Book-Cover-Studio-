@@ -155,10 +155,6 @@ export function needsLocalName(c: Contributor, lang: LanguageTag): boolean {
 /** 簡介：該語言的簡介，否則主要簡介。 */
 export const bioOf = (c: Contributor, lang: LanguageTag) => c.bios?.[lang]?.trim() || c.bio.trim();
 
-// ---------- 角色與位置 ----------
-
-export const primaryRole = (c: Contributor): ContributorRole | undefined => c.roles[c.primary ?? 0] ?? c.roles[0];
-
 const roleDef = (r: ContributorRole) => (r.role === 'custom' ? null : ROLES[r.role]);
 /** 署名排序權重（自訂角色排在學術增補之後）。 */
 const rankOf = (r: ContributorRole) => roleDef(r)?.rank ?? 6.5;
@@ -335,18 +331,6 @@ export function creditLines(contributors: Contributor[], o: CreditOptions): Cred
   });
   if (s.hideSecondary && (o.placement === 'cover' || o.placement === 'spine')) return lines.filter((l) => l.primary);
   return lines;
-}
-
-/** 學術引用責任者：只含學術貢獻者，依引用排序（著作 → 編輯 → 翻譯）。 */
-export function citationContributors(contributors: Contributor[]): { contributor: Contributor; roles: ContributorRole[] }[] {
-  return contributors
-    .map((c) => ({ contributor: c, roles: rolesAt(c, 'bibliography') }))
-    .filter((x) => x.roles.length && (x.contributor.name.trim() || x.contributor.romanized?.trim()));
-}
-
-/** 舊介面相容：印在主要署名的姓名（第一組）。 */
-export function primaryNames(contributors: Contributor[], lang: LanguageTag, volumeId?: string): string[] {
-  return creditLines(contributors, { placement: 'cover', lang, volumeId })[0]?.names ?? contributors.map((c) => displayName(c, lang)).filter(Boolean);
 }
 
 /** 全部有姓名的貢獻者（舊 authorNames 的語意：簡介、搜尋、PDF 作者欄）。 */

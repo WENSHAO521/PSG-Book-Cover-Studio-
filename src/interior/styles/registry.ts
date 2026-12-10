@@ -1,5 +1,4 @@
 import type { EditorialStylePreset, PropDef, StyleKind } from './types';
-import { MASTER } from './types';
 
 /**
  * 樣式註冊中心：所有內建子樣式的唯一清單。ID 一經發佈就不再改動；舊版設定經 legacy 對應到這裡。
@@ -132,7 +131,6 @@ export const PRESETS: EditorialStylePreset[] = [
 const BY_ID = new Map(PRESETS.map((p) => [p.id, p]));
 export const presetById = (id: string) => BY_ID.get(id);
 export const presetsOf = (kind: StyleKind) => PRESETS.filter((p) => p.kind === kind);
-export const isKnownPreset = (kind: StyleKind, id: string) => id === MASTER || BY_ID.get(id)?.kind === kind;
 
 /** 舊版設定值 → 新樣式 ID。 */
 export function legacyPreset(field: string, value: string): string | undefined {

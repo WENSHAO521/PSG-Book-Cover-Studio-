@@ -1,7 +1,7 @@
 # 設計參考研究庫
 
 - [cases.md](cases.md)：50 筆真實出版案例（東亞 18、歐美學術 15、裝幀與平面設計 17），每筆附實際讀過的來源網址。
-- 各母版引用哪些案例、借鑑什麼原理，寫在 [../design-specification.md](../design-specification.md) 每款的「參考」欄，每款 3 至 5 個。
+- 母版登記的 `refs` 欄（`src/cover/masters/types.ts`）以本庫的案例編號標出參考來源。
 
 ## 方法與限制
 

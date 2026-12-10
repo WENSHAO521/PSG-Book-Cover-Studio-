@@ -161,39 +161,6 @@ jobs:
           path: test-results/**/font-studio-*.png
           if-no-files-found: warn
           retention-days: 3
-      - name: Upload editorial master proof pages
-        if: success() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/editorial-masters-2-')
-        uses: actions/upload-artifact@v4
-        with:
-          name: editorial-masters-proof-pages
-          path: |
-            test-results/**/editorial-proof-*.png
-            test-results/**/editorial-proof-*.json
-            test-results/**/editorial-proof-*.pdf
-          if-no-files-found: error
-          retention-days: 3
-      - name: Upload Universal A01–A06 fidelity proofs
-        if: always() && github.event_name == 'pull_request' && github.head_ref == 'fix/universal-r2-body-toc-fidelity'
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: universal-r2-fidelity-proofs
-          path: |
-            test-results/**/editorial-proof-*-universal-opening.png
-            test-results/**/editorial-proof-*-universal-body.png
-            test-results/**/editorial-proof-*-universal-toc.png
-          if-no-files-found: warn
-          retention-days: 7
-      - name: Upload UI comparison proofs
-        if: always() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/psg-design-system-2-')
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: psg-ui-comparison-proofs
-          path: test-results/**/ui-proof-*.png
-          if-no-files-found: warn
-          retention-days: 3
-
       - name: Upload performance evidence
         if: always() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/studio-performance-')
         uses: actions/upload-artifact@v4
