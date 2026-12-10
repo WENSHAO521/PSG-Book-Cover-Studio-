@@ -1,0 +1,20 @@
+name: PSG independent date parser prototype
+on:
+  push:
+    branches:
+      - verify/psg-date-parser-v1
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx vitest run tests/psg-date-parser-review.test.ts --reporter=verbose
