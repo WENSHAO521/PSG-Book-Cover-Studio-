@@ -10,7 +10,7 @@ import { IMAGE_CLASS_LABEL, imageClass, ppiLevel, requiredPPI, type PpiLevel } f
 import type { Chapter, InteriorImage, InteriorLayout, PageOverlay } from '../core/types';
 import { asymmetricGrid, fontStack, modularGrid, usesMasterOpening, type PageSize } from './engine';
 import { checkTextFonts } from '../core/fonts';
-import { PILOT, artPPI, defaultPlateOf, masterColumnGap, openingArtFrame } from './masters';
+import { PILOT, artPPI, masterColumnGap, openingArtFrame } from './masters';
 import { moduleSpanRect, spreadImageGeometry } from './masters/gridGeometry';
 import type { ComposedVolume } from './compose';
 import { overlayPPI } from './overlays';
@@ -317,16 +317,6 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     else if (frame) {
       const u = uses.find((x) => x.where === 'art');
       if (u && u.level !== 'ok') out.push({ id: 'art-ppi', severity: u.level, title: `章首插畫 ${img.name} 約 ${u.ppi} ppi`, detail: `${img.width} × ${img.height} 像素印成約 ${Math.round(frame.w)} × ${Math.round(frame.h)} mm。${kindName(img)}要求 ${u.need} ppi，請換至少 ${Math.ceil((frame.w / 25.4) * u.need)} 像素寬的圖，或改用向量圖（SVG）。` });
-    }
-  }
-
-  // 預設圖版（公版名畫）放大後的有效解析度
-  if ((art?.mode ?? 'default') === 'default' && usesMasterOpening(layout) && layout.chapterOpening !== 'inline') {
-    const plate = defaultPlateOf(layout.template);
-    const frame = openingArtFrame(layout.template, size, art?.scale ?? 100);
-    if (plate && frame) {
-      const ppi = artPPI(plate, frame, 'cover');
-      if (ppi < 300) out.push({ id: 'art-museum-ppi', severity: ppi < 150 ? 'error' : 'warning', title: '預設章首圖版的有效解析度不足', detail: `${plate.credit}，目前約 ${ppi} ppi。請縮小圖版或換成更高解析度的自訂圖片。` });
     }
   }
 

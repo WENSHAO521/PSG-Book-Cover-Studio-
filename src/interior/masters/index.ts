@@ -10,21 +10,12 @@ import { CATALOG, RETIRED_MASTERS, SERIES, type CatalogEntry, type SeriesId } fr
 import { SPECS, type Layout, type MasterSpec } from './specs';
 import { ARTS } from './arts';
 
-/** 章首圖版的預設圖（目前十款都沒有預設圖：韓式留白的章首上方留白可放使用者自己的圖）。 */
-export const DEFAULT_PLATES: Record<string, { url: string; objectId: number; width: number; height: number; credit: string }> = {};
-
-/** 這款模板章首的預設圖版（沒有的話 undefined） */
-export const defaultPlateOf = (id: string) => { const a = openingOf(id)?.art; return a ? DEFAULT_PLATES[a] : undefined; };
-
 export { CATALOG, RETIRED_MASTERS, SERIES, SPECS, ARTS };
 export type { CatalogEntry, SeriesId, MasterSpec, Layout };
 
 const ENTRY = new Map(CATALOG.map((c) => [c.id, c]));
 
-export const MASTER_IDS = CATALOG.map((c) => c.id);
 export const isMasterId = (id: string) => ENTRY.has(id);
-export const masterEntry = (id: string): CatalogEntry | undefined => ENTRY.get(id);
-export const masterSpec = (id: string): MasterSpec | undefined => SPECS[id];
 
 /** 母版雙欄欄距。 */
 export function masterColumnGap(layout: Pick<InteriorLayout, 'template' | 'masterRevision' | 'columns'>): number {
@@ -68,29 +59,7 @@ export const PILOT: Record<'baseline' | 'verticalGrid' | 'facing' | 'spread' | '
 /** 英文書（章號 Chapter 1、西文字族在前、彎引號）：十款都是中文書版式，目前沒有英文母版。 */
 export const ENGLISH_MASTERS = new Set<string>([]);
 
-/**
- * 正文細部（表格、程式碼、方框、直排規則）沿用的排印底層。
- * 新版橫排母版不再載入舊底版視覺規則；直排使用共用直排排印底層。
- */
-export function masterBase(id: string, vertical: boolean): string {
-  const legacy = ENTRY.get(id)?.legacy ?? [];
-  if (vertical) return legacy.find((l) => l.startsWith('v-')) ?? 'v-classic';
-  return legacy.find((l) => !l.startsWith('v-')) ?? 'classic';
-}
-
 /* ---------------- 章首構圖：裝飾層 HTML ---------------- */
-
-const artCache = new Map<string, string>();
-/** 生成裝飾（舊 API 名保留；新版 ID 僅回傳目前的 CSS 圖案）。 */
-export function artSVG(id: string): string {
-  let v = artCache.get(id);
-  if (v === undefined) {
-    const a = ARTS[id];
-    v = a ? a.make(a.w, a.h) : '';
-    artCache.set(id, v);
-  }
-  return v;
-}
 
 const pct = (v: number, of: number) => `${+((v / of) * 100).toFixed(3)}%`;
 
@@ -128,9 +97,7 @@ function slotHTML(slot: ArtSlot, set?: ArtSetting, image?: ArtImage): string {
   const box = { ...slot.box };
   if (set && (set.scale !== 100 || set.x || set.y)) box.transform = `translate(${set.x}%, ${set.y}%) scale(${set.scale / 100})`;
   const style = Object.entries(box).map(([k, v]) => `${k}:${v}`).join(';');
-  const plate = custom ? undefined : DEFAULT_PLATES[slot.art];
-  if (plate) return `<div class="psg-art ${slot.cls}" data-art="${slot.art}" data-medium="museum-image" data-source-object="${plate.objectId}" style="${style}"><img src="${escAttr(plate.url)}" alt="" style="width:100%;height:100%;display:block;object-fit:cover"></div>`;
-  // 沒有預設圖、也沒有自訂圖：留空（不印任何替代插畫）
+  // 沒有自訂圖：留空（不印任何替代插畫）
   if (!custom) return '';
   return `<div class="psg-art ${slot.cls} is-custom" data-art="custom" data-medium="image" style="${style}"><img src="${escAttr(image.src)}" alt="" style="width:100%;height:100%;display:block;object-fit:${set.fit}"></div>`;
 }
@@ -144,11 +111,6 @@ export interface OpeningPlacement {
   align: 'left' | 'center';
 }
 
-/** Pure typographic designs are independent of the artwork registry.
- * Coordinates use the recommended trim and scale with the actual page.
- * Marks carry no invented manuscript text or data. */
-export const TYPOGRAPHIC_OPENINGS: Readonly<Partial<Record<string, { motif: string; top: number; align: 'left'|'center'; pieces: number }>>> = {};
-
 /** Formal opening placement; the production gallery uses the same engine. */
 export function openingPlacement(id: string): OpeningPlacement | undefined {
   const s = SPECS[id];
@@ -159,13 +121,6 @@ export function openingPlacement(id: string): OpeningPlacement | undefined {
   const out = s.m.o / W;
   const inn = s.m.i / W;
   const A = L.art ? ARTS[L.art] : undefined;
-  // Universal proof geometry. Title and art occupy separate normalized regions.
-  const universal: Record<string, OpeningPlacement> = {
-  };
-
-  if(universal[id])return universal[id];
-  const type = TYPOGRAPHIC_OPENINGS[id];
-  if(type) return {top:type.top,outer:L.kind==='band'||L.kind==='split'?(sz+14)/W:out,inner:inn,align:type.align};
   switch (L.kind) {
     case 'bottom-art':
     case 'english':
@@ -258,8 +213,6 @@ function layoutDeco(id: string, num: number, label = ''): (string | ArtSlot)[] {
       if (A) art(L.art, { left: `calc(50% - ${pct(A.w / 2, W)})`, bottom: pct(22, H), width: pct(A.w, W), height: pct(A.h, H) }, A.w, A.h);
       break;
   }
-  const type=TYPOGRAPHIC_OPENINGS[id];
-  if(type)parts.push(`<div class="psg-type-mark type-${type.motif}" data-composition="${type.motif}">${'<i></i>'.repeat(type.pieces)}</div>`);
   return parts;
 }
 
@@ -276,7 +229,6 @@ export function openingDecoHTML(id: string, num: number, label = '', set?: ArtSe
 }
 
 export const hasOpeningArt = (id: string): boolean => layoutDeco(id, 1).some((part) => typeof part !== 'string');
-
 
 /** 主插畫框在實際開本上的大小（毫米）；沒有插畫的構圖返回 undefined */
 export function openingArtFrame(id: string, page: { width: number; height: number }, scale = 100): { w: number; h: number } | undefined {
@@ -295,16 +247,6 @@ export function openingArtFrame(id: string, page: { width: number; height: numbe
 export function artPPI(img: { width: number; height: number }, frame: { w: number; h: number }, fit: 'cover' | 'contain'): number {
   const mmPerPx = fit === 'cover' ? Math.max(frame.w / img.width, frame.h / img.height) : Math.min(frame.w / img.width, frame.h / img.height);
   return Math.round(25.4 / mmPerPx);
-}
-
-
-/** 書眉、標題語氣等細部 class（.ip-book 上） */
-export function masterClasses(id: string): string {
-  const s = SPECS[id];
-  const L = openingOf(id);
-  if (!s || !L) return '';
-  const tone = (s.tone ?? '').split(/\s+/).filter(Boolean).map((t) => `tn-${t}`);
-  return ['psg', `mk-${L.kind}`, L.dark ? 'mk-dark-page' : '', `rhs-${s.rh}`, `hf-${s.head}`, ...tone].filter(Boolean).join(' ');
 }
 
 /**
