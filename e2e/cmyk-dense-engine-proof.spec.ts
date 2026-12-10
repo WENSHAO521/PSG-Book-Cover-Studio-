@@ -20,7 +20,7 @@ test('dense Little CMS colour conversion and chunk boundary proof',async({page})
     for(let i=0;i<4096;i++)pixels.push(next(),next(),next(),next());
     const input=new Uint8ClampedArray(pixels);
     const result=[];
-    for(const id of ['psg-open-v1-fogra51','psg-open-v1-fogra52','psg-open-v1-fogra39','psg-open-v1-fogra47']){
+    for(const id of ['psg-v2-eu-coated','psg-v2-eu-uncoated','psg-v2-eu-coated-classic','psg-v2-na-coated']){
       const p=await loadProfile(id);
       if(!p)throw Error('Missing profile '+id);
       for(const intent of ['relative','perceptual'] as const){
@@ -33,7 +33,7 @@ test('dense Little CMS colour conversion and chunk boundary proof',async({page})
     const n=(1<<20)+17;
     const big=new Uint8ClampedArray(n*4);
     for(let i=0;i<n;i++){const j=(i%(input.length/4))*4;big.set(input.subarray(j,j+4),i*4);}
-    const p=await loadProfile('psg-open-v1-fogra51');if(!p)throw Error('Missing boundary profile');
+    const p=await loadProfile('psg-v2-eu-coated');if(!p)throw Error('Missing boundary profile');
     const progress:number[]=[];
     const out=await rgbaToCmyk(big,p.bytes,'relative',v=>progress.push(v));
     if(out.cmyk.length!==big.length||progress.length!==2||progress[1]!==1)throw Error('Chunk boundary mismatch');

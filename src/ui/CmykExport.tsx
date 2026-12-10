@@ -12,8 +12,7 @@ import type { Plate } from '../template/finishes';
 import { allowProfileBackup, builtinProfiles, importProfiles, listProfiles, loadProfile, removeProfile, rgbaToCmyk } from './icc';
 import type { IccMeta, RenderIntent } from './icc';
 import { renderToCanvas } from './snapshot';
-import { ColorManagementCenter } from './ColorManagementCenter';
-import { prepareOpenOutputProfile, preparePsgOutputProfile } from '../icc/output-profile';
+import { preparePsgOutputProfile } from '../icc/output-profile';
 import { isPsgV2Id, psgV2Profile } from '../icc/open-v2';
 import { bestIcc } from '../icc/recommend';
 import { IccRecommend, readIccPick } from './IccRecommend';
@@ -26,7 +25,7 @@ const DEFAULT_PREF: Pref = { icc: '', intent: 'relative', dpi: 400, neutralK: tr
 const readPref = (): Pref => {
   try {
     const stored = { ...DEFAULT_PREF, ...JSON.parse(localStorage.getItem(PREF) ?? '{}') } as Pref;
-    // 從未選過時預設用 PSG 自建的推薦描述檔；已選過（含舊版 Amethyst）一律照舊，不靜默替換。
+    // 從未選過時預設用 PSG 自建的推薦描述檔；選過已移除的舊版 ICC 時不靜默替換，改為提示重新選擇。
     if (!stored.icc) { const pick = readIccPick(); stored.icc = bestIcc(pick.region, pick.paper, 'cover')?.profile.id ?? ''; }
     return stored;
   } catch {
@@ -101,7 +100,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
       const profile = await loadProfile(chosen.id);
       if (!profile) return setState({ kind: 'error', text: '找不到這個設定檔，請重新匯入。' });
       const outputProfile: OutputProfile = chosen.builtin && isPsgV2Id(chosen.id) ? await preparePsgOutputProfile(chosen.id, profile.bytes)
-        : chosen.builtin && chosen.condition ? await prepareOpenOutputProfile(chosen.condition,profile.bytes) : {bytes:profile.bytes,name:profile.name};
+        : {bytes:profile.bytes,name:profile.name};
       const pages: RasterPage[] = [];
       let maxInk = 0, over = 0, peakK = 0;
       const effectiveTac = Math.min(pref.tac, chosen.tac ?? pref.tac);
@@ -178,7 +177,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
     <section className="cmyk-export" aria-labelledby="cmyk-title">
       <h3 id="cmyk-title" className="group-title">點陣 CMYK 交印 PDF（PDF/X-1a 結構，未經獨立預檢）</h3>
       <p className="note">
-        在本機把印刷版點陣化後，以 ICC 設定檔轉成 CMYK，寫入輸出意圖、裁切框與出血框。內建 PSG Open Color Profiles 2.0（PSG 自建、CC0 1.0，數位擬合與墨量檢查通過，尚未經實物印刷驗證）；舊版 Amethyst 候選保留給已選用的書。正式交印建議匯入印廠指定 ICC。文字也會點陣化，建議 400 dpi 以上。檔案按 PDF/X-1a:2001 的結構寫入，但本工具沒有做獨立的 PDF/X 合規驗證，交印前請用 Acrobat 預檢或印廠的預檢流程確認。
+        在本機把印刷版點陣化後，以 ICC 設定檔轉成 CMYK，寫入輸出意圖、裁切框與出血框。內建 PSG Open Color Profiles 2.0（PSG 自建、CC0 1.0，數位擬合與墨量檢查通過，尚未經實物印刷驗證）。正式交印建議匯入印廠指定 ICC。文字也會點陣化，建議 400 dpi 以上。檔案按 PDF/X-1a:2001 的結構寫入，但本工具沒有做獨立的 PDF/X 合規驗證，交印前請用 Acrobat 預檢或印廠的預檢流程確認。
       </p>
       <IccRecommend usage="cover" selected={chosen?.id} onUse={(id) => { setAcceptedCandidate(''); update({ icc: id }); }} />
       {profiles.length ? (
@@ -187,8 +186,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
             <span className="field-label">色彩設定檔</span>
             <select aria-label="色彩設定檔" className="input select-compact" title={chosen ? (chosen.builtin ? `${chosen.name}｜${chosen.hint}` : `${chosen.name}（自行匯入：${chosen.fileName}）`) : undefined} value={chosen?.id ?? ''} onChange={(e) => { setAcceptedCandidate(''); update({ icc: e.target.value }); }} disabled={busy}>
               <option value="">請選擇色彩設定檔</option>
-              <optgroup label="PSG 自建 · CC0（建議）">{profiles.filter(p=>p.builtin&&p.family==='psg').map(p=><option key={p.id} value={p.id}>{p.hint}｜{p.name}</option>)}</optgroup>
-              <optgroup label="舊版開放 ICC · 試印候選">{profiles.filter(p=>p.builtin&&p.family!=='psg').map(p=><option key={p.id} value={p.id}>{p.name}｜{p.hint}</option>)}</optgroup>
+              <optgroup label="PSG 自建 · CC0（建議）">{profiles.filter(p=>p.builtin).map(p=><option key={p.id} value={p.id}>{p.hint}｜{p.name}</option>)}</optgroup>
               {profiles.some(p=>!p.builtin)&&<optgroup label="印廠指定／自行匯入">{profiles.filter(p=>!p.builtin).map(p=><option key={p.id} value={p.id}>{p.name}（{p.fileName}）</option>)}</optgroup>}
             </select>
           </label>
@@ -219,12 +217,11 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
       ) : (
         <p className="note is-warn">還沒有色彩設定檔。請匯入印廠提供的 CMYK 設定檔（.icc／.icm 或 eci.org 下載的 .zip）。</p>
       )}
-      <ColorManagementCenter />
-      {!chosen && pref.icc && <p className="note is-warn" role="alert">{isRetiredIccId(pref.icc) ? '舊版 ECI 內建設定檔已移除，不會自動替換分色條件。請重新匯入原 ICC，或明確選擇開放候選設定檔。' : '先前選擇的 ICC 不可用，請重新匯入或選擇。'}</p>}
+      {!chosen && pref.icc && <p className="note is-warn" role="alert">{isRetiredIccId(pref.icc) ? '先前選用的舊版內建 ICC 已移除，不會自動替換分色條件。請在上方「建議描述檔」或下拉選單選擇 PSG 自建描述檔，或匯入印廠指定的 ICC。' : '先前選擇的 ICC 不可用，請重新匯入或選擇。'}</p>}
       {chosen?.tac !== undefined && pref.tac > chosen.tac && <p className="note is-warn">ICC 生成 TAC 為 {chosen.tac}%，仍採較嚴格的 {chosen.tac}% 檢查；不會重新限制或裁切墨量。</p>}
-      {chosen?.experimental && <div className="note is-warn"><p>{chosen.family === 'psg'
+      {chosen?.experimental && <div className="note is-warn"><p>{chosen.builtin
         ? `PSG 自建 · CC0 1.0 · ${psgV2Profile(chosen.id)?.basis ?? ''} · 總墨量上限 ${chosen.tac}% · Max K ${chosen.maxK}% · 平均 ΔE00 ${psgV2Profile(chosen.id)?.fit.mean.toFixed(2) ?? '—'}（數位擬合）。尚未經實物印刷驗證，不是任何標準協會的官方描述檔。`
-        : `來源 Amethyst · CC0 1.0 · ${chosen.condition} · 生成 TAC ${chosen.tac}% · Max K ${chosen.maxK}%。尚未經實際印刷驗證，並非 ECI 等價替代品。`}</p><label className="toggle"><input type="checkbox" checked={!needsAcceptance} disabled={busy} onChange={e=>setAcceptedCandidate(e.target.checked ? chosen.id : '')}/>我了解此設定檔僅供試印，正式量產前須由印廠確認。</label></div>}
+        : ''}</p><label className="toggle"><input type="checkbox" checked={!needsAcceptance} disabled={busy} onChange={e=>setAcceptedCandidate(e.target.checked ? chosen.id : '')}/>我了解此設定檔僅供試印，正式量產前須由印廠確認。</label></div>}
       <div className="dialog-actions">
         <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => input.current?.click()}>匯入印廠設定檔</button>
         {chosen && !chosen.builtin && (

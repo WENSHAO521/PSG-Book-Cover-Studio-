@@ -40,8 +40,5 @@ PSG's own conditions (NA, JP) are computed from that data and aligned to
 published aim values; they are not the standards' official data or profiles.
 FOGRAxx designations only identify reference data and imply no certification,
 approval or endorsement by Fogra or any other standards body.
-The bundled Amethyst ICC candidate profiles (legacy, kept for existing books)
-are CC0-1.0, not covered by the application's AGPL. See src/icc/README.md and
-src/icc/LICENSE-CC0-1.0.txt.
-Retired ECI profiles may remain in prior Git history and deployments; audit
-those separately before any public redistribution.
+Earlier Amethyst ICC candidates (CC0-1.0) and ECI profiles have been removed
+from the program; they may remain in prior Git history and deployments.

@@ -5,7 +5,6 @@ import { PSG_V2_BUNDLED, PSG_V2_PROFILES, PSG_PAPER_NAMES, PSG_REGION_NAMES, typ
 import { recommendIcc } from '../src/icc/recommend';
 import { preparePsgOutputProfile } from '../src/icc/output-profile';
 import { iccColorSpace, isIccProfile, outputCondition } from '../src/core/pdfx';
-import { OPEN_ICC_PROFILES } from '../src/icc/registry';
 
 const DIR = 'src/icc/open-v2/';
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
@@ -111,8 +110,7 @@ describe('PSG Open Color Profiles 2.0', () => {
     expect(recommendIcc('EU', 'lwc', 'cover')[0]!.level).toBe('alternative');
   });
 
-  it('keeps legacy Amethyst IDs available so existing books do not change separations', () => {
-    expect(OPEN_ICC_PROFILES.map(p => p.id)).toContain('psg-open-v1-fogra51');
+  it('never reuses retired 1.x IDs for the self-built profiles', () => {
     expect(PSG_V2_PROFILES.some(p => (p.id as string).startsWith('psg-open-v1-'))).toBe(false);
   });
 });

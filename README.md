@@ -157,7 +157,7 @@
       <tr><td>Brotli 解碼器（brotli-dec-wasm 2.3.2 及其 Rust crates，經 PSG 自行構建為 @psg/brotli-wasm）</td><td>MIT OR Apache-2.0、BSD-3-Clause 等；原始聲明隨套件保留</td></tr>
       <tr><td>Little CMS 與 lcms-wasm 1.0.5（經 PSG 自行構建為 @psg/lcms-wasm）</td><td>MIT；原始授權隨套件保留</td></tr>
       <tr><td>其他 npm 依賴</td><td>各套件 LICENSE 及授權聲明</td></tr>
-      <tr><td>Amethyst ICC 候選設定檔</td><td>CC0 1.0；尚未經實際印刷驗證；<a href="src/icc/README.md">詳細說明</a></td></tr>
+      <tr><td>PSG Open Color Profiles 2.0（本專案自建 ICC）</td><td>CC0 1.0；量測數據取自 Fogra（原樣署名）；尚未經實際印刷驗證；<a href="src/icc/README.md">詳細說明</a></td></tr>
     </tbody>
   </table>
 </details>

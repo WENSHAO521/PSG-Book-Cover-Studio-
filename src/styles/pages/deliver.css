@@ -94,26 +94,3 @@
   .dl-row-format, .dl-row-state { grid-column: 1; }
   .dl-row > .btn { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
 }
-
-/* ICC reference center: use the existing delivery and Monet design tokens. */
-.icc-center { margin-block: var(--space-md); min-width: 0; border: 1px solid var(--ui-divider); border-radius: var(--ui-control-radius); background: var(--ui-panel); }
-.icc-center summary { cursor: pointer; padding: var(--space-sm); overflow-wrap: anywhere; font-weight: 500; }
-.icc-center summary:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; border-radius: var(--ui-control-radius); }
-.icc-center-summary { display: inline-block; margin-inline-start: var(--space-xs); color: var(--color-muted); font-size: var(--text-xs); font-weight: 400; }
-.icc-center-body { display: grid; gap: var(--space-sm); padding: 0 var(--space-sm) var(--space-sm); min-width: 0; }
-.icc-center-body .note, .icc-center-entry-body .note { margin: 0; max-width: none; overflow-wrap: anywhere; }
-.icc-center-filters { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap: var(--space-sm); min-width: 0; }
-.icc-center-filters > *, .icc-center-filters select { min-width: 0; max-width: 100%; }
-.icc-center-list { display: grid; gap: var(--space-xs); min-width: 0; }
-.icc-center-entry { min-width: 0; background: var(--ui-surface); border: 1px solid var(--ui-soft-border); border-radius: var(--ui-control-radius); }
-.icc-center-name { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2xs) var(--space-xs); max-width: 100%; font-size: var(--text-sm); }
-.icc-center-name > * { min-width: 0; overflow-wrap: anywhere; }
-.icc-center-meta { display: block; margin-top: var(--space-2xs); font-size: var(--text-xs); color: var(--color-muted); font-weight: 400; }
-.icc-center-entry-body { display: grid; gap: var(--space-sm); padding: 0 var(--space-sm) var(--space-sm); min-width: 0; }
-.icc-center-spec { display: grid; grid-template-columns: minmax(0,9rem) minmax(0,1fr); gap: var(--space-xs); margin: 0; font-size: var(--text-xs); }
-.icc-center-spec dt { color: var(--color-muted); }
-.icc-center-spec dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.icc-center-hash { font-family: var(--font-outlier); }
-.icc-center-links { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); font-size: var(--text-xs); }
-.icc-center-links a { color: var(--ui-primary); }
-@media (max-width: 32rem) { .icc-center-spec { grid-template-columns: minmax(0,1fr); gap: var(--space-2xs); } .icc-center-spec dd { margin-bottom: var(--space-xs); } }

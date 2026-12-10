@@ -15,7 +15,7 @@ test('full 518.6 × 246 mm cover sheet survives real CMYK raster PDF path',async
     const {Sheet}=await import(sheetUrl) as typeof import('../src/template/Sheet');
     const {renderToCanvas}=await import(snapshotUrl) as typeof import('../src/ui/snapshot');
     const {loadProfile,rgbaToCmyk}=await import(iccUrl) as typeof import('../src/ui/icc');
-    const {prepareOpenOutputProfile}=await import(prepareUrl) as typeof import('../src/icc/output-profile');
+    const {preparePsgOutputProfile}=await import(prepareUrl) as typeof import('../src/icc/output-profile');
     const {buildRasterPdf,deflate,neutralToK,inkCoverage}=await import(pdfUrl) as typeof import('../src/core/pdfx');
     const p=createProject('sample',undefined,undefined,'tc');
     const book=bookOf(p,0);
@@ -33,9 +33,9 @@ test('full 518.6 × 246 mm cover sheet survives real CMYK raster PDF path',async
     for(let i=0;i<rgba.length;i+=4)if(rgba[i]!==rgba[0]||rgba[i+1]!==rgba[1]||rgba[i+2]!==rgba[2])different++;
     const sourceHash=await digest(rgba);
     const output=[];
-    for(const [id,condition,tac] of [['psg-open-v1-fogra51','FOGRA51',300],['psg-open-v1-jcs2011','JCS2011',350]] as const){
+    for(const [id,condition,tac] of [['psg-v2-eu-coated','FOGRA51',300],['psg-v2-jp-coated','Custom',300]] as const){
       const loaded=await loadProfile(id);if(!loaded)throw Error('Missing ICC '+id);
-      const profile=await prepareOpenOutputProfile(condition,loaded.bytes);
+      const profile=await preparePsgOutputProfile(id,loaded.bytes);
       const {rgb,cmyk}=await rgbaToCmyk(rgba,profile.bytes,'relative');
       neutralToK(rgb,cmyk);
       const rasterSha256=await digest(cmyk),iccSha256=await digest(profile.bytes),ink=inkCoverage(cmyk,tac);

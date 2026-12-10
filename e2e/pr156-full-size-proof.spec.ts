@@ -82,10 +82,10 @@ test('full-size synthetic cover: native PDF and real CMYK outputs at 300, 400 an
         const {buildRasterPdf,deflate,neutralToK}=await import(px) as typeof import('../src/core/pdfx');
         const p=await loadProject(id);if(!p)throw Error('missing fixture');
         const book=bookOf(p,0),g=geometry(book.spec,'print');
-        const loaded=await loadProfile('psg-open-v1-fogra51');if(!loaded)throw Error('missing trial ICC');
+        const loaded=await loadProfile('psg-v2-eu-coated');if(!loaded)throw Error('missing trial ICC');
         const op='/src/icc/output-profile.ts';
-        const {prepareOpenOutputProfile}=await import(op) as typeof import('../src/icc/output-profile');
-        const profile=await prepareOpenOutputProfile('FOGRA51',loaded.bytes);
+        const {preparePsgOutputProfile}=await import(op) as typeof import('../src/icc/output-profile');
+        const profile=await preparePsgOutputProfile('psg-v2-eu-coated',loaded.bytes);
         const canvas=await renderToCanvas(Sheet({book,mode:'print'}),{pixelRatio:dpi/96,physicalSizeMm:g.page,background:book.style.palette.paper,select:h=>h.querySelector('.psg-sheet')});
         const {width,height}=canvas;
         const ctx=canvas.getContext('2d');if(!ctx)throw Error('canvas');
