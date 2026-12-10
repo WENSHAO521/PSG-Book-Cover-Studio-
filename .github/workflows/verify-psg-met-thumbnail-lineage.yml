@@ -1,0 +1,102 @@
+name: PSG Met thumbnail evidence review
+on:
+  push:
+    branches:
+      - verify/psg-met-thumbnail-lineage-v1
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a58347364aa6a9819fddc6d7a7de70362d7c6ad0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48465806873
+          name: psg-met-rights-metadata-review-only
+          path: ${{ runner.temp }}/met
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'Pillow==12.1.1'
+      - name: Verify accepted API bytes and compare existing local thumbnails
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'met'
+          b=(p/'met-rights-review.json').read_bytes()
+          assert hashlib.sha256(b).hexdigest()=='472cd271511f3a77d256cd8d146c655f733ebfcd3c5e701cd6592f7951d49e22'
+          j=json.loads(b)
+          assert len(j['objects'])==21 and not j['findings']
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          for r in j['objects']:
+              raw=(p/(str(r['objectId'])+'.json')).read_bytes()
+              assert len(raw)==r['apiBytes'] and hashlib.sha256(raw).hexdigest()==r['apiSha256']
+          PY
+          python3 scripts/review-met-thumbnail-lineage.py "$RUNNER_TEMP/met/met-rights-review.json" > "$RUNNER_TEMP/met-thumbnail-review.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads((Path(os.environ['RUNNER_TEMP'])/'met-thumbnail-review.json').read_bytes())
+          assert len(j['rows'])==21 and j['releaseReady'] is False and j['distributionApproved'] is False
+          assert all(r['historicalDerivationVerified'] is False and r['deliveryApproved'] is False for r in j['rows'])
+          print(json.dumps(j['counts'],indent=2))
+          PY
+          node scripts/verify-production-release-hold.mjs
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-met-thumbnail-review-metadata-only
+          path: ${{ runner.temp }}/met-thumbnail-review.json
+          if-no-files-found: error
+          retention-days: 7
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a58347364aa6a9819fddc6d7a7de70362d7c6ad0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48465806873
+          name: psg-met-rights-metadata-review-only
+          path: ${{ runner.temp }}/met
+      - name: Archive accepted report and exact raw official metadata
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'met'
+          b=(p/'met-rights-review.json').read_bytes()
+          assert hashlib.sha256(b).hexdigest()=='472cd271511f3a77d256cd8d146c655f733ebfcd3c5e701cd6592f7951d49e22'
+          j=json.loads(b)
+          assert j['releaseReady'] is False and j['distributionApproved'] is False and len(j['objects'])==21 and not j['findings']
+          target=Path('docs/third-party-notices/met-rights-review-48465806873')
+          target.mkdir(exist_ok=False)
+          for r in j['objects']:
+              name=str(r['objectId'])+'.json'
+              assert type(r['objectId']) is int and r['objectId']>0
+              raw=(p/name).read_bytes()
+              assert len(raw)==r['apiBytes'] and hashlib.sha256(raw).hexdigest()==r['apiSha256']
+              assert r['deliveryApproved'] is False
+              (target/name).write_bytes(raw)
+          (target/'met-rights-review.json').write_bytes(b)
+          PY
+          git add -- docs/third-party-notices/met-rights-review-48465806873/
+          test "$(git diff --cached --name-only | wc -l)" -eq 22
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'docs(compliance): retain exact accepted Met object metadata evidence'
+          test "$(git rev-parse HEAD^)" = a58347364aa6a9819fddc6d7a7de70362d7c6ad0
+          git push origin HEAD:refs/heads/feat/licensed-dependency-migration
