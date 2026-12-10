@@ -130,6 +130,29 @@ for(const f of retained.files){const c=retainedBom.components.filter(c=>c['bom-r
 const dictionaryComponent=retainedBom.components.find(c=>c['bom-ref']==='embedded:brotli-dictionary');assert.equal(dictionaryComponent.type,'data');assert(dictionaryComponent.hashes.some(h=>h.alg==='SHA-256'&&h.content===retained.dictionary.sha256));
 for(const c of manifest.components){const entry=sourceBom.components.filter(e=>e['bom-ref']==='source:'+c.name+'@'+c.version);assert.equal(entry.length,1);assert.equal(entry[0].version,c.version);assert(entry[0].properties.some(p=>p.name==='psg:review:finalBinaryLinkage'&&p.value==='not-determined'))}
 const retainedPackageEvidence={status:'archived-review-evidence-verified',releaseReady:false,retainedFiles:retained.files.length,embeddedDictionaryBytes:retained.dictionary.bytes,observedTargetLibraries:retained.targetLibraryArchives.length,retainedBomComponents:retainedBom.components.length,sourceBomComponents:sourceBom.components.length,composition:'incomplete'};
+// Historical local installation evidence is not a claim about the current npm tree.
+const linkage=pinnedJson(sourceRoot+'linkage-review.json','4ff3612a4133999a1c937d32c2b8941ec0f0a528');
+const map=read(sourceRoot+'pre-bindgen.map');
+assert.equal(blob(map),'5951e023db7b65196790938666c6c427355e710a');
+assert.equal(sha(map),linkage.preBindgenMapSha256);
+assert.equal(map.length,linkage.preBindgenMapBytes);
+assert.equal(linkage.finalWasmSha256,manifest.candidateFiles.find(f=>f.role==='runtime-wasm').sha256);
+assert.equal(linkage.releaseReady,false);assert.equal(linkage.distributionApproved,false);
+assert.equal(linkage.functionNames.length,284);
+const localInstall=pinnedJson(sourceRoot+'local-install-review.json','013f090092487abdf9f924b1371ff8542ab293f2');
+const localWorker=pinnedJson(sourceRoot+'local-worker-review.json','68db59aeecee09a65064649b3c5fcbc38999ecc6');
+assert.equal(localInstall.releaseReady,false);assert.equal(localInstall.distributionApproved,false);
+assert.equal(localInstall.package,'@psg/brotli-wasm');assert.equal(localInstall.version,'2.3.2-review.1');
+assert.equal(localInstall.retainedFiles,retained.files.length);
+assert.equal(localInstall.unrelatedLockEntriesUnchanged,true);assert.equal(localInstall.oldPackagesAbsent,true);
+assert.deepEqual(localInstall.generatedFiles,manifest.candidateFiles);
+assert.match(localInstall.lockIntegrity,/^sha512-[A-Za-z0-9+/]{86}==$/);
+assert.equal(localWorker.releaseReady,false);
+assert.equal(localWorker.result.first.ok,true);assert.equal(localWorker.result.repeat.ok,true);
+assert.equal(localWorker.result.missing.ok,false);assert.equal(localWorker.result.invalid.ok,false);
+assert(localWorker.wasmResponses.length>0);
+for(const response of localWorker.wasmResponses){assert.equal(response.status,200);assert.equal(response.mime,'application/wasm');assert.equal(response.sha256,linkage.finalWasmSha256)}
+const localDependencyEvidence={status:'historical-isolated-local-install-review',releaseReady:false,package:localInstall.package,version:localInstall.version,retainedFiles:localInstall.retainedFiles,finalWasmSha256:linkage.finalWasmSha256,functionNameCount:linkage.functionNameCount,limitations:['The current installed package remains separately checked below.','No distribution approval, complete linked SBOM or production deployment claim.']};
 const wasmSha256=sha(read(pkg+'pkg/brotli_dec_wasm_bg.wasm'));
 assert.equal(wasmSha256,'79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f');
-console.log(JSON.stringify({schemaVersion:1,status:'exact-wasm-candidate-evidence-only',releaseReady:false,oldBrotliAbsent:true,version,wasmSha256,documents,declarations,rustReleaseNotices,controlledPackageReview,retainedPackageEvidence,limitations:['No claim of exact binary-linked Rust or toolchain SBOM, full attribution or legal clearance.','Citation.js notice coverage remains open.']},null,2));
+console.log(JSON.stringify({schemaVersion:1,status:'exact-wasm-candidate-evidence-only',releaseReady:false,oldBrotliAbsent:true,version,wasmSha256,documents,declarations,rustReleaseNotices,controlledPackageReview,retainedPackageEvidence,localDependencyEvidence,limitations:['No claim of exact binary-linked Rust or toolchain SBOM, full attribution or legal clearance.','Citation.js notice coverage remains open.']},null,2));
