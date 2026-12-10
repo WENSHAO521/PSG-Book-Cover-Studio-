@@ -8,7 +8,7 @@ import { Icon, Wordmark } from './fields';
 import { useAutoPageSync } from './pageSync';
 import { navigate, projectRoute, routeHref, WORKSPACE_PANELS, WORKSPACES, type Route, type Workspace } from './route';
 import { SaveStatus } from './SaveStatus';
-import { useEditor } from './store';
+import { takeParkedSession, useEditor } from './store';
 import { volumeName } from '../core/project';
 import { flushSave, scheduleSave } from './saver';
 import { editorLock, onCloudLibraryChange } from './autoBackup';
@@ -64,7 +64,9 @@ export function ProjectFrame({ route, children }: { route: Extract<Route, { view
       const p = await loadProject(id);
       if (!alive) return;
       if (!p) { setState('missing'); return; }
-      open(p);
+      const current = useEditor.getState().project;
+      const resume = takeParkedSession(id) && current?.id === id && current.updatedAt === p.updatedAt;
+      if (!resume) open(p);
       setState('ready');
       await hold;
     };

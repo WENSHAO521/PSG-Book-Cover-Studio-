@@ -13,6 +13,7 @@ const InfoWorkbench = lazy(() => import('./Info').then((m) => ({ default: m.Info
 const InteriorWorkbench = lazy(() => import('./Interior').then((m) => ({ default: m.InteriorWorkbench })));
 const QualityCenter = lazy(() => import('./Quality').then((m) => ({ default: m.QualityCenter })));
 const CoverCheck = lazy(() => import('./Quality').then((m) => ({ default: m.CoverCheck })));
+const LegalCenter = lazy(() => import('./LegalCenter').then((m) => ({ default: m.LegalCenter })));
 const SetWorkbench = lazy(() => import('./SetPage').then((m) => ({ default: m.SetWorkbench })));
 
 function Loading() {
@@ -23,7 +24,7 @@ export function App() {
   const route = useRoute();
   return (
     <>
-      {route.view === 'library' ? <Library /> : <ProjectFrame route={route}>{(p) => <Suspense fallback={<Loading />}><WorkspaceView project={p} route={route} /></Suspense>}</ProjectFrame>}
+      {route.view === 'library' ? <Library /> : route.view === 'legal' ? <Suspense fallback={<Loading />}><LegalCenter section={route.section} /></Suspense> : <ProjectFrame route={route}>{(p) => <Suspense fallback={<Loading />}><WorkspaceView project={p} route={route} /></Suspense>}</ProjectFrame>}
       <Global />
     </>
   );

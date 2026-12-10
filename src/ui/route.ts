@@ -28,7 +28,10 @@ export const WORKSPACE_PANELS: Record<Workspace, readonly string[]> = {
 
 export const WORKSPACES = Object.keys(WORKSPACE_PANELS) as Workspace[];
 
-export type Route = { view: 'library' } | { view: 'project'; id: string; ws: Workspace; panel: string };
+export type LegalSection = 'overview' | 'license' | 'psg' | 'software' | 'fonts' | 'art' | 'icc' | 'csl' | 'source';
+export const LEGAL_SECTIONS: LegalSection[] = ['overview', 'license', 'psg', 'software', 'fonts', 'art', 'icc', 'csl', 'source'];
+
+export type Route = { view: 'library' } | { view: 'legal'; section: LegalSection } | { view: 'project'; id: string; ws: Workspace; panel: string };
 
 export function projectRoute(id: string, ws: Workspace, panel?: string): Route {
   const panels = WORKSPACE_PANELS[ws];
@@ -48,6 +51,7 @@ export function interiorTabRoute(id: string, tab: InteriorTab): Route {
  */
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  if (parts[0] === 'legal') return { view: 'legal', section: LEGAL_SECTIONS.includes(parts[1] as LegalSection) ? (parts[1] as LegalSection) : 'overview' };
   const id = parts[1] ? decodeURIComponent(parts[1]) : '';
   if (!id) return { view: 'library' };
   if (parts[0] === 'p') {
@@ -67,6 +71,7 @@ export function parseRoute(hash: string): Route {
 
 export function routeHref(r: Route): string {
   if (r.view === 'library') return '#/';
+  if (r.view === 'legal') return r.section === 'overview' ? '#/legal' : `#/legal/${r.section}`;
   return `#/p/${encodeURIComponent(r.id)}/${r.ws}/${r.panel}`;
 }
 

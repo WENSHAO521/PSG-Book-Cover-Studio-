@@ -73,6 +73,18 @@ function applyProjectEdit(project: Project, recipe: (draft: Project) => void): P
   });
 }
 
+/**
+ * 暫離編輯器（例如查看法律與授權中心）時保留這本書的編輯工作階段：
+ * 回來時若書稿未在別處被改動，就沿用記憶體中的復原紀錄與目前分冊，不重新開啟。
+ */
+let parkedProject: string | null = null;
+export function parkEditorSession(id: string) { parkedProject = id; }
+export function takeParkedSession(id: string): boolean {
+  const hit = parkedProject === id;
+  parkedProject = null;
+  return hit;
+}
+
 export const useEditor = create<EditorState>((set, get) => ({
   project: null,
   past: [],

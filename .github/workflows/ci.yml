@@ -104,6 +104,8 @@ jobs:
           path: |
             test-results/**/field-rhythm-*.png
             test-results/**/book-title-*.png
+            test-results/**/ui-proof-*.png
+            test-results/**/library-legal-*.png
             test-results/**/error-context.md
           if-no-files-found: ignore
           retention-days: 3
