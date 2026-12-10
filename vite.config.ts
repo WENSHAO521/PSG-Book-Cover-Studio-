@@ -25,7 +25,7 @@ function woff2Only(): Plugin {
   };
 }
 
-/** design/interior/ 下的總覽頁與 48 款設計樣張 */
+/** design/interior/ 下的總覽頁與各款正文模板設計樣張 */
 function designPages(): Record<string, string> {
   const root = 'design/interior';
   const pages: Record<string, string> = { 'design-interior': `${root}/index.html` };

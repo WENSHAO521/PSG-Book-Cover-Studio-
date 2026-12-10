@@ -64,9 +64,6 @@ export function headingLabel(chapter: number, counters: number[], level: 2 | 3 |
   const parts = [chapter > 0 ? String(chapter) : '', ...counters.slice(0, level - 1).map(String)].filter(Boolean);
   return parts.join('.');
 }
-
-export const figureWord = (script: ChineseScript, en: boolean) => (en ? 'Figure' : script === 'tc' ? '圖' : '图');
-export const tableWord = (en: boolean) => (en ? 'Table' : '表');
 export const continuedWord = (script: ChineseScript, en: boolean) => (en ? '(continued)' : script === 'tc' ? '（續）' : '（续）');
 
 // ---------- 行內 ----------

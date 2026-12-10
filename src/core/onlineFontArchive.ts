@@ -131,15 +131,6 @@ export async function removeStagedArchive(key:string):Promise<void>{
     return entries.filter(x=>x.key!==key);
   },STORE);
 }
-/** Explicit cleanup of staging only; admitted resources must be retained. */
-export async function clearStagedArchives():Promise<void>{
-  if(!STORE)throw Error('不支援 IndexedDB');
-  await update<unknown>('entries',raw=>{
-    if(raw===undefined)return [];
-    if(!Array.isArray(raw)||!raw.every(x=>stagedArchiveSize(x)>0))throw Error('資源索引損壞');
-    return (raw as StagedArchive[]).filter(x=>!!x.admission);
-  },STORE);
-}
 export async function stageOnlineArchive(spec:ArchiveSpec,signal:AbortSignal,onProgress?:(bytes:number)=>void,expectedIntegrity?:string):Promise<ArchiveSummary>{
   if(!STORE)throw Error('不支援 IndexedDB');
   const alive=()=>{if(signal.aborted)throw Error('已取消取得套件');};

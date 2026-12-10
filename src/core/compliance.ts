@@ -1,6 +1,6 @@
 import { fieldLabel, hiddenEssentials } from './colophonFields';
 import { PUBLICATION_TYPE_LABELS, PD_BASES, recordCovers, recordRegions, rightsRecordsForPdf, SCOPE_LABELS, type PublicationType, type RightsScope } from './rights';
-import { assignmentReady, isbnAssignmentFor, isbnAssignmentStatus, isbnDigits, isbnGroup, isbnUses, validateIsbn, type IsbnUse } from './isbn';
+import { assignmentReady, isbnAssignmentFor, isbnAssignmentStatus, isbnGroup, isbnUses, validateIsbn, type IsbnUse } from './isbn';
 import { publishingOutputErrors } from './publishingRules';
 import { legalProfile } from './jurisdictionLaw';
 import { coversMedium, marketsOf } from './rightsRegions';
@@ -219,12 +219,5 @@ export function formalOutputErrors(p: Project, medium: 'print' | 'epub' | 'pdf' 
   const errors=complianceReport(p, medium, volume).filter((x) => x.level === 'error').map((x) => x.message);
   errors.push(...onlineFontOutputErrors(p));
   return errors;
-}
-
-/** ISBN 欄位附近顯示的簡短狀態。 */
-export function isbnStateLabel(p: Project, raw: string, product: 'print' | 'epub' | 'pdf' | 'set', volumeId?: string): { state: 'empty' | 'invalid' | 'format-valid' | 'assigned' | 'mismatch'; label: string } {
-  if (!raw.trim()) return { state: 'empty', label: '未填' };
-  const status = isbnAssignmentStatus(p.content.colophon.isbnRecords, { digits: isbnDigits(raw), raw, product, ...(volumeId ? { volumeId } : {}) });
-  return { state: status, label: { invalid: '格式有誤', 'format-valid': '格式有效・未確認獲配', assigned: '已正式獲配', mismatch: '登記用途不符' }[status] };
 }
 

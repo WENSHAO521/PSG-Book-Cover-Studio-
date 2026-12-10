@@ -29,9 +29,6 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 /** 全景印務標誌（與 QjywMark 相同的圖形），版權頁裡提到全景印務的那一行前面用。 */
 const MARK_SVG = '<svg class="cp-mark" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="4" width="48" height="56" rx="5" fill="#c8102e"/><rect x="2" y="24" width="60" height="16" fill="#ffffff"/><path d="M2 36.5C10 36.5 13 30 19 30S26 34.5 32 34.5 40 27 46 27 55 33 62 33" fill="none" stroke="#16181d" stroke-width="3.2"/></svg>';
 
-/** 兼容需要逐行讀取舊版聲明的呼叫端。 */
-export const noticeLines = (s: string) => s.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-
 const mentionsQjyw = (s: string) => /全景印[務务]/.test(s);
 
 type Section = PublicationSection;

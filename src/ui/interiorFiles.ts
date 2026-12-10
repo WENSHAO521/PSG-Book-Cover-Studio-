@@ -9,12 +9,6 @@ const MAX_EDGE = 4000;
 const IMAGE_EXT = /\.(png|jpe?g|webp|gif|svg|bmp|avif)$/i;
 const TEXT_EXT = /\.(md|markdown|mdown|mkd|txt)$/i;
 
-/** 抽樣判斷是不是線稿：幾乎全是灰階，而且大多是接近純白或純黑的像素。 */
-export function isLineArt(ctx: CanvasRenderingContext2D, width: number, height: number): boolean {
-  const data = ctx.getImageData(0, 0, width, height).data;
-  return isLineArtPixels(data);
-}
-
 export function isLineArtPixels(data: Uint8ClampedArray | number[]): boolean {
   const px = data.length / 4;
   const step = Math.max(1, Math.floor(px / 40000));

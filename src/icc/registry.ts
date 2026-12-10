@@ -1,8 +1,4 @@
-/** PSG Open Color Profiles 1.0 — pinned, unmodified Amethyst candidates.
- * Upstream explicitly labels these profiles experimental. No press approval implied.
- * Source generation script and full CC0 license are recorded in this directory.
- */
-export const OPEN_ICC_SOURCE_REVISION = '5a36861414d0b634d6f7a1d34ffa4dd2a895a92e';
+
 export const OPEN_ICC_PROFILES = [
   {
     "id": "psg-open-v1-fogra51",

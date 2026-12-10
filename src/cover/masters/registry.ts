@@ -8,7 +8,6 @@ export const SERIES: { id: SeriesId; zh: string; en: string }[] = [
   ...LAYOUT_SERIES.map((s) => ({ ...s })),
 ];
 
-export { wenheng as WENHENG } from './defs/wenheng';
 
 /** 現行母版：文衡（基礎盤）＋ A–F 六個方向的版式母版。舊 02–50 已退役，舊書稿讀檔時自動換成對應新款。 */
 export const MASTERS: MasterDef[] = [wenheng, ...LAYOUT_MASTERS];

@@ -601,24 +601,6 @@
 .ip-case-anchor { margin: .15em 0 .35em; font-size: .85em; text-align: start; text-indent: 0; }
 .ip-case-anchor > a { color: var(--ink); text-decoration: underline; text-underline-offset: .15em; }
 
-/* Data Studies: one 7:5 proportional two-flow grid, same CSS for measurement
- * and output. The divider follows the real gutter, not the page centre.
- * Missing variables (narrow trim) preserve the equal-column fallback. */
-.ip-book.tpl-psg-shuju.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:nth-child(2):last-child) {
-  grid-template-columns: minmax(0,var(--asym-first,1fr)) minmax(0,var(--asym-second,1fr));
-}
-.ip-book.has-column-rule.tpl-psg-shuju.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:first-child:not(:empty) + .ip-frame:last-child:not(:empty)) { background: linear-gradient(#d2d2d2,#d2d2d2) var(--asym-rule,50%) center / .4pt 100% no-repeat; }
-
-/* Maritime: twelve actual tracks, with 8+4 spans. Equal-column fallback
- * when the geometry is rejected; no change to TOC or opening grids. */
-.ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:nth-child(2):last-child) {
-  grid-template-columns: var(--module-tracks,repeat(2,minmax(0,1fr)));
-  column-gap: var(--module-gap,var(--col-gap,6mm));
-}
-.ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:nth-child(2):last-child) > .ip-frame:first-child { grid-column: var(--module-first,auto); }
-.ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:nth-child(2):last-child) > .ip-frame:nth-child(2) { grid-column: var(--module-second,auto); }
-.ip-book.has-column-rule.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:first-child:not(:empty) + .ip-frame:last-child:not(:empty)) { background: linear-gradient(#d2d2d2,#d2d2d2) var(--module-rule,50%) center / .4pt 100% no-repeat; }
-
 /* Explicit figure bands use the same twelve-track grid as the body. The
  * band consumes page height; body text continues underneath, not beside it. */
 .ip-module-band {
@@ -641,15 +623,6 @@
 .ip-parallel-label { margin: 0 0 .35em; font-family: var(--f-head); font-size: .78em; font-weight: 600; color: var(--accent); text-indent: 0; }
 .ip-parallel-text { margin: 0; text-indent: 0; text-align: start; }
 
-/* Pilot line rhythm: prevent adjacent margin collapse so measured advances
- * remain exactly reproducible in both the workspace and printed page. */
-.ip-book:is(.tpl-psg-xueyuan,.tpl-psg-international):not(.is-vertical) .kind-body .ip-frame {
-  display: flex; flex-direction: column; align-items: stretch;
-}
-.ip-book:is(.tpl-psg-xueyuan,.tpl-psg-international):not(.is-vertical) .kind-body .ip-frame > * {
-  flex: none;
-}
-
 /* Facing-page text uses the entire physical body width. The paired leaves
  * remain separate print pages, with normal binding margins and folios. */
 .ip-facing-text { display: flow-root; padding-block-start: .5em; border-block-start: .35pt solid currentColor; }
@@ -667,17 +640,6 @@
 .ip-note-next { font-size: .9em; font-weight: 500; white-space: nowrap; }
 .ip-note-continuation { overflow-wrap: anywhere; }
 .ip-span > .ip-note-cont-page { width: 100%; box-sizing: border-box; }
-
-/* Vertical-rl line-box pilot. Inline tracks run top-to-bottom, while flex
- * block progression is right-to-left. Missing geometry leaves legacy flow. */
-.ip-book.is-vertical:is(.tpl-psg-yunzhang,.tpl-psg-hexu) .kind-body .ip-cols {
-  grid-template-columns: var(--vertical-flow-tracks,none);
-  column-gap: var(--vertical-flow-gap,var(--col-gap,6mm));
-}
-.ip-book.is-vertical:is(.tpl-psg-yunzhang,.tpl-psg-hexu) .kind-body .ip-frame {
-  display: flex; flex-direction: column; align-items: stretch;
-}
-.ip-book.is-vertical:is(.tpl-psg-yunzhang,.tpl-psg-hexu) .kind-body .ip-frame > * { flex: none; }
 
 /* Semantic editorial components: restrained grayscale-readable structures. */
 .ip-box-policy-brief { border-inline-start: 1.2pt solid var(--accent); background: var(--box-bg); }

@@ -157,18 +157,6 @@ export function setStyleProp(it: Interior, scope: Exclude<StyleScope, { level: '
   tidy(it);
 }
 
-/** 套用前顯示影響範圍：會改變外觀的章節數。 */
-export function scopeImpact(it: Interior, scope: StyleScope, volumeIds: string[]): { chapters: number; label: string } {
-  const body = it.chapters;
-  switch (scope.level) {
-    case 'book': return { chapters: body.length, label: '全書' };
-    case 'volume': return { chapters: body.filter((c) => volumeIds[c.volume] === scope.id).length, label: '本冊' };
-    case 'pageType': return { chapters: body.filter((c) => (scope.id === 'front' ? c.kind === 'front' : scope.id === 'back' ? c.kind === 'back' : c.kind === 'body')).length, label: '指定頁面類型' };
-    case 'chapter': return { chapters: 1, label: '本章' };
-    case 'chapters': return { chapters: scope.ids.length, label: '選取的章節' };
-  }
-}
-
 function tidy(it: Interior): void {
   const st = it.styles;
   if (!st) return;
