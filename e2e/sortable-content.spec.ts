@@ -48,7 +48,7 @@ for (const theme of ['light', 'dark'] as const) {
       });
       expect(geometry.ordered).toBe(true);
       expect(geometry.fits).toBe(true);
-      await list.screenshot({ path: info.outputPath('sortable-' + theme + '-' + width + '.png'), animations: 'disabled' });
+      await list.screenshot({ path: info.outputPath('ui-proof-sortable-' + theme + '-' + width + '.png'), animations: 'disabled' });
     }
     await expect(page.locator('.save-state')).toHaveText('已儲存', { timeout: 15000 });
     await page.reload();
@@ -83,4 +83,74 @@ test('structured research values and book keywords share sorting controls', asyn
   await expect(keywords.locator('input').first()).toHaveValue('關鍵詞乙');
   await keywords.getByRole('button', { name: '刪除關鍵詞 1', exact: true }).click();
   await expect(keywords.locator('input').first()).toHaveValue('關鍵詞甲');
+});
+
+test('each sort has a separate undo step and Escape cancels a drag', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/cover/flaps`);
+  const list = page.getByRole('group', { name: '著作簡介', exact: true });
+  const inputs = list.locator('textarea');
+  while (await inputs.count() < 3) await list.getByRole('button', { name: '新增段落' }).click();
+  for (const [i, value] of ['甲', '乙', '丙'].entries()) await inputs.nth(i).fill(value);
+  const read = () => inputs.evaluateAll(els => els.map(el => (el as HTMLTextAreaElement).value));
+  const before = await read();
+  const grips = list.locator('.sort-grip');
+  await grips.first().focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(grips.nth(1)).toBeFocused();
+  const once = await read();
+  await page.keyboard.press('ArrowDown');
+  await expect(inputs.nth(2)).toHaveValue('甲');
+  const undo = page.getByRole('button', { name: '復原', exact: true });
+  await undo.click();
+  expect(await read()).toEqual(once);
+  await undo.click();
+  expect(await read()).toEqual(before);
+
+  await list.locator('.sortable-row').nth(1).scrollIntoViewIfNeeded();
+  const start = await grips.first().boundingBox();
+  const end = await inputs.nth(1).boundingBox();
+  if (!start || !end) throw new Error('Missing cancel test geometry');
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 8 });
+  await expect(list.locator('[data-sort-over="after"]')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(list.locator('[data-sort-source]')).toHaveCount(0);
+  await page.mouse.up();
+  expect(await read()).toEqual(before);
+});
+
+test('long content list auto-scrolls only its editor panel during drag', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/cover/flaps`);
+  const list = page.getByRole('group', { name: '著作簡介', exact: true });
+  const inputs = list.locator('textarea');
+  while (await inputs.count() < 12) await list.getByRole('button', { name: '新增段落' }).click();
+  await inputs.first().fill('第一段測試');
+  const before = await inputs.evaluateAll(els => els.map(el => (el as HTMLTextAreaElement).value));
+  const panel = page.locator('.panel-scroll').filter({ has: list });
+  await expect(panel).toHaveCount(1);
+  const grip = list.locator('.sort-grip').first();
+  await grip.scrollIntoViewIfNeeded();
+  const start = await grip.boundingBox();
+  const bounds = await panel.boundingBox();
+  if (!start || !bounds) throw new Error('Missing scroll geometry');
+  const scroll = () => panel.evaluate(el => el.scrollTop);
+  const initial = await scroll();
+  const bottom = Math.min(900, bounds.y + bounds.height);
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(start.x + start.width / 2, bottom - 10, { steps: 10 });
+  await expect.poll(scroll).toBeGreaterThan(initial + 100);
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(list.locator('[data-sort-source]')).toHaveCount(0);
+  expect(await inputs.evaluateAll(els => els.map(el => (el as HTMLTextAreaElement).value))).toEqual(before);
+  const stopped = await scroll();
+  // Allow queued animation callbacks to settle, then ensure scrolling stopped.
+  await page.waitForTimeout(200);
+  expect(await scroll()).toBe(stopped);
 });
