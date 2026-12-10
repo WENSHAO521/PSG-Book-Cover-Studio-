@@ -1,0 +1,917 @@
+{
+  "schemaVersion": 1,
+  "mode": "review-only",
+  "releaseReady": false,
+  "technicalChecksPassed": false,
+  "localReview": true,
+  "jointReview": true,
+  "knownHistoricalMatches": 8,
+  "blockers": [
+    "notices:collection-gaps",
+    "distribution:notice-obligations-not-reviewed",
+    "distribution:psg-parser-ownership-and-release-license-unreviewed",
+    "distribution:wasm-transitive-and-toolchain-attribution-not-reviewed",
+    "distribution:asset-rights-and-runtime-sbom-not-reviewed",
+    "legacy:deployment-and-artifact-content-not-reviewed"
+  ],
+  "checks": {
+    "sourceICC": {
+      "exitCode": 0,
+      "report": {
+        "schemaVersion": 1,
+        "mode": "source",
+        "passed": true,
+        "expectedCount": 14,
+        "found": [
+          {
+            "path": "src/icc/ISOcoated_v2_300_mth.icc",
+            "condition": "FOGRA39",
+            "sha256": "334dbaf67dee77bb9adee00f649f40f162e15c9bd614e7fa7cfb9bd030d874f4",
+            "disposition": "trial"
+          },
+          {
+            "path": "src/icc/PSOcoated_v3_300_mth.icc",
+            "condition": "FOGRA51",
+            "sha256": "5eaa361c344838cb6c46643c2be12cf844c6e9f9af3abc25e8146fce0e83e5b5",
+            "disposition": "trial"
+          },
+          {
+            "path": "src/icc/PSOuncoated_ISO12647_300_mth.icc",
+            "condition": "FOGRA47",
+            "sha256": "bc17051bc07803ac06c01b3442226d6347329577d7b20845bc1b791a8449b49c",
+            "disposition": "trial"
+          },
+          {
+            "path": "src/icc/PSOuncoated_v3_300_mth.icc",
+            "condition": "FOGRA52",
+            "sha256": "4fd42bd1d3f6740119273b74c747d42337c2bea9b30c8429d946edbaed471ddc",
+            "disposition": "trial"
+          },
+          {
+            "path": "src/icc/candidates/GRACoL2006coated_310_mth.icc",
+            "condition": "TR006",
+            "sha256": "9d660f18342de8741423d0f052fdb52e0a0a27cdbecf1e5b04f45ce88789e1fd",
+            "disposition": "isolated"
+          },
+          {
+            "path": "src/icc/candidates/GRACoL2013coated_320_mth.icc",
+            "condition": "CRPC6",
+            "sha256": "ef45e0593ad933b263811f545c2e0de00cfd8045b11be844530360b3fdcd2ba3",
+            "disposition": "trial"
+          },
+          {
+            "path": "src/icc/candidates/GRACoL2013newspaper_240_mth.icc",
+            "condition": "CRPC1",
+            "sha256": "46fb2111340a0b5e8467a780a4170049619916217e15a3609c17e1ab8f47e88a",
+            "disposition": "isolated"
+          },
+          {
+            "path": "src/icc/candidates/GRACoL2013uncoated_260_mth.icc",
+            "condition": "CRPC3",
+            "sha256": "1c095c54306e4498fdbc34eff3dc1b2e60ee43ebe394fbb332c3eeb1caa87907",
+            "disposition": "isolated"
+          },
+          {
+            "path": "src/icc/candidates/ISOcoated_v1_300_mth.icc",
+            "condition": "FOGRA27",
+            "sha256": "63ac122a522f51e9f2334d9935270680fef52204b4f94497a95d543a5a95f53b",
+            "disposition": "trial"
+          },
+          {
+            "path": "src/icc/candidates/ISOuncoated_v1_300_mth.icc",
+            "condition": "FOGRA29",
+            "sha256": "364cc640b9e407f1585eaef8624e61c679520aea2665281a2e0ebeea1201cf8c",
+            "disposition": "trial"
+          },
+          {
+            "path": "src/icc/candidates/ISOwebcoated_v1_300_mth.icc",
+            "condition": "FOGRA28",
+            "sha256": "832f860f34da4f4348a6326624f48fdfb3406112dcbce750b0d6b30bc10ed637",
+            "disposition": "trial"
+          },
+          {
+            "path": "src/icc/candidates/JapanColor2011coated_350_mth.icc",
+            "condition": "JCS2011",
+            "sha256": "8836c28126ddd3bd7f95449ca16da5d8077a42ed60eb9e86a130dbdab4f249d9",
+            "disposition": "trial"
+          },
+          {
+            "path": "src/icc/candidates/SWOP2006coated_300_mth.icc",
+            "condition": "TR003",
+            "sha256": "e30370d47804f281071c9786970714b1dbf4e62b4aac03096d3c257304f962b1",
+            "disposition": "isolated"
+          },
+          {
+            "path": "src/icc/candidates/SWOP2013coated_260_mth.icc",
+            "condition": "CRPC5",
+            "sha256": "618d5e10d75ceed06f07449b629b013203aa0072912776babb06fce95cddbade",
+            "disposition": "isolated"
+          }
+        ],
+        "issues": [],
+        "limitations": [
+          "Standalone files only; excludes embedded ICC, archives and encoded payloads.",
+          "Source excludes designated local build/dependency folders.",
+          "No history, deployment, cache or legal rights determination."
+        ]
+      }
+    },
+    "distributionICC": {
+      "exitCode": 0,
+      "report": {
+        "schemaVersion": 1,
+        "mode": "dist",
+        "passed": true,
+        "expectedCount": 9,
+        "found": [
+          {
+            "path": "assets/GRACoL2013coated_320_mth-rcS6tK2M.icc",
+            "condition": "CRPC6",
+            "sha256": "ef45e0593ad933b263811f545c2e0de00cfd8045b11be844530360b3fdcd2ba3",
+            "disposition": "trial"
+          },
+          {
+            "path": "assets/ISOcoated_v1_300_mth-DsT1GPYp.icc",
+            "condition": "FOGRA27",
+            "sha256": "63ac122a522f51e9f2334d9935270680fef52204b4f94497a95d543a5a95f53b",
+            "disposition": "trial"
+          },
+          {
+            "path": "assets/ISOcoated_v2_300_mth-CnPZyXx5.icc",
+            "condition": "FOGRA39",
+            "sha256": "334dbaf67dee77bb9adee00f649f40f162e15c9bd614e7fa7cfb9bd030d874f4",
+            "disposition": "trial"
+          },
+          {
+            "path": "assets/ISOuncoated_v1_300_mth-BsN7frjY.icc",
+            "condition": "FOGRA29",
+            "sha256": "364cc640b9e407f1585eaef8624e61c679520aea2665281a2e0ebeea1201cf8c",
+            "disposition": "trial"
+          },
+          {
+            "path": "assets/ISOwebcoated_v1_300_mth-Txr1A4f1.icc",
+            "condition": "FOGRA28",
+            "sha256": "832f860f34da4f4348a6326624f48fdfb3406112dcbce750b0d6b30bc10ed637",
+            "disposition": "trial"
+          },
+          {
+            "path": "assets/JapanColor2011coated_350_mth-DsBViTnO.icc",
+            "condition": "JCS2011",
+            "sha256": "8836c28126ddd3bd7f95449ca16da5d8077a42ed60eb9e86a130dbdab4f249d9",
+            "disposition": "trial"
+          },
+          {
+            "path": "assets/PSOcoated_v3_300_mth-D89oKnXJ.icc",
+            "condition": "FOGRA51",
+            "sha256": "5eaa361c344838cb6c46643c2be12cf844c6e9f9af3abc25e8146fce0e83e5b5",
+            "disposition": "trial"
+          },
+          {
+            "path": "assets/PSOuncoated_ISO12647_300_mth-DE-kBoAq.icc",
+            "condition": "FOGRA47",
+            "sha256": "bc17051bc07803ac06c01b3442226d6347329577d7b20845bc1b791a8449b49c",
+            "disposition": "trial"
+          },
+          {
+            "path": "assets/PSOuncoated_v3_300_mth-DEmyKicT.icc",
+            "condition": "FOGRA52",
+            "sha256": "4fd42bd1d3f6740119273b74c747d42337c2bea9b30c8429d946edbaed471ddc",
+            "disposition": "trial"
+          }
+        ],
+        "issues": [],
+        "limitations": [
+          "Standalone files only; excludes embedded ICC, archives and encoded payloads.",
+          "Source excludes designated local build/dependency folders.",
+          "No history, deployment, cache or legal rights determination."
+        ]
+      }
+    },
+    "resourceInventory": {
+      "exitCode": 0,
+      "report": {
+        "schemaVersion": 1,
+        "passed": true,
+        "assets": 251,
+        "packages": 541,
+        "missingDeclaredPackageLicenses": [],
+        "assetReviewRequired": [
+          "docs/colophon-comparison.png",
+          "docs/cover-masters/baseline/wenheng-classic-flapped.png",
+          "docs/project-introduction/color.png",
+          "docs/project-introduction/cover.png",
+          "docs/project-introduction/delivery.png",
+          "docs/project-introduction/editorial.png",
+          "docs/project-introduction/workflow.png",
+          "public/apple-touch-icon.png",
+          "public/favicon-32.png",
+          "public/favicon.svg",
+          "public/icon-512.png",
+          "public/masters/concept/m01.png",
+          "public/masters/concept/m02.png",
+          "public/masters/concept/m03.png",
+          "public/masters/concept/m04.png",
+          "public/masters/concept/m05.png",
+          "public/masters/concept/m06.png",
+          "public/masters/concept/m07.png",
+          "public/masters/concept/m08.png",
+          "public/masters/concept/m09.png",
+          "public/masters/concept/m10.png",
+          "public/masters/concept/m11.png",
+          "public/masters/concept/m12.png",
+          "public/masters/concept/m13.png",
+          "public/masters/concept/m14.png",
+          "public/masters/concept/m15.png",
+          "public/masters/concept/m16.png",
+          "public/masters/concept/m17.png",
+          "public/masters/concept/m18.png",
+          "public/masters/concept/m19.png",
+          "public/masters/concept/m20.png",
+          "public/masters/concept/m21.png",
+          "public/masters/concept/m22.png",
+          "public/masters/concept/m23.png",
+          "public/masters/concept/m24.png",
+          "public/masters/concept/m25.png",
+          "public/masters/concept/m26.png",
+          "public/masters/concept/m27.png",
+          "public/masters/concept/m28.png",
+          "public/masters/concept/m29.png",
+          "public/masters/concept/m30.png",
+          "public/masters/concept/m31.png",
+          "public/masters/concept/m32.png",
+          "public/masters/concept/m33.png",
+          "public/masters/concept/m34.png",
+          "public/masters/concept/m35.png",
+          "public/masters/concept/m36.png",
+          "public/masters/concept/m37.png",
+          "public/masters/concept/m38.png",
+          "public/masters/concept/m39.png",
+          "public/masters/concept/m40.png",
+          "public/masters/concept/m41.png",
+          "public/masters/concept/m42.png",
+          "public/masters/concept/m43.png",
+          "public/masters/concept/m44.png",
+          "public/masters/concept/m45.png",
+          "public/masters/concept/m46.png",
+          "public/masters/concept/m47.png",
+          "public/masters/concept/m48.png",
+          "src/fonts/brush/qj-maobi/qj-maobi-000.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-001.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-002.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-003.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-004.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-005.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-006.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-007.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-008.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-009.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-010.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-011.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-012.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-013.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-014.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-015.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-016.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-017.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-018.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-019.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-020.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-021.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-022.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-023.woff2",
+          "src/fonts/brush/qj-maobi/qj-maobi-024.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-000.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-001.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-002.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-003.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-004.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-005.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-006.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-007.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-008.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-009.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-010.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-011.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-012.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-013.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-014.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-015.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-016.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-017.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-018.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-019.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-020.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-021.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-022.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-023.woff2",
+          "src/fonts/brush/qj-xingshu/qj-xingshu-024.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-000.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-001.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-002.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-003.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-004.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-005.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-006.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-007.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-008.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-009.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-010.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-011.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-012.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-013.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-014.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-015.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-016.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-017.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-018.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-019.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-020.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-021.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-022.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-023.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-024.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-025.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-026.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-027.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-028.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-029.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-030.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-031.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-032.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-033.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-034.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-035.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-036.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-037.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-038.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-039.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-040.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-041.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-042.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-043.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-044.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-045.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-046.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-047.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-048.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-049.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-050.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-051.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-052.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-053.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-054.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-055.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-056.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-057.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-058.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-059.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-060.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-061.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-062.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-063.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-064.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-065.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-066.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-067.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-068.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-069.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-070.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-071.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-072.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-073.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-074.woff2",
+          "src/fonts/chuanming/qj-chuanming/qj-chuanming-075.woff2",
+          "src/interior/csl/american-medical-association.csl",
+          "src/interior/csl/apa.csl",
+          "src/interior/csl/chicago-author-date.csl",
+          "src/interior/csl/chicago-notes-bibliography.csl",
+          "src/interior/csl/china-national-standard-gb-t-7714-2015-author-date.csl",
+          "src/interior/csl/china-national-standard-gb-t-7714-2015-note.csl",
+          "src/interior/csl/china-national-standard-gb-t-7714-2015-numeric.csl",
+          "src/interior/csl/china-national-standard-gb-t-7714-2025-author-date.csl",
+          "src/interior/csl/china-national-standard-gb-t-7714-2025-note.csl",
+          "src/interior/csl/china-national-standard-gb-t-7714-2025-numeric.csl",
+          "src/interior/csl/harvard-cite-them-right.csl",
+          "src/interior/csl/ieee.csl",
+          "src/interior/csl/locales-en-US.xml",
+          "src/interior/csl/locales-zh-CN.xml",
+          "src/interior/csl/locales-zh-TW.xml",
+          "src/interior/csl/modern-language-association.csl",
+          "src/interior/csl/nlm-citation-sequence.csl",
+          "src/template/psg-logo.svg",
+          "vendor/lcms-wasm-1.0.5-psg.tgz",
+          "vendor/psg-brotli-wasm-2.3.2-review.1.tgz",
+          "vendor/psg-date-parser-1.0.0-review.1.tgz",
+          "vendor/psg-name-parser-1.0.0-review.1.tgz"
+        ],
+        "issues": [],
+        "limitations": [
+          "Tracked selected paths only; not a full build/SBOM or runtime asset scan.",
+          "License metadata and evidence presence are not legal clearance or proof of attribution."
+        ]
+      }
+    },
+    "historicalICC": {
+      "exitCode": 0,
+      "report": {
+        "schemaVersion": 1,
+        "head": "934612ef9a28cdec90f5b59e7a4e21be0db91016",
+        "shallow": false,
+        "localRefs": [
+          "refs/heads/verify/psg-joint-dependency-v1",
+          "refs/remotes/origin/claude/md-align-blocks",
+          "refs/remotes/origin/claude/md-align-fixes",
+          "refs/remotes/origin/claude/project-thread-0712ae",
+          "refs/remotes/origin/claude/project-thread-0ejv3h",
+          "refs/remotes/origin/claude/project-thread-1favkt",
+          "refs/remotes/origin/claude/project-thread-3s1v6m",
+          "refs/remotes/origin/claude/project-thread-4vhn3x",
+          "refs/remotes/origin/claude/project-thread-8mowbt",
+          "refs/remotes/origin/claude/project-thread-9519tb",
+          "refs/remotes/origin/claude/project-thread-aiukbi",
+          "refs/remotes/origin/claude/project-thread-bjjq73",
+          "refs/remotes/origin/claude/project-thread-cqyel3",
+          "refs/remotes/origin/claude/project-thread-ct0ozv",
+          "refs/remotes/origin/claude/project-thread-cy0m3a",
+          "refs/remotes/origin/claude/project-thread-cy0m3a-newbook",
+          "refs/remotes/origin/claude/project-thread-dz8i57",
+          "refs/remotes/origin/claude/project-thread-ec1p7l",
+          "refs/remotes/origin/claude/project-thread-fcatr9",
+          "refs/remotes/origin/claude/project-thread-fjeysx",
+          "refs/remotes/origin/claude/project-thread-gypp0z",
+          "refs/remotes/origin/claude/project-thread-i71uzd",
+          "refs/remotes/origin/claude/project-thread-kadw09",
+          "refs/remotes/origin/claude/project-thread-kpgabp",
+          "refs/remotes/origin/claude/project-thread-lm7tz5",
+          "refs/remotes/origin/claude/project-thread-n01mwd",
+          "refs/remotes/origin/claude/project-thread-n1hlqc",
+          "refs/remotes/origin/claude/project-thread-onttrc",
+          "refs/remotes/origin/claude/project-thread-oufp7t",
+          "refs/remotes/origin/claude/project-thread-ouhcdn",
+          "refs/remotes/origin/claude/project-thread-p87s9p",
+          "refs/remotes/origin/claude/project-thread-qw8n23",
+          "refs/remotes/origin/claude/project-thread-tnv7q4",
+          "refs/remotes/origin/claude/project-thread-twq479",
+          "refs/remotes/origin/claude/project-thread-w47k3y",
+          "refs/remotes/origin/claude/project-thread-w71lm7",
+          "refs/remotes/origin/claude/project-thread-wcrjg0",
+          "refs/remotes/origin/claude/project-thread-x1qsbh",
+          "refs/remotes/origin/claude/project-thread-x8pkmv",
+          "refs/remotes/origin/claude/project-thread-xjou77",
+          "refs/remotes/origin/claude/project-thread-zet3w0",
+          "refs/remotes/origin/claude/project-thread-zl638t",
+          "refs/remotes/origin/claude/project-thread-zl638t-extras",
+          "refs/remotes/origin/claude/project-thread-zl638t-mathfit",
+          "refs/remotes/origin/claude/project-thread-zl638t-templates",
+          "refs/remotes/origin/codex/fix-publishing-export-validation",
+          "refs/remotes/origin/codex/publishing-rules-v2",
+          "refs/remotes/origin/codex/show-standard-copyright-statement",
+          "refs/remotes/origin/feat/a01-wenheng-42-custom-opening",
+          "refs/remotes/origin/feat/colophon-rights-templates",
+          "refs/remotes/origin/feat/editorial-masters-2-grid-kernel",
+          "refs/remotes/origin/feat/editorial-masters-2-margin-pilot",
+          "refs/remotes/origin/feat/editorial-masters-2-r1",
+          "refs/remotes/origin/feat/editorial-masters-2-r2-design",
+          "refs/remotes/origin/feat/editorial-masters-2-r3-pilot",
+          "refs/remotes/origin/feat/editorial-masters-2-r7-eastasia-and-beyond",
+          "refs/remotes/origin/feat/editorial-masters-2-r84-proof-artifacts",
+          "refs/remotes/origin/feat/editorial-masters-2-r842-cultural-art",
+          "refs/remotes/origin/feat/editorial-masters-2-toc-clean-print",
+          "refs/remotes/origin/feat/editorial-masters-3-a01-a06",
+          "refs/remotes/origin/feat/font-registry-post-merge-ci-20261210",
+          "refs/remotes/origin/feat/licensed-dependency-migration",
+          "refs/remotes/origin/feat/open-color-profiles-v1-1",
+          "refs/remotes/origin/feat/print-engine-layout-parity",
+          "refs/remotes/origin/feat/professional-colophon",
+          "refs/remotes/origin/feat/psg-design-system-2-1-refinement",
+          "refs/remotes/origin/feat/psg-design-system-2-p1-foundation",
+          "refs/remotes/origin/feat/resource-compliance-v1",
+          "refs/remotes/origin/feat/set-toc-style",
+          "refs/remotes/origin/feat/studio-performance-1",
+          "refs/remotes/origin/fix/a01-wenheng-42-visual-fidelity",
+          "refs/remotes/origin/fix/colophon-editor-spacing",
+          "refs/remotes/origin/fix/colophon-notice-preview",
+          "refs/remotes/origin/fix/editorial-contents-3",
+          "refs/remotes/origin/fix/font-picker-chevron-20261209",
+          "refs/remotes/origin/fix/introduction-body-folios",
+          "refs/remotes/origin/fix/npm-security-20261208",
+          "refs/remotes/origin/fix/spine-title-brand-fonts",
+          "refs/remotes/origin/fix/universal-r2-body-toc-fidelity",
+          "refs/remotes/origin/main",
+          "refs/remotes/origin/qa/pr156-pdf-parity-20261210",
+          "refs/remotes/origin/v0.2.0-publishing-ui",
+          "refs/remotes/origin/v0.2.0-workbench",
+          "refs/remotes/origin/verify/brotli-attribution-archive-v1",
+          "refs/remotes/origin/verify/brotli-candidate-package-v1",
+          "refs/remotes/origin/verify/brotli-controlled-package-manifest-v1",
+          "refs/remotes/origin/verify/brotli-final-evidence-v1",
+          "refs/remotes/origin/verify/brotli-glue-citation-archive-v1",
+          "refs/remotes/origin/verify/brotli-glue-final-archive-v1",
+          "refs/remotes/origin/verify/brotli-inventory-migration-v1",
+          "refs/remotes/origin/verify/brotli-linkage-archive-v1",
+          "refs/remotes/origin/verify/brotli-linkage-evidence-v1",
+          "refs/remotes/origin/verify/brotli-local-dependency-v1",
+          "refs/remotes/origin/verify/brotli-notice-delivery-v1",
+          "refs/remotes/origin/verify/brotli-release-hold-v1",
+          "refs/remotes/origin/verify/brotli-retained-evidence-v2",
+          "refs/remotes/origin/verify/brotli-review-sbom-v1",
+          "refs/remotes/origin/verify/brotli-rust-notice-permanent-archive-v1",
+          "refs/remotes/origin/verify/brotli-source-attribution-v1",
+          "refs/remotes/origin/verify/citation-compatibility-v1",
+          "refs/remotes/origin/verify/citation-direct-csl-v1",
+          "refs/remotes/origin/verify/citation-direct-product-v1",
+          "refs/remotes/origin/verify/citation-inventory-evidence-archive-v1",
+          "refs/remotes/origin/verify/citation-subpackage-evidence-v1",
+          "refs/remotes/origin/verify/citation-umbrella-notice-v1",
+          "refs/remotes/origin/verify/epub-137-6998f6a",
+          "refs/remotes/origin/verify/epub-137-8210bec",
+          "refs/remotes/origin/verify/epub-137-final-6998f6a",
+          "refs/remotes/origin/verify/epub-137-official-6998f6a",
+          "refs/remotes/origin/verify/epub-137-standards-6998f6a",
+          "refs/remotes/origin/verify/fontsource-catalog-159",
+          "refs/remotes/origin/verify/fontsource-snapshot-promotion-159",
+          "refs/remotes/origin/verify/icc-157-20261210",
+          "refs/remotes/origin/verify/icc-157-admission-20261210",
+          "refs/remotes/origin/verify/icc-157-builder-20261210",
+          "refs/remotes/origin/verify/icc-157-color-center-20261210",
+          "refs/remotes/origin/verify/icc-157-color-ui-20261210",
+          "refs/remotes/origin/verify/icc-157-fogra-20261210",
+          "refs/remotes/origin/verify/icc-157-fogra-fix-20261210",
+          "refs/remotes/origin/verify/icc-157-full-sheet-20261210",
+          "refs/remotes/origin/verify/icc-157-international-20261210",
+          "refs/remotes/origin/verify/icc-157-international-fit-20261210",
+          "refs/remotes/origin/verify/icc-157-international-fit-pinned-20261210",
+          "refs/remotes/origin/verify/icc-157-international-output-20261210",
+          "refs/remotes/origin/verify/icc-157-legacy-license-20261210",
+          "refs/remotes/origin/verify/icc-157-license-docs-20261210",
+          "refs/remotes/origin/verify/icc-157-main-regression-20261210",
+          "refs/remotes/origin/verify/icc-157-nine-trial-20261210",
+          "refs/remotes/origin/verify/icc-157-output-ui-retry-20261210",
+          "refs/remotes/origin/verify/icc-157-picker-retry-20261210",
+          "refs/remotes/origin/verify/icc-157-print-parity-20261210",
+          "refs/remotes/origin/verify/icc-157-reference-inventory-20261210",
+          "refs/remotes/origin/verify/licensed-brotli-integrated-v1",
+          "refs/remotes/origin/verify/licensed-brotli-migration-v1",
+          "refs/remotes/origin/verify/licensed-brotli-migration-v2",
+          "refs/remotes/origin/verify/licensed-brotli-production-v1",
+          "refs/remotes/origin/verify/licensed-brotli-self-browser-v1",
+          "refs/remotes/origin/verify/licensed-brotli-self-build-v1",
+          "refs/remotes/origin/verify/licensed-brotli-toolchain-notices-v1",
+          "refs/remotes/origin/verify/open-color-profiles-v1-1-coated-print-fix",
+          "refs/remotes/origin/verify/open-color-profiles-v1-1-fit-reference",
+          "refs/remotes/origin/verify/open-color-profiles-v1-1-fogra48-retry",
+          "refs/remotes/origin/verify/open-color-profiles-v1-1-integrated-batch",
+          "refs/remotes/origin/verify/open-color-profiles-v1-1-integrated-pilot",
+          "refs/remotes/origin/verify/open-color-profiles-v1-1-local",
+          "refs/remotes/origin/verify/open-color-profiles-v1-1-mapping-rights",
+          "refs/remotes/origin/verify/open-color-profiles-v1-1-plan",
+          "refs/remotes/origin/verify/open-color-profiles-v1-1-print-fix",
+          "refs/remotes/origin/verify/open-color-profiles-v1-1-reference",
+          "refs/remotes/origin/verify/open-color-profiles-v1-1-sheet-preflight",
+          "refs/remotes/origin/verify/print-engine-font-transport-v1",
+          "refs/remotes/origin/verify/print-engine-layout-parity-v1",
+          "refs/remotes/origin/verify/print-engine-layout-parity-v2",
+          "refs/remotes/origin/verify/print-engine-layout-parity-v3",
+          "refs/remotes/origin/verify/print-engine-multimaster-v1",
+          "refs/remotes/origin/verify/print-engine-pdf-compare-v1",
+          "refs/remotes/origin/verify/print-engine-release-regression-v1",
+          "refs/remotes/origin/verify/psg-bibliographic-parsers-v1",
+          "refs/remotes/origin/verify/psg-citation-adapter-archive-v1",
+          "refs/remotes/origin/verify/psg-citation-adapter-v1",
+          "refs/remotes/origin/verify/psg-date-parser-v1",
+          "refs/remotes/origin/verify/psg-joint-dependency-v1",
+          "refs/remotes/origin/verify/psg-named-citation-adapter-v1",
+          "refs/remotes/origin/verify/readme-160-figures-20261210",
+          "refs/remotes/origin/verify/resource-compliance-archives-v3",
+          "refs/remotes/origin/verify/resource-compliance-artifacts-v8",
+          "refs/remotes/origin/verify/resource-compliance-distribution-v7",
+          "refs/remotes/origin/verify/resource-compliance-exact-notices-v1",
+          "refs/remotes/origin/verify/resource-compliance-exact-notices-v2",
+          "refs/remotes/origin/verify/resource-compliance-images-v5",
+          "refs/remotes/origin/verify/resource-compliance-inventory-v2",
+          "refs/remotes/origin/verify/resource-compliance-notice-remediation-v1",
+          "refs/remotes/origin/verify/resource-compliance-notices-v4",
+          "refs/remotes/origin/verify/resource-compliance-pdf-v6",
+          "refs/remotes/origin/verify/resource-compliance-runtime-inventory-v1",
+          "refs/remotes/origin/verify/resource-compliance-unified-notices-v1",
+          "refs/remotes/origin/verify/resource-compliance-v1",
+          "refs/remotes/origin/verify/ui-form-rhythm-158",
+          "refs/remotes/origin/verify/ui-overflow-155-da719d0"
+        ],
+        "knownRetiredCount": 8,
+        "reachableRetired": [
+          {
+            "gitBlob": "0c46e9eb8bf46d559ab27e82746096c3c06a22c7",
+            "originalPath": "src/icc/ISOcoated_v2_300_eci.icc",
+            "atHead": false
+          },
+          {
+            "gitBlob": "3d2554adfef1bfd33b1e1a1e0e3b9ea86bd7e855",
+            "originalPath": "src/icc/PSOuncoated_v3_FOGRA52.icc",
+            "atHead": false
+          },
+          {
+            "gitBlob": "3e873e822704f035b97d00afe70e4dabb024e50f",
+            "originalPath": "src/icc/eciCMYK_v2.icc",
+            "atHead": false
+          },
+          {
+            "gitBlob": "60bbdf9a8c371036e8b0379bc6590da59b05b762",
+            "originalPath": "src/icc/PSO_Uncoated_ISO12647_eci.icc",
+            "atHead": false
+          },
+          {
+            "gitBlob": "657da7c39a8827e1f90688282b23f2d363eab206",
+            "originalPath": "src/icc/PSOcoated_v3.icc",
+            "atHead": false
+          },
+          {
+            "gitBlob": "720207ea54c37622868200c46ac0f7708f1f64bb",
+            "originalPath": "src/icc/PSO_Coated_v3_Matte_laminate.icc",
+            "atHead": false
+          },
+          {
+            "gitBlob": "dceb393f6000176c72159ac2422c5a1c5eaa5bb3",
+            "originalPath": "src/icc/ISOcoated_v2_eci.icc",
+            "atHead": false
+          },
+          {
+            "gitBlob": "ffad35f85c75609e7fa7b720351edb8eb0d7fb66",
+            "originalPath": "src/icc/PSO_Coated_v3_Glossy_laminate.icc",
+            "atHead": false
+          }
+        ],
+        "headRetiredCount": 0,
+        "status": "historical-matches",
+        "limitations": [
+          "Local refs and HEAD only; remote refs not fetched are not assessed.",
+          "Full local history does not imply all remote refs.",
+          "Unreachable objects, remote PR refs, external copies, archives and deployments are not assessed.",
+          "No legal clearance or deletion is performed."
+        ]
+      }
+    },
+    "vendorArchive": {
+      "exitCode": 0,
+      "report": {
+        "schemaVersion": 1,
+        "passed": true,
+        "archives": 1,
+        "membersRead": 14,
+        "bytesRead": 765877,
+        "profiles": [],
+        "issues": [],
+        "limitations": [
+          "Explicit input files only; ZIP and TAR families with bounded nested inspection.",
+          "Raw header search plus PNG iCCP and pre-scan JPEG APP2; not PDF stream decoding.",
+          "Encoded, encrypted, unsupported or externally hosted assets are not certified.",
+          "No rights determination or deletion."
+        ]
+      }
+    },
+    "exactDependencyNotices": {
+      "exitCode": 0,
+      "report": {
+        "schemaVersion": 1,
+        "status": "exact-local-wasm-review-only",
+        "releaseReady": false,
+        "oldBrotliAbsent": true,
+        "name": "@psg/brotli-wasm",
+        "version": "2.3.2-review.1",
+        "wasmSha256": "b05d9cb2ad059042d3f371597732124a498a8523ffc18d26e8add249d0fe8c93",
+        "documents": [
+          {
+            "file": "brotli-dec-wasm-2.3.2-LICENSE-MIT.txt",
+            "gitBlob": "f0f7ac16fdd2eb3f77865d8bb2b5f54285e503c6",
+            "sha256": "e896322d037d6154296c5b3d1876a90977770704dd74799751f52f27e0483905"
+          },
+          {
+            "file": "brotli-dec-wasm-2.3.2-LICENSE-Apache.txt",
+            "gitBlob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+            "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          },
+          {
+            "file": "brotli-dec-wasm-2.3.2-Cargo.toml",
+            "gitBlob": "615503a862650c436ea35891647afa281393a2b8",
+            "sha256": "4bbc891f09994baaadb9a276021b81f0bc0851095e1ba9fe559869bac920c3bd"
+          },
+          {
+            "file": "brotli-dec-wasm-2.3.2-Cargo.lock",
+            "gitBlob": "4abaf03f76acb2b75040c07105a390abfad9c625",
+            "sha256": "6dc833ba79a912ad3cd563c79afb58e5b5ac959292387246ebd77bd203a11efb"
+          },
+          {
+            "file": "alloc-stdlib-0.2.2-LICENSE",
+            "gitBlob": "cd496ba72eb37e83a44958358d1f89a8a28cbc15",
+            "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae"
+          },
+          {
+            "file": "alloc-stdlib-0.2.2-Cargo.toml",
+            "gitBlob": "d08da1c949e27e34d60d6c5f8013e7a8e3ae4882",
+            "sha256": "6f9e548b53d4a84c8c6a9c4c671ce5598df1847c074a784f932369150a85da63"
+          },
+          {
+            "file": "citation-js-project-LICENSE.md",
+            "gitBlob": "21e6a3f453bd141d8e4f2bb96656bd07704ab2ad",
+            "sha256": "f1b1ce790ec4a574930a32b6d684e0a69a3abe044655bc4ba2841ec12ad52705"
+          }
+        ],
+        "declarations": [
+          {
+            "name": "@citation-js/date",
+            "version": "0.5.1",
+            "gitBlob": "8d32665990029b24caa59defe80d30d84e90549d",
+            "status": "historical-declaration-only-replaced-in-isolated-trial",
+            "installed": {
+              "name": "@psg/date-parser",
+              "version": "1.0.0-review.1",
+              "integrity": "sha512-xIiD75u/HG8Sflk41+kxxLLpcyVSqTqJYSUZFqslxJXynq6iCLLLLpEcyvLdvw43rR7CTrcvWrBA1LeSmAkbPA==",
+              "license": "UNLICENSED"
+            }
+          },
+          {
+            "name": "@citation-js/name",
+            "version": "0.4.2",
+            "gitBlob": "a941acf8ca46d8c5b0425320ed6493383b60452b",
+            "status": "historical-declaration-only-replaced-in-isolated-trial",
+            "installed": {
+              "name": "@psg/name-parser",
+              "version": "1.0.0-review.1",
+              "integrity": "sha512-BoXmnbyNWUD6ZOWtzqY3uV20IgCcPWXf8iVd+w53TV0XKXmTk4AOXWhyeudt45CItsrsqsLJtTG9X70Sk5IGJA==",
+              "license": "UNLICENSED"
+            }
+          }
+        ],
+        "jointReview": true,
+        "parserReview": {
+          "status": "named-psg-local-parser-identity-verified",
+          "releaseReady": false,
+          "distributionApproved": false,
+          "unchangedOtherLockRecords": true,
+          "records": [
+            {
+              "slot": "@citation-js/date",
+              "name": "@psg/date-parser",
+              "version": "1.0.0-review.1",
+              "archive": "vendor/psg-date-parser-1.0.0-review.1.tgz",
+              "integrity": "sha512-xIiD75u/HG8Sflk41+kxxLLpcyVSqTqJYSUZFqslxJXynq6iCLLLLpEcyvLdvw43rR7CTrcvWrBA1LeSmAkbPA==",
+              "archiveSha256": "34b65786168a76926c7609f2e53d2c51444ee3f65f28301dfb67daedf6b4e997",
+              "oldExports": [
+                "format",
+                "parse"
+              ],
+              "files": [
+                {
+                  "file": "psgDateAdapter.js",
+                  "sha256": "c1de9e1149ebe3bcedd1cc3603e06737ac8530cc92b8c832cf64fbaa011c5100"
+                },
+                {
+                  "file": "psgDateParser.js",
+                  "sha256": "2533fa9f027b8ce7fb5f01b1808a3f3980064c0b12c1165434c11b77c169f82e"
+                }
+              ],
+              "consumers": [
+                "node_modules/@citation-js/core",
+                "node_modules/@citation-js/plugin-bibtex",
+                "node_modules/@citation-js/plugin-csl",
+                "node_modules/@citation-js/plugin-doi",
+                "node_modules/@citation-js/plugin-ris"
+              ]
+            },
+            {
+              "slot": "@citation-js/name",
+              "name": "@psg/name-parser",
+              "version": "1.0.0-review.1",
+              "archive": "vendor/psg-name-parser-1.0.0-review.1.tgz",
+              "integrity": "sha512-BoXmnbyNWUD6ZOWtzqY3uV20IgCcPWXf8iVd+w53TV0XKXmTk4AOXWhyeudt45CItsrsqsLJtTG9X70Sk5IGJA==",
+              "archiveSha256": "8b5108ada2da1c4098fa5deb8c4c55b4c383156cfb2185c7ca8cb21806d5fedf",
+              "oldExports": [
+                "format",
+                "parse"
+              ],
+              "files": [
+                {
+                  "file": "psgNameAdapter.js",
+                  "sha256": "e2035fe12eb983e6f6d4d706f3bfe857aa563f565331de5d52d69a16c9e1b4f9"
+                },
+                {
+                  "file": "psgNameParser.js",
+                  "sha256": "b6b37ddd8ef7de34fd7365dbe44fbf349f37dadac3a20560a06c0f0e76fc7486"
+                }
+              ],
+              "consumers": [
+                "node_modules/@citation-js/core",
+                "node_modules/@citation-js/plugin-bibtex",
+                "node_modules/@citation-js/plugin-ris"
+              ]
+            }
+          ]
+        },
+        "rustReleaseNotices": [
+          {
+            "file": "COPYRIGHT-library.html",
+            "bytes": 425661,
+            "sha256": "af70aaabed1b73e872f14f9130db37e09f3f4d73a5f7c598b9173697a5d2729f",
+            "gitBlob": "dc7700da442de7427b5cee17425c5bee2654397e"
+          },
+          {
+            "file": "COPYRIGHT.html",
+            "bytes": 13854550,
+            "sha256": "339573987987fb12edfd4ad47fe65976af4ccf6a0c54b379eb42fccc6dceb2a5",
+            "gitBlob": "942ed71d5c74fdf1293cd7604246d6458c3d6745"
+          },
+          {
+            "file": "index.json",
+            "bytes": 1005,
+            "sha256": "c117dab0fcd38016be477338bd10ae1405952273980abd176f44660cf3852243",
+            "gitBlob": "612430df4a02e92b426fb779f5ba707613da92ba"
+          },
+          {
+            "file": "rustc.txt",
+            "bytes": 196,
+            "sha256": "b75985398e5509a90a7d5d68f8ec6690675f703c5cfa11893b04fc9c3fceca69",
+            "gitBlob": "0962dec114a9ab48c04f5d8c94228640161d669b"
+          }
+        ],
+        "controlledPackageReview": {
+          "status": "review-evidence-verified-not-release-approved",
+          "releaseReady": false,
+          "candidateFiles": 4,
+          "components": 17,
+          "targetCompiledCandidates": 10,
+          "hostOnlyObservations": 7,
+          "noticeReferences": 32,
+          "uniqueSourceNoticeFiles": 11,
+          "toolchainSourceNotices": 5,
+          "standardLibraryReleaseEntries": 35,
+          "limitations": [
+            "Candidate hashes are linked to historical build and browser evidence, not to a newly assembled package.",
+            "No final linked SBOM or distribution clearance."
+          ]
+        },
+        "retainedPackageEvidence": {
+          "status": "archived-review-evidence-verified",
+          "releaseReady": false,
+          "retainedFiles": 25,
+          "embeddedDictionaryBytes": 122784,
+          "observedTargetLibraries": 27,
+          "retainedBomComponents": 26,
+          "sourceBomComponents": 17,
+          "composition": "incomplete"
+        },
+        "localDependencyEvidence": {
+          "status": "historical-isolated-local-install-review",
+          "releaseReady": false,
+          "package": "@psg/brotli-wasm",
+          "version": "2.3.2-review.1",
+          "retainedFiles": 25,
+          "finalWasmSha256": "b05d9cb2ad059042d3f371597732124a498a8523ffc18d26e8add249d0fe8c93",
+          "functionNameCount": 284,
+          "limitations": [
+            "The current installed package remains separately checked below.",
+            "No distribution approval, complete linked SBOM or production deployment claim."
+          ]
+        },
+        "additionalReviewEvidence": {
+          "status": "historical-generated-glue-and-http-delivery-verified",
+          "releaseReady": false,
+          "staticTemplateLinesMatched": 26,
+          "noticeReferences": 19,
+          "uniqueDeliveredDocuments": 16,
+          "limitations": [
+            "Static template subset only, not complete generator attribution.",
+            "HTTP evidence is local Vite preview only."
+          ]
+        },
+        "limitations": [
+          "No claim of exact binary-linked Rust or toolchain SBOM, full attribution or legal clearance.",
+          "Citation.js notice coverage remains open."
+        ]
+      }
+    },
+    "notices": {
+      "exitCode": 0,
+      "report": {
+        "status": "candidate-review-only",
+        "packages": 132,
+        "documents": 157,
+        "findings": [
+          {
+            "code": "no-root-notice-document",
+            "path": "node_modules/@citation-js/date"
+          },
+          {
+            "code": "no-root-notice-document",
+            "path": "node_modules/@citation-js/name"
+          }
+        ]
+      }
+    }
+  },
+  "limitations": [
+    "No build, upload or deployment is performed.",
+    "Existing dist must be rebuilt for the exact intended revision before review.",
+    "No production integration or override; release mode always refuses pending review.",
+    "No determination of legal compliance or PDF/X conformance."
+  ]
+}
