@@ -1,0 +1,51 @@
+name: Archive exact inventory and Citation evidence
+on:
+  push:
+    branches:
+      - verify/citation-inventory-evidence-archive-v1
+permissions:
+  contents: write
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4d08e25a131cebe109c661c8ceb6ac545342366d
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48437960683
+          name: brotli-inventory-migration-review-only
+          path: ${{ runner.temp }}/inventory
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48438696186
+          name: citation-subpackage-evidence-review-only
+          path: ${{ runner.temp }}/citation
+      - name: Verify and preserve exact original reports
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/inventory"
+          echo "a820f2b03e343d958ab5c0620862ec93695de7112be4d3699dae023a4b381db5  $src/inventory-migration.json" | sha256sum -c -
+          echo "5fbab0285fa856daa86ea058cc87c9448c6bc85d0216e87f5a1824571f297cb1  $src/migrated-inventory.json" | sha256sum -c -
+          echo "856cb3b88bed0d9f94b7f48d4deb828a0107a9a631c94b98f4a382ddf72a806f  $src/local-evidence.json" | sha256sum -c -
+          echo "142f38f427436399ecf804d184995529a9794b9bf029f7a525f28633d41b47c1  $src/distribution-review.json" | sha256sum -c -
+          c="$RUNNER_TEMP/citation/citation-subpackage-review.json"
+          echo "dc1c13d1870886788b05e96dcb0f12da569ab6c1cfb4c39a4084824c3add17f0  $c" | sha256sum -c -
+          test "$(git hash-object "$c")" = d4a2a2a6647d1be569f551580b3ab456b9c22783
+          target=docs/third-party-notices/integrated-review-48437960683
+          test ! -e "$target"
+          mkdir "$target"
+          cp "$src/inventory-migration.json" "$src/migrated-inventory.json" "$src/local-evidence.json" "$src/distribution-review.json" "$target/"
+          ct=docs/third-party-notices/citation-subpackage-original-48438696186.json
+          test ! -e "$ct"
+          cp "$c" "$ct"
+          git add -- "$target" "$ct"
+          test "$(git diff --cached --name-only | wc -l)" -eq 5
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'docs(compliance): permanently archive exact integrated and Citation.js evidence'
+          test "$(git rev-parse HEAD^)" = 4d08e25a131cebe109c661c8ceb6ac545342366d
+          git push origin HEAD:refs/heads/feat/licensed-dependency-migration
