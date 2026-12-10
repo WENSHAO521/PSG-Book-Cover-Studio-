@@ -1,0 +1,39 @@
+name: PSG built delivery file inventory
+on:
+  push:
+    branches:
+      - verify/psg-built-delivery-v1
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test inventory safety and notice detection
+        run: python3 scripts/test-audit-built-delivery.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Record actual local build inventory
+        run: |
+          set -euo pipefail
+          python3 scripts/audit-built-delivery.py > "$RUNNER_TEMP/built-delivery-review.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads((Path(os.environ['RUNNER_TEMP'])/'built-delivery-review.json').read_bytes())
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert j['fileCount']==len(j['files']) and j['fileCount']>0
+          assert j['totalBytes']==sum(f['bytes'] for f in j['files'])
+          print(json.dumps({k:j[k] for k in ['revision','fileCount','totalBytes','exactManagedAssetMatches','extensions','rootDocuments','findings']},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-built-delivery-inventory-review-only
+          path: ${{ runner.temp }}/built-delivery-review.json
+          retention-days: 7
