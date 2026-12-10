@@ -9,7 +9,8 @@ import sys
 
 ROOT=Path(__file__).resolve().parents[1]
 REPORT="25200c80aea4409a8d8b130aca35cf8d361a60537f2c14983cf009949bdeae4b"
-TREE="8000fbd4e29cca2c0cb1e88b745af3ed2f436b66"
+COMMIT="8000fbd4e29cca2c0cb1e88b745af3ed2f436b66"
+TREE="ce7844cbe47a25da1c958384f4d04fac6226e643"
 INTEGRITY="sha512-jG8uKntjSEcm2EpQOh0XturpPuuC9r3Sq5HLHdsFdWZT27E672SF19QEi+of0/YeOy15lDgRhKvr5614uRrEfA=="
 OFL_BLOB="77b17316cf1e8ab216bd6743996dfc67cc86216a"
 MIT_SHA="766ccc1f306c885aa45542a9846bbd0a505b27a0374f146778171c2254ce18e3"
@@ -25,6 +26,7 @@ def main():
     j=json.loads(report)
     need(j["releaseReady"] is False and j["distributionApproved"] is False and not j["findings"],"Invalid report")
     upstream=Path(sys.argv[2])
+    need(git(upstream,"rev-parse","HEAD").decode().strip()==COMMIT,"Upstream release commit changed")
     need(git(upstream,"rev-parse","HEAD^{tree}").decode().strip()==TREE,"Upstream release tree changed")
     lock=json.loads((ROOT/"package-lock.json").read_bytes())["packages"]["node_modules/katex"]
     need(lock["version"]=="0.19.1" and lock["integrity"]==INTEGRITY and lock["license"]=="MIT","Lock changed")
