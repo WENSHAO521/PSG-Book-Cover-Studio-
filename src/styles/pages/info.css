@@ -145,8 +145,8 @@
 .info-lede { margin: calc(-1 * var(--space-xs)) 0 var(--space-md); color: var(--color-muted); font-size: var(--text-sm); }
 .ctb-toolbar { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
 .ctb-sig { flex: 1 1 auto; min-width: 0; font-size: 13px; color: var(--color-ink-2); overflow-wrap: anywhere; }
-.ctb-row { list-style: none; border-bottom: 1px solid var(--ui-soft-border); }
-.ctb-row-main { display: grid; grid-template-columns: 16px minmax(0, 9em) minmax(0, 13em) minmax(0, 1fr) minmax(0,auto); align-items: center; gap: var(--space-sm); width: 100%; min-height: 46px; padding: 6px 4px; border: 0; background: none; color: inherit; font: 400 14px var(--font-body); text-align: left; cursor: pointer; }
+.ctb-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2xs); list-style: none; border-bottom: 1px solid var(--ui-soft-border); }
+.ctb-row-main { min-width: 0; display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 13em) minmax(0, 1fr) minmax(0,auto); align-items: center; gap: var(--space-sm); width: 100%; min-height: 46px; padding: 6px 4px; border: 0; background: none; color: inherit; font: 400 14px var(--font-body); text-align: left; cursor: pointer; }
 .ctb-row-main:hover { background: var(--ui-hover); }
 .ctb-row-main:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 .ctb-row-name { font: 500 15px var(--font-title); }
@@ -156,8 +156,8 @@
 .ctb-row-main-badge { justify-self: start; padding: 0 6px; border: 1px solid var(--ui-control-border); border-radius: 4px; font-size: 11px; color: var(--color-muted); }
 .ctb-card { border: 1px solid var(--ui-selected-border); border-radius: 12px; margin: 6px 0; padding: var(--space-sm); box-shadow: 0 0 0 2px var(--ui-selected); }
 @media (max-width: 48rem) {
-  .ctb-row-main { grid-template-columns: 16px minmax(0, 1fr); }
-.ctb-row-bio, .ctb-row-main-badge, .ctb-row-role { grid-column: 2; }
+  .ctb-row-main { grid-template-columns: minmax(0, 1fr); }
+.ctb-row-main :is(.ctb-row-bio, .ctb-row-main-badge, .ctb-row-role) { grid-column: 1; }
 }
 @media (min-width: 60.01rem) {
   .info-bench .canvas { display: flex; flex-direction: column; }
@@ -176,7 +176,7 @@
 .q-list-col { scrollbar-width: thin; scrollbar-color: var(--ui-control-border) transparent; min-height: 0; overflow-y: auto; padding: var(--space-lg) var(--space-md) var(--space-xl) var(--space-lg); border-right: 1px solid var(--ui-divider); display: flex; flex-direction: column; gap: var(--space-sm); }
 
 .ctb-row-main > *, .bib-card-title, .bib-card-sub { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
-@container psg-editor (max-width: 400px) { .ctb-row-main { grid-template-columns: 16px minmax(0,1fr); } .ctb-row-main :is(.ctb-row-role,.ctb-row-bio,.ctb-row-main-badge) { grid-column: 2; } }
+@container psg-editor (max-width: 400px) { .ctb-row-main { grid-template-columns: minmax(0,1fr); } .ctb-row-main :is(.ctb-row-role,.ctb-row-bio,.ctb-row-main-badge) { grid-column: 1; } }
 
 /* Stack the cover thumbnail and long metadata only when the card itself is narrow. */
 .bib-card-meta { min-width: 0; }
