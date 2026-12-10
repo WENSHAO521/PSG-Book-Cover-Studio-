@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "status": "citation-subpackage-notice-scope-unresolved",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "runId": 48438696186,
+  "artifact": {
+    "id": 16350941522,
+    "zipSha256": "464a6d516e1c8b2dc009ede43c7a09c155061cefa3ba9e4754e4ab3b60c4749f",
+    "file": "citation-subpackage-review.json",
+    "bytes": 19786,
+    "sha256": "dc1c13d1870886788b05e96dcb0f12da569ab6c1cfb4c39a4084824c3add17f0",
+    "gitBlob": "d4a2a2a6647d1be569f551580b3ab456b9c22783"
+  },
+  "packages": [
+    {
+      "name": "@citation-js/date",
+      "version": "0.5.1",
+      "sourceCommit": "fb39b251c731bb08cba64ea5e93e3b1adcf06d86",
+      "npmSha256": "fdef4b3882a7d9ecc2c26bef2e3cb12d40e89525eb666df6e5753e171dfc63c8",
+      "npmFiles": 6,
+      "sourceFiles": 12,
+      "declaredLicense": "MIT",
+      "authorsMetadata": "Lars Willighagen",
+      "registryGitHeadMatches": true,
+      "noticePaths": [],
+      "npmCopyrightLineCandidates": [],
+      "nonLockSourceCopyrightLineCandidates": [],
+      "disposition": "Request upstream clarification of applicable full copyright and permission text or replace with independently reviewed alternative; do not infer copyright year or owner from metadata."
+    },
+    {
+      "name": "@citation-js/name",
+      "version": "0.4.2",
+      "sourceCommit": "5f9c40db372eec65913344e8b6815be4de3c26ca",
+      "npmSha256": "bbddb92a93f8a1ff3f10f661e004570c7a760c6d4caabad471aadfef6ea79ab5",
+      "npmFiles": 6,
+      "sourceFiles": 13,
+      "declaredLicense": "MIT",
+      "authorsMetadata": "Lars Willighagen",
+      "registryGitHeadMatches": true,
+      "noticePaths": [],
+      "npmCopyrightLineCandidates": [],
+      "nonLockSourceCopyrightLineCandidates": [],
+      "disposition": "Request upstream clarification of applicable full copyright and permission text or replace with independently reviewed alternative; do not infer copyright year or owner from metadata."
+    }
+  ],
+  "limitations": [
+    "Keyword inspection is not a legal determination. Lockfile SPDX tooling references are not copyright notices.",
+    "Original report is in verified artifact; this summary is not a substitute for its exact bytes.",
+    "No external issue or email has been submitted."
+  ]
+}
