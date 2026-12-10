@@ -1,0 +1,25 @@
+name: PSG EPUB font provenance review
+on:
+  push:
+    branches:
+      - verify/psg-epub-font-provenance-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e62bc6c3ac65f192533ab297de1f0c2cf67518f5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Verify provenance and existing EPUB packaging regressions
+        run: npx --no-install vitest run tests/epub-font-provenance.test.ts tests/epubPinnedFonts.test.ts tests/epub-fixed.test.ts tests/epub.test.ts tests/epub-integrity.test.ts
+      - run: node scripts/verify-production-release-hold.mjs
+      - run: git diff --exit-code
