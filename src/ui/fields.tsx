@@ -193,13 +193,11 @@ export function ColorInput({ label, value, onChange, coverPreview }: { label: st
   );
 }
 
-/** 共用可排序清單：僅手柄啟動拖曳，滑鼠、觸控、鍵盤共用同一移動入口。 */
-export function SortableRows<T>({ id, label, items, itemKey, itemLabel, onMove, onRemove, renderItem, children }: {
-  id: string; label: string; items: readonly T[]; itemKey: (item: T, index: number) => string | number;
-  itemLabel?: (index: number) => string; onMove: (from: number, to: number) => void; onRemove: (index: number) => void;
-  renderItem: (item: T, index: number) => ReactNode; children?: ReactNode;
+/** 共用排序控制器：支援不同清單的 DOM 與編輯布局。 */
+export function useSortableRows<T extends HTMLElement>({ id, label, count, itemLabel, onMove }: {
+  id: string; label: string; count: number; itemLabel?: (index: number) => string; onMove: (from: number, to: number) => void;
 }) {
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<T>(null);
   const session = useRef<{ from: number; pointer: number; x: number; y: number; clientX: number; clientY: number; moved: boolean; handle: HTMLButtonElement; scroller: HTMLElement | null } | null>(null);
   const frame = useRef<number | null>(null);
   const [drag, setDrag] = useState<{ from: number; to: number | null } | null>(null);
@@ -208,7 +206,7 @@ export function SortableRows<T>({ id, label, items, itemKey, itemLabel, onMove, 
     const row = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-sort-row]');
     if (!row || row.parentElement !== root.current) return null;
     const index = Number(row.dataset.sortRow);
-    return Number.isInteger(index) && index >= 0 && index < items.length ? index : null;
+    return Number.isInteger(index) && index >= 0 && index < count ? index : null;
   };
   const findScroller = (element: HTMLElement) => {
     for (let parent = element.parentElement; parent; parent = parent.parentElement) {
@@ -253,20 +251,21 @@ export function SortableRows<T>({ id, label, items, itemKey, itemLabel, onMove, 
     session.current = null;
   }, []);
   const reorder = (from: number, to: number, focus = false) => {
-    if (from === to || from < 0 || from >= items.length || to < 0 || to >= items.length) return;
+    if (from === to || from < 0 || from >= count || to < 0 || to >= count) return;
     onMove(from, to);
     setAnnouncement(`${itemLabel?.(from) ?? label + ' ' + (from + 1)} 已移至第 ${to + 1} 項`);
-    if (focus) requestAnimationFrame(() => root.current?.querySelector<HTMLButtonElement>(`[data-sort-row="${to}"] > .sort-grip`)?.focus({ preventScroll: true }));
+    if (focus) requestAnimationFrame(() => root.current?.querySelector<HTMLButtonElement>(`[data-sort-row="${to}"] .sort-grip`)?.focus({ preventScroll: true }));
   };
-  return (
-    <div className="list sortable-list" id={id} ref={root} role="group" aria-label={label}>
-      {items.map((item, i) => {
-        const name = itemLabel?.(i) ?? `${label} ${i + 1}`;
-        const over = drag && drag.to === i && drag.from !== i ? (i < drag.from ? 'before' : 'after') : undefined;
-        return (
-          <div className="list-row sortable-row" key={itemKey(item, i)} data-sort-row={i}
-            data-sort-source={drag?.from === i || undefined} data-sort-over={over}>
-            <button type="button" className="icon-btn sort-grip" disabled={items.length < 2}
+  const nameOf = (i: number) => itemLabel?.(i) ?? `${label} ${i + 1}`;
+  const rowProps = (i: number) => ({
+    'data-sort-row': i,
+    'data-sort-source': drag?.from === i || undefined,
+    'data-sort-over': drag && drag.to === i && drag.from !== i ? (i < drag.from ? 'before' : 'after') : undefined,
+  });
+  const grip = (i: number) => {
+    const name = nameOf(i);
+    return (
+      <button type="button" className="icon-btn sort-grip" disabled={count < 2}
               aria-label={`排序 ${name}`} aria-describedby={`${id}-sort-help`} title="拖曳排序；方向鍵上移／下移"
               onPointerDown={(e) => {
                 if (!e.isPrimary || e.button !== 0 || session.current) return;
@@ -298,21 +297,43 @@ export function SortableRows<T>({ id, label, items, itemKey, itemLabel, onMove, 
                   if (e.key === 'Escape') { e.preventDefault(); clear(); setAnnouncement('已取消排序'); }
                   return;
                 }
-                const to = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : null;
+                const to = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : e.key === 'Home' ? 0 : e.key === 'End' ? count - 1 : null;
                 if (to === null) return;
                 e.preventDefault();
                 reorder(i, to, true);
               }}>
               <Icon name="grip" />
             </button>
+    );
+  };
+  const help = (<>
+      <span className="sort-a11y" id={`${id}-sort-help`}>拖曳手柄調整順序，或聚焦手柄後按方向鍵、Home、End。</span>
+      <span className="sort-a11y" role="status">{announcement}</span>
+    </>);
+  return { root, rowProps, grip, help };
+}
+
+/** 共用可排序內容清單：手柄／編輯區／刪除。 */
+export function SortableRows<T>({ id, label, items, itemKey, itemLabel, onMove, onRemove, renderItem, children }: {
+  id: string; label: string; items: readonly T[]; itemKey: (item: T, index: number) => string | number;
+  itemLabel?: (index: number) => string; onMove: (from: number, to: number) => void; onRemove: (index: number) => void;
+  renderItem: (item: T, index: number) => ReactNode; children?: ReactNode;
+}) {
+  const sort = useSortableRows<HTMLDivElement>({ id, label, count: items.length, itemLabel, onMove });
+  return (
+    <div className="list sortable-list" id={id} ref={sort.root} role="group" aria-label={label}>
+      {items.map((item, i) => {
+        const name = itemLabel?.(i) ?? `${label} ${i + 1}`;
+        return (
+          <div className="list-row sortable-row" key={itemKey(item, i)} {...sort.rowProps(i)}>
+            {sort.grip(i)}
             {renderItem(item, i)}
             <button type="button" className="icon-btn" aria-label={`刪除${name}`} onClick={() => onRemove(i)}><Icon name="remove" /></button>
           </div>
         );
       })}
       {children}
-      <span className="sort-a11y" id={`${id}-sort-help`}>拖曳手柄調整順序，或聚焦手柄後按方向鍵、Home、End。</span>
-      <span className="sort-a11y" role="status">{announcement}</span>
+      {sort.help}
     </div>
   );
 }
