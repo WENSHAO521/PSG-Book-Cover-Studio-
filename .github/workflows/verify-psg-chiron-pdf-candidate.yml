@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 77b970d2a9488aae4e16c4aab2d853e667135301
+          ref: a17f5fc4a25e5647944ad64176c02db604a64ccd
       - uses: actions/setup-node@v4
         with:
           node-version: '22.22.2'
@@ -74,7 +74,7 @@ jobs:
           patch=subprocess.check_output(['git','diff','--no-ext-diff','--full-index','--',*sorted(expected)])
           assert b'GIT binary patch' not in patch and b'Binary files ' not in patch
           (root/'chiron-candidate.patch').write_bytes(patch)
-          report={'status':'chiron-source-candidate-review-only','releaseReady':False,'distributionApproved':False,'baseRevision':'77b970d2a9488aae4e16c4aab2d853e667135301','paths':sorted(files),'patchBytes':len(patch),'patchSha256':hashlib.sha256(patch).hexdigest()}
+          report={'status':'chiron-source-candidate-review-only','releaseReady':False,'distributionApproved':False,'baseRevision':'a17f5fc4a25e5647944ad64176c02db604a64ccd','paths':sorted(files),'patchBytes':len(patch),'patchSha256':hashlib.sha256(patch).hexdigest()}
           (root/'candidate-patch-review.json').write_text(json.dumps(report,indent=2))
           print(json.dumps(report,indent=2))
           PY
