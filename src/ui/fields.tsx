@@ -254,7 +254,11 @@ export function useSortableRows<T extends HTMLElement>({ id, label, count, itemL
     if (from === to || from < 0 || from >= count || to < 0 || to >= count) return;
     onMove(from, to);
     setAnnouncement(`${itemLabel?.(from) ?? label + ' ' + (from + 1)} 已移至第 ${to + 1} 項`);
-    if (focus) requestAnimationFrame(() => root.current?.querySelector<HTMLButtonElement>(`[data-sort-row="${to}"] .sort-grip`)?.focus({ preventScroll: true }));
+    if (focus) requestAnimationFrame(() => {
+      const handle = root.current?.querySelector<HTMLButtonElement>(`[data-sort-row="${to}"] .sort-grip`);
+      handle?.focus({ preventScroll: true });
+      handle?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
   };
   const nameOf = (i: number) => itemLabel?.(i) ?? `${label} ${i + 1}`;
   const rowProps = (i: number) => ({
@@ -291,7 +295,8 @@ export function useSortableRows<T extends HTMLElement>({ id, label, count, itemL
                 clear();
                 if (active.moved && to !== null) reorder(active.from, to);
               }}
-              onPointerCancel={clear} onLostPointerCapture={clear}
+              onPointerCancel={(e) => { if (session.current?.pointer === e.pointerId) clear(); }}
+              onLostPointerCapture={(e) => { if (session.current?.pointer === e.pointerId) clear(); }}
               onKeyDown={(e) => {
                 if (session.current) {
                   if (e.key === 'Escape') { e.preventDefault(); clear(); setAnnouncement('已取消排序'); }
