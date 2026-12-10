@@ -61,7 +61,7 @@ export function sectionOf(field: string, hasBackFlap = false): SectionId {
 
 function useContent() {
   const edit = useEditor((s) => s.edit);
-  return <K extends keyof Content>(key: K, value: Content[K], reorder = false) => edit(`content.${key}${reorder ? '.reorder' : ''}`, (p) => { p.content[key] = value; });
+  return <K extends keyof Content>(key: K, value: Content[K], reorder = false) => edit(`content.${key}${reorder ? '.reorder' : ''}`, (p) => { p.content[key] = value; }, { coalesce: !reorder });
 }
 
 /** 修改目前分冊的資料（書號、定價、開本、名稱）。 */
@@ -299,7 +299,7 @@ function FlapsSection({ project, book }: { project: Project; book: Book }) {
   if (book.spec.binding === 'paperback') {
     return <p className="note">目前為無勒口平裝。到出版資訊的「開本與裝幀」把裝幀改為帶勒口，即可編輯勒口內容。</p>;
   }
-  const setValues = (values: Content['values'], reorder = false) => edit(reorder ? 'content.values.reorder' : 'content.values', (p) => { p.content.values = values; });
+  const setValues = (values: Content['values'], reorder = false) => edit(reorder ? 'content.values.reorder' : 'content.values', (p) => { p.content.values = values; }, { coalesce: !reorder });
   return (
     <>
       <Group title="前勒口">
