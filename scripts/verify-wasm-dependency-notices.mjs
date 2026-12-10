@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
 const read=p=>readFileSync(p);
 const json=p=>JSON.parse(read(p));
 const sha=b=>createHash('sha256').update(b).digest('hex');
@@ -10,8 +11,21 @@ const base='docs/third-party-notices/';
 const lock=json('package-lock.json').packages;
 assert(!lock['node_modules/brotli']&&!existsSync('node_modules/brotli'),'Old Brotli still present');
 const args=process.argv.slice(2);
-assert(args.length===0||(args.length===1&&args[0]==='--local-review'),'Unknown verifier mode');
+assert(args.length===0||(args.length===1&&['--local-review','--joint-review'].includes(args[0])),'Unknown verifier mode');
+const jointReview=args[0]==='--joint-review';
 const localReview=args.length===1;
+let parserReview=null;
+if(jointReview){
+ assert.equal(process.env.GITHUB_ACTIONS,'true');
+ assert.equal(process.env.GITHUB_REF_NAME,'verify/psg-joint-dependency-v1');
+ const checked=spawnSync(process.execPath,['scripts/verify-psg-named-citation-review.mjs'],{encoding:'utf8',timeout:120000});
+ assert.ifError(checked.error);assert.equal(checked.status,0,checked.stderr);
+ parserReview=JSON.parse(checked.stdout);
+ assert.equal(parserReview.status,'named-psg-local-parser-identity-verified');
+ assert.equal(parserReview.releaseReady,false);assert.equal(parserReview.distributionApproved,false);
+ assert.equal(parserReview.unchangedOtherLockRecords,true);
+ assert.deepEqual(Object.fromEntries(parserReview.records.map(r=>[r.slot,r.name])),{'@citation-js/date':'@psg/date-parser','@citation-js/name':'@psg/name-parser'});
+}
 const name=localReview?'@psg/brotli-wasm':'brotli-dec-wasm';
 const version=localReview?'2.3.2-review.1':'2.3.2',pkg='node_modules/'+name+'/';
 const other=localReview?'brotli-dec-wasm':'@psg/brotli-wasm';
@@ -36,8 +50,17 @@ const declarations=[
  ['@citation-js/name','0.4.2','citation-js-name-0.4.2-package.json','a941acf8ca46d8c5b0425320ed6493383b60452b']
 ].map(([name,version,file,gitBlob])=>{
  const data=read(base+file);assert.equal(blob(data),gitBlob);
- for(const x of [JSON.parse(data),json('node_modules/'+name+'/package.json')]){assert.equal(x.name,name);assert.equal(x.version,version);assert.equal(x.license,'MIT')}
- const l=lock['node_modules/'+name];assert.equal(l.version,version);assert.equal(l.license,'MIT');assert(l.integrity);
+ const archived=JSON.parse(data);
+ assert.equal(archived.name,name);assert.equal(archived.version,version);assert.equal(archived.license,'MIT');
+ const l=lock['node_modules/'+name],current=json('node_modules/'+name+'/package.json');
+ if(jointReview){
+  const r=parserReview.records.find(r=>r.slot===name);assert(r);
+  assert.equal(current.name,r.name);assert.equal(current.version,r.version);assert.equal(current.license,'UNLICENSED');
+  assert.equal(l.name,r.name);assert.equal(l.version,r.version);assert.equal(l.integrity,r.integrity);
+  return {name,version,gitBlob,status:'historical-declaration-only-replaced-in-isolated-trial',installed:{name:r.name,version:r.version,integrity:r.integrity,license:'UNLICENSED'}};
+ }
+ assert.equal(current.name,name);assert.equal(current.version,version);assert.equal(current.license,'MIT');
+ assert.equal(l.version,version);assert.equal(l.license,'MIT');assert(l.integrity);
  return {name,version,gitBlob,status:'declaration-verified-not-full-notice'};
 });
 // Exact release-wide notice archive; this is not an assertion of binary linkage.
@@ -185,4 +208,4 @@ if(localReview){
  }
  assert.equal(wasmSha256,linkage.finalWasmSha256);
 }else assert.equal(wasmSha256,'79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f');
-console.log(JSON.stringify({schemaVersion:1,status:localReview?'exact-local-wasm-review-only':'exact-wasm-candidate-evidence-only',releaseReady:false,oldBrotliAbsent:true,name,version,wasmSha256,documents,declarations,rustReleaseNotices,controlledPackageReview,retainedPackageEvidence,localDependencyEvidence,additionalReviewEvidence,limitations:['No claim of exact binary-linked Rust or toolchain SBOM, full attribution or legal clearance.','Citation.js notice coverage remains open.']},null,2));
+console.log(JSON.stringify({schemaVersion:1,status:localReview?'exact-local-wasm-review-only':'exact-wasm-candidate-evidence-only',releaseReady:false,oldBrotliAbsent:true,name,version,wasmSha256,documents,declarations,jointReview,parserReview,rustReleaseNotices,controlledPackageReview,retainedPackageEvidence,localDependencyEvidence,additionalReviewEvidence,limitations:['No claim of exact binary-linked Rust or toolchain SBOM, full attribution or legal clearance.','Citation.js notice coverage remains open.']},null,2));
