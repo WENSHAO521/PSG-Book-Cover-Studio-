@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c5d9194dcfa1b2fcb0ddfcbdd66b49abe256353b
+          ref: 42f846c21f1d8445219c64f5608af281ab10baa2
       - uses: actions/setup-node@v4
         with:
           node-version: '22.22.2'
@@ -46,8 +46,43 @@ jobs:
           (p/'built-review.json').write_text(json.dumps({'candidateDeliveredFiles':len(rows),'invalidWoff2Headers':len(bad),'files':rows,'releaseReady':False,'distributionApproved':False},indent=2))
           print('Official candidate delivered files:',len(rows))
           PY
+      - name: Verify built legal center and exact HTTP notices
+        run: |
+          set -euo pipefail
+          npx --no-install vite preview --host 127.0.0.1 --port 4178 --strictPort > "$RUNNER_TEMP/chiron-legal-preview.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:4178/legal/index.html >/dev/null; then break; fi; sleep 1; done
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          from urllib.request import urlopen
+          from html.parser import HTMLParser
+          class Links(HTMLParser):
+              def __init__(self): super().__init__(); self.links=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=='a': self.links.append(dict(attrs).get('href'))
+          base='http://127.0.0.1:4178/legal/'
+          page=urlopen(base+'index.html',timeout=10).read()
+          assert page==Path('dist/legal/index.html').read_bytes()
+          parser=Links(); parser.feed(page.decode())
+          rows=[]
+          for name in ('chiron-hei-hk','chiron-sung-hk'):
+              path='fonts/'+name+'-OFL.txt'
+              assert parser.links.count('./'+path)==1
+              expected=Path('docs/third-party-notices/'+name+'-official-OFL-review.md').read_bytes()
+              with urlopen(base+path,timeout=10) as response:
+                  assert response.status==200
+                  actual=response.read()
+              assert actual==expected==Path('dist/legal',path).read_bytes()
+              rows.append({'path':'legal/'+path,'bytes':len(actual),'sha256':hashlib.sha256(actual).hexdigest(),'httpBytesVerified':True})
+          assert './LICENSE.txt' in parser.links and './NOTICE.txt' in parser.links
+          j={'status':'chiron-legal-delivery-review-only','releaseReady':False,'distributionApproved':False,'notices':rows}
+          (Path(os.environ['RUNNER_TEMP'])/'chiron-migration/legal-review.json').write_text(json.dumps(j,indent=2))
+          print(json.dumps(j,indent=2))
+          PY
       - run: npx --no-install playwright install --with-deps chromium
-      - name: Verify real collector and fixed EPUB
+      - name: Verify actual reflow and fixed EPUB packages
         run: |
           export PSG_CHIRON_MIGRATION_CATALOG="$RUNNER_TEMP/chiron-migration/installed-fontsource-review.json"
           npx --no-install playwright test e2e/chiron-migration-review.spec.ts --project=desktop --retries=0
@@ -59,5 +94,6 @@ jobs:
           path: |
             ${{ runner.temp }}/chiron-migration/migration-review.json
             ${{ runner.temp }}/chiron-migration/built-review.json
+            ${{ runner.temp }}/chiron-migration/legal-review.json
           if-no-files-found: warn
           retention-days: 7
