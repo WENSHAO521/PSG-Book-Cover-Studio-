@@ -1,0 +1,52 @@
+name: PSG runtime module scope review
+on:
+  push:
+    branches:
+      - verify/psg-runtime-module-scope-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 447826f39a45638adce4271dd8dcadd626d7914a
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Capture isolated application and browser Worker build
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PSG_RUNTIME_REVIEW_LOG="$RUNNER_TEMP/runtime-modules.jsonl"
+          test ! -e "$PSG_RUNTIME_REVIEW_LOG"
+          npx --no-install vite build --config vite.runtime-review.config.ts
+          test -s "$PSG_RUNTIME_REVIEW_LOG"
+          python3 scripts/audit-built-delivery.py > "$RUNNER_TEMP/runtime-delivery-inventory.json"
+          python3 scripts/prepare-third-party-notice-catalog.py > "$RUNNER_TEMP/runtime-notice-catalog.json"
+          python3 scripts/reconcile-runtime-modules.py "$PSG_RUNTIME_REVIEW_LOG" "$RUNNER_TEMP/runtime-delivery-inventory.json" "$RUNNER_TEMP/runtime-notice-catalog.json" > "$RUNNER_TEMP/runtime-module-review.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads((Path(os.environ['RUNNER_TEMP'])/'runtime-module-review.json').read_bytes())
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert j['counts']['events']['application']>0 and j['counts']['events']['browser-worker']>0
+          assert j['counts']['exactChunkPaths']>0 and j['counts']['mappedPackages']>0
+          assert all(p['deliveryApproved'] is False for p in j['packages'])
+          print(json.dumps(j['counts'],indent=2))
+          PY
+          node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-runtime-module-metadata-review-only
+          path: |
+            ${{ runner.temp }}/runtime-modules.jsonl
+            ${{ runner.temp }}/runtime-delivery-inventory.json
+            ${{ runner.temp }}/runtime-notice-catalog.json
+            ${{ runner.temp }}/runtime-module-review.json
+          retention-days: 7
