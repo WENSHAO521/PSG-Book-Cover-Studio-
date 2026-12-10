@@ -130,7 +130,7 @@
     <tr><td><code>@psg/lcms-wasm</code></td><td>1.0.0</td><td>上游 MIT（PSG 自行構建，不主張上游著作權）</td><td><code>lcms-wasm</code> npm 執行檔</td></tr>
   </tbody>
 </table>
-<p>四個組件的源碼、固定構建配方與驗收摘要見 <a href="packages/README.md">packages/</a>；封裝檔在 <code>vendor/</code>，<code>npm ci</code> 不需另外下載。本機驗收：<code>npm run typecheck</code>、<code>npm run lint</code>、<code>npm test</code>、<code>npm run build</code>、<code>npm run e2e</code>。</p>
+<p>四個組件的源碼、固定構建配方與驗收摘要見 <a href="packages/README.md">packages/</a>；封裝檔在 <code>vendor/</code>，<code>npm ci</code> 不需另外下載。本機驗收：<code>npm run typecheck</code>、<code>npm run lint</code>、<code>npm test</code>、<code>npm run build</code>、<code>npm run audit:resources</code>（建置後跑；新增或更換圖片、字體、封裝檔、ICC 時要先在 <code>config/resource-license-inventory.json</code> 登記來源與授權）、<code>npm run e2e</code>。</p>
 
 <h3>延伸閱讀</h3>
 <p><a href="docs/project-introduction/figures.html">出版圖版 HTML/CSS 源碼</a>（結構示意，非應用程式截圖）。</p>
