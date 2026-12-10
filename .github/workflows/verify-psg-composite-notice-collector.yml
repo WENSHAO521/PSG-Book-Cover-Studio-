@@ -1,0 +1,104 @@
+name: PSG composite notice collector review
+on:
+  push:
+    branches:
+      - verify/psg-composite-notice-collector-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1d91956eed256c10c556e270d8cfe3cdba0eb673
+      - run: python3 scripts/test-collect-resource-notices.py
+      - run: python3 scripts/test-validate-notice-delivery-selection.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - name: Verify composite candidate delivery against installed tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare-third-party-notice-catalog.py > "$RUNNER_TEMP/composite-notice-catalog.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])
+          j=json.loads((p/'composite-notice-catalog.json').read_bytes())
+          rows={r['resolutionPath']:r for r in j['packages']}
+          o=rows['node_modules/opencc-js']
+          z=rows['node_modules/pako']
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert len(o['noticeDigests'])==3 and len(set(o['noticeDigests']))==3
+          assert len(z['noticeDigests'])==12 and len(set(z['noticeDigests']))==2
+          assert len([n for n in z['pinnedNoticeEvidence'] if n['kind']=='original-source-notice-excerpt'])==11
+          assert {f['path'] for f in j['findings']}=={'node_modules/@citation-js/date','node_modules/@citation-js/name'}
+          selections=[]
+          for r in (o,z):
+              assert r['status']=='composite-notice-scope-review-required'
+              selections.append({'resolutionPath':r['resolutionPath'],'version':r['version'],'noticeDigests':sorted(set(r['noticeDigests'])),'disposition':'candidate-only','selectedLicense':None})
+          (p/'composite-selection.json').write_text(json.dumps({'schemaVersion':1,'mode':'review-only','releaseReady':False,'distributionApproved':False,'lockfileSha256':j['lockfileSha256'],'selections':selections},indent=2))
+          print(json.dumps({'packageCount':j['packageCount'],'documentReferences':j['documentReferences'],'uniqueDocuments':j['uniqueDocuments'],'opencc':o,'pako':z,'findings':j['findings']},indent=2))
+          PY
+          python3 scripts/validate-notice-delivery-selection.py "$RUNNER_TEMP/composite-selection.json" > "$RUNNER_TEMP/composite-selection-review.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads((Path(os.environ['RUNNER_TEMP'])/'composite-selection-review.json').read_bytes())
+          assert j['selectedUniqueDocuments']==5 and len(j['selectedPackages'])==2
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert all(r['deliveryApproved'] is False and r['selectedLicense'] is None for r in j['selectedPackages'])
+          print(json.dumps(j,indent=2))
+          PY
+          node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-composite-collector-metadata-review-only
+          path: |
+            ${{ runner.temp }}/composite-notice-catalog.json
+            ${{ runner.temp }}/composite-selection.json
+            ${{ runner.temp }}/composite-selection-review.json
+          retention-days: 7
+  archive:
+    needs: review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1d91956eed256c10c556e270d8cfe3cdba0eb673
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48456640816
+          name: psg-composite-license-metadata-review-only
+          path: ${{ runner.temp }}/original
+      - name: Archive exact corrected original report
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          raw=(Path(os.environ['RUNNER_TEMP'])/'original/composite-license-review.json').read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='60b064cfca2520fa02ba341bb6c2f59352cb2f649748b42e19286356aff07abe'
+          j=json.loads(raw)
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert len(j['packages'])==4 and all(p['selectedLicense'] is None and p['deliveryApproved'] is False for p in j['packages'])
+          path=Path('docs/third-party-notices/composite-license-original-48456640816.json')
+          assert not path.exists()
+          path.write_bytes(raw)
+          PY
+          git add -- docs/third-party-notices/composite-license-original-48456640816.json
+          test "$(git diff --cached --name-only | wc -l)" -eq 1
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'docs(compliance): archive corrected four-package source evidence'
+          test "$(git rev-parse HEAD^)" = 1d91956eed256c10c556e270d8cfe3cdba0eb673
+          git push origin HEAD:refs/heads/feat/licensed-dependency-migration
