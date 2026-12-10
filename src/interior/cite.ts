@@ -6,6 +6,7 @@
  * 樣式：CSL 官方樣式庫（CC BY-SA 3.0），隨網站部署、用到才載入。
  */
 import type { BibSettings, Chapter, ChineseScript, CslItem, Interior } from '../core/types';
+import { directCslEngine } from './directCslEngine';
 
 export { defaultBib } from '../core/interior';
 
@@ -82,7 +83,7 @@ let corePromise: Promise<typeof import('@citation-js/core')> | null = null;
 async function core() {
   corePromise ??= (async () => {
     const c = await import('@citation-js/core');
-    await Promise.all([import('@citation-js/plugin-csl'), import('@citation-js/plugin-bibtex'), import('@citation-js/plugin-ris'), import('@citation-js/plugin-doi')]);
+    await Promise.all([import('@citation-js/plugin-bibtex'), import('@citation-js/plugin-ris'), import('@citation-js/plugin-doi')]);
     return c;
   })();
   return corePromise;
@@ -269,24 +270,28 @@ type Engine = {
  * chapters 必須是全書閱讀順序（各冊依序）。
  */
 export async function citeBook(chapters: { id: string; md: string }[], bib: BibSettings, script: ChineseScript, anchors: Set<string> = new Set()): Promise<CiteResult> {
-  const { plugins } = await core();
   const info = styleInfo(bib);
   const lang = localeFor(bib, script);
-  const config = plugins.config.get('@csl') as { styles: { add(id: string, xml: string): void; has(id: string): boolean }; locales: { add(id: string, xml: string): void; has(id: string): boolean }; engine: (data: unknown[], style: string, lang: string, format: string) => Engine };
-  const styleKey = `qjyw-${bib.style}`;
-  if (!config.styles.has(styleKey)) {
-    const custom = bib.customStyles.find((c) => c.id === bib.style);
-    const xml = custom ? custom.xml : await (CSL_STYLES.find((s) => s.id === bib.style) ?? CSL_STYLES[0]!).load();
-    config.styles.add(styleKey, xml);
-  }
-  if (!config.locales.has(lang) && LOCALES[lang]) config.locales.add(lang, await LOCALES[lang]());
+  const custom = bib.customStyles.find((c) => c.id === bib.style);
+  const xml = custom ? custom.xml : await (CSL_STYLES.find((s) => s.id === bib.style) ?? CSL_STYLES[0]!).load();
 
   const ids = new Set(bib.entries.map((e) => e.id));
   const known = (id: string) => ids.has(id) && !anchors.has(id);
   const data = bib.entries.map((e) => withLanguage(e, script));
-  // citeproc 會依樣式快取引擎，舊的引用會留在裡面；全部收齊後用 rebuildProcessorState 一次重建，
-  // 也讓後面的引文改寫前面的引文（例如同作者同年加 a、b）
-  const engine = config.engine(data.map((d) => ({ ...d })), styleKey, lang, 'html');
+  // Trial: independent engines for built-ins; custom styles retain the existing
+  // plugin path until their extra locale and format behavior has been audited.
+  let engine: Engine;
+  if (!custom && Object.hasOwn(LOCALES, lang)) {
+    engine = await directCslEngine(data, xml, lang);
+  } else {
+    const { plugins } = await core();
+    await import('@citation-js/plugin-csl');
+    const config = plugins.config.get('@csl') as { styles: { add(id: string, xml: string): void; has(id: string): boolean }; locales: { add(id: string, xml: string): void; has(id: string): boolean }; engine: (data: unknown[], style: string, lang: string, format: string) => Engine };
+    const styleKey = `qjyw-${bib.style}`;
+    if (!config.styles.has(styleKey)) config.styles.add(styleKey, xml);
+    if (!config.locales.has(lang) && LOCALES[lang]) config.locales.add(lang, await LOCALES[lang]());
+    engine = config.engine(data.map((d) => ({ ...d })), styleKey, lang, 'html');
+  }
   const clusters: { citationID: string; citationItems: unknown[]; properties: { noteIndex: number } }[] = [];
   const plan: { id: string; parts: (string | { i: number; wrap: boolean })[] }[] = [];
   const cited = new Set<string>();
