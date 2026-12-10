@@ -9,7 +9,7 @@ from brotli_review_notices import PACKAGE, ARCHIVE, INSTALL, exact_notice_rows, 
 
 ROOT = Path(__file__).resolve().parents[1]
 OLD = "node_modules/brotli-dec-wasm"
-BRANCH = "verify/brotli-inventory-migration-v1"
+BRANCH = "verify/psg-joint-dependency-v1"
 
 def read(path):
     return json.loads(path.read_bytes())
