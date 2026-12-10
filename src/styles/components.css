@@ -34,8 +34,12 @@ input[type="number"].input { text-align: right; }
 label.field { display: block; }
 .field.is-selected { border-left-color: transparent; background: none; box-shadow: none; }
 .field-hint:empty { display: none; }
-.field-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-sm); }
-.field-pair .field { margin-inline: -8px; }
+/* Form grids share top alignment and spacing; multiline controls keep their natural height. */
+:is(.field-pair, .field-trio, .field-stack) { display: grid; gap: var(--space-sm); align-items: start; min-width: 0; }
+:is(.field-pair, .field-trio, .field-stack) > * { min-width: 0; }
+.field-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Conditional fields should use the whole row when their partner is absent. */
+.field-pair:not(.publication-type-pair) > .field:only-child { grid-column: 1 / -1; }
 .input-unit { display: flex; align-items: center; gap: var(--space-xs); min-width: 0; }
 .input-unit > .input { flex: 1 1 0; min-width: 0; }
 .input-unit > .unit { flex: none; white-space: nowrap; }
@@ -363,9 +367,8 @@ label.field { display: block; }
 .library-rail-item .num { font-size: 12px; color: var(--color-muted); }
 /* 情境調整（library），須排在下方元件規則之前 */
 .continue-actions .btn { min-height: 44px; justify-content: center; }
-.field-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); }
-.field-trio .field { margin-inline: -8px; }
-.field-stack { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-sm); align-items: start; }
+.field-trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.field-stack { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 @media (max-width: 48rem) {
   .field-trio { grid-template-columns: minmax(0, 1fr); }
 }
@@ -604,8 +607,7 @@ select:is(.vol-select, .ms-role, .select, .chip):focus-visible { outline: var(--
 
 /* Responsive editor controls only; never apply to printed book/page markup. */
 :is(.panel-scroll,.dialog-body) :is(.field-hint,.field-label,.note,.dialog-alert,.group-title,.mode-name,.mode-detail,.fold-title,.readout dt) { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
-:is(.panel-scroll,.dialog-body) :is(.field,.group,.field-pair,.field-trio,.mode,.toggle,.fold,.dialog-actions) { min-width: 0; }
-:is(.panel-scroll,.dialog-body) :is(.field-pair,.field-trio) > * { min-width: 0; }
+:is(.panel-scroll,.dialog-body) :is(.field,.group,.mode,.toggle,.fold,.dialog-actions) { min-width: 0; }
 :is(.panel-scroll,.dialog-body) .toggle { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 :is(.panel-scroll,.dialog-body) .toggle > span { min-width: 0; }
 :is(.panel-scroll,.dialog-body) .toggle:has(> span) { align-items: flex-start; }
@@ -615,8 +617,13 @@ select:is(.vol-select, .ms-role, .select, .chip):focus-visible { outline: var(--
 :is(.panel-scroll,.dialog-body) :is(.group > .btn,.dialog-actions .btn,.rr-smart .btn,.rr-legacy-actions .btn,.rr-foot .btn,.ctb-add .btn,.ctb-batch .btn,.cmp-suggest .btn,.dl-sheet-actions .btn) { white-space: normal; overflow-wrap: anywhere; padding-block: 5px; }
 :is(.panel-scroll,.dialog-body) select { min-width: 0; max-width: 100%; }
 .dialog-body > *, .dialog .fold-body, .dialog .cmyk-export, .dialog .pdf-finish { min-width: 0; }
-@container psg-editor (max-width: 260px) {
-  :is(.field-pair,.field-trio,.publication-price-pair):not(.publication-type-pair) { grid-template-columns: minmax(0,1fr); }
+/* Break on available editor width rather than the full application viewport.
+   Publication type selectors retain their deliberately compact two-column layout. */
+@container psg-editor (max-width: 420px) {
+  .field-trio { grid-template-columns: minmax(0,1fr); }
+}
+@container psg-editor (max-width: 360px) {
+  :is(.field-pair,.field-stack,.publication-price-pair):not(.publication-type-pair) { grid-template-columns: minmax(0,1fr); }
 }
 
 /* Text-bearing controls may grow in height; fixed navigation and font triggers

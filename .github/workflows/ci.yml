@@ -1,23 +1,64 @@
 name: Studio checks
-# Manual only (2026-12-05): local checks are enough to merge, and deployment is
-# handled by Cloudflare Workers Builds. No deployment jobs are added.
+# Public repository: validate development branches and PRs automatically.
+# Production deployment remains managed by Cloudflare; main pushes do not run CI.
 on:
   workflow_dispatch:
+  push:
+    branches-ignore:
+      - main
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
 concurrency:
   group: studio-checks-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # Prefer the PR merge-ref validation when a push already has an open PR to main.
+  # API lookup failure falls back to running checks, never to silently skipping them.
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      run_checks: ${{ steps.scope.outputs.run_checks }}
+    steps:
+      - id: scope
+        name: Resolve validation scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          run_checks=true
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            if count=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f base=main -f head="$GITHUB_REPOSITORY_OWNER:$GITHUB_REF_NAME" --jq 'length'); then
+              if [[ "$count" =~ ^[0-9]+$ ]] && [ "$count" -gt 0 ]; then
+                run_checks=false
+                echo "Open PR to main found; full validation runs on the pull_request event."
+              fi
+            else
+              echo "::warning::PR lookup unavailable; running full branch validation."
+            fi
+          fi
+          echo "run_checks=$run_checks" >> "$GITHUB_OUTPUT"
   # Registry branches run both candidate integrity and application integration checks.
   font-registry:
-    if: startsWith(github.ref_name, 'feat/font-registry-')
+    needs: scope
+    if: needs.scope.outputs.run_checks == 'true' && startsWith(github.head_ref || github.ref_name, 'feat/font-registry-')
     permissions:
       contents: read
     uses: ./.github/workflows/font-registry-verify.yml
   studio:
-    if: ${{ !startsWith(github.ref_name, 'feat/font-registry-') }}
+    needs: scope
+    if: ${{ needs.scope.outputs.run_checks == 'true' && !startsWith(github.head_ref || github.ref_name, 'feat/font-registry-') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -27,19 +68,14 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
-      # 建置產物只在 main 上留存，保留 3 天；儲存額度用完時不讓檢查變紅（建置本身已在上一步通過）
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        continue-on-error: true
-        with:
-          name: PSG-Book-Cover-Studio-build
-          path: dist
-          retention-days: 3
   e2e:
-    if: ${{ !startsWith(github.ref_name, 'feat/font-registry-') }}
+    needs: scope
+    if: ${{ needs.scope.outputs.run_checks == 'true' && !startsWith(github.head_ref || github.ref_name, 'feat/font-registry-') }}
     runs-on: ubuntu-24.04  # ubuntu-latest（26.04）缺 Playwright 依賴的字型套件，install --with-deps 會失敗
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -59,6 +95,20 @@ jobs:
           curl --fail --retry 30 --retry-connrefused --retry-delay 1 http://localhost:5175/ > /dev/null
           echo "PSG_COLOPHON_BASELINE=http://localhost:5175" >> "$GITHUB_ENV"
       - run: npm run e2e
+      - name: Upload form layout evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: form-layout-evidence
+          path: |
+            test-results/**/field-rhythm-*.png
+            test-results/**/book-title-*.png
+            test-results/**/ui-proof-*.png
+            test-results/**/library-legal-*.png
+            test-results/**/error-context.md
+          if-no-files-found: ignore
+          retention-days: 3
       - name: Verify searchable proof PDFs
         if: github.event_name == 'pull_request'
         run: |
@@ -90,8 +140,7 @@ jobs:
             test-results/**/chapter-rights.pdf
           if-no-files-found: ignore
           retention-days: 14
-      # Manual-only workflow since 2026-12-05: collect the eight colophon proofs
-      # without re-enabling automatic runs or changing build/test requirements.
+      # Retain the dedicated manual proof collection for colophon branches.
       - name: Upload professional colophon master proofs
         if: always() && github.event_name == 'workflow_dispatch' && (startsWith(github.ref_name, 'feat/colophon-masters-') || startsWith(github.ref_name, 'feat/colophon-polish-'))
         continue-on-error: true

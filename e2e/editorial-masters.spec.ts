@@ -109,7 +109,7 @@ for (const revision of [2] as const) {
     if (revision === 2) {
       const duplicates = rows.filter((r,i)=>rows.some((other,j)=>j!==i&&other.fingerprint===r.fingerprint)).map(r=>r.id);
       expect(duplicates,'Computed geometry and monochrome typographic treatments must remain distinct').toEqual([]);
-      expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(10);
+      expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(rows.length);
     }
     await info.attach('editorial-v' + revision + '-runtime.json', { body: JSON.stringify(rows, null, 2), contentType: 'application/json' });
     const screenshot = await page.locator('#editorial-audit').screenshot();

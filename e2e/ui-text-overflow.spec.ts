@@ -51,6 +51,8 @@ for (const theme of ['light', 'dark'] as const) {
   test('real topbar recovery stays reachable with a long storage error: ' + theme, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
     await newBook(page);
+    // Wait for the editor's initial persistence cycle before injecting an error.
+    await expect(page.locator('.save-state')).toHaveText('已儲存');
     const message = longText;
     await page.evaluate(async msg => {
       const url = '/src/ui/store.ts';
