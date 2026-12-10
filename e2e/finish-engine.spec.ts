@@ -130,6 +130,8 @@ test('現行母版全部套用推薦工藝：工藝效果與加工分版實際�
     await page.locator('#canvas-jacket').screenshot({ path: `${dir}/design.png` });
 
     summary[mid] = { plan: planText, finishes: checked, plates: plateInfo };
+    // CI 記錄：每款母版每一版實際加工的元素
+    console.log(`[finish-evidence] ${mid} effect=${effect.visible} ${Object.entries(plateInfo).map(([p, k]) => `${p}:${k.join('|')}`).join(' ')}`);
 
     // 清除全部工藝，下一款從空白開始
     await finish.getByRole('button', { name: '清除全部工藝' }).click();

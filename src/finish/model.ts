@@ -1,3 +1,4 @@
+import { current, isDraft } from 'immer';
 import type { FinishProcess } from '../core/types';
 
 /**
@@ -224,4 +225,13 @@ export function lightVector(s: FinishSim): { x: number; y: number; azimuth: numb
   const y = -Math.cos(a);
   const az = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
   return { x: +x.toFixed(4), y: +y.toFixed(4), azimuth: +az.toFixed(2), elevation: s.lightElevation };
+}
+
+/**
+ * 在 immer 草稿裡改設定時取得可改的副本：草稿是 Proxy，structuredClone 會丟出 DataCloneError，
+ * 所以先用 current() 取出一般物件。沒有設定時用預設值。
+ */
+export function draftSettings(raw: FinishSettings | undefined): FinishSettings {
+  if (!raw) return structuredClone(DEFAULT_FINISH_SETTINGS);
+  return structuredClone(isDraft(raw) ? current(raw) : raw);
 }

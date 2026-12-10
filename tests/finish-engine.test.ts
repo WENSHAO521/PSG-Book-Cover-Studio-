@@ -152,3 +152,20 @@ describe('工藝說明與元素清單', () => {
     expect(text).toContain('未做第三方 PDF/X 預檢');
   });
 });
+
+describe('settings edits inside the store draft', () => {
+  it('copies existing settings out of an immer draft (structuredClone of a draft throws)', async () => {
+    const { produce } = await import('immer');
+    const { draftSettings, DEFAULT_FINISH_SETTINGS } = await import('../src/finish/model');
+    const base = { style: { finishSettings: structuredClone(DEFAULT_FINISH_SETTINGS) } };
+    base.style.finishSettings.sim.gold.preset = 'matte';
+    const next = produce(base, (d) => {
+      const cur = draftSettings(d.style.finishSettings);
+      cur.sim.gold.preset = 'antique';
+      d.style.finishSettings = cur;
+    });
+    expect(next.style.finishSettings.sim.gold.preset).toBe('antique');
+    expect(base.style.finishSettings.sim.gold.preset).toBe('matte');
+    expect(draftSettings(undefined)).toEqual(DEFAULT_FINISH_SETTINGS);
+  });
+});

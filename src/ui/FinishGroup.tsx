@@ -3,7 +3,7 @@ import type { FinishProcess, FinishTarget, Project } from '../core/types';
 import {
   comboIssues, elKeyOf, elTarget, excludes, FINISH_PROCESSES, finishesOf, finishTargets, isElTarget, isLegacyTarget, processLabel, supportsElements, targetSelector,
 } from '../template/finishes';
-import { DEFAULT_FINISH_SETTINGS, finishSettingsOf, GOLD_PRESETS, SILVER_PRESETS, SPOT_NAME } from '../finish/model';
+import { draftSettings, finishSettingsOf, GOLD_PRESETS, SILVER_PRESETS, SPOT_NAME } from '../finish/model';
 import type { FinishSettings } from '../finish/model';
 import { finishLabel, GROUP_LABEL, GROUP_ORDER } from '../finish/elements';
 import type { FinishElement } from '../finish/elements';
@@ -50,7 +50,7 @@ export function FinishGroup({ project }: { project: Project }) {
   const missing = keys.filter((k) => isElTarget(k) && elements.length > 0 && !elements.some((e) => e.key === elKeyOf(k)));
 
   const setSettings = (tag: string, fn: (s: FinishSettings) => void) => edit(`style.finishSettings.${tag}`, (d) => {
-    const cur: FinishSettings = structuredClone(d.style.finishSettings ?? DEFAULT_FINISH_SETTINGS);
+    const cur: FinishSettings = draftSettings(d.style.finishSettings);
     fn(cur);
     d.style.finishSettings = cur;
   });
@@ -103,7 +103,7 @@ export function FinishGroup({ project }: { project: Project }) {
     edit('style.finishes', (d) => {
       d.style.finishes = Object.fromEntries(plan.items.map((i) => [elTarget(i.key), i.processes]));
       if (preset.material) {
-        const cur: FinishSettings = structuredClone(d.style.finishSettings ?? DEFAULT_FINISH_SETTINGS);
+        const cur: FinishSettings = draftSettings(d.style.finishSettings);
         if (preset.material.gold) cur.sim.gold.preset = preset.material.gold;
         if (preset.material.silver) cur.sim.silver.preset = preset.material.silver;
         d.style.finishSettings = cur;
