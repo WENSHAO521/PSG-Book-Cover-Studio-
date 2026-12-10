@@ -68,10 +68,6 @@ function readPkg(dir: string): NpmPkg {
 /** 依路徑找 ICC 來源記錄。 */
 function iccRecords() {
   const map = new Map<string, { license: string; source: string; condition?: string; data?: string; dataTerms?: string; sha256?: string; status?: string }>();
-  const manifest = JSON.parse(readFileSync(join(ROOT, 'src/icc/resource-manifest.json'), 'utf8'));
-  for (const p of manifest.profiles ?? []) map.set(basename(p.path), { license: p.license, source: p.source, condition: p.condition });
-  const intl = JSON.parse(readFileSync(join(ROOT, 'src/icc/international-candidates.json'), 'utf8'));
-  for (const p of intl.candidates ?? []) map.set(p.file, { license: p.license, source: p.source, condition: p.condition });
   // PSG Open Color Profiles 2.0：本專案以 ArgyllCMS 自建（scripts/icc-build），數據來源與驗證狀態取自 manifest。
   const v2 = JSON.parse(readFileSync(join(ROOT, 'src/icc/open-v2/manifest.json'), 'utf8'));
   const v2report = JSON.parse(readFileSync(join(ROOT, 'src/icc/open-v2/verification-report.json'), 'utf8'));

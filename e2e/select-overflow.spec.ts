@@ -102,7 +102,7 @@ for (const theme of ['light', 'dark'] as const) {
     const grid = dialog.locator('.cmyk-grid');
     const profile = grid.locator('select').first();
     await expect(profile).toBeVisible();
-    await profile.selectOption('psg-open-v1-fogra51');
+    await profile.selectOption('psg-v2-eu-coated');
     await expect(profile.locator('option:checked')).toContainText('FOGRA51');
     await expect(profile).toHaveAttribute('title', /FOGRA51/);
     await expect(profile).toHaveCSS('text-overflow', 'ellipsis');
@@ -115,11 +115,11 @@ for (const theme of ['light', 'dark'] as const) {
           return a.left >= b.left - 2 && a.right <= b.right + 2;
         }) && el.scrollWidth <= el.clientWidth + 2;
       })).toBe(true);
-      await expect(profile).toHaveValue('psg-open-v1-fogra51');
+      await expect(profile).toHaveValue('psg-v2-eu-coated');
       await grid.screenshot({ path: info.outputPath('cmyk-select-' + theme + '-' + width + '.png'), animations: 'disabled' });
     }
-    await profile.selectOption('psg-open-v1-fogra52');
-    await expect(profile).toHaveValue('psg-open-v1-fogra52');
+    await profile.selectOption('psg-v2-eu-uncoated');
+    await expect(profile).toHaveValue('psg-v2-eu-uncoated');
   });
 }
 

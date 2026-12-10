@@ -62,7 +62,7 @@ test('actual native PDF, pre-conversion RGB and CMYK PDF from the same synthetic
     const {Sheet}=await import(sheetUrl) as typeof import('../src/template/Sheet');
     const {loadProfile,rgbaToCmyk}=await import(iccUrl) as typeof import('../src/ui/icc');
     const {buildRasterPdf,deflate,neutralToK,inkCoverage}=await import(pdfUrl) as typeof import('../src/core/pdfx');
-    const {prepareOpenOutputProfile}=await import(prepareUrl) as typeof import('../src/icc/output-profile');
+    const {preparePsgOutputProfile}=await import(prepareUrl) as typeof import('../src/icc/output-profile');
     const p=useEditor.getState().project;
     if(!p)throw Error('Missing fixture');
     const book=bookOf(p,0,'jacket'),g=geometry(book.spec,'print');
@@ -73,9 +73,9 @@ test('actual native PDF, pre-conversion RGB and CMYK PDF from the same synthetic
     if(!ctx)throw Error('Missing raster context');
     const rgba=ctx.getImageData(0,0,width,height).data;
     canvas.width=canvas.height=0;
-    const loaded=await loadProfile('psg-open-v1-fogra51');
+    const loaded=await loadProfile('psg-v2-eu-coated');
     if(!loaded)throw Error('Missing baseline profile');
-    const profile=await prepareOpenOutputProfile('FOGRA51',loaded.bytes);
+    const profile=await preparePsgOutputProfile('psg-v2-eu-coated',loaded.bytes);
     const {rgb,cmyk}=await rgbaToCmyk(rgba,profile.bytes,'relative');
     neutralToK(rgb,cmyk);
     const ink=inkCoverage(cmyk,300);

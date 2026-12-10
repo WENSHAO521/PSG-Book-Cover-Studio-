@@ -40,7 +40,7 @@ CITEPROC = {
     "localPath": "docs/third-party-notices/citeproc-2.4.63-LICENSE.txt",
 }
 LOCAL = (
-    "LICENSE", "NOTICE", "src/icc/LICENSE-CC0-1.0.txt",
+    "LICENSE", "NOTICE", "src/icc/open-v2/LICENSE-CC0-1.0.txt",
     "src/fonts/brush/OFL.txt", "src/fonts/brush/README.md",
     "src/fonts/chuanming/IPA_Font_License_Agreement_v1.0.md",
     "src/fonts/chuanming/README.md", "vendor/README.md",

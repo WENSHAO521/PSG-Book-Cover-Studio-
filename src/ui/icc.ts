@@ -1,13 +1,12 @@
 import { createStore, del, get, keys, set } from 'idb-keyval';
 import { iccColorSpace, isIccProfile } from '../core/pdfx';
-import { OPEN_ICC_PROFILES, isBuiltinIccId, isRetiredIccId } from '../icc/registry';
-import { INTERNATIONAL_TRIAL_PROFILES, isInternationalTrialId } from '../icc/trial-admission';
+import { isRetiredIccId } from '../icc/registry';
 import { PSG_V2_BUNDLED, isPsgV2Id } from '../icc/open-v2';
 import { listSyncResources, removeSyncResource, saveSyncResource } from '../core/storage';
 
 /**
  * 印刷色彩設定檔（ICC）。
- * 內建：固定版本的 CC0 Amethyst 候選設定檔，使用前需確認試印風險。
+ * 內建：PSG Open Color Profiles 2.0（本專案以 ArgyllCMS 自建，CC0），使用前需確認試印風險。
  * 匯入：印廠另給的 .icc／.icm 存在這個瀏覽器的 IndexedDB，不放進書稿。
  */
 const store = typeof indexedDB !== 'undefined' ? createStore('qjyw-icc', 'profiles') : undefined;
@@ -39,27 +38,16 @@ async function syncedProfiles(): Promise<IccProfile[]> {
 }
 
 export type IccMeta = Omit<IccProfile, 'bytes'> & { size: number; builtin?: boolean; hint?: string; experimental?: boolean; license?: string; sha256?: string; condition?: string; tac?: number; maxK?: number;
-  /** psg = PSG Open Color Profiles 2.0 自建；legacy = 1.x Amethyst 候選（舊書照常可用）。 */
-  family?: 'psg' | 'legacy' };
+};
 
-/** 內建設定檔的檔案網址（Vite 打包後才決定）。 */
-const BUILTIN_URLS = import.meta.glob<string>('../icc/*.icc', { query: '?url', import: 'default' });
-
-const INTERNATIONAL_URLS=import.meta.glob<string>([
-  '../icc/candidates/ISOcoated_v1_300_mth.icc',
-  '../icc/candidates/ISOwebcoated_v1_300_mth.icc',
-  '../icc/candidates/ISOuncoated_v1_300_mth.icc',
-  '../icc/candidates/GRACoL2013coated_320_mth.icc',
-  '../icc/candidates/JapanColor2011coated_350_mth.icc',
-],{query:'?url',import:'default'});
 /** PSG 自建描述檔：只打包 manifest 驗證通過的檔案（open-v2.ts 會拒絕未通過者）。 */
 const PSG_V2_URLS = import.meta.glob<string>('../icc/open-v2/*.icc', { query: '?url', import: 'default' });
 const PSG_V2_ENTRIES = PSG_V2_BUNDLED.map(p => ({
   id: p.id, name: p.name, file: p.file, condition: p.registeredCondition ?? 'PSG', hint: p.label,
   size: p.size, sha256: p.sha256, tac: p.tac, maxK: p.maxK, license: p.license,
 }));
-export const BUILTIN_PROFILES = [...PSG_V2_ENTRIES, ...OPEN_ICC_PROFILES, ...INTERNATIONAL_TRIAL_PROFILES];
-const builtinUrl = (file: string) => PSG_V2_URLS[`../icc/open-v2/${file}`] ?? BUILTIN_URLS[`../icc/${file}`] ?? INTERNATIONAL_URLS[`../icc/candidates/${file}`];
+export const BUILTIN_PROFILES = PSG_V2_ENTRIES;
+const builtinUrl = (file: string) => PSG_V2_URLS[`../icc/open-v2/${file}`];
 
 export function builtinProfiles(): IccMeta[] {
   return BUILTIN_PROFILES.filter((b) => builtinUrl(b.file)).map((b) => ({
@@ -70,9 +58,8 @@ export function builtinProfiles(): IccMeta[] {
     addedAt: 0,
     size: b.size,
     builtin: true,
-    hint: isPsgV2Id(b.id) ? b.hint : b.hint + '（' + b.condition + '）（舊版）',
+    hint: b.hint,
     experimental: true,
-    family: isPsgV2Id(b.id) ? 'psg' as const : 'legacy' as const,
     license: b.license,
     sha256: b.sha256,
     condition: b.condition,
@@ -125,14 +112,14 @@ export async function loadProfile(id: string): Promise<IccProfile | null> {
 }
 
 export const removeProfile = async (id: string) => {
-  if (store && !isBuiltinIccId(id) && !isPsgV2Id(id) && !isInternationalTrialId(id) && !isRetiredIccId(id)) {
+  if (store && !isPsgV2Id(id) && !isRetiredIccId(id)) {
     await del(id, store);
     await removeSyncResource('icc:' + id);
   }
 };
 
 export async function allowProfileBackup(id: string, allowed: boolean) {
-  if (!store || isBuiltinIccId(id) || isPsgV2Id(id) || isInternationalTrialId(id) || isRetiredIccId(id)) return;
+  if (!store || isPsgV2Id(id) || isRetiredIccId(id)) return;
   const p = await loadProfile(id);
   if (!p) return;
   const { bytes, ...meta } = p;
