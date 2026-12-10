@@ -80,7 +80,7 @@ export async function prepareEpubFontReview(bundle:EpubFontBundle):Promise<EpubF
         need(HEX.test(s.originalNoticeSha256??'')&&s.originalNoticeSha256===n.sha256,'Pinned notice bytes mismatch');
       }else{
         need(s.kind==='served-local'&&!s.family.startsWith('PSG Online '),'Unexpected source kind');
-        need(/^@fontsource(?:-variable)?\/[a-z0-9-]+$/.test(s.packageName),'Local package identity missing');
+        need(/^(?:@fontsource(?:-variable)?\/[a-z0-9-]+|chiron-(?:hei|sung)-hk-webfont-truetype)$/.test(s.packageName),'Local package identity missing');
         need(/^\/[^?#]+\.woff2$/.test(s.sourcePath),'Local served path invalid');
       }
       used.add(s.noticeName);sources.push({...s,noticeSha256:n.sha256});

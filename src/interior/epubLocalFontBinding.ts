@@ -26,7 +26,7 @@ export function bindLocalFontSources(review:EpubFontReview,catalog:InstalledFont
     const n=notices.get('META-INF/psg-font-licenses/'+s.noticeName);
     need(n&&n.sha256===s.noticeSha256&&n.sha256===p.noticeSha256&&n.bytes===p.noticeBytes,'Original local notice mismatch: '+s.packageName);
     const matches=p.files.filter(f=>f.sha256===a.sha256&&f.bytes===a.bytes).map(f=>f.path).sort();
-    need(matches.length>0&&matches.every(f=>/^files\/[a-zA-Z0-9_.-]+\.woff2$/.test(f)),'Original local font mismatch: '+s.packageName);
+    need(matches.length>0&&matches.every(f=>/^files\/[a-zA-Z0-9_.-]+\.woff2$/.test(f)||(/^chiron-(?:hei|sung)-hk-webfont-truetype$/.test(p.name)&&/^woff2\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.woff2$/.test(f))),'Original local font mismatch: '+s.packageName);
     rows.push({path:a.path,family:s.family,servedPath:s.sourcePath,packageName:p.name,version:p.version,integrity:p.integrity,
       sourceCandidates:matches,sha256:a.sha256,noticeSha256:n.sha256,noticePath:n.path,
       exactByteMatch:true,uniqueSourcePath:matches.length===1,deliveryApproved:false});
