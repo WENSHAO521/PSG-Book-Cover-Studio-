@@ -1,0 +1,73 @@
+name: PSG Chiron accepted candidate archive
+on:
+  push:
+    branches:
+      - verify/psg-chiron-candidate-archive-v1
+permissions:
+  contents: write
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0be54077533014d50bfdd1067cb017a62220ddf1
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48511885836
+          name: psg-chiron-pdf-candidate-metadata-only
+          path: ${{ runner.temp }}/accepted-chiron
+      - name: Verify accepted patch and exact candidate Git identities
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "verify/psg-chiron-candidate-archive-v1"
+          test "$(git rev-parse HEAD)" = "0be54077533014d50bfdd1067cb017a62220ddf1"
+          test -z "$(git status --porcelain)"
+          python3 - <<'PY'
+          import hashlib,json,os,subprocess
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'accepted-chiron'
+          pins={'migration-review.json':'579db264fcc413e0fab534270a42757ef2c80d1a37f938f38da850d430bb7a37','collector-review.json':'2f81d9c0a1b8f482b3d4da43d4f0bc7809e4d142ffa590ab493e5bf2ffb6aff8','candidate-patch-review.json':'defdebaf42aa89eb0df2d3962d982f27d5e3ea7c07febcbf1718f7f8b708d274','chiron-candidate.patch':'28c5dc148ddca690911b103159e6ab3d16e6edd4ef30c4b874b389c2f96b4956'}
+          assert set(p.name for p in root.iterdir())==set(pins)
+          for name,h in pins.items():
+              b=(root/name).read_bytes()
+              assert hashlib.sha256(b).hexdigest()==h,name
+              if name.endswith('.json'):
+                  j=json.loads(b)
+                  assert j['releaseReady'] is False and j['distributionApproved'] is False
+          j=json.loads((root/'candidate-patch-review.json').read_bytes())
+          assert j['baseRevision']=='a17f5fc4a25e5647944ad64176c02db604a64ccd'
+          assert j['patchBytes']==751771
+          expected={
+          'docs/third-party-notices/provenance.json':('e8dcfb143961d66f237b5a4fc4bac143f0555824','0c792d0b80b17f6c45d42e871c723b12e0e77372'),
+          'package-lock.json':('50a94208f8103757db046bc3a99aa9704602700e','67f5a83cd348166457016d6134d4fdd87a51250d'),
+          'package.json':('6381bad863fa74ca28740e924a3ef3e73ae18ec8','06d66ee44d67a3871205797b7aa4a0e4d1364230'),
+          'scripts/build-library-css.mjs':('6f15fc197e38ca80de3653015b615b0576864cb9','9ad9699ffdf750afca30a492ae7b24ab0b3c5491'),
+          'scripts/root-legal-assets.ts':('b09c910b331f3da1dbf061fb0ecd9686666ab44b','2561f852f8723972697f982394a912fa05c79b4d'),
+          'src/core/fontLibrary.ts':('86582d2f79834b49fae19c33a005f5f9abb09bdb','7d57e3fdbc41b77a88116514e8c200900d81a405'),
+          'src/fonts/library/chiron-hei-hk.css':('4e4bbf21c38dfc99eabfc6a10fb1805a4964ad6f','ec5878b591e2219130dd39c8457e97722bce4dec'),
+          'src/fonts/library/chiron-sung-hk.css':('099a10ac22fa35125995da74e54f3b3ce9d1cc52','7a9e6d451fcc13569104043b69d00891b4a81245'),
+          'src/interior/epubFontProvenance.ts':('1f3aff3a92e573c70378ad2a85d5db32e1de556c','3df93a7d1707bb2fca7f8da9f91b23515eeb6a6c'),
+          'src/interior/epubFonts.ts':('951ce37b17037b636e7da195d88cc1738cc836a7','0c446092b1aacd1e14b9bebaafc40e1ce2b842e3'),
+          'src/interior/epubLocalFontBinding.ts':('3f967fa2cc04addebd258b76adc64cf7a387e617','b876a7e42f9b3d6791a36cf347410c5349c06132')}
+          assert set(j['paths'])==set(expected)
+          for path,(before,after) in expected.items():
+              assert subprocess.check_output(['git','rev-parse','HEAD:'+path],text=True).strip()==before,path
+          patch=root/'chiron-candidate.patch'
+          subprocess.run(['git','apply','--check','--index',str(patch)],check=True)
+          subprocess.run(['git','apply','--index',str(patch)],check=True)
+          assert set(subprocess.check_output(['git','diff','--cached','--name-only'],text=True).splitlines())==set(expected)
+          for path,(before,after) in expected.items():
+              assert subprocess.check_output(['git','rev-parse',':'+path],text=True).strip()==after,path
+          assert hashlib.sha256(Path('package-lock.json').read_bytes()).hexdigest()=='737ba8062f804e2d154c9e07edbb187d1ee89f548e5d64985c849c00e018ed32'
+          print('11/11 exact accepted candidate blobs verified')
+          PY
+          node scripts/verify-production-release-hold.mjs
+          git config user.name 'PSG review archive'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore(review): preserve accepted official Chiron migration candidate'
+          git push origin HEAD:refs/heads/review/psg-chiron-official-candidate-v1
+          git rev-parse HEAD
