@@ -12,6 +12,7 @@ import sys
 from brotli_review_notices import PACKAGE as BROTLI_REVIEW_PACKAGE, MAX_PINNED_NOTICE, exact_notice_rows
 
 from composite_review_notices import PINS as COMPOSITE_PINS, collect_pinned
+from katex_review_notices import SLOT as KATEX_SLOT, collect_katex
 
 ROOT = Path(__file__).resolve().parents[1]
 LEGAL = re.compile(r"^(licen[cs]es?|copying|copyright|notice|ofl|third[-_ ]party[-_ ]notices?)(?:[._ -].*)?$", re.I)
@@ -133,6 +134,13 @@ def collect(root, output):
                 row['noticeOrigin'] = 'exact-retained-nested-review-package'
                 row['status'] = 'nested-notice-candidate-review-required'
                 continue
+            if rel == KATEX_SLOT:
+                verified = collect_katex(locked, installed, read_bounded)
+                for source, data, evidence in verified:
+                    row["notices"].append(store(source, data, evidence))
+                row["noticeOrigin"] = "pinned-program-and-compiled-font-notice-candidate"
+                row["status"] = "font-notice-scope-review-required"
+                continue
             if rel in COMPOSITE_PINS:
                 verified = collect_pinned(rel, locked, installed, read_bounded)
                 for source, data, evidence in verified:
@@ -216,7 +224,7 @@ def collect(root, output):
               "lockfileSha256": hashlib.sha256((root / "package-lock.json").read_bytes()).hexdigest(),
               "packages": packages, "documents": files, "findings": findings,
               "limitations": ["Non-dev lockfile entries include optional/platform packages; not a bundle SBOM.",
-                              "Root notices, exact-version upstream candidates, pinned composite notices, and pinned nested Brotli review notices are collected; other nested notices, SPDX choices, attribution and source obligations need review.",
+                              "Root notices, exact-version upstream candidates, pinned composite notices, KaTeX font notice candidates, and pinned nested Brotli review notices are collected; other nested notices, SPDX choices, attribution and source obligations need review.",
                               "Collected bytes are not certified as the complete license or approved for publication.",
                               "No production deployment or source change."]}
     (output / "index.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
