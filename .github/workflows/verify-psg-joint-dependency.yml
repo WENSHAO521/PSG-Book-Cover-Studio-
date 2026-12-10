@@ -1,0 +1,96 @@
+name: PSG three-package joint dependency review
+on:
+  push:
+    branches:
+      - verify/psg-joint-dependency-v1
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - name: Verify original inventory and record citation baseline
+        run: |
+          node scripts/verify-wasm-dependency-notices.mjs > "$RUNNER_TEMP/original-evidence.json"
+          python3 scripts/audit-resource-inventory.py
+          PSG_CITATION_SNAPSHOT="$RUNNER_TEMP/joint-original-product.json" npx vitest run tests/citation-adapter-product-snapshot.test.ts
+      - name: Reconstruct and install exact local Brotli candidate
+        env:
+          RUSTUP_TOOLCHAIN: '1.94.0'
+        run: |
+          set -euo pipefail
+          bash scripts/verify-brotli-self-build.sh
+          dictionary="$(find "${CARGO_HOME:-$HOME/.cargo}/registry/src" -type f -path '*/brotli-decompressor-5.0.0/src/dictionary/mod.rs' -print -quit)"
+          test -n "$dictionary"
+          stage="$RUNNER_TEMP/brotli-review-package"
+          python3 scripts/assemble-brotli-review-package.py "$RUNNER_TEMP/psg-wasm-self-build/a" "$stage" "$dictionary"
+          python3 scripts/stage-brotli-local-review-package.py "$stage"
+          npm pack "$stage" --ignore-scripts --pack-destination "$PWD/vendor" --json
+          npm pkg delete dependencies.brotli-dec-wasm
+          npm pkg set 'dependencies.@psg/brotli-wasm=file:vendor/psg-brotli-wasm-2.3.2-review.1.tgz'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci
+          python3 scripts/migrate-brotli-review-inventory.py > "$RUNNER_TEMP/brotli-inventory-stage.json"
+          node scripts/verify-wasm-dependency-notices.mjs --local-review > "$RUNNER_TEMP/brotli-local-evidence.json"
+      - name: Install both named PSG citation parsers
+        run: |
+          node scripts/stage-psg-named-citation-review.mjs
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/verify-psg-named-citation-review.mjs > "$RUNNER_TEMP/named-parser-install-review.json"
+          node scripts/verify-wasm-dependency-notices.mjs --local-review > "$RUNNER_TEMP/joint-brotli-evidence.json"
+      - name: Verify joint inventory and citation output
+        run: |
+          python3 scripts/migrate-psg-joint-review-inventory.py > "$RUNNER_TEMP/joint-inventory-migration.json"
+          python3 scripts/audit-resource-inventory.py > "$RUNNER_TEMP/joint-inventory-audit.json"
+          PSG_CITATION_SNAPSHOT="$RUNNER_TEMP/joint-candidate-product.json" npx vitest run tests/citation-adapter-product-snapshot.test.ts tests/cite.test.ts tests/citation-compatibility.test.ts
+          cmp "$RUNNER_TEMP/joint-original-product.json" "$RUNNER_TEMP/joint-candidate-product.json"
+      - run: npm run build
+      - run: npm test
+      - name: Review distribution without granting permission
+        run: |
+          rc=0
+          python3 scripts/review-distribution.py --local-review > "$RUNNER_TEMP/joint-distribution-review.json" || rc=$?
+          test "$rc" -le 1
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          report=json.loads((root/'joint-distribution-review.json').read_bytes())
+          assert report['releaseReady'] is False
+          assert report['checks']['resourceInventory']['report']['passed'] is True
+          assert report['checks']['exactDependencyNotices']['report']['status']=='exact-local-wasm-review-only'
+          print(json.dumps({'releaseReady':False,'blockers':report['blockers'],'noticeFindings':report['checks']['notices']['report']['findings']},indent=2))
+          PY
+          node scripts/verify-production-release-hold.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: Browser font regression
+        run: npx playwright test e2e/brotli-replacement.spec.ts --project=desktop --retries=0
+      - name: Verify actual Worker and notice delivery in local preview
+        run: |
+          python3 scripts/stage-brotli-review-notice-delivery.py stage
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/joint-preview.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/verify-brotli-self-production-worker.mjs | tee "$RUNNER_TEMP/joint-worker-review.json"
+          python3 scripts/stage-brotli-review-notice-delivery.py verify-http http://127.0.0.1:4173 > "$RUNNER_TEMP/joint-http-notice-review.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: psg-three-package-joint-review-only
+          path: |
+            ${{ runner.temp }}/joint-*.json
+            ${{ runner.temp }}/named-parser-install-review.json
+          retention-days: 7
