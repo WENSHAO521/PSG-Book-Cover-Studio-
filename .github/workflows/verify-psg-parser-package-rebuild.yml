@@ -1,0 +1,36 @@
+name: PSG parser package reconstruction
+on:
+  push:
+    branches:
+      - verify/psg-parser-package-rebuild-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 78b0a8e45daa71d5db6b0e5860a89f01749679fd
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 934612ef9a28cdec90f5b59e7a4e21be0db91016
+          path: historical-parser
+          sparse-checkout: src/interior/review
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node scripts/review-psg-parser-package-rebuild.mjs
+      - run: node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: psg-parser-package-rebuild-metadata-only
+          path: ${{ runner.temp }}/psg-parser-package-rebuild.json
+          if-no-files-found: error
+          retention-days: 7
