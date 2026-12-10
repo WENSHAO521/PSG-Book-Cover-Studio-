@@ -71,3 +71,7 @@ Do not replace these fields with a guessed legal entity or automatically approve
 4. Inspect the actual Cloudflare build/deploy entrypoint and previous deployment/artifact scope. Enforce an approved revision at that entrypoint. The temporary npm deployment hold does not cover external or direct Wrangler deployments.
 
 No merge, publication or deployment until these gates are satisfied. This is a technical review record and a proposal, not legal advice or a license grant.
+
+## Parser source reconstruction — 2026-12-10
+
+[Run 48518497749](https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48518497749) succeeded: both isolated parser source sets (four original TypeScript blobs, total 8,718 bytes) compiled with pinned TypeScript 5.7.3 / Node 22.22.2 to four JavaScript files (8,695 bytes), matching all historical SHA-256 digests and the parse/format exports. The exact JSON report is retained at `third-party-notices/psg-parser-source-set-review-48518497749.json` (4,334 bytes; Git blob `db3ac6d1ce2c570fc96a6d0e5d193b8e66a76f38`; SHA-256 `efa59299efba61876bbf6e39b60dca7ea9b47e0640c7b6e997b02c5275d993e3`). Artifact 16389583239 ZIP SHA-256 `f8d51a08921fde1a11008a115cb78e87f83e5935f217194f243c2a13b59be395` independently checked, CRC passed. Historical package archive hashes are references only, not newly rebuilt tarballs. No new grant, publication, authorship certification or complete corresponding-source assertion. The two parser license elections and distribution approval remain undecided. Retain npm deployment hold.
