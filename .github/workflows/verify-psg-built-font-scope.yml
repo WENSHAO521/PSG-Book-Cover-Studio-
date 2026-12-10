@@ -1,0 +1,52 @@
+name: PSG historical built font scope review
+on:
+  push:
+    branches:
+      - verify/psg-built-font-scope-v1
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e3a12192dae8835de266504c458c2fe50e74247c
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48449949991
+          name: psg-built-delivery-inventory-review-only
+          path: ${{ runner.temp }}/historical-build
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Reconcile historical font delivery fingerprints with installed sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare-third-party-notice-catalog.py > "$RUNNER_TEMP/font-notice-catalog.json"
+          python3 scripts/audit-built-font-scope.py "$RUNNER_TEMP/historical-build/built-delivery-review.json" "$RUNNER_TEMP/font-notice-catalog.json" > "$RUNNER_TEMP/built-font-scope-review.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads((Path(os.environ['RUNNER_TEMP'])/'built-font-scope-review.json').read_bytes())
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert j['historicalFontCount']==7847
+          assert j['oflPackageCount']==75
+          assert sum(j['managedFamilyMatches'].values())==126
+          assert j['matchedFiles']+j['unmatchedFiles']==7847
+          assert len(j['files'])==7847 and all(r['deliveryApproved'] is False for r in j['files'])
+          print(json.dumps({k:v for k,v in j.items() if k not in ('files','sourceRecords')},indent=2))
+          PY
+          node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-built-font-scope-metadata-review-only
+          path: |
+            ${{ runner.temp }}/built-font-scope-review.json
+          retention-days: 7
