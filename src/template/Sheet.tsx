@@ -3,14 +3,23 @@ import type { Geometry } from '../core/geometry';
 import type { Book, OutputMode } from '../core/types';
 import { CoverBody } from './CoverBody';
 import { coverTemplateDef } from './coverTemplates';
-import { plateCss, plateLabel } from './finishes';
+import { effectCss, knockoutCss, plateCss, plateLabel, usedProcesses } from './finishes';
 import type { Plate } from './finishes';
+import { FinishDefs } from '../finish/filters';
+import { finishSettingsOf } from '../finish/model';
+
+/** 工藝效果校樣的固定標示：效果是螢幕模擬，不能當交印文件。 */
+export const EFFECT_PROOF_LABEL = '工藝效果模擬校樣（螢幕模擬，非交印文件）';
 
 /** 書脊色帶在設計畫布上高 40 px，換算成毫米。 */
 const BAND_MM = 40 / PX_PER_MM;
 
-/** 物理尺寸的輸出印張：頁面、出血延伸與校樣標記都以毫米定位。 */
-export function Sheet({ book, mode, page, plate }: { book: Book; mode: OutputMode; page?: string; plate?: Plate }) {
+/**
+ * 物理尺寸的輸出印張：頁面、出血延伸與校樣標記都以毫米定位。
+ * plate：工藝分版（加工處 100% 黑）；effect：工藝效果模擬校樣（加上材質與凹凸的螢幕模擬，並標示非交印文件）。
+ * 兩者都不給時是正式主印版：不含任何模擬像素，只依「主印版加工處」設定鏤空或保留。
+ */
+export function Sheet({ book, mode, page, plate, effect }: { book: Book; mode: OutputMode; page?: string; plate?: Plate; effect?: boolean }) {
   const g = geometry(book.spec, mode);
   const spine = g.panels.find((p) => p.key === 'spine');
   const tpl = coverTemplateDef(book.style.template);
@@ -20,9 +29,13 @@ export function Sheet({ book, mode, page, plate }: { book: Book; mode: OutputMod
       className="psg-sheet"
       data-mode={mode}
       data-plate={plate}
+      data-effect={effect && !plate ? '' : undefined}
       style={{ width: `${g.page.width}mm`, height: `${g.page.height}mm`, background: plate ? '#ffffff' : book.style.palette.paper, page } as React.CSSProperties}
     >
       {plate && <style>{plateCss(book.style, plate)}</style>}
+      {!plate && effect && <style>{effectCss(book.style, '.psg-sheet[data-effect]')}</style>}
+      {!plate && !effect && mode !== 'digital' && <style>{knockoutCss(book.style, '.psg-sheet[data-mode]:not([data-effect])')}</style>}
+      {(plate || (effect && usedProcesses(book.style).length > 0)) && <FinishDefs settings={finishSettingsOf(book.style)} effect={!plate} />}
       {mode !== 'digital' && tpl.spineBand && spine && g.bleed > 0 && (
         <div
           className="psg-bleed-band"
@@ -42,6 +55,7 @@ export function Sheet({ book, mode, page, plate }: { book: Book; mode: OutputMod
       </div>
       {(mode === 'proof' || plate === 'dieline') && <ProofMarks g={g} />}
       {plate && plate !== 'dieline' && mode === 'proof' && <PlateTag text={plateLabel(plate)} g={g} />}
+      {!plate && effect && <EffectTag g={g} />}
     </div>
   );
 }
@@ -131,6 +145,16 @@ function CaseMarks({ g }: { g: Geometry }) {
     <g stroke="#7B3FA0" strokeWidth={0.22} strokeDasharray="2,1">
       {xs.map((x) => <line key={x} x1={x} y1={y0} x2={x} y2={y1} />)}
     </g>
+  );
+}
+
+/** 工藝效果校樣的標示（右下角，出血外的頁面邊；數位版沒有頁邊時壓在出血區）。 */
+function EffectTag({ g }: { g: Geometry }) {
+  return (
+    <svg className="psg-proof psg-effect-tag" viewBox={`0 0 ${g.page.width} ${g.page.height}`} width={`${g.page.width}mm`} height={`${g.page.height}mm`} aria-hidden="true">
+      <rect x={g.page.width - 92} y={g.page.height - 7.2} width={90} height={5.6} fill="#ffffff" fillOpacity={0.88} />
+      <text x={g.page.width - 3.5} y={g.page.height - 3.1} textAnchor="end" fontSize={2.8} fontFamily='"Noto Sans TC", sans-serif' fill="#9a1b1b">{EFFECT_PROOF_LABEL}</text>
+    </svg>
   );
 }
 

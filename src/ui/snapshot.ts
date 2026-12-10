@@ -1,3 +1,4 @@
+import { cutsSettled } from '../finish/cutMask';
 import { toSvg, toJpeg, toPng } from 'html-to-image';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
@@ -275,6 +276,7 @@ export async function prepareCoverPrintFonts(node:HTMLElement):Promise<void>{
 }
 
 async function waitForCoverResources(node: HTMLElement) {
+  await cutsSettled();
   await waitForCoverTextFonts(node);
   const urls = new Set<string>();
   const elements = [node, ...node.querySelectorAll('*')];

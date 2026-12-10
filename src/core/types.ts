@@ -326,6 +326,8 @@ export interface Style {
   palette: Palette;
   /** 特殊工藝：哪些元素要燙金、燙銀、局部 UV、擊凸或壓凹；舊專案沒有 */
   finishes?: Partial<Record<FinishTarget, FinishProcess[]>>;
+  /** 特殊工藝的材質、光源、專色與印前設定（PSG Print Finish Engine）；舊專案沒有，讀取時補預設值 */
+  finishSettings?: import('../finish/model').FinishSettings;
   /** 新母版的逐元素調整（依母版 ID 分開存）；舊專案沒有 */
   coverEdits?: import('../cover/engine/edits').CoverEdits;
   /** 新母版隱藏圖像與裝飾層，只留結構與文字 */
@@ -346,9 +348,12 @@ export interface FontRef {
 }
 
 export type FinishProcess = 'gold' | 'silver' | 'uv' | 'emboss' | 'deboss';
-export type FinishTarget =
+/** 舊版（分類式）加工對象：文衡與歷史模板沿用，新母版讀取時展開成逐元素。 */
+export type LegacyFinishTarget =
   | 'title' | 'subtitle' | 'author' | 'pinyin' | 'volume' | 'watermark' | 'ornament' | 'image'
   | 'frontPress' | 'spineTitle' | 'spineAuthor' | 'spinePress';
+/** 加工對象：舊分類，或逐元素加工鍵 el:<元素鍵>（元素鍵即封面 DOM 的 data-el／data-fx）。 */
+export type FinishTarget = LegacyFinishTarget | `el:${string}`;
 
 /** 分冊：各冊共用書稿文字與樣式，書號、定價與開本各自獨立。 */
 export interface Volume {

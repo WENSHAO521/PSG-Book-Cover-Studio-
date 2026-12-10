@@ -17,6 +17,7 @@ import { allNames } from './contributors';
 import { CURRENT_DATA_VERSION, migrateContributors } from './migrations';
 import { parseOriginalWork } from './rights';
 import type { LanguageTag } from './languages';
+import { parseFinishSettings } from '../finish/model';
 import type { Book, ChineseScript, Content, FinishProcess, FinishTarget, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
 
 export const uid = () =>
@@ -461,6 +462,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
       price: color(pv.price, fb.price),
     },
     ...(isObj(st.finishes) ? { finishes: parseFinishes(st.finishes) } : {}),
+    ...(() => { const fs = parseFinishSettings(st.finishSettings); return fs ? { finishSettings: fs } : {}; })(),
     ...(coverEdits ? { coverEdits } : {}),
     ...(st.coverNoArt === true ? { coverNoArt: true } : {}),
     ...(coverType ? { coverType } : {}),
@@ -511,11 +513,14 @@ export function serializeProject(p: Project): string {
 const FINISH_TARGET_IDS: FinishTarget[] = ['title', 'subtitle', 'author', 'pinyin', 'volume', 'watermark', 'ornament', 'image', 'frontPress', 'spineTitle', 'spineAuthor', 'spinePress'];
 const FINISH_PROCESS_IDS: FinishProcess[] = ['gold', 'silver', 'uv', 'emboss', 'deboss'];
 
+/** 加工設定：舊分類與逐元素鍵（el:<元素鍵>）都保留；未知鍵、未知工藝與同一元素的擊凸＋壓凹（保留先出現的）丟棄。 */
 function parseFinishes(raw: Record<string, unknown>): Partial<Record<FinishTarget, FinishProcess[]>> {
   const out: Partial<Record<FinishTarget, FinishProcess[]>> = {};
-  for (const t of FINISH_TARGET_IDS) {
-    const list = Array.isArray(raw[t]) ? (raw[t] as unknown[]).filter((x): x is FinishProcess => FINISH_PROCESS_IDS.includes(x as FinishProcess)) : [];
-    if (list.length) out[t] = [...new Set(list)];
+  const keys = [...FINISH_TARGET_IDS, ...Object.keys(raw).filter((k) => /^el:[A-Za-z0-9][A-Za-z0-9._:#-]{0,80}$/.test(k)).slice(0, 400)] as FinishTarget[];
+  for (const t of keys) {
+    let list = Array.isArray(raw[t]) ? [...new Set((raw[t] as unknown[]).filter((x): x is FinishProcess => FINISH_PROCESS_IDS.includes(x as FinishProcess)))] : [];
+    if (list.includes('emboss') && list.includes('deboss')) list = list.filter((x) => x !== (list.indexOf('emboss') < list.indexOf('deboss') ? 'deboss' : 'emboss'));
+    if (list.length) out[t] = list;
   }
   return out;
 }

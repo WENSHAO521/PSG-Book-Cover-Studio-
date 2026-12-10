@@ -1,4 +1,8 @@
-import { finishPreviewCss } from '../template/finishes';
+import { effectCss, finishPreviewCss, plateCss, processLabel, usedProcesses } from '../template/finishes';
+import { FinishDefs } from '../finish/filters';
+import { finishSettingsOf } from '../finish/model';
+import { discoverElements } from '../finish/elements';
+import { useFinishView } from '../finish/viewStore';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { geometry, PX_PER_MM, round } from '../core/geometry';
 import type { Book } from '../core/types';
@@ -61,6 +65,24 @@ export function Canvas({ book, onPick, onPickElement, lead }: { book: Book; onPi
   }, [selected, book]);
 
   const scale = zoom === 'fit' ? fit : zoom;
+  // 特殊工藝：預覽模式（設計原稿／工藝效果／加工分版）與畫布上實際存在的可加工元素
+  const fxView = useFinishView((s) => s.view);
+  const fxPlate0 = useFinishView((s) => s.plate);
+  const setFxView = useFinishView((s) => s.setView);
+  const setFxPlate = useFinishView((s) => s.setPlate);
+  const setFxElements = useFinishView((s) => s.setElements);
+  const fxUsed = usedProcesses(previewBook.style);
+  const fxPlate = fxUsed.includes(fxPlate0) ? fxPlate0 : fxUsed[0] ?? fxPlate0;
+  useEffect(() => {
+    const root = document.getElementById('canvas-jacket');
+    if (!root) return;
+    let t = 0;
+    const scan = () => { window.clearTimeout(t); t = window.setTimeout(() => setFxElements(discoverElements(root)), 120); };
+    scan();
+    const mo = new MutationObserver(scan);
+    mo.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-el', 'data-fx', 'data-hidden'] });
+    return () => { window.clearTimeout(t); mo.disconnect(); };
+  }, [setFxElements]);
   // 專業編輯：標出選取中的元素
   useEffect(() => {
     const root = stage.current;
@@ -158,8 +180,11 @@ export function Canvas({ book, onPick, onPickElement, lead }: { book: Book; onPi
                 </div>
               ))}
             </div>
-            <div className={`canvas-jacket${pro ? ' is-pro' : ''}`} id="canvas-jacket">
+            <div className={`canvas-jacket${pro ? ' is-pro' : ''}`} id="canvas-jacket" data-fx-view={fxView}>
               <CoverBody book={previewBook} screen />
+              {fxView !== 'design' && fxUsed.length > 0 && <FinishDefs settings={finishSettingsOf(previewBook.style)} effect={fxView === 'effect'} />}
+              {fxView === 'effect' && <style>{effectCss(previewBook.style, '#canvas-jacket[data-fx-view="effect"]')}</style>}
+              {fxView === 'plate' && fxUsed.length > 0 && <style>{plateCss(previewBook.style, fxPlate, '#canvas-jacket[data-fx-view="plate"]')}</style>}
               {guides && <ScreenGuides book={book} />}
               {guides && <style>{finishPreviewCss(previewBook.style, '#canvas-jacket')}</style>}
             </div>
@@ -172,6 +197,18 @@ export function Canvas({ book, onPick, onPickElement, lead }: { book: Book; onPi
           淨尺寸 {g.trim.width} × {g.trim.height} mm，含出血 {g.bleedBox.width} × {g.bleedBox.height} mm
         </span>
         <div className="canvas-tools">
+          <div className="segmented fx-view" role="radiogroup" aria-label="工藝預覽">
+            {([['design', '設計原稿'], ['effect', '工藝效果'], ['plate', '加工分版']] as const).map(([id, label]) => (
+              <button key={id} type="button" role="radio" aria-checked={fxView === id} className="segment" disabled={id !== 'design' && !fxUsed.length}
+                title={id !== 'design' && !fxUsed.length ? '尚未設定特殊工藝（樣式 › 特殊工藝）' : id === 'effect' ? '螢幕模擬的材質與凹凸效果，不是印刷打樣' : undefined}
+                onClick={() => setFxView(id)}>{label}</button>
+            ))}
+          </div>
+          {fxView === 'plate' && fxUsed.length > 0 && (
+            <select className="input input-sm select-sm fx-plate-select" aria-label="顯示哪一種工藝的加工遮罩" value={fxPlate} onChange={(e) => setFxPlate(e.target.value as typeof fxPlate)}>
+              {fxUsed.map((p) => <option key={p} value={p}>{processLabel(p)}版</option>)}
+            </select>
+          )}
           <label className="toggle">
             <input type="checkbox" checked={guides} onChange={(e) => setGuides(e.target.checked)} />
             <span>輔助線</span>

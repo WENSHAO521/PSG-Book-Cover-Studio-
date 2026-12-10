@@ -209,10 +209,12 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
     ? { position: 'absolute', top: 0, height: '100%', display: 'flex', flexDirection: 'row-reverse', alignItems: 'flex-start', ...(align === 'left' ? { left: 0 } : align === 'center' ? { left: '50%', transform: 'translateX(-50%)' } : { right: 0 }) }
     : { position: 'absolute', left: 0, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch', ...(valign === 'top' ? { top: 0 } : valign === 'bottom' ? { bottom: 0 } : { top: '50%', transform: 'translateY(-50%)' }) };
   const pad = 3 * X;
-  const slip: CSSProperties = T.slip ? { background: T.slip.bg ? toneOf(c, T.slip.bg) : undefined, padding: pad + 'mm', outline: T.slip.line ? `0.3mm solid ${toneOf(c, T.slip.line)}` : undefined, outlineOffset: T.slip.line ? -1.3 * X + 'mm' : undefined, boxSizing: 'border-box', ...(v ? {} : { height: 'auto' }) } : {};
+  // 題簽的底色與框線另成一個元素（front.slip），可以單獨加工，不連帶簽內的書名與作者
+  const slip: CSSProperties = T.slip ? { padding: pad + 'mm', isolation: 'isolate', boxSizing: 'border-box', ...(v ? {} : { height: 'auto' }) } : {};
+  const slipBg: CSSProperties | null = T.slip ? { position: 'absolute', inset: 0, zIndex: -1, pointerEvents: 'none', background: T.slip.bg ? toneOf(c, T.slip.bg) : undefined, outline: T.slip.line ? `0.3mm solid ${toneOf(c, T.slip.line)}` : undefined, outlineOffset: T.slip.line ? -1.3 * X + 'mm' : undefined } : null;
   return (
     <div ref={box} className={'cm-b cm-u-stack' + (by ? ' cm-u-byline' : '')} data-layout={L.id} style={{ left: x0 + 'mm', top: y0 + 'mm', width: w + 'mm', height: h + 'mm', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: justify }}>
-      <div ref={inner} className={T.slip ? 'cm-l-slip' : undefined} style={{ ...innerStyle, ...slip }}>{present.map(node)}</div>
+      <div ref={inner} className={T.slip ? 'cm-l-slip' : undefined} style={{ ...innerStyle, ...slip }}>{slipBg && <i className="cm-l-slipbg" data-fx={by ? undefined : 'front.slip'} aria-hidden="true" style={slipBg} />}{present.map(node)}</div>
     </div>
   );
 }
@@ -305,13 +307,13 @@ function structure(c: Ctx, L: LayoutSpec, M?: MasterSpec) {
     <>
       {L.panels?.map((p, i) => {
         const r = m.box(p.box, p.bleed);
-        return <div key={'p' + i} className="cm-b cm-l-panel" style={{ left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm', background: m.tone(p.tone), opacity: p.opacity }} />;
+        return <div key={'p' + i} data-fx={'base.panel' + (i + 1)} className="cm-b cm-l-panel" style={{ left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm', background: m.tone(p.tone), opacity: p.opacity }} />;
       })}
       {L.rules?.map((l, i) => {
         const wv = (l.w ?? 0.35);
         const vert = Math.abs(l.x1 - l.x2) < 0.01;
         const r = m.box({ x: Math.min(l.x1, l.x2), y: Math.min(l.y1, l.y2), w: Math.abs(l.x2 - l.x1), h: Math.abs(l.y2 - l.y1) }, l.bleed);
-        return <div key={'r' + i} className="cm-b cm-l-rule" style={vert
+        return <div key={'r' + i} data-fx={'base.rule' + (i + 1)} className="cm-b cm-l-rule" style={vert
           ? { left: r.x - wv / 2 + 'mm', top: r.y + 'mm', width: wv + 'mm', height: r.h + 'mm', background: m.tone(l.tone) }
           : { left: r.x + 'mm', top: r.y - wv / 2 + 'mm', width: r.w + 'mm', height: wv + 'mm', background: m.tone(l.tone) }} />;
       })}
@@ -319,12 +321,12 @@ function structure(c: Ctx, L: LayoutSpec, M?: MasterSpec) {
         const r = m.box(p.box, p.bleed);
         const pc = patternCss(i === 0 && M?.pattern ? M.pattern : p.kind, m.tone(p.tone), p.cell);
         const ratio = (i === 0 && M?.pattern ? M.pattern : p.kind) === 'waves' ? 0.5 : 1;
-        return <div key={'pt' + i} className="cm-b cm-l-pattern" data-pattern={p.kind} style={{ left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm', backgroundColor: p.bg ? m.tone(p.bg) : undefined, backgroundImage: pc.image, backgroundSize: `${pc.size}mm ${pc.size * ratio}mm`, opacity: p.opacity }} />;
+        return <div key={'pt' + i} data-fx={'base.pattern' + (i + 1)} className="cm-b cm-l-pattern" data-pattern={p.kind} style={{ left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm', backgroundColor: p.bg ? m.tone(p.bg) : undefined, backgroundImage: pc.image, backgroundSize: `${pc.size}mm ${pc.size * ratio}mm`, opacity: p.opacity }} />;
       })}
       {L.frame && (() => {
         const f = L.frame;
         const r = m.box({ x: f.inset, y: f.inset, w: BASE.W - 2 * f.inset, h: BASE.H - 2 * f.inset });
-        return <div className="cm-b cm-l-frame" style={{ left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm', border: `${f.w * m.X}mm solid ${m.tone(f.tone)}`, boxSizing: 'border-box' }} />;
+        return <div data-fx="base.frame" className="cm-b cm-l-frame" style={{ left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm', border: `${f.w * m.X}mm solid ${m.tone(f.tone)}`, boxSizing: 'border-box' }} />;
       })()}
       {L.structure?.(c, m)}
     </>
@@ -461,7 +463,7 @@ function Glyphs({ c, L }: { c: Ctx; L: LayoutSpec }) {
           const fs = latin && ch.length > 1 ? Math.min(0.94, 1.4 / ch.length) : 0.94;
           // 字格用 <i>（不是 span/div），段落元素的文字才完整、不被字格切斷
           return (
-            <i key={j} className="cm-b cm-l-gch" style={{
+            <i key={j} className="cm-b cm-l-gch" data-fx={h ? 'front.title.hi' : undefined} style={{
               left: p.x - b.x0 + 'mm', top: p.y - b.y0 + 'mm', width: s + 'mm', height: s + 'mm', fontSize: s * fs + 'mm', fontStyle: 'normal', pointerEvents: 'auto', whiteSpace: 'nowrap',
               display: 'flex', alignItems: 'center', justifyContent: 'center', writingMode: lay.v && !latin ? 'vertical-rl' : undefined, color, ...deco,
             }}>{ch}</i>
@@ -529,10 +531,10 @@ function ArtZone({ c, a, src, focus, i }: { c: Ctx; a: ArtSpec; src: ReturnType<
   const id = i === 0 ? 'main' : 'art' + (i + 1);
   return (
     <>
-      {a.frame && <div className="cm-b cm-l-frame" style={{ left: r.x - 1.5 + 'mm', top: r.y - 1.5 + 'mm', width: r.w + 3 + 'mm', height: r.h + 3 + 'mm', border: `0.25mm solid ${m.tone(a.frame)}`, boxSizing: 'border-box' }} />}
-      <Plate id={id} src={src} x={r.x} y={r.y} w={r.w} h={r.h} pos={focus ?? 'center'} style={{
+      {a.frame && <div data-fx={`art.${id}.frame`} className="cm-b cm-l-frame" style={{ left: r.x - 1.5 + 'mm', top: r.y - 1.5 + 'mm', width: r.w + 3 + 'mm', height: r.h + 3 + 'mm', border: `0.25mm solid ${m.tone(a.frame)}`, boxSizing: 'border-box' }} />}
+      <Plate id={id} src={src} x={r.x} y={r.y} w={r.w} h={r.h} pos={focus ?? 'center'} cut={a.cut ?? (a.multiply ? 'ink' : a.fit === 'contain' ? 'object' : undefined)} style={{
         ...(a.multiply ? { mixBlendMode: 'multiply' } : {}), ...(a.fit === 'contain' ? { backgroundSize: 'contain' } : {}),
-        ...(a.round ? { borderRadius: '50%' } : {}), ...(a.gray ? { filter: 'grayscale(1)' } : {}), ...(a.opacity !== undefined ? { opacity: a.opacity } : {}),
+        ...(a.round ? { borderRadius: '50%' } : {}), ...(a.gray ? { filter: 'grayscale(1)', '--fx-pre': 'grayscale(1)' } as CSSProperties : {}), ...(a.opacity !== undefined ? { opacity: a.opacity } : {}),
         ...(a.fade ? fadeMask(a.fade) : {}),
       }} />
     </>

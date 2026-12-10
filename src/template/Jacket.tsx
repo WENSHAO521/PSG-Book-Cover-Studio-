@@ -363,13 +363,13 @@ export function JacketFace({ book, width, art, pressVars }: { book: Book; width:
       {art}
       <div className="fold" />
       <div className="fold-right" />
-      <div className="orn orn-a" aria-hidden="true" />
-      <div className="orn orn-b" aria-hidden="true" />
-      <div className="orn orn-c" aria-hidden="true" />
-      <div className="big-char" aria-hidden="true">
+      <div className="orn orn-a" data-fx="front.orn1" aria-hidden="true" />
+      <div className="orn orn-b" data-fx="front.orn2" aria-hidden="true" />
+      <div className="orn orn-c" data-fx="front.orn3" aria-hidden="true" />
+      <div className="big-char" data-fx="front.bigChar" aria-hidden="true">
         {firstChar}
       </div>
-      <div className="seal" aria-hidden="true">
+      <div className="seal" data-fx="front.seal" aria-hidden="true">
         {[...c.publisherZh.trim()].slice(0, 2).join('')}
       </div>
       {wm.family && c.watermark.trim() && (

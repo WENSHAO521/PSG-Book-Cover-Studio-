@@ -137,6 +137,11 @@ export interface ArtSpec {
   opacity?: number;
   /** 邊緣淡出：x 左右、y 上下、xy 四邊（圖與底色融在一起，不留硬邊） */
   fade?: 'x' | 'y' | 'xy';
+  /**
+   * 特殊工藝的有效輪廓（art.<id>.cut）：ink 取圖中的墨色筆觸（白描、水墨，正片疊底的圖預設）；
+   * object 去掉背景只留器物本身（居中物件，contain 的圖預設）；none 不提供。
+   */
+  cut?: 'ink' | 'object' | 'none';
 }
 
 /**
