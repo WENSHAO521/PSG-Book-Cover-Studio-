@@ -1,0 +1,75 @@
+name: PSG Vite generated stub review
+on:
+  push:
+    branches:
+      - verify/psg-vite-generated-stub-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 36f69db6f900f849e14a99fba5cd5872ce121085
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check installed generator and reproduce minimal browser stub
+        shell: bash
+        run: |
+          set -euo pipefail
+          export FIXTURE="$RUNNER_TEMP/vite-stub-fixture"
+          mkdir "$FIXTURE"
+          printf '<!doctype html><script type="module" src="/main.js"></script>\n' > "$FIXTURE/index.html"
+          printf 'import("node:fs").then(m => console.log(m));\n' > "$FIXTURE/main.js"
+          printf 'export default {build:{target:"es2022",assetsInlineLimit:0}};\n' > "$FIXTURE/vite.config.mjs"
+          node node_modules/vite/bin/vite.js build "$FIXTURE" --config "$FIXTURE/vite.config.mjs"
+          curl --fail --silent --show-error --location --max-time 60 --max-filesize 500000 --output "$RUNNER_TEMP/vite-resolve.ts" 'https://raw.githubusercontent.com/vitejs/vite/v6.4.6/packages/vite/src/node/plugins/resolve.ts'
+          curl --fail --silent --show-error --location --max-time 60 --max-filesize 20000 --output "$RUNNER_TEMP/vite-upstream-LICENSE" 'https://raw.githubusercontent.com/vitejs/vite/v6.4.6/LICENSE'
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          def sha(b): return hashlib.sha256(b).hexdigest()
+          def blob(b): return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+          temp=Path(os.environ['RUNNER_TEMP'])
+          p=Path('node_modules/vite')
+          l=json.loads(Path('package-lock.json').read_bytes())['packages']['node_modules/vite']
+          m=json.loads((p/'package.json').read_bytes())
+          assert l['version']==m['version']=='6.4.6' and m['name']=='vite' and l['license']==m['license']=='MIT'
+          assert l['integrity']=='sha512-RtsraAwEG68idOA6iUOoIpOlcSKROnf815aIq9qHTSrDNpLoBrBa12suyfcEd8qn0xwOVQI1Yhm1GbmTjF600A=='
+          source=(temp/'vite-resolve.ts').read_bytes()
+          upstream_license=(temp/'vite-upstream-LICENSE').read_bytes()
+          assert blob(source)=='c618e3331faa045d7b75412e4108e757f691b1d5'
+          assert blob(upstream_license)=='b7e97ecb6aa4dd70b3e3a637afa2ae16feb7cd12'
+          assert b"browserExternalId = '__vite-browser-external'" in source and b'return `export default {}`' in source
+          installed=(p/'LICENSE').read_bytes()
+          assert b'Copyright (c) 2019-present, VoidZero Inc. and Vite contributors' in installed
+          generators=[]
+          for f in sorted((p/'dist/node').rglob('*.js')):
+              data=f.read_bytes()
+              if b'__vite-browser-external' in data and b'export default {}' in data:
+                  generators.append({'path':str(f),'sha256':sha(data),'bytes':len(data)})
+          assert generators, 'Installed generator evidence missing'
+          stubs=sorted((Path(os.environ['FIXTURE'])/'dist/assets').glob('__vite-browser-external-*.js'))
+          assert len(stubs)==1
+          data=stubs[0].read_bytes()
+          exact=sha(data)=='82507b0bb9ac4affaeb17c40968d830cbd6d14a2ffa04d8994faf1a78e58e1b5' and len(data)==33
+          report={'schemaVersion':1,'status':'generated-stub-review-only','releaseReady':False,'distributionApproved':False,
+              'viteVersion':'6.4.6','lockIntegrity':l['integrity'],'upstreamResolverGitBlob':blob(source),
+              'upstreamLicenseGitBlob':blob(upstream_license),'installedLicenseSha256':sha(installed),
+              'installedLicenseBytes':len(installed),'installedGeneratorCandidates':generators,
+              'fixtureStub':{'name':stubs[0].name,'sha256':sha(data),'bytes':len(data)},'exactHistoricalStubMatch':exact,
+              'limitations':['A minimal fixture, not a new product build or complete generated-code attribution.','No legal approval or deployment.']}
+          (temp/'vite-generated-stub-review.json').write_text(json.dumps(report,indent=2)+'\n')
+          print(json.dumps(report,indent=2))
+          PY
+          node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-vite-generated-stub-metadata-only
+          path: ${{ runner.temp }}/vite-generated-stub-review.json
+          retention-days: 7
