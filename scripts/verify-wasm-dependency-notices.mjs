@@ -161,6 +161,18 @@ assert.equal(localWorker.result.missing.ok,false);assert.equal(localWorker.resul
 assert(localWorker.wasmResponses.length>0);
 for(const response of localWorker.wasmResponses){assert.equal(response.status,200);assert.equal(response.mime,'application/wasm');assert.equal(response.sha256,linkage.finalWasmSha256)}
 const localDependencyEvidence={status:'historical-isolated-local-install-review',releaseReady:false,package:localInstall.package,version:localInstall.version,retainedFiles:localInstall.retainedFiles,finalWasmSha256:linkage.finalWasmSha256,functionNameCount:linkage.functionNameCount,limitations:['The current installed package remains separately checked below.','No distribution approval, complete linked SBOM or production deployment claim.']};
+const generatedGlue=pinnedJson(sourceRoot+'generated-glue-original.json','809b4125bc292df8359be286f7437c042bba0bf8');
+assert.equal(generatedGlue.releaseReady,false);assert.equal(generatedGlue.distributionApproved,false);
+assert.equal(generatedGlue.generatorCommit,'22cfd556870fa897d0b2db4c84603c1a9643298c');
+assert.equal(generatedGlue.generatedJsSha256,manifest.candidateFiles.find(f=>f.role==='generated-js-glue').sha256);
+assert.equal(generatedGlue.staticLinesCompared,26);assert.equal(generatedGlue.matchedStaticLines,26);
+assert.equal(generatedGlue.comparisons.length,26);
+assert(generatedGlue.comparisons.every(c=>c.emittedLines.length>0));
+for(const n of generatedGlue.noticeIdentities)assert.equal(blob(read(n.path)),n.gitBlob);
+const delivery=pinnedJson(sourceRoot+'notice-delivery-review.json','d84f738232e5cfb0c4179119b9694df3a544b798');
+assert.equal(delivery.releaseReady,false);assert.equal(delivery.distributionApproved,false);
+assert.equal(delivery.noticeReferences,19);assert.equal(delivery.uniqueDeliveredDocuments,16);assert.equal(delivery.httpBytesVerified,true);
+const additionalReviewEvidence={status:'historical-generated-glue-and-http-delivery-verified',releaseReady:false,staticTemplateLinesMatched:26,noticeReferences:19,uniqueDeliveredDocuments:16,limitations:['Static template subset only, not complete generator attribution.','HTTP evidence is local Vite preview only.']};
 const wasmSha256=sha(read(pkg+'pkg/brotli_dec_wasm_bg.wasm'));
 if(localReview){
  const archivePath='vendor/psg-brotli-wasm-2.3.2-review.1.tgz';
@@ -173,4 +185,4 @@ if(localReview){
  }
  assert.equal(wasmSha256,linkage.finalWasmSha256);
 }else assert.equal(wasmSha256,'79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f');
-console.log(JSON.stringify({schemaVersion:1,status:localReview?'exact-local-wasm-review-only':'exact-wasm-candidate-evidence-only',releaseReady:false,oldBrotliAbsent:true,name,version,wasmSha256,documents,declarations,rustReleaseNotices,controlledPackageReview,retainedPackageEvidence,localDependencyEvidence,limitations:['No claim of exact binary-linked Rust or toolchain SBOM, full attribution or legal clearance.','Citation.js notice coverage remains open.']},null,2));
+console.log(JSON.stringify({schemaVersion:1,status:localReview?'exact-local-wasm-review-only':'exact-wasm-candidate-evidence-only',releaseReady:false,oldBrotliAbsent:true,name,version,wasmSha256,documents,declarations,rustReleaseNotices,controlledPackageReview,retainedPackageEvidence,localDependencyEvidence,additionalReviewEvidence,limitations:['No claim of exact binary-linked Rust or toolchain SBOM, full attribution or legal clearance.','Citation.js notice coverage remains open.']},null,2));
