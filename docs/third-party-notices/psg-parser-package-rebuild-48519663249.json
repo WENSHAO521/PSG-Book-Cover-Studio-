@@ -1,0 +1,76 @@
+{
+  "status": "private-package-reconstruction-review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "node": "v22.22.2",
+  "npm": "10.9.7",
+  "sourceRevision": "934612ef9a28cdec90f5b59e7a4e21be0db91016",
+  "priorReportBlob": "2f071f235ff074337cda9b4b8bcfee3e5b6929e7",
+  "sourceReportBlob": "db3ac6d1ce2c570fc96a6d0e5d193b8e66a76f38",
+  "results": [
+    {
+      "name": "@psg/date-parser",
+      "version": "1.0.0-review.1",
+      "bytes": 2305,
+      "sha256": "34b65786168a76926c7609f2e53d2c51444ee3f65f28301dfb67daedf6b4e997",
+      "integrity": "sha512-xIiD75u/HG8Sflk41+kxxLLpcyVSqTqJYSUZFqslxJXynq6iCLLLLpEcyvLdvw43rR7CTrcvWrBA1LeSmAkbPA==",
+      "expectedSha256": "34b65786168a76926c7609f2e53d2c51444ee3f65f28301dfb67daedf6b4e997",
+      "expectedIntegrity": "sha512-xIiD75u/HG8Sflk41+kxxLLpcyVSqTqJYSUZFqslxJXynq6iCLLLLpEcyvLdvw43rR7CTrcvWrBA1LeSmAkbPA==",
+      "exactHistoricalMatch": true,
+      "sameEnvironmentRepeat": true,
+      "files": [
+        {
+          "path": "REVIEW-ONLY.txt",
+          "size": 95
+        },
+        {
+          "path": "package.json",
+          "size": 386
+        },
+        {
+          "path": "psgDateAdapter.js",
+          "size": 873
+        },
+        {
+          "path": "psgDateParser.js",
+          "size": 3984
+        }
+      ],
+      "license": "UNLICENSED",
+      "distributionApproved": false
+    },
+    {
+      "name": "@psg/name-parser",
+      "version": "1.0.0-review.1",
+      "bytes": 1763,
+      "sha256": "8b5108ada2da1c4098fa5deb8c4c55b4c383156cfb2185c7ca8cb21806d5fedf",
+      "integrity": "sha512-BoXmnbyNWUD6ZOWtzqY3uV20IgCcPWXf8iVd+w53TV0XKXmTk4AOXWhyeudt45CItsrsqsLJtTG9X70Sk5IGJA==",
+      "expectedSha256": "8b5108ada2da1c4098fa5deb8c4c55b4c383156cfb2185c7ca8cb21806d5fedf",
+      "expectedIntegrity": "sha512-BoXmnbyNWUD6ZOWtzqY3uV20IgCcPWXf8iVd+w53TV0XKXmTk4AOXWhyeudt45CItsrsqsLJtTG9X70Sk5IGJA==",
+      "exactHistoricalMatch": true,
+      "sameEnvironmentRepeat": true,
+      "files": [
+        {
+          "path": "REVIEW-ONLY.txt",
+          "size": 95
+        },
+        {
+          "path": "package.json",
+          "size": 386
+        },
+        {
+          "path": "psgNameAdapter.js",
+          "size": 1380
+        },
+        {
+          "path": "psgNameParser.js",
+          "size": 2458
+        }
+      ],
+      "license": "UNLICENSED",
+      "distributionApproved": false
+    }
+  ],
+  "allHistoricalArchivesMatch": true,
+  "scope": "Exact historical metadata and source, npm pack twice, comparison to historical archives. No package archive uploaded or committed; no authorship or new license assertion."
+}
