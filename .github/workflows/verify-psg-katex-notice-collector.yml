@@ -1,0 +1,62 @@
+name: PSG KaTeX notice collector review
+on:
+  push:
+    branches:
+      - verify/psg-katex-notice-collector-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1bea9573e26fca1925c77377740a2570773362e7
+      - run: python3 scripts/test-collect-resource-notices.py
+      - run: python3 scripts/test-validate-notice-delivery-selection.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify actual KaTeX program and font notice candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare-third-party-notice-catalog.py > "$RUNNER_TEMP/katex-notice-catalog.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])
+          j=json.loads((p/'katex-notice-catalog.json').read_bytes())
+          r=next(x for x in j['packages'] if x['resolutionPath']=='node_modules/katex')
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert r['licenseDeclaration']=='MIT' and r['status']=='font-notice-scope-review-required'
+          assert set(r['noticeDigests'])=={'766ccc1f306c885aa45542a9846bbd0a505b27a0374f146778171c2254ce18e3','0e30944bd814510c4b86d6c54f151fe7650776472feb3420d39c929a83268110'}
+          e=next(x for x in r['pinnedNoticeEvidence'] if x['kind']=='compiled-font-notice-candidate')
+          assert e['fontLicense']=='OFL-1.1' and e['fontCount']==40 and e['familyCount']==12
+          assert {f['path'] for f in j['findings']}=={'node_modules/@citation-js/date','node_modules/@citation-js/name'}
+          plan={'schemaVersion':1,'mode':'review-only','releaseReady':False,'distributionApproved':False,'lockfileSha256':j['lockfileSha256'],'selections':[{'resolutionPath':r['resolutionPath'],'version':r['version'],'noticeDigests':sorted(set(r['noticeDigests'])),'disposition':'candidate-only','selectedLicense':None}]}
+          (p/'katex-selection.json').write_text(json.dumps(plan,indent=2))
+          print(json.dumps({'packageCount':j['packageCount'],'documentReferences':j['documentReferences'],'uniqueDocuments':j['uniqueDocuments'],'katex':r,'findings':j['findings']},indent=2))
+          PY
+          python3 scripts/validate-notice-delivery-selection.py "$RUNNER_TEMP/katex-selection.json" > "$RUNNER_TEMP/katex-selection-review.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads((Path(os.environ['RUNNER_TEMP'])/'katex-selection-review.json').read_bytes())
+          assert j['selectedUniqueDocuments']==2 and len(j['selectedPackages'])==1
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert j['selectedPackages'][0]['deliveryApproved'] is False
+          print(json.dumps(j,indent=2))
+          PY
+          node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-katex-collector-metadata-review-only
+          path: |
+            ${{ runner.temp }}/katex-notice-catalog.json
+            ${{ runner.temp }}/katex-selection.json
+            ${{ runner.temp }}/katex-selection-review.json
+          retention-days: 7
