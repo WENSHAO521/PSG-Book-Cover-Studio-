@@ -1,0 +1,27 @@
+name: PSG independent bibliographic parser prototypes
+on:
+  push:
+    branches:
+      - verify/psg-bibliographic-parsers-v1
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Verify independent date and name prototypes
+        run: npx vitest run tests/psg-date-parser-review.test.ts tests/psg-name-parser-review.test.ts --reporter=verbose --reporter=json --outputFile.json="$RUNNER_TEMP/bibliographic-parser-review.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: psg-bibliographic-parser-review-only
+          path: ${{ runner.temp }}/bibliographic-parser-review.json
+          retention-days: 7
