@@ -98,9 +98,9 @@ jobs:
           assert hashlib.sha256((t/"lcms.wasm").read_bytes()).hexdigest()=="c96b86b2ef6ab5ba3f8a990c021135a28c72cc3d58ae8cf05f4134b6c3992b14"
           assert hashlib.sha256((t/"lcms.js").read_bytes()).hexdigest()=="c8b9b22c6047a539a87b0480c3ac41d308b8b4f399a066d8625c14a0a2ff3f6c"
           PY
-          PSG_CMYK_PROOF=1 PSG_CMYK_REPORT="$RUNNER_TEMP/lcms-browser-original.json" npx playwright test --config=playwright.lcms-rebuild-review.config.ts
+          PSG_CMYK_PROOF=1 PSG_CMYK_REPORT="$RUNNER_TEMP/lcms-browser-original.json" PSG_CMYK_DENSE_REPORT="$RUNNER_TEMP/lcms-dense-original.json" npx playwright test --config=playwright.lcms-rebuild-review.config.ts
           cp "$RUNNER_TEMP/lcms-first/"{lcms.js,lcms.wasm,lcms.min.js,lcms.min.js.map} node_modules/lcms-wasm/dist/
-          PSG_CMYK_PROOF=1 PSG_CMYK_REPORT="$RUNNER_TEMP/lcms-browser-rebuilt.json" npx playwright test --config=playwright.lcms-rebuild-review.config.ts
+          PSG_CMYK_PROOF=1 PSG_CMYK_REPORT="$RUNNER_TEMP/lcms-browser-rebuilt.json" PSG_CMYK_DENSE_REPORT="$RUNNER_TEMP/lcms-dense-rebuilt.json" npx playwright test --config=playwright.lcms-rebuild-review.config.ts
           python3 - <<'PY'
           import json,os,pathlib,hashlib
           t=pathlib.Path(os.environ["RUNNER_TEMP"])
@@ -123,6 +123,24 @@ jobs:
           print(json.dumps(report,indent=2))
           assert exact,"CMYK sample differences require further review"
           PY
+      - name: Compare dense colour and chunk boundary digests
+        run: |
+          python3 - <<'PY'
+          import json,pathlib,os
+          t=pathlib.Path(os.environ["RUNNER_TEMP"])
+          a=json.loads((t/"lcms-dense-original.json").read_text())
+          b=json.loads((t/"lcms-dense-rebuilt.json").read_text())
+          assert len(a["dense"])==len(b["dense"])==8
+          assert all(r["pixels"]==10289 and r["channels"]==41156 for r in a["dense"]+b["dense"])
+          assert a["chunk"]["pixels"]==b["chunk"]["pixels"]==1048593
+          assert a["chunk"]["channels"]==b["chunk"]["channels"]==4194372
+          assert a["releaseReady"] is b["releaseReady"] is False
+          assert a["distributionApproved"] is b["distributionApproved"] is False
+          report={"status":"dense-lcms-comparison-review-only","releaseReady":False,"distributionApproved":False,"denseCases":8,"denseChannelComparisons":329248,"chunkChannelComparisons":4194372,"exact":a==b,"differentDenseCases":[x["id"]+":"+x["intent"] for x,y in zip(a["dense"],b["dense"]) if x!=y],"chunkExact":a["chunk"]==b["chunk"],"scope":"Deterministic input grid and actual product chunk boundary; SHA-256 comparison, not exhaustive colour-space or physical print certification."}
+          (t/"lcms-dense-comparison.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report,indent=2))
+          assert a==b,"Dense colour or chunk differences require investigation"
+          PY
       - run: node scripts/verify-production-release-hold.mjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -133,5 +151,8 @@ jobs:
             ${{ runner.temp }}/lcms-browser-original.json
             ${{ runner.temp }}/lcms-browser-rebuilt.json
             ${{ runner.temp }}/lcms-browser-comparison.json
+            ${{ runner.temp }}/lcms-dense-original.json
+            ${{ runner.temp }}/lcms-dense-rebuilt.json
+            ${{ runner.temp }}/lcms-dense-comparison.json
           retention-days: 7
           if-no-files-found: warn
