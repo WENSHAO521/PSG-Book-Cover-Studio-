@@ -1,0 +1,22 @@
+name: Citation.js exact subpackage attribution
+on:
+  push:
+    branches:
+      - verify/citation-subpackage-evidence-v1
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect exact npm archives and source trees
+        run: |
+          mkdir "$RUNNER_TEMP/citation-source"
+          python3 scripts/collect-citation-subpackage-evidence.py "$RUNNER_TEMP/citation-subpackage-review.json" "$RUNNER_TEMP/citation-source"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: citation-subpackage-evidence-review-only
+          path: ${{ runner.temp }}/citation-subpackage-review.json
+          retention-days: 7
