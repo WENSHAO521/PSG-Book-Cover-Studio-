@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 // Dedicated review-only test: direct Vite process, no npm wrapper, no traces.
 export default defineConfig({
   testDir: 'e2e',
-  testMatch: 'cmyk-engine-proof.spec.ts',
+  testMatch: ['cmyk-engine-proof.spec.ts','cmyk-dense-engine-proof.spec.ts'],
   timeout: 180_000,
   retries: 0,
   workers: 1,
