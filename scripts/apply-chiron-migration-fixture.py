@@ -18,7 +18,9 @@ def replace(path,old,new):
     need(s.count(old)==1,"Patch anchor changed: "+path+" "+old[:100])
     p.write_text(s.replace(old,new))
 def main():
-    need(os.getenv("GITHUB_ACTIONS")=="true" and os.getenv("GITHUB_REF_NAME","").startswith("verify/psg-chiron-migration-"),"Dedicated isolated CI only")
+    # Explicitly allow only the two dedicated isolated review branches.
+    allowed_refs={"verify/psg-chiron-migration-v1","verify/psg-chiron-pdf-candidate-v1"}
+    need(os.getenv("GITHUB_ACTIONS")=="true" and os.getenv("GITHUB_REF_TYPE")=="branch" and os.getenv("GITHUB_REF_NAME") in allowed_refs,"Dedicated isolated CI only")
     need(len(sys.argv)==3,"Usage: apply-chiron-migration-fixture.py REPORT OUT")
     need(not subprocess.check_output(["git","status","--porcelain"],cwd=ROOT).strip(),"Clean checkout required")
     report=load(Path(sys.argv[1]));out=Path(sys.argv[2]).resolve()
