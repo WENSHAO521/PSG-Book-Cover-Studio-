@@ -247,7 +247,7 @@ test('Chromium touch input sorts only from the handle and cancellation preserves
 });
 
 for (const theme of ['light', 'dark'] as const) {
-  test('contributor row is a single visual surface with aligned text columns: ' + theme, async ({ page }, info) => {
+  test('contributor row remains transparent across interaction states with aligned columns: ' + theme, async ({ page }, info) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
     const id = await newBook(page);
@@ -269,14 +269,20 @@ for (const theme of ['light', 'dark'] as const) {
       const handle = el.querySelector<HTMLElement>('.sort-grip')!;
       return [el, button, handle].map(node => getComputedStyle(node).backgroundColor);
     });
+    const transparent = Array(3).fill('rgba(0, 0, 0, 0)');
     await page.mouse.move(0, 0);
-    const idle = await read();
+    expect(await read()).toEqual(transparent);
     await edit.hover();
-    const hovered = await read();
-    expect(hovered[0]).not.toBe(idle[0]);
-    expect(hovered.slice(1)).toEqual(['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)']);
+    expect(await read()).toEqual(transparent);
+    await expect(row.locator('.ctb-row-name')).toHaveCSS('text-decoration-line', 'underline');
+    await page.mouse.down();
+    expect(await read()).toEqual(transparent);
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
     await grip.hover();
-    expect(await read()).toEqual(hovered);
+    expect(await read()).toEqual(transparent);
+    await edit.focus();
+    await expect(edit).toBeFocused();
 
     for (const width of [900, 560, 320]) {
       await list.evaluate((el, w) => { el.style.width = w + 'px'; el.style.maxWidth = '100%'; }, width);
@@ -301,5 +307,15 @@ for (const theme of ['light', 'dark'] as const) {
       }
       await list.screenshot({ path: info.outputPath('ui-proof-contributor-row-' + theme + '-' + width + '.png'), animations: 'disabled' });
     }
+    await list.evaluate(el => { el.style.width = ''; el.style.maxWidth = ''; });
+    await edit.click();
+    const expanded = list.locator('.ctb-card');
+    await expect(expanded).toBeVisible();
+    await expect(expanded).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(expanded).toHaveCSS('box-shadow', 'none');
+    await list.screenshot({ path: info.outputPath('ui-proof-contributor-expanded-' + theme + '.png'), animations: 'disabled' });
+    await expanded.getByRole('button', { name: '收合', exact: true }).click();
+    await expect(row.locator('.ctb-row-main')).toBeVisible();
+    expect(await read()).toEqual(transparent);
   });
 }
