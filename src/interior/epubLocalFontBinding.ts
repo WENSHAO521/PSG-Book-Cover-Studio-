@@ -4,6 +4,7 @@ export interface InstalledFontCatalog {
   schemaVersion:1;
   status:'installed-fontsource-review-only';
   releaseReady:false;distributionApproved:false;lockfileSha256:string;
+  rejectedFiles:{packageName:string;version:string;path:string;bytes:number;sha256:string;headerHex:string;reason:string;deliveryApproved:false;referencedByPackageCss:string[]}[];
   packages:{name:string;version:string;integrity:string;license:string;noticeSha256:string;noticeBytes:number;files:{path:string;bytes:number;sha256:string}[]}[];
 }
 const HEX=/^[a-f0-9]{64}$/;
