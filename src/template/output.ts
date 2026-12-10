@@ -16,8 +16,8 @@ export const pageRules = (project: Project, mode: OutputMode, volumes: number[],
     .join('\n');
 
 /** 列印視窗的預設檔名。 */
-export const fileTitle = (project: Project, mode: OutputMode, volumes: number[], part?: 'jacket' | 'case', plate?: Plate | null) => {
-  const pl = plate ? `_${plateFile(plate)}` : '';
+export const fileTitle = (project: Project, mode: OutputMode, volumes: number[], part?: 'jacket' | 'case', plate?: Plate | null, effect?: boolean) => {
+  const pl = plate ? `_${plateFile(plate)}` : effect ? '_工藝效果模擬' : '';
   const title = (fullTitle(project.content) || project.name).replace(/[\\/:*?"<>|]/g, '_');
   if (volumes.length !== 1) return `${title}${pl}_${MODE_LABEL[mode]}_全部分冊`;
   const i = volumes[0]!;

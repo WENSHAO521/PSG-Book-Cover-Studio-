@@ -10,7 +10,7 @@ import type { FinishProcess } from '../core/types';
  * 預檢門檻是可依印廠要求調整的建議值，不是印刷標準。
  */
 
-export type GoldPreset = 'bright' | 'matte' | 'champagne' | 'antique' | 'custom';
+export type GoldPreset = 'bright' | 'matte' | 'champagne' | 'antique' | 'old' | 'custom';
 export type SilverPreset = 'bright' | 'matte' | 'custom';
 export type SpotPlate = FinishProcess | 'dieline';
 
@@ -148,7 +148,7 @@ export function parseFinishSettings(raw: unknown): FinishSettings | undefined {
   return {
     v: 1,
     sim: {
-      gold: metal(s.gold, ['bright', 'matte', 'champagne', 'antique', 'custom'] as const, d.sim.gold),
+      gold: metal(s.gold, ['bright', 'matte', 'champagne', 'antique', 'old', 'custom'] as const, d.sim.gold),
       silver: metal(s.silver, ['bright', 'matte', 'custom'] as const, d.sim.silver),
       uvGloss: clamp(s.uvGloss, 0, 100, d.sim.uvGloss),
       relief: clamp(s.relief, 0, 100, d.sim.relief),
@@ -180,6 +180,8 @@ const GOLD: Record<Exclude<GoldPreset, 'custom'>, MetalRamp> = {
   matte: { ramp: ['#5a4421', '#8b7038', '#b39553', '#cfb67b', '#e2cfa0'], specular: 0.55, exponent: 7, roughness: 0.68 },
   champagne: { ramp: ['#5f5038', '#9c8763', '#c9b38b', '#e6d7b4', '#fbf2dc'], specular: 1.2, exponent: 22, roughness: 0.28 },
   antique: { ramp: ['#33200c', '#64421b', '#93682f', '#bd914f', '#dcbd83'], specular: 0.85, exponent: 12, roughness: 0.45 },
+  // 古金：偏暖紅、暗部更深、反光收斂，近舊器描金
+  old: { ramp: ['#2a1408', '#5c3413', '#8f5f22', '#b98a3c', '#d8b26a'], specular: 0.75, exponent: 10, roughness: 0.55 },
 };
 const SILVER: Record<Exclude<SilverPreset, 'custom'>, MetalRamp> = {
   bright: { ramp: ['#34393f', '#717a84', '#b6bec7', '#e3e8ed', '#ffffff'], specular: 1.7, exponent: 30, roughness: 0.14 },
@@ -187,7 +189,7 @@ const SILVER: Record<Exclude<SilverPreset, 'custom'>, MetalRamp> = {
 };
 
 export const GOLD_PRESETS: { id: GoldPreset; label: string }[] = [
-  { id: 'bright', label: '亮金' }, { id: 'matte', label: '啞金' }, { id: 'champagne', label: '香檳金' }, { id: 'antique', label: '古銅金' }, { id: 'custom', label: '自訂' },
+  { id: 'bright', label: '亮金' }, { id: 'matte', label: '啞金' }, { id: 'champagne', label: '香檳金' }, { id: 'antique', label: '古銅金' }, { id: 'old', label: '古金' }, { id: 'custom', label: '自訂' },
 ];
 export const SILVER_PRESETS: { id: SilverPreset; label: string }[] = [{ id: 'bright', label: '亮銀' }, { id: 'matte', label: '啞銀' }, { id: 'custom', label: '自訂' }];
 

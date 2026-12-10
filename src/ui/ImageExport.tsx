@@ -7,6 +7,25 @@ import { coverImageNode, coverSelect } from '../template/CoverBody';
 import { downloadDataUrl, renderToImage } from './snapshot';
 import type { ImageFormat } from './snapshot';
 import { Bookshelf } from './Thumbs';
+import { effectCss, usedProcesses } from '../template/finishes';
+import { FinishDefs } from '../finish/filters';
+import { finishSettingsOf } from '../finish/model';
+import { EFFECT_PROOF_LABEL } from '../template/Sheet';
+import type { Book } from '../core/types';
+
+/** 工藝效果模擬圖：把濾鏡定義、效果樣式與封面包在同一個節點裡一起截圖，右下角標示非交印。 */
+function EffectImage({ book, target }: { book: Book; target: 'front' | 'spread' }) {
+  return (
+    <div className="psg-fx-image" style={{ position: 'relative', display: 'inline-block', lineHeight: 0 }}>
+      <FinishDefs settings={finishSettingsOf(book.style)} effect />
+      <style>{effectCss(book.style, '.psg-fx-image')}</style>
+      {coverImageNode(book, target)}
+      <span style={{ position: 'absolute', right: '1.2%', bottom: '1.2%', padding: '0.3em 0.6em', font: '500 11px/1.4 "Noto Sans TC", sans-serif', color: '#9a1b1b', background: 'rgba(255,255,255,.86)', letterSpacing: '.02em', pointerEvents: 'none' }}>
+        {EFFECT_PROOF_LABEL}
+      </span>
+    </div>
+  );
+}
 
 type Target = 'front' | 'spread' | 'shelf';
 
@@ -23,7 +42,10 @@ export function ImageExport({ project, volume }: { project: Project; volume: num
   const [format, setFormat] = useState<ImageFormat>('jpeg');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [effect, setEffect] = useState(false);
   const book = bookOf(project, volume);
+  const hasFinish = usedProcesses(project.style).length > 0;
+  const fx = effect && hasFinish;
   const title = (fullTitle(project.content) || project.name).replace(/[\\/:*?"<>|]/g, '_');
   const vol = project.volumes.length > 1 ? `_${volumeName(project, volume)}` : '';
 
@@ -39,9 +61,11 @@ export function ImageExport({ project, volume }: { project: Project; volume: num
         const books = project.volumes.map((_, i) => bookOf(project, i));
         url = await renderToImage(<Bookshelf books={books} height={600} />, { width, format, background: '#ffffff', select: (h) => h.querySelector('.bookshelf') });
       } else {
-        url = await renderToImage(coverImageNode(book, target), { width, format, background, select: coverSelect(book, target) });
+        url = fx
+          ? await renderToImage(<EffectImage book={book} target={target} />, { width, format, background, select: (h) => h.querySelector<HTMLElement>('.psg-fx-image') })
+          : await renderToImage(coverImageNode(book, target), { width, format, background, select: coverSelect(book, target) });
       }
-      const name = target === 'shelf' ? `${title}_書架圖` : `${title}${vol}_${target === 'front' ? '封面' : '展開圖'}`;
+      const name = target === 'shelf' ? `${title}_書架圖` : `${title}${vol}_${target === 'front' ? '封面' : '展開圖'}${fx ? '_工藝效果模擬' : ''}`;
       guard();
       await downloadDataUrl(`${name}_${width}px.${format === 'png' ? 'png' : 'jpg'}`, url);
     } catch (e) {
@@ -61,8 +85,14 @@ export function ImageExport({ project, volume }: { project: Project; volume: num
           </button>
         ))}
       </div>
+      {hasFinish && (
+        <label className="toggle">
+          <input type="checkbox" checked={effect} onChange={(e) => setEffect(e.target.checked)} />
+          <span>加上特殊工藝效果（螢幕模擬，圖上標示非交印）</span>
+        </label>
+      )}
       <ul className="image-targets">
-        {TARGETS.filter((t) => t.id !== 'shelf' || project.volumes.length > 1).map((t) => (
+        {TARGETS.filter((t) => t.id !== 'shelf' || (project.volumes.length > 1 && !fx)).map((t) => (
           <li key={t.id}>
             <div>
               <span className="image-target-name">{t.label}</span>

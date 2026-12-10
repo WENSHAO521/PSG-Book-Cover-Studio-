@@ -169,7 +169,7 @@ export function FinishGroup({ project }: { project: Project }) {
               const hit = plan.items.filter((x) => x.processes.includes(it.process) && it.keys.includes(x.key));
               return (
                 <li key={i}>
-                  <strong>{processLabel(it.process)}{it.process === 'gold' && preset.material?.gold === 'matte' ? '（啞金）' : it.process === 'gold' && preset.material?.gold === 'antique' ? '（古銅金）' : ''}</strong>
+                  <strong>{processLabel(it.process)}{it.process === 'gold' && preset.material?.gold && preset.material.gold !== 'bright' ? `（${GOLD_PRESETS.find((g) => g.id === preset.material?.gold)?.label}）` : ''}</strong>
                   ：{hit.length ? hit.map((x) => finishLabel(x.key)).join('、') : <span className="finish-note">這本書的封面沒有對應元素，不加工</span>}
                   {it.note && <span className="field-hint"> {it.note}</span>}
                 </li>

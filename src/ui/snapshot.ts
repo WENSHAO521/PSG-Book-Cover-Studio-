@@ -39,6 +39,9 @@ export async function renderToImage(element: ReactElement, opts: ImageOptions): 
     // Commit the isolated React root before selecting a snapshot node. Two RAFs alone do not guarantee a concurrent root has committed.
     flushSync(()=>root.render(createElement('div', { className: 'snapshot-host' }, element)));
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // 圖像有效輪廓（工藝遮罩）在背景計算，算完才會掛上 mask-image
+    await cutsSettled();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const selected = opts.select?.(host);
     const node = (opts.epub && opts.select ? selected : selected ?? host.firstElementChild?.firstElementChild) as HTMLElement | null;
     if (!node) throw new Error('沒有可輸出的內容');
@@ -277,6 +280,7 @@ export async function prepareCoverPrintFonts(node:HTMLElement):Promise<void>{
 
 async function waitForCoverResources(node: HTMLElement) {
   await cutsSettled();
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   await waitForCoverTextFonts(node);
   const urls = new Set<string>();
   const elements = [node, ...node.querySelectorAll('*')];

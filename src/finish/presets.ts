@@ -13,7 +13,7 @@ import type { GoldPreset, SilverPreset } from './model';
  * 不在這裡寫死母版總數。
  */
 
-export type FinishLook = FinishProcess | 'matteGold' | 'antiqueGold';
+export type FinishLook = FinishProcess | 'matteGold' | 'antiqueGold' | 'oldGold';
 
 export interface PresetItem {
   process: FinishProcess;
@@ -76,7 +76,7 @@ export const FINISH_PRESETS: FinishPreset[] = [
   P('pcm-f-yuemen', ['emboss', 'gold'], [it('emboss', ['art.main'], '月門圓窗擊凸'), it('gold', [...TITLE, ...SPINE_TITLE], '書名燙金')]),
   P('pcm-f-juanzhou', ['matteGold', 'emboss'], [it('gold', [...TITLE, ...SPINE_TITLE], '書名啞金'), it('emboss', TITLE, '書名擊凸')], { material: { gold: 'matte' } }),
   // G
-  P('pcm-g-fenjin', ['antiqueGold', 'emboss'], [it('gold', [...TITLE, ...SPINE_TITLE], '書名古金'), it('emboss', TITLE, '書名擊凸')], { material: { gold: 'antique' }, sample: 'combo' }),
+  P('pcm-g-fenjin', ['oldGold', 'emboss'], [it('gold', [...TITLE, ...SPINE_TITLE], '書名古金'), it('emboss', TITLE, '書名擊凸')], { material: { gold: 'old' }, sample: 'combo' }),
   P('pcm-g-yege', ['gold', 'emboss'], [it('gold', [...TITLE, 'art.main.frame', ...SPINE_TITLE], '書名與窗框燙金'), it('emboss', ['base.rule1'], '飾線擊凸')], { sample: 'gold' }),
   P('pcm-g-xuege', ['silver', 'uv'], [it('silver', [...TITLE, ...SPINE_TITLE], '書名燙銀'), it('uv', ['art.main'], '雪景圖局部 UV')], { sample: 'silver' }),
   P('pcm-g-songyun', ['deboss', 'matteGold'], [it('deboss', ['front.big'], '巨字壓凹'), it('gold', [...TITLE, ...SPINE_TITLE], '書名啞金')], { material: { gold: 'matte' } }),
@@ -84,7 +84,7 @@ export const FINISH_PRESETS: FinishPreset[] = [
   P('pcm-g-tuanshan', ['emboss', 'uv'], [it('emboss', ['art.main'], '團扇圓形輪廓擊凸'), it('uv', ['art.main'], '團扇圖面局部 UV')]),
 ];
 
-export const LOOK_LABEL: Record<FinishLook, string> = { gold: '燙金', silver: '燙銀', uv: '局部 UV', emboss: '擊凸', deboss: '壓凹', matteGold: '啞金', antiqueGold: '古銅金' };
+export const LOOK_LABEL: Record<FinishLook, string> = { gold: '燙金', silver: '燙銀', uv: '局部 UV', emboss: '擊凸', deboss: '壓凹', matteGold: '啞金', antiqueGold: '古銅金', oldGold: '古金' };
 
 /** 書稿模板 → 母版 ID（文衡的書稿存 classic）。 */
 export const masterIdOf = (template: string) => (template === 'classic' ? 'pcm-wenheng' : template);
