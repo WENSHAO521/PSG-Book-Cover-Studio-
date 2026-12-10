@@ -10,6 +10,7 @@ import { fixedTextFontStack } from '../src/interior/epubFonts';
 import { auditFixedEpub } from '../src/interior/epubFixedAudit';
 import { epubFixedPagePreview } from '../src/interior/epubPreview';
 import { defaultInterior } from '../src/core/interior';
+import { svgDataUrl } from '../src/core/imageAssets';
 import type { ComposedPage } from '../src/interior/compose';
 
 const options: FixedEpubOptions = {
@@ -20,7 +21,7 @@ const options: FixedEpubOptions = {
 };
 const parse = (s:string) => new DOMParser().parseFromString(s,'application/xml');
 
-describe('experimental fixed-layout EPUB packaging', () => {
+describe('fixed-layout EPUB packaging', () => {
   it('uses one XHTML per page, viewport, fixed metadata and searchable text', async () => {
     const bytes = await buildFixedEpub(options);
     expect((await checkEpub(bytes,false)).errors).toEqual([]);
@@ -64,6 +65,32 @@ describe('experimental fixed-layout EPUB packaging', () => {
     expect(preview.querySelector('img')?.getAttribute('src')).toBe(pixel);
     expect(() => collectFixedImages([{folio:'1',html:'<img src="https://example.com/a.png">'}])).toThrow('圖片');
     expect(() => collectFixedImages([{folio:'1',html:'<img src="data:image/png;base64,YQ==">'}])).toThrow('圖片格式');
+  });
+  it('keeps sanitized SVG images as vector assets and rejects unsafe SVG', async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20"><rect width="40" height="20" fill="#c33"/></svg>';
+    const src = svgDataUrl(svg);
+    const extracted = collectFixedImages([{folio:'1',html:'<img alt="向量圖" src="'+src+'">'},{folio:'2',html:'<img alt="" src="'+src+'">'}]);
+    expect(extracted.assets).toHaveLength(1);
+    expect(extracted.assets[0]!.mediaType).toBe('image/svg+xml');
+    expect(new TextDecoder().decode(extracted.assets[0]!.bytes)).toBe(svg);
+    expect(extracted.pages[0]!.html).toContain('../images/leaf-0001.svg');
+    const bytes = await buildFixedEpub({...options,...extracted});
+    expect((await checkEpub(bytes,false)).errors).toEqual([]);
+    const zip = await JSZip.loadAsync(bytes);
+    expect(await zip.file('OEBPS/content.opf')!.async('string')).toContain('href="images/leaf-0001.svg" media-type="image/svg+xml"');
+    const unsafe = svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+    expect(() => collectFixedImages([{folio:'1',html:'<img src="'+unsafe+'">'}])).toThrow('SVG');
+  });
+  it('carries bibliographic and accessibility metadata like the reflowable package', async () => {
+    const pixel = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jB1sAAAAASUVORK5CYII=';
+    const extracted = collectFixedImages([{folio:'1',html:'<img alt="" src="'+pixel+'">'}]);
+    const bytes = await buildFixedEpub({...options,...extracted,toc:[{page:0,label:'第一章'}],metadata:['<dc:creator id="au0">作者甲</dc:creator>','<dc:publisher>出版社</dc:publisher>']});
+    expect((await checkEpub(bytes,false)).errors).toEqual([]);
+    const opf = await (await JSZip.loadAsync(bytes)).file('OEBPS/content.opf')!.async('string');
+    expect(opf).toContain('<dc:creator id="au0">作者甲</dc:creator>');
+    expect(opf).toContain('<dc:publisher>出版社</dc:publisher>');
+    expect(opf).toContain('<meta property="schema:accessMode">visual</meta>');
+    expect(opf).toContain('<meta property="schema:accessibilityFeature">printPageNumbers</meta>');
   });
   it('retains licensed font assets and license notices', async () => {
     const fonts = fixedFontResources({assets:[{name:'fonts/test.woff2',bytes:new Uint8Array([119,79,70,50]),css:'@font-face{font-family:Test;src:url("fonts/test.woff2")}'}],licenses:[{name:'test.txt',text:'Test license fixture'}],warnings:[]});

@@ -3,11 +3,12 @@ import { pageHTML, type ComposedVolume } from './compose';
 import { bookClass, bookVars, type PageSize, PX_PER_MM } from './engine';
 import { esc } from './render';
 import { jpegSize } from './epubAssets';
+import { isSafeSvgDataUrl, svgText } from '../core/imageAssets';
 import type { EpubFontBundle } from './epubFonts';
 
-/** Experimental fixed-layout packing boundary. Caller must supply an EPUB-specific
+/** Fixed-layout packing boundary. Caller must supply an EPUB-specific
  * composition (including its own copyright page), offline stylesheet and licensed
- * resources. This module is intentionally not wired to formal export yet. */
+ * resources (see epubFixedPreview for the audited browser integration). */
 export interface FixedEpubPage {
   html: string;
   folio: string;
@@ -36,6 +37,8 @@ export interface FixedEpubOptions {
   css: string;
   assets?: readonly FixedEpubAsset[];
   fontLicenses?: readonly { name: string; text: string }[];
+  /** Bibliographic Dublin Core / refines lines shared with the reflowable package. */
+  metadata?: readonly string[];
   /** Formal cover JPEG; packaged as the first fixed page, not a rasterized body. */
   cover?: Uint8Array;
   now?: Date;
@@ -62,9 +65,9 @@ export function fixedComposition(volume: Pick<ComposedVolume, 'pages' | 'content
   };
 }
 
-/** Translate raster images emitted by the print renderer into offline assets.
+/** Translate images emitted by the print renderer into offline assets.
  * Never fetch unknown URLs or silently discard an unsupported image. SVG data
- * images require separate active-content validation before production use. */
+ * images are packaged only after the same active-content validation used on import. */
 export function collectFixedImages(pages: readonly FixedEpubPage[]) {
   const assets: FixedEpubAsset[] = [];
   const sources = new Map<string, string>();
@@ -73,6 +76,13 @@ export function collectFixedImages(pages: readonly FixedEpubPage[]) {
     for (const img of Array.from(doc.querySelectorAll('img'))) {
       const src = img.getAttribute('src') ?? '';
       let path = sources.get(src);
+      if (!path && src.startsWith('data:image/svg+xml')) {
+        // 向量圖照原樣打包，跟可重排 EPUB 一樣保持向量；只收匯入時已過濾的安全 SVG
+        if (!isSafeSvgDataUrl(src)) throw new Error('固定版式 EPUB 含未通過安全檢查的 SVG 圖片');
+        path = 'images/leaf-' + String(assets.length+1).padStart(4,'0') + '.svg';
+        assets.push({path,mediaType:'image/svg+xml',bytes:Uint8Array.from(new TextEncoder().encode(svgText(src)!))});
+        sources.set(src,path);
+      }
       if (!path) {
         const match = /^data:image\/(png|jpeg|jpg|gif|webp);base64,([A-Za-z0-9+/=\s]+)$/i.exec(src);
         if (!match) throw new Error('固定版式 EPUB 含未處理或不支援的圖片');
@@ -313,7 +323,7 @@ export async function buildFixedEpub(opt: FixedEpubOptions): Promise<Uint8Array>
     ...assets.map((asset, i) => '<item id="a' + i + '" href="' + attr(asset.path) + '" media-type="' + asset.mediaType + '"/>'),
   ].join('\n');
   const spine = [...(coverDoc ? ['<itemref idref="cover"/>'] : []), ...docs.map((_, i) => '<itemref idref="p' + i + '"/>')].join('\n');
-  const opf = xml('<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">' + esc(opt.identifier) + '</dc:identifier><dc:title>' + esc(opt.title) + '</dc:title><dc:language>' + esc(opt.language) + '</dc:language><meta property="dcterms:modified">' + modified + '</meta><meta property="rendition:layout">pre-paginated</meta><meta property="rendition:spread">none</meta></metadata><manifest>' + manifest + '</manifest><spine page-progression-direction="' + opt.direction + '">' + spine + '</spine></package>');
+  const opf = xml('<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">' + esc(opt.identifier) + '</dc:identifier><dc:title>' + esc(opt.title) + '</dc:title><dc:language>' + esc(opt.language) + '</dc:language>' + (opt.metadata ?? []).join('') + '<meta property="dcterms:modified">' + modified + '</meta>' + (coverDoc ? '<meta name="cover" content="cover-image"/>' : '') + '<meta property="schema:accessMode">textual</meta>' + (assets.some(asset => asset.mediaType.startsWith('image/')) || coverDoc ? '<meta property="schema:accessMode">visual</meta>' : '') + '<meta property="schema:accessibilityFeature">tableOfContents</meta>' + (pageList.length ? '<meta property="schema:accessibilityFeature">printPageNumbers</meta>' : '') + '<meta property="rendition:layout">pre-paginated</meta><meta property="rendition:orientation">auto</meta><meta property="rendition:spread">none</meta></metadata><manifest>' + manifest + '</manifest><spine page-progression-direction="' + opt.direction + '">' + spine + '</spine></package>');
   const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
   zip.file('mimetype', 'application/epub+zip', { compression:'STORE' });
