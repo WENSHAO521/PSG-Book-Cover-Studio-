@@ -38,7 +38,7 @@ def main():
         old=rows[slot]
         version=record["version"]
         require(old["installedName"]==name and old["version"]==version and old["integrity"]==record["integrity"],"Historical identity mismatch")
-        require(old["declaredLicense"]==record["license"],"Historical license metadata mismatch")
+        require(old["licenseDeclaration"]==record["license"],"Historical license metadata mismatch")
         url="https://registry.npmjs.org/"+name+"/-/"+name+"-"+version+".tgz"
         require(record["resolved"]==url,"Unexpected registry URL")
         meta=json.loads(get("https://registry.npmjs.org/"+name+"/"+version,4*1024*1024))
