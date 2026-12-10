@@ -40,6 +40,8 @@ const mib = (n: number) => (n / 1048576).toFixed(1) + ' MiB';
 const short = (s: string) => s.slice(0, 12);
 
 function Ext({ to, children }: { to: string; children: ReactNode }) {
+  // 站內路由（#/legal/…）在同一分頁切換；外部連結另開分頁。
+  if (to.startsWith('#/')) return <a href={to}>{children}</a>;
   return <a href={to} target="_blank" rel="noopener noreferrer">{children}</a>;
 }
 

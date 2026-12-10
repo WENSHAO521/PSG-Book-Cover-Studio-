@@ -150,5 +150,20 @@ class Recipes(unittest.TestCase):
             self.assertTrue(rep["profiles"][pid]["pass"], pid)
 
 
+class PartialRebuild(unittest.TestCase):
+    def test_merge_keeps_unselected_entries(self):
+        import tempfile
+        import build
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d)
+            (out / "manifest.json").write_text(json.dumps({"profiles": {"a": {"v": 1}, "b": {"v": 1}}}))
+            (out / "verification-report.json").write_text(json.dumps({"profiles": {"a": {"pass": True}, "b": {"pass": True}}}))
+            m, r = build.merge_previous(out, {"b": {"v": 2}}, {"b": {"pass": False}}, ["a", "b", "c"])
+            self.assertEqual(list(m), ["a", "b"])
+            self.assertEqual(m["b"], {"v": 2})
+            self.assertEqual(r["a"], {"pass": True})
+            self.assertEqual(r["b"], {"pass": False})
+
+
 if __name__ == "__main__":
     unittest.main()

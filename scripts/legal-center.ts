@@ -79,7 +79,7 @@ function iccRecords() {
   for (const [id, p] of Object.entries<{ file: string; description: string; sha256: string; input: { name: string; publisher: string; aims?: string } }>(v2.profiles)) {
     const data = p.input.publisher === 'Fogra' ? `Fogra ${p.input.name}` : `PSG ${p.input.name}（以 Fogra 數據為底，對齊公開目標值）`;
     map.set(p.file, {
-      license: 'CC0-1.0', source: '/legal/source/', condition: p.description, data,
+      license: 'CC0-1.0', source: '#/legal/source', condition: p.description, data,
       dataTerms: sources.data['fogra-archive'].terms, sha256: p.sha256,
       status: v2report.profiles[id]?.pass === true ? 'verified' : 'isolated',
     });

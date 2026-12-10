@@ -52,6 +52,8 @@ def load(name):
 # ---------------------------------------------------------------- tools
 
 def check_tools():
+    if a.only:
+        manifest, report = merge_previous(out, manifest, report, [r["id"] for r in recipes["profiles"]])
     pins = load("toolchain.json")
     found = {}
     for name, expected in pins["tools"].items():
@@ -332,6 +334,19 @@ def build_one(recipe, ctx):
         else:
             report = verify(tools, recipes, recipe, target, pairs, work, aims)
         return entry, report
+
+
+def merge_previous(out, manifest, report, order):
+    """部分重建（--only）時保留未選中設定檔的既有記錄，避免 manifest／報告只剩被重建的條目。"""
+    stores = []
+    for name, fresh in (("manifest.json", manifest), ("verification-report.json", report)):
+        merged = {}
+        prev = out / name
+        if prev.exists():
+            merged.update(json.loads(prev.read_text()).get("profiles", {}))
+        merged.update(fresh)
+        stores.append({k: merged[k] for k in order if k in merged})
+    return stores[0], stores[1]
 
 
 def main():
