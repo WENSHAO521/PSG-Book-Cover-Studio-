@@ -11,6 +11,8 @@ import re
 import sys
 from brotli_review_notices import PACKAGE as BROTLI_REVIEW_PACKAGE, MAX_PINNED_NOTICE, exact_notice_rows
 
+from composite_review_notices import PINS as COMPOSITE_PINS, collect_pinned
+
 ROOT = Path(__file__).resolve().parents[1]
 LEGAL = re.compile(r"^(licen[cs]es?|copying|copyright|notice|ofl|third[-_ ]party[-_ ]notices?)(?:[._ -].*)?$", re.I)
 MAX_DOC = 4 * 1024 * 1024
@@ -76,22 +78,29 @@ def collect(root, output):
                 raise ValueError('Duplicate upstream notice candidate: ' + key)
             upstream[key] = candidate
 
-    def copy(rel, *, max_doc=MAX_DOC, expected=None):
+    def read_bounded(rel, max_doc=MAX_DOC):
         source = safe_under(root, rel)
         if not source.is_file() or not 0 < source.stat().st_size <= max_doc:
             raise ValueError("Missing, empty or oversized notice: " + rel)
-        data = source.read_bytes()
+        return source.read_bytes()
+
+    def store(rel, data, evidence=None):
         digest = hashlib.sha256(data).hexdigest()
-        if expected is not None and (digest != expected['sha256'] or len(data) != expected['bytes']):
-            raise ValueError('Notice changed during collection: ' + rel)
-        # Preserve byte-for-byte text and avoid executing or rendering untrusted content.
         dest = output / "documents" / digest
         dest.parent.mkdir(exist_ok=True)
         if not dest.exists():
             dest.write_bytes(data)
         row = {"source": rel, "sha256": digest, "bytes": len(data), "file": "documents/" + digest}
+        if evidence is not None:
+            row["evidence"] = evidence
         files.append(row)
         return row
+
+    def copy(rel, *, max_doc=MAX_DOC, expected=None):
+        data = read_bounded(rel, max_doc)
+        if expected is not None and (hashlib.sha256(data).hexdigest() != expected["sha256"] or len(data) != expected["bytes"]):
+            raise ValueError("Notice changed during collection: " + rel)
+        return store(rel, data)
 
     for rel in LOCAL:
         try:
@@ -123,6 +132,13 @@ def collect(root, output):
                     row['notices'].append(copy(notice['source'], max_doc=MAX_PINNED_NOTICE, expected=notice))
                 row['noticeOrigin'] = 'exact-retained-nested-review-package'
                 row['status'] = 'nested-notice-candidate-review-required'
+                continue
+            if rel in COMPOSITE_PINS:
+                verified = collect_pinned(rel, locked, installed, read_bounded)
+                for source, data, evidence in verified:
+                    row["notices"].append(store(source, data, evidence))
+                row["noticeOrigin"] = "pinned-composite-package-and-source-notices"
+                row["status"] = "composite-notice-scope-review-required"
                 continue
             for p in sorted(folder.iterdir()):
                 if LEGAL.fullmatch(p.name) and p.is_file():
@@ -200,7 +216,7 @@ def collect(root, output):
               "lockfileSha256": hashlib.sha256((root / "package-lock.json").read_bytes()).hexdigest(),
               "packages": packages, "documents": files, "findings": findings,
               "limitations": ["Non-dev lockfile entries include optional/platform packages; not a bundle SBOM.",
-                              "Root notices, exact-version upstream candidates, and pinned nested Brotli review notices are collected; other nested notices, SPDX choices, attribution and source obligations need review.",
+                              "Root notices, exact-version upstream candidates, pinned composite notices, and pinned nested Brotli review notices are collected; other nested notices, SPDX choices, attribution and source obligations need review.",
                               "Collected bytes are not certified as the complete license or approved for publication.",
                               "No production deployment or source change."]}
     (output / "index.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
