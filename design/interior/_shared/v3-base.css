@@ -17,7 +17,8 @@
 /* 直排時章首不另起一頁，章名與正文同頁：各款畫在章首頁上的整頁裝飾（色塊、網點、插畫）會壓到正文，
    所以只要這頁有正文段落，就把頁面層的裝飾收起來。獨立的編首頁、書名頁不受影響。 */
 .psg-v3.is-vertical .kind-opening:has(.ip-p)::before, .psg-v3.is-vertical .kind-opening:has(.ip-p)::after { display: none !important; }
-.psg-v3.is-vertical .kind-opening:has(.ip-p) { background: none !important; }
+/* Keep the selected stock color; only the opening decoration is suppressed. */
+.psg-v3.is-vertical .kind-opening:has(.ip-p) { background: var(--ip-paper-color, #fff) !important; }
 /* 直排時阿拉伯數字章號直立（縱中橫） */
 .psg-v3.is-vertical .ip-cnum-n { text-combine-upright: all; }
 /* 直排時章名、序跋標題從版心頂端起排：各款橫排用整頁高度換算的上方留白（--ph）在直排裡會把標題壓到頁中 */
