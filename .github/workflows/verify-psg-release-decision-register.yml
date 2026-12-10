@@ -1,0 +1,33 @@
+name: PSG release decision register review
+on:
+  push:
+    branches:
+      - verify/psg-release-decision-register-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 581571f94cffcbe311818020aa6eb6913efcf9c4
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+      - name: Preserve original product and release hold
+        run: |
+          set -euo pipefail
+          git diff --exit-code 6deda154e3476e884e34b4f2b6e86756c004f87c HEAD -- LICENSE NOTICE package.json package-lock.json wrangler.jsonc scripts/require-production-release.mjs config/resource-license-inventory.json docs/colophon-comparison.png docs/cover-masters/baseline/wenheng-classic-flapped.png
+      - name: Validate review-only decision register
+        run: node scripts/review-psg-release-decision-register.mjs > "$RUNNER_TEMP/psg-release-decision-review.json"
+      - run: node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-release-decision-review-metadata-only
+          path: ${{ runner.temp }}/psg-release-decision-review.json
+          retention-days: 7
+          if-no-files-found: error
