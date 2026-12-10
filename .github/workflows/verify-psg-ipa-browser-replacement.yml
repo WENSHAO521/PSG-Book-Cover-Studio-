@@ -1,0 +1,38 @@
+name: PSG IPA browser replacement review
+on:
+  push:
+    branches:
+      - verify/psg-ipa-browser-replacement-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 100c021f7864800968bb9271a02591bfed832857
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Verify local stylesheet replacement and restoration
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --max-time 120 --max-filesize 25887784 --output "$RUNNER_TEMP/I.Ming-8.10.ttf" 'https://raw.githubusercontent.com/ichitenfont/I.Ming/55fcbf7ffeee83046a94a087bfa88841358e09de/8.10/I.Ming-8.10.ttf'
+          python3 scripts/prepare-chuanming-original-replacement.py "$RUNNER_TEMP/I.Ming-8.10.ttf" "$RUNNER_TEMP/chuanming-original.css" > "$RUNNER_TEMP/ipa-local-preparation.json"
+          node scripts/verify-chuanming-local-replacement.mjs "$RUNNER_TEMP/I.Ming-8.10.ttf" "$RUNNER_TEMP/chuanming-original.css" > "$RUNNER_TEMP/ipa-browser-replacement.json"
+          cat "$RUNNER_TEMP/ipa-browser-replacement.json"
+          node scripts/verify-production-release-hold.mjs
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-ipa-browser-replacement-metadata-only
+          path: |
+            ${{ runner.temp }}/ipa-local-preparation.json
+            ${{ runner.temp }}/ipa-browser-replacement.json
+          retention-days: 7
