@@ -1,0 +1,40 @@
+name: Archive exact PSG parser substitution evidence
+on:
+  push:
+    branches:
+      - verify/psg-citation-adapter-archive-v1
+permissions:
+  contents: write
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ab15a5e89ecc2bb9cecfd4e48fbeddd023882883
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48445170174
+          name: psg-citation-adapter-review-only
+          path: ${{ runner.temp }}/parser
+      - name: Verify and permanently retain exact evidence
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/parser"
+          echo "fa860de8ae18c257e257f068a9d8f63b228a8cba117891971b0fbf312b9961ab  $d/parser-install-review.json" | sha256sum -c -
+          echo "6be830acd5f6a7cc31f65cca830cba9b1045149dd0a4123a4bac8f5ac09ff407  $d/original-product.json" | sha256sum -c -
+          echo "6be830acd5f6a7cc31f65cca830cba9b1045149dd0a4123a4bac8f5ac09ff407  $d/candidate-product.json" | sha256sum -c -
+          echo "2c2028f653d4c6e336723fb8b4ca0a3a76f6c7824f4cec7d428c79f125cd2eaa  $d/parser-product-differential.json" | sha256sum -c -
+          cmp "$d/original-product.json" "$d/candidate-product.json"
+          target=docs/third-party-notices/psg-citation-adapter-review-48445170174
+          test ! -e "$target"
+          mkdir "$target"
+          cp "$d/parser-install-review.json" "$d/original-product.json" "$d/candidate-product.json" "$d/parser-product-differential.json" "$target/"
+          git add -- "$target"
+          test "$(git diff --cached --name-only | wc -l)" -eq 4
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'docs(compliance): archive exact parser substitution technical evidence'
+          test "$(git rev-parse HEAD^)" = ab15a5e89ecc2bb9cecfd4e48fbeddd023882883
+          git push origin HEAD:refs/heads/feat/licensed-dependency-migration
