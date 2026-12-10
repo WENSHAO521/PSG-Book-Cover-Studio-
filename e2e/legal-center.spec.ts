@@ -9,17 +9,21 @@ for (const width of [1440, 360]) {
     async function check() {
       const link=page.getByRole('link',{name:label,exact:true});
       await expect(link).toBeVisible();
-      await expect(link).toHaveAttribute('href','/legal/index.html');
+      await expect(link).toHaveAttribute('href','/#/legal');
       await expect(link).toHaveAttribute('target','_blank');
       const current=page.url();
       const [popup]=await Promise.all([page.waitForEvent('popup'),link.click()]);
       await popup.waitForLoadState('domcontentloaded');
-      await expect(popup.getByRole('heading',{name:/法律與授權中心/})).toBeVisible();
-      await expect(popup.getByText('Copyright © 2026 Panorama Scholarly Group Limited.',{exact:true})).toBeVisible();
-      await expect(popup.getByText(/Based on PSG Book Cover Studio, © 全景印務/)).toBeVisible();
+      await expect(popup.getByRole('heading',{name:'法律與授權中心'})).toBeVisible();
+      await expect(popup.locator('.legal-statement')).toHaveText('Copyright © 2026 Panorama Scholarly Group Limited.');
       await expect(popup.getByRole('link',{name:'Panorama Scholarly Group Limited',exact:true})).toHaveAttribute('href','https://panorama-sg.com/');
-      await expect(popup.getByRole('link',{name:/GNU AGPL/})).toHaveAttribute('href','./LICENSE.txt');
-      await expect(popup.getByRole('link',{name:/版權與附加條款/})).toHaveAttribute('href','./NOTICE.txt');
+      // same shell as the rest of the app: top bar wordmark, rail navigation, monet tokens
+      await expect(popup.locator('.topbar .wordmark')).toBeVisible();
+      await popup.getByRole('navigation',{name:'法律與授權分類'}).getByRole('button',{name:'版權與軟體授權'}).click();
+      await expect(popup).toHaveURL(/#\/legal\/license$/);
+      await expect(popup.getByText(/Based on PSG Book Cover Studio, © 全景印務/)).toBeVisible();
+      await expect(popup.getByRole('link',{name:/GNU AGPL/})).toHaveAttribute('href','/legal/LICENSE.txt');
+      await expect(popup.getByRole('link',{name:/版權與附加條款/})).toHaveAttribute('href','/legal/NOTICE.txt');
       await popup.close();
       expect(page.url()).toBe(current);
       await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
@@ -58,7 +62,13 @@ test('legal center matches the deployed build and serves its source', async ({pa
   }
   expect(whole.digest('hex')).toBe(manifest.source.archive.sha256);
   for(const c of manifest.source.copyleftComponents) expect((await request.get('/legal/'+c.file.replace('./',''))).status()).toBe(200);
-  await page.goto('/legal/index.html');
-  await expect(page.getByRole('heading',{name:'對應源碼下載'})).toBeVisible();
+  // the static entry redirects into the in-app Legal Center
+  await page.goto('/legal/index.html#source');
+  await expect(page).toHaveURL(/#\/legal\/source$/);
+  await expect(page.getByRole('heading',{name:'對應源碼'})).toBeVisible();
   await expect(page.getByText(manifest.source.commit).first()).toBeVisible();
+  for(const part of manifest.source.archive.parts) await expect(page.getByRole('link',{name:part.file})).toHaveAttribute('href','/legal/source/'+part.file);
+  await page.goto('/#/legal/software');
+  await page.getByRole('searchbox',{name:'搜尋套件名稱或授權'}).fill('citeproc');
+  await expect(page.locator('.legal-table tbody tr')).toHaveCount(1);
 });

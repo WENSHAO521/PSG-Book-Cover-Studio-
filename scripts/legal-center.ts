@@ -181,8 +181,11 @@ export function legalCenter(): { main: Plugin; worker: Plugin } {
         for (const f of files) emit(`legal/fonts/${basename(d)}/${f}.txt`, readFileSync(join(ROOT, d, f)));
         return { dir: d, files };
       });
-      for (const id of ['chiron-hei-hk', 'chiron-sung-hk']) {
-        if (npm.some((p) => p.name === id + '-webfont-truetype')) emit(`legal/fonts/${id}-OFL.txt`, readFileSync(join(ROOT, 'docs/third-party-notices', id + '-official-OFL-review.md')));
+      const fontNotices: { label: string; href: string }[] = [];
+      for (const [id, label] of [['chiron-hei-hk', '昭源黑體 Chiron Hei HK（原作者官方授權）'], ['chiron-sung-hk', '昭源宋體 Chiron Sung HK（原作者官方授權）']] as const) {
+        if (!npm.some((p) => p.name === id + '-webfont-truetype')) continue;
+        emit(`legal/fonts/${id}-OFL.txt`, readFileSync(join(ROOT, 'docs/third-party-notices', id + '-official-OFL-review.md')));
+        fontNotices.push({ label, href: `./fonts/${id}-OFL.txt` });
       }
       const provenance = JSON.parse(readFileSync(join(ROOT, 'src/cover/masters/art/provenance.json'), 'utf8')) as { id: string; title: string; artist?: string; rights: string; sourcePage: string }[];
       if (art.size) emit('legal/art-provenance.json', readFileSync(join(ROOT, 'src/cover/masters/art/provenance.json')));
@@ -199,7 +202,7 @@ export function legalCenter(): { main: Plugin; worker: Plugin } {
         source: { commit, tree, dirty, fromArchive, archive: fromArchive ? null : { sha256: archiveSha, bytes: archiveBytes, parts }, copyleftComponents: copyleftSources },
         psgComponents: psg.map((p) => ({ ...p, upstream: release[p.name]?.upstream ?? null, license: release[p.name]?.license })),
         npm: npm.map((p) => ({ name: p.name, version: p.version, slot: p.slot, license: p.license, notices: p.notices.map((f) => `./third-party/${slug(p)}/${f}.txt`) })),
-        fonts: fontNotes, icc: iccRows, csl: cslRows, artworks: art.size ? provenance.length : 0,
+        fonts: fontNotes, fontNotices, icc: iccRows, csl: cslRows, artworks: art.size ? provenance.length : 0,
       };
       emit('legal/components.json', JSON.stringify(manifest, null, 2) + '\n');
       emit('legal/source/SHA256SUMS', [...parts.map((p) => `${p.sha256}  ${p.file}`), ...(fromArchive ? [] : [`${archiveSha}  ${stem}.tar.gz`]), ...copyleftSources.map((c) => `${c.sha256}  ${c.file.replace('./source/', '')}`)].join('\n') + '\n');
@@ -212,6 +215,7 @@ export function legalCenter(): { main: Plugin; worker: Plugin } {
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>全景印務 — 法律與授權中心 / Legal Center</title>
 <meta name="author" content="Panorama Scholarly Group Limited">
+<script>location.replace('/#/legal' + (location.hash && location.hash !== '#copyright' ? '/' + ({'#license':'license','#psg':'psg','#npm':'software','#fonts':'fonts','#art':'art','#icc':'icc','#csl':'csl','#decisions':'license','#source':'source'}[location.hash] || '') : ''));</script>
 <style>
 body{font:15px/1.7 system-ui,-apple-system,"Noto Sans TC",sans-serif;color:#1f2a28;background:#F4F5F0;margin:0}
 main{max-width:64rem;margin:0 auto;padding:2.5rem 1.25rem 4rem}
