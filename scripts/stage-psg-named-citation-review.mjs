@@ -8,7 +8,7 @@ import {spawnSync} from 'node:child_process';
 
 const require=createRequire(import.meta.url);
 assert.equal(process.env.GITHUB_ACTIONS,'true');
-assert.equal(process.env.GITHUB_REF_NAME,'verify/psg-named-citation-adapter-v1');
+assert.equal(process.env.GITHUB_REF_NAME,'verify/psg-joint-dependency-v1');
 const temp=process.env.RUNNER_TEMP;
 assert(temp);
 const root=process.cwd();
