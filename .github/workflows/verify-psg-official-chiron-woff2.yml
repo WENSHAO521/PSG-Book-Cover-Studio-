@@ -1,0 +1,35 @@
+name: PSG official Chiron WOFF2 candidate review
+on:
+  push:
+    branches:
+      - verify/psg-official-chiron-woff2-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c9f525387b293a22724fa0de9bf8293768b08f27
+      - name: Compare official archives, font headers, CSS and license
+        run: |
+          set -euo pipefail
+          python3 scripts/review-official-chiron-woff2.py > "$RUNNER_TEMP/official-chiron-woff2-review.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads((Path(os.environ['RUNNER_TEMP'])/'official-chiron-woff2-review.json').read_bytes())
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert len(j['packages'])==2
+          print(json.dumps([{k:p[k] for k in ('name','version','archiveSha256','integrity','counts','archiveNotices','findings')} for p in j['packages']],indent=2))
+          PY
+          node scripts/verify-production-release-hold.mjs
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-official-chiron-woff2-review-metadata-only
+          path: ${{ runner.temp }}/official-chiron-woff2-review.json
+          if-no-files-found: error
+          retention-days: 7
