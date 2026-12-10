@@ -62,6 +62,8 @@ The gate is in `ci.yml` (studio job) and in the README's list of local checks. I
 - Actions artifacts: on 2026-12-10 there were 615 unexpired artifacts. 202 of them are
   `PSG-Book-Cover-Studio-build` artifacts created before #157 was merged (2026-12-09 19:08 UTC).
   Two of those were sampled in #164 and held the eight retired ICC files. The last of them expires
-  on 2027-02-25. In a public repository, any signed-in GitHub user can download them. Deleting
-  them sooner is an owner action.
+  on 2027-02-25.
+  **Done 2026-12-10 (owner decision):** all 202 were deleted through the Actions API (202 of 202
+  succeeded). No `PSG-Book-Cover-Studio-build` artifact from before #157 remains. The
+  repository stays public, and the history in section 1 is unchanged.
 - Legal review of the per-asset rights listed as `review-required` or `conditional-review`.
