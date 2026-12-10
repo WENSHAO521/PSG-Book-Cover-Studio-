@@ -1,0 +1,28 @@
+name: Direct CSL product integration review
+on:
+  push:
+    branches:
+      - verify/citation-direct-product-v1
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Citation product regression and concurrency
+        run: npx vitest run tests/cite.test.ts tests/citation-compatibility.test.ts tests/citation-direct-product-review.test.ts --reporter=verbose --reporter=json --outputFile.json="$RUNNER_TEMP/direct-product-review.json"
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: direct-csl-product-review-only
+          path: ${{ runner.temp }}/direct-product-review.json
+          retention-days: 7
