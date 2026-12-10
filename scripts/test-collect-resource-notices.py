@@ -139,6 +139,85 @@ class NoticeTests(unittest.TestCase):
         report = notices.collect(self.root, self.output)
         self.assertIn("package-notice-unavailable", {x["code"] for x in report["findings"]})
 
+    def composite_fixture(self, name):
+        from unittest.mock import patch
+        slot = "node_modules/" + name
+        license = "MIT AND Apache-2.0" if name == "opencc-js" else "(MIT AND Zlib)"
+        files = {"LICENSE": b"original MIT notice"}
+        sources = {}
+        pin = {"version":"1", "license":license, "integrity":"sha512-fixture"}
+        if name == "opencc-js":
+            files.update({"LICENSES/Apache-2.0.txt":b"Apache text", "THIRD_PARTY_LICENSES.md":b"attribution"})
+        else:
+            header = b"// (C) Original author\n// This notice may not be removed\n"
+            for source in ("inflate.js","deflate.js"):
+                data = b"'use strict';\n" + header + b"var x = 1;\n"
+                self.put(slot + "/lib/zlib/" + source, data)
+                sources[source] = hashlib.sha256(data).hexdigest()
+            pin.update({"sources":sources,"header":(len(header),hashlib.sha256(header).hexdigest())})
+        pin["notices"] = {p:(len(v),hashlib.sha256(v).hexdigest()) for p,v in files.items()}
+        for path,data in files.items():
+            self.put(slot+"/"+path,data)
+        patcher=patch.dict(notices.COMPOSITE_PINS,{slot:pin})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.lock["packages"][slot] = {"version":"1","license":license,"integrity":pin["integrity"]}
+        self.put("package-lock.json",json.dumps(self.lock).encode())
+        self.put(slot+"/package.json",json.dumps({"name":name,"version":"1","license":license}).encode())
+        return slot
+
+    def test_opencc_all_three_original_notices(self):
+        slot=self.composite_fixture("opencc-js")
+        r=notices.collect(self.root,self.output)
+        row=next(p for p in r["packages"] if p["path"]==slot)
+        self.assertEqual(r["findings"],[])
+        self.assertEqual(len(row["notices"]),3)
+        self.assertEqual(row["status"],"composite-notice-scope-review-required")
+
+    def test_opencc_missing_nested_notice_rejected_atomically(self):
+        slot=self.composite_fixture("opencc-js")
+        (self.root/slot/"LICENSES/Apache-2.0.txt").unlink()
+        r=notices.collect(self.root,self.output)
+        self.assertEqual(next(p for p in r["packages"] if p["path"]==slot)["notices"],[])
+        self.assertIn("package-notice-unavailable",{f["code"] for f in r["findings"]})
+
+    def test_opencc_wrong_integrity_rejected(self):
+        slot=self.composite_fixture("opencc-js")
+        self.lock["packages"][slot]["integrity"]="wrong"
+        self.put("package-lock.json",json.dumps(self.lock).encode())
+        r=notices.collect(self.root,self.output)
+        self.assertEqual(next(p for p in r["packages"] if p["path"]==slot)["notices"],[])
+        self.assertIn("package-notice-unavailable",{f["code"] for f in r["findings"]})
+
+    def test_pako_source_headers_preserved_and_deduplicated(self):
+        slot=self.composite_fixture("pako")
+        r=notices.collect(self.root,self.output)
+        row=next(p for p in r["packages"] if p["path"]==slot)
+        self.assertEqual(r["findings"],[])
+        self.assertEqual(len(row["notices"]),3)
+        headers=[n for n in row["notices"] if n["evidence"]["kind"]=="original-source-notice-excerpt"]
+        self.assertEqual(len(headers),2)
+        self.assertEqual(len({n["sha256"] for n in headers}),1)
+        self.assertEqual((self.output/headers[0]["file"]).read_bytes(),b"// (C) Original author\n// This notice may not be removed\n")
+        self.assertEqual(headers[0]["evidence"]["startLine"],2)
+
+    def test_pako_changed_source_rejected_atomically(self):
+        slot=self.composite_fixture("pako")
+        path=self.root/slot/"lib/zlib/inflate.js"
+        path.write_bytes(path.read_bytes()+b"// altered")
+        r=notices.collect(self.root,self.output)
+        self.assertEqual(next(p for p in r["packages"] if p["path"]==slot)["notices"],[])
+        self.assertIn("package-notice-unavailable",{f["code"] for f in r["findings"]})
+
+    def test_opencc_nested_symlink_rejected(self):
+        slot=self.composite_fixture("opencc-js")
+        path=self.root/slot/"LICENSES/Apache-2.0.txt"
+        path.unlink()
+        path.symlink_to(self.root/slot/"LICENSE")
+        r=notices.collect(self.root,self.output)
+        self.assertEqual(next(p for p in r["packages"] if p["path"]==slot)["notices"],[])
+        self.assertIn("package-notice-unavailable",{f["code"] for f in r["findings"]})
+
     def test_inside_checkout_rejected(self):
         with self.assertRaises(ValueError):
             notices.collect(self.root, self.root / "out")
