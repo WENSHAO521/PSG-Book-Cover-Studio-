@@ -30,11 +30,11 @@ export const gFlame: LayoutSpec = {
 };
 
 /**
- * G2 夜閣：深墨底，金色直排書名；一條窄長的窗景（雪中金閣）立在左側，像從門縫看進去；
+ * G2 夜窗：深墨底，金色直排書名；一條窄長的窗景（雪中金閣）立在左側，像從門縫看進去；
  * 一道朱紅短豎線點在窗景旁，作者與副書名橫排收在窗景下方。
  */
 export const gNight: LayoutSpec = {
-  id: 'g-night', zh: '夜閣', note: '深底金字直排，左側窄長窗景',
+  id: 'g-night', zh: '夜窗', note: '深底金字直排，左側窄長窗景',
   art: [{ box: { x: 20, y: 30, w: 40, h: 160 }, frame: 'mute' }],
   rules: [{ x1: 68, y1: 30, x2: 68, y2: 74, tone: 'accent', w: 1.2 }],
   glyph: { mode: 'cols', box: { x: 78, y: 28, w: 80, h: 178 }, scale: 1, maxLines: 2, min: 11, gap: 0.08, align: 'right', valign: 'top' },
@@ -47,11 +47,11 @@ export const gNight: LayoutSpec = {
 };
 
 /**
- * G3 雪閣：上半滿版一幅浮世繪（雪中金閣），下半白紙；明體書名橫排靠左，
+ * G3 雪晴：上半滿版一幅浮世繪（雪中金閣），下半白紙；明體書名橫排靠左，
  * 一道朱紅短線之下是副書名與作者——日本文庫本的乾淨分法。
  */
 export const gSnow: LayoutSpec = {
-  id: 'g-snow', zh: '雪閣', note: '上半滿版浮世繪，下半白紙橫排書名',
+  id: 'g-snow', zh: '雪晴', note: '上半滿版浮世繪，下半白紙橫排書名',
   art: [{ box: { x: 0, y: 0, w: 176, h: 136 }, bleed: { t: true, l: true, r: true } }],
   text: { box: { x: 20, y: 150, w: 136, h: 70 }, align: 'left', valign: 'top', order: ['pinyin', 'title', 'rule', 'subtitle', 'authors'], titleLines: 2 },
   press: { x: 96, y: 230, w: 60, align: 'right', s: 5.5, pt: 7 },
