@@ -1,0 +1,40 @@
+name: PSG Little CMS core notice review
+on:
+  push:
+    branches:
+      - verify/psg-lcms-core-notice-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/test-collect-resource-notices.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - name: Verify actual notice catalog with exact core notice
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare-third-party-notice-catalog.py > "$RUNNER_TEMP/lcms-core-notice-catalog.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads((Path(os.environ['RUNNER_TEMP'])/'lcms-core-notice-catalog.json').read_bytes())
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          row=next(r for r in j['packages'] if r['resolutionPath']=='node_modules/lcms-wasm')
+          assert row['status']=='core-notice-scope-review-required'
+          assert set(row['noticeDigests'])=={'0ab16b2bfb8b51ce0889f89b59724f9f8f15a5af5d32965f75b7949010fe0383','6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31'}
+          assert not any(x.get('path')==row['resolutionPath'] for x in j['findings'])
+          print(json.dumps({'lcms':row,'findings':j['findings'],'uniqueDocuments':j['uniqueDocuments']},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-lcms-core-notice-catalog-review-only
+          path: ${{ runner.temp }}/lcms-core-notice-catalog.json
+          retention-days: 7
