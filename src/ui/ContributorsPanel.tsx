@@ -63,9 +63,9 @@ function ContributorCard({ c, index, project, selected, onSelect, onChange, onRe
     return (
       <li className={'ctb-row' + (review ? ' ctb-review' : '')} data-contributor={c.id} {...sortProps}>
         {grip}
-        <button type="button" className="ctb-row-main" aria-expanded={false} aria-label={`編輯貢獻者 ${n}：${c.name || '未填姓名'}`} onClick={onSelect}>
+        <button type="button" className="ctb-row-main ui-quiet-disclosure" aria-expanded={false} aria-label={`編輯貢獻者 ${n}：${c.name || '未填姓名'}`} onClick={onSelect}>
           <span className="ctb-row-identity">
-            <span className="ctb-row-name">{c.name || <span className="muted">未填姓名</span>}</span>
+            <span className="ctb-row-name ui-disclosure-title">{c.name || <span className="muted">未填姓名</span>}</span>
             {(c.primary ?? 0) === 0 && index === 0 && <span className="ctb-row-main-badge" title="第一位為主要署名">主</span>}
           </span>
           <span className="ctb-row-role">{c.kind === 'organization' ? '機構' : '個人'} · {summary}</span>
