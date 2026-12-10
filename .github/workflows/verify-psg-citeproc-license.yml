@@ -1,0 +1,31 @@
+name: PSG citeproc license provenance review
+on:
+  push:
+    branches:
+      - verify/psg-citeproc-license-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect pinned npm release
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/audit-citeproc-license-provenance.py > "$RUNNER_TEMP/citeproc-license-review.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads((Path(os.environ['RUNNER_TEMP'])/'citeproc-license-review.json').read_bytes())
+          assert j['releaseReady'] is False and j['distributionApproved'] is False and j['selectedLicense'] is None
+          assert j['version']=='2.4.63' and j['notices']
+          print(json.dumps({k:v for k,v in j.items() if k!='entrypointHeader'},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-citeproc-license-metadata-review-only
+          path: ${{ runner.temp }}/citeproc-license-review.json
+          retention-days: 7
