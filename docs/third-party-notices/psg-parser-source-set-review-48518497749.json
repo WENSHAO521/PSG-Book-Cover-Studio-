@@ -1,0 +1,127 @@
+{
+  "status": "parser-source-set-review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "sourceRevision": "934612ef9a28cdec90f5b59e7a4e21be0db91016",
+  "archivedReportGitBlob": "2f071f235ff074337cda9b4b8bcfee3e5b6929e7",
+  "applicationLockGitBlob": "67f5a83cd348166457016d6134d4fdd87a51250d",
+  "results": [
+    {
+      "name": "@psg/date-parser",
+      "version": "1.0.0-review.1",
+      "sourceFiles": [
+        {
+          "path": "src/psgDateParser.ts",
+          "gitBlob": "9b3fd84383b3bb272b4ee6c9a46cb657e9cbc742",
+          "sha256": "08b248471ff0a2b92695c6418c059d81accd6d7d60cad1150496d8e4a30804bd",
+          "bytes": 3953
+        },
+        {
+          "path": "src/psgDateAdapter.ts",
+          "gitBlob": "3297abee99b89ef8e75b68cfd2438ccfcea75239",
+          "sha256": "5af2f171f86a3767e052e8041f8c449ebf2725f5b29cb13d58abb2ad6a247cdd",
+          "bytes": 854
+        }
+      ],
+      "buildRecipe": {
+        "compiler": "typescript@5.7.3",
+        "compilerIntegrity": "sha512-84MVSjMEHP+FQRPy3pX9sTVV/INIex71s9TL2Gm5FG/WG1SqXeKyZ0k7/blY/4FdOzI12CBy1vGc4og/eus0fw==",
+        "node": "v22.22.2",
+        "args": [
+          "--target",
+          "ES2022",
+          "--module",
+          "commonjs",
+          "--strict",
+          "--skipLibCheck",
+          "--outDir",
+          "dist",
+          "src/psgDateAdapter.ts"
+        ],
+        "sourceRevision": "934612ef9a28cdec90f5b59e7a4e21be0db91016",
+        "entry": "src/psgDateAdapter.ts",
+        "releaseReady": false
+      },
+      "outputs": [
+        {
+          "file": "psgDateAdapter.js",
+          "sha256": "c1de9e1149ebe3bcedd1cc3603e06737ac8530cc92b8c832cf64fbaa011c5100",
+          "bytes": 873,
+          "matchHistorical": true
+        },
+        {
+          "file": "psgDateParser.js",
+          "sha256": "2533fa9f027b8ce7fb5f01b1808a3f3980064c0b12c1165434c11b77c169f82e",
+          "bytes": 3984,
+          "matchHistorical": true
+        }
+      ],
+      "exportNames": [
+        "format",
+        "parse"
+      ],
+      "historicalArchiveSha256": "34b65786168a76926c7609f2e53d2c51444ee3f65f28301dfb67daedf6b4e997",
+      "licenseElection": null,
+      "distributionApproved": false
+    },
+    {
+      "name": "@psg/name-parser",
+      "version": "1.0.0-review.1",
+      "sourceFiles": [
+        {
+          "path": "src/psgNameParser.ts",
+          "gitBlob": "55225881a081a40136bd2f70d45d5c5d272e707d",
+          "sha256": "2c8b7066f3a234ea725df5a7fcc5de76ed916333092b725c02ac5b8a656e6368",
+          "bytes": 2618
+        },
+        {
+          "path": "src/psgNameAdapter.ts",
+          "gitBlob": "149ab299360e4545bb87e6cdcde9adb4fddab359",
+          "sha256": "96fc654a78690d7cbd4ee032925a6df830f472e95b604f1e0b5b40b48a5dc998",
+          "bytes": 1293
+        }
+      ],
+      "buildRecipe": {
+        "compiler": "typescript@5.7.3",
+        "compilerIntegrity": "sha512-84MVSjMEHP+FQRPy3pX9sTVV/INIex71s9TL2Gm5FG/WG1SqXeKyZ0k7/blY/4FdOzI12CBy1vGc4og/eus0fw==",
+        "node": "v22.22.2",
+        "args": [
+          "--target",
+          "ES2022",
+          "--module",
+          "commonjs",
+          "--strict",
+          "--skipLibCheck",
+          "--outDir",
+          "dist",
+          "src/psgNameAdapter.ts"
+        ],
+        "sourceRevision": "934612ef9a28cdec90f5b59e7a4e21be0db91016",
+        "entry": "src/psgNameAdapter.ts",
+        "releaseReady": false
+      },
+      "outputs": [
+        {
+          "file": "psgNameAdapter.js",
+          "sha256": "e2035fe12eb983e6f6d4d706f3bfe857aa563f565331de5d52d69a16c9e1b4f9",
+          "bytes": 1380,
+          "matchHistorical": true
+        },
+        {
+          "file": "psgNameParser.js",
+          "sha256": "b6b37ddd8ef7de34fd7365dbe44fbf349f37dadac3a20560a06c0f0e76fc7486",
+          "bytes": 2458,
+          "matchHistorical": true
+        }
+      ],
+      "exportNames": [
+        "format",
+        "parse"
+      ],
+      "historicalArchiveSha256": "8b5108ada2da1c4098fa5deb8c4c55b4c383156cfb2185c7ca8cb21806d5fedf",
+      "licenseElection": null,
+      "distributionApproved": false
+    }
+  ],
+  "scope": "Exact four parser/adapter sources and compiler recipe reconstruct four historical JavaScript files. Not a complete application corresponding-source set, npm tarball identity proof, authorship certification or source availability proof."
+}
