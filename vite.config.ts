@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config';
 import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { readdirSync } from 'node:fs';
+import { rootLegalAssets } from './scripts/root-legal-assets';
 
 /**
  * 字型全部隨網站一起部署，從自己的網域載入，不依賴 Google Fonts。
@@ -33,7 +34,7 @@ function designPages(): Record<string, string> {
 }
 
 export default defineConfig({
-  plugins: [react(), woff2Only()],
+  plugins: [react(), woff2Only(), rootLegalAssets()],
   // The font inspection worker dynamically imports Brotli; IIFE cannot code-split.
   worker: { format: 'es' },
   build: {
