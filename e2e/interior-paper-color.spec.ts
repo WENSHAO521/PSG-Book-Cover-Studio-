@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { newBook, confirmIsbns } from './helpers';
 
 for (const includePaper of [true, false]) {
-  test('正文 PDF ' + (includePaper ? '預設保留紙色' : '可取消紙色輸出'), async ({ page }) => {
+  test('正文 PDF ' + (includePaper ? '預設保留紙色' : '可取消紙色輸出'), async ({ page }, info) => {
     test.setTimeout(120_000);
     const id = await newBook(page, true);
     await confirmIsbns(page, id);
@@ -34,6 +34,13 @@ for (const includePaper of [true, false]) {
     const colors = await pages.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor));
     expect(colors.length).toBeGreaterThan(0);
     expect(colors.every(color => color === (includePaper ? 'rgb(228, 232, 225)' : 'rgb(255, 255, 255)'))).toBe(true);
+    // Produce an actual Chromium PDF, not just a DOM color assertion.
+    await page.pdf({
+      path: info.outputPath(includePaper ? 'paper-preserved.pdf' : 'paper-white.pdf'),
+      printBackground: true,
+      preferCSSPageSize: true,
+      pageRanges: '1',
+    });
     await page.emulateMedia({ media: 'screen' });
     await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
     await expect(page.locator('.ip-preview .ip-page').first()).toHaveCSS('background-color', 'rgb(228, 232, 225)');
