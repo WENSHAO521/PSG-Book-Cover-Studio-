@@ -154,3 +154,57 @@ test('long content list auto-scrolls only its editor panel during drag', async (
   await page.waitForTimeout(200);
   expect(await scroll()).toBe(stopped);
 });
+
+for (const theme of ['light', 'dark'] as const) {
+  test('contributor sorting uses the shared grip and preserves identity: ' + theme, async ({ page }, info) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    const id = await newBook(page);
+    await page.goto(`/#/p/${id}/info/book`);
+    const panel = page.locator('.ctb');
+    const list = panel.getByRole('list', { name: '作者與貢獻者排序' });
+    const rows = list.locator('[data-contributor]');
+    while (await rows.count() < 2) {
+      await panel.getByRole('button', { name: '新增個人', exact: true }).click();
+      await panel.getByRole('button', { name: '收合', exact: true }).click();
+    }
+    const ids = () => rows.evaluateAll(els => els.map(el => el.getAttribute('data-contributor')));
+    const before = await ids();
+    const first = rows.first();
+    await first.locator('.ctb-row-main').click();
+    const name = first.locator('input[name^="contributor-name-"]');
+    await name.fill('排序測試作者');
+    const bio = first.locator('textarea').first();
+    const originalBio = await bio.inputValue();
+    await first.locator('.sort-grip').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(rows.nth(1)).toHaveAttribute('data-contributor', before[0]!);
+    await expect(rows.nth(1).locator('input[name^="contributor-name-"]')).toHaveValue('排序測試作者');
+    await expect(rows.nth(1).locator('textarea').first()).toHaveValue(originalBio);
+    await expect(rows.nth(1).locator('.sort-grip')).toBeFocused();
+    await panel.getByRole('button', { name: '撤銷', exact: true }).click();
+    expect(await ids()).toEqual(before);
+    await expect(rows.first().locator('input[name^="contributor-name-"]')).toHaveValue('排序測試作者');
+    await rows.first().getByRole('button', { name: '收合', exact: true }).click();
+    await expect(rows.first().locator('.ctb-row-main')).toBeVisible();
+    await expect(rows.first().locator('.ctb-row-main .sort-grip')).toHaveCount(0);
+    await expect(rows.first()).not.toHaveAttribute('draggable', 'true');
+
+    await rows.nth(1).scrollIntoViewIfNeeded();
+    const grip = await rows.first().locator('.sort-grip').boundingBox();
+    const dest = await rows.nth(1).locator('.ctb-row-main').boundingBox();
+    if (!grip || !dest) throw new Error('Missing contributor drag geometry');
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(dest.x + dest.width / 2, dest.y + dest.height / 2, { steps: 10 });
+    await expect(list.locator('[data-sort-over="after"]')).toHaveCount(1);
+    await page.mouse.up();
+    await expect(rows.nth(1)).toHaveAttribute('data-contributor', before[0]!);
+    await expect(rows.nth(1).locator('.ctb-row-name')).toHaveText('排序測試作者');
+    await expect(rows.locator('.ctb-card')).toHaveCount(0);
+    await list.screenshot({ path: info.outputPath('ui-proof-contributor-sort-' + theme + '.png'), animations: 'disabled' });
+    await expect(page.locator('.save-state')).toHaveText('已儲存', { timeout: 15000 });
+    await page.reload();
+    await expect(page.locator('.ctb-list [data-contributor]').nth(1)).toHaveAttribute('data-contributor', before[0]!);
+  });
+}
