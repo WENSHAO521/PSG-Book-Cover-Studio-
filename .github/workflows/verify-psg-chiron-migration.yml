@@ -1,0 +1,63 @@
+name: PSG Chiron isolated migration review
+on:
+  push:
+    branches:
+      - verify/psg-chiron-migration-v1
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c5d9194dcfa1b2fcb0ddfcbdd66b49abe256353b
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48507877094
+          name: psg-official-chiron-woff2-review-metadata-only
+          path: ${{ runner.temp }}/official
+      - name: Apply isolated migration and exact package checks
+        run: python3 scripts/apply-chiron-migration-fixture.py "$RUNNER_TEMP/official/official-chiron-woff2-review.json" "$RUNNER_TEMP/chiron-migration"
+      - run: npm run build
+      - name: Verify delivered font format and exact candidate identities
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'chiron-migration'
+          j=json.loads((p/'installed-fontsource-review.json').read_bytes())
+          candidates={f['sha256'] for r in j['packages'] if r['name'].startswith('chiron-') for f in r['files']}
+          rows=[];bad=[]
+          for f in Path('dist').rglob('*.woff2'):
+              b=f.read_bytes();h=hashlib.sha256(b).hexdigest()
+              if b[:4]!=b'wOF2':bad.append(str(f))
+              if h in candidates:rows.append({'path':str(f),'sha256':h,'bytes':len(b)})
+          assert not bad,bad
+          assert rows,'No official candidate output'
+          (p/'built-review.json').write_text(json.dumps({'candidateDeliveredFiles':len(rows),'invalidWoff2Headers':len(bad),'files':rows,'releaseReady':False,'distributionApproved':False},indent=2))
+          print('Official candidate delivered files:',len(rows))
+          PY
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Verify real collector and fixed EPUB
+        run: |
+          export PSG_CHIRON_MIGRATION_CATALOG="$RUNNER_TEMP/chiron-migration/installed-fontsource-review.json"
+          npx --no-install playwright test e2e/chiron-migration-review.spec.ts --project=desktop --retries=0
+      - run: node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: psg-chiron-migration-metadata-only
+          path: |
+            ${{ runner.temp }}/chiron-migration/migration-review.json
+            ${{ runner.temp }}/chiron-migration/built-review.json
+          if-no-files-found: warn
+          retention-days: 7
