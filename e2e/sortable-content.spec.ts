@@ -208,3 +208,40 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.locator('.ctb-list [data-contributor]').nth(1)).toHaveAttribute('data-contributor', before[0]!);
   });
 }
+
+test('Chromium touch input sorts only from the handle and cancellation preserves content', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const client = await page.context().newCDPSession(page);
+  await client.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/cover/flaps`);
+  const list = page.getByRole('group', { name: '著作簡介', exact: true });
+  const inputs = list.locator('textarea');
+  while (await inputs.count() < 2) await list.getByRole('button', { name: '新增段落' }).click();
+  await inputs.nth(0).fill('觸控第一段');
+  await inputs.nth(1).fill('觸控第二段');
+  const read = () => inputs.evaluateAll(els => els.map(el => (el as HTMLTextAreaElement).value));
+  const before = await read();
+  const gesture = async (cancel: boolean) => {
+    await list.locator('.sortable-row').nth(1).scrollIntoViewIfNeeded();
+    const a = await list.locator('.sort-grip').first().boundingBox();
+    const b = await inputs.nth(1).boundingBox();
+    if (!a || !b) throw new Error('Missing touch geometry');
+    const from = { x: a.x + a.width / 2, y: a.y + a.height / 2 };
+    const to = { x: b.x + b.width / 2, y: b.y + Math.min(15, b.height / 2) };
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...from, id: 0 }] });
+    for (let i = 1; i <= 10; i++) {
+      await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x + (to.x - from.x) * i / 10, y: from.y + (to.y - from.y) * i / 10, id: 0 }] });
+    }
+    await expect(list.locator('[data-sort-over="after"]')).toHaveCount(1);
+    await client.send('Input.dispatchTouchEvent', { type: cancel ? 'touchCancel' : 'touchEnd', touchPoints: [] });
+    await expect(list.locator('[data-sort-source]')).toHaveCount(0);
+  };
+  await gesture(true);
+  expect(await read()).toEqual(before);
+  await gesture(false);
+  await expect(inputs.nth(0)).toHaveValue(before[1]!);
+  await expect(inputs.nth(1)).toHaveValue(before[0]!);
+  await client.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await client.detach();
+});
