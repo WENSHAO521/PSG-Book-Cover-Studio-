@@ -9,11 +9,19 @@ const blob=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest(
 const base='docs/third-party-notices/';
 const lock=json('package-lock.json').packages;
 assert(!lock['node_modules/brotli']&&!existsSync('node_modules/brotli'),'Old Brotli still present');
-const name='brotli-dec-wasm',version='2.3.2',pkg='node_modules/'+name+'/';
+const args=process.argv.slice(2);
+assert(args.length===0||(args.length===1&&args[0]==='--local-review'),'Unknown verifier mode');
+const localReview=args.length===1;
+const name=localReview?'@psg/brotli-wasm':'brotli-dec-wasm';
+const version=localReview?'2.3.2-review.1':'2.3.2',pkg='node_modules/'+name+'/';
+const other=localReview?'brotli-dec-wasm':'@psg/brotli-wasm';
+assert(!lock['node_modules/'+other]&&!existsSync('node_modules/'+other),'Unexpected alternate Brotli dependency');
 const installed=json(pkg+'package.json');
-assert.equal(installed.name,name);assert.equal(installed.version,version);assert.equal(installed.license,'MIT OR Apache-2.0');
+assert.equal(installed.name,name);assert.equal(installed.version,version);
+assert.equal(installed.license,localReview?'SEE LICENSE IN THIRD-PARTY-NOTICES.md':'MIT OR Apache-2.0');
 assert.equal(lock['node_modules/'+name].version,version);assert.equal(lock['node_modules/'+name].license,installed.license);
-assert.equal(lock['node_modules/'+name].integrity,'sha512-5H+k8eVLIJY6B4olN2HP9QzJAxcplf0jV7mWnkpxvOSeUE9Npg3dQ2pgLn30a9MUFHNro1iSmtdu6VNdlb+TIw==');
+if(!localReview)assert.equal(lock['node_modules/'+name].integrity,'sha512-5H+k8eVLIJY6B4olN2HP9QzJAxcplf0jV7mWnkpxvOSeUE9Npg3dQ2pgLn30a9MUFHNro1iSmtdu6VNdlb+TIw==');
+else assert.equal(installed.private,true);
 const documents=[
  ['brotli-dec-wasm-2.3.2-LICENSE-MIT.txt','f0f7ac16fdd2eb3f77865d8bb2b5f54285e503c6','LICENSE-MIT.txt'],
  ['brotli-dec-wasm-2.3.2-LICENSE-Apache.txt','261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64','LICENSE-Apache.txt'],
@@ -22,7 +30,7 @@ const documents=[
  ['alloc-stdlib-0.2.2-LICENSE','cd496ba72eb37e83a44958358d1f89a8a28cbc15'],
  ['alloc-stdlib-0.2.2-Cargo.toml','d08da1c949e27e34d60d6c5f8013e7a8e3ae4882'],
  ['citation-js-project-LICENSE.md','21e6a3f453bd141d8e4f2bb96656bd07704ab2ad'],
-].map(([file,gitBlob,installedPath])=>{const bytes=read(base+file);assert.equal(blob(bytes),gitBlob,file);if(installedPath)assert(bytes.equals(read(pkg+installedPath)),installedPath);return {file,gitBlob,sha256:sha(bytes)}});
+].map(([file,gitBlob,installedPath])=>{const bytes=read(base+file);assert.equal(blob(bytes),gitBlob,file);if(installedPath&&!localReview)assert(bytes.equals(read(pkg+installedPath)),installedPath);return {file,gitBlob,sha256:sha(bytes)}});
 const declarations=[
  ['@citation-js/date','0.5.1','citation-js-date-0.5.1-package.json','8d32665990029b24caa59defe80d30d84e90549d'],
  ['@citation-js/name','0.4.2','citation-js-name-0.4.2-package.json','a941acf8ca46d8c5b0425320ed6493383b60452b']
@@ -154,5 +162,15 @@ assert(localWorker.wasmResponses.length>0);
 for(const response of localWorker.wasmResponses){assert.equal(response.status,200);assert.equal(response.mime,'application/wasm');assert.equal(response.sha256,linkage.finalWasmSha256)}
 const localDependencyEvidence={status:'historical-isolated-local-install-review',releaseReady:false,package:localInstall.package,version:localInstall.version,retainedFiles:localInstall.retainedFiles,finalWasmSha256:linkage.finalWasmSha256,functionNameCount:linkage.functionNameCount,limitations:['The current installed package remains separately checked below.','No distribution approval, complete linked SBOM or production deployment claim.']};
 const wasmSha256=sha(read(pkg+'pkg/brotli_dec_wasm_bg.wasm'));
-assert.equal(wasmSha256,'79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f');
-console.log(JSON.stringify({schemaVersion:1,status:'exact-wasm-candidate-evidence-only',releaseReady:false,oldBrotliAbsent:true,version,wasmSha256,documents,declarations,rustReleaseNotices,controlledPackageReview,retainedPackageEvidence,localDependencyEvidence,limitations:['No claim of exact binary-linked Rust or toolchain SBOM, full attribution or legal clearance.','Citation.js notice coverage remains open.']},null,2));
+if(localReview){
+ const archivePath='vendor/psg-brotli-wasm-2.3.2-review.1.tgz';
+ const locked=lock['node_modules/'+name];
+ assert.equal(locked.resolved,'file:'+archivePath);
+ assert.equal(locked.integrity,localInstall.lockIntegrity);
+ assert.equal(locked.integrity,'sha512-'+createHash('sha512').update(read(archivePath)).digest('base64'));
+ for(const f of retained.files){
+  const data=read(pkg+f.path);assert.equal(data.length,f.bytes,f.path);assert.equal(sha(data),f.sha256,f.path);
+ }
+ assert.equal(wasmSha256,linkage.finalWasmSha256);
+}else assert.equal(wasmSha256,'79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f');
+console.log(JSON.stringify({schemaVersion:1,status:localReview?'exact-local-wasm-review-only':'exact-wasm-candidate-evidence-only',releaseReady:false,oldBrotliAbsent:true,name,version,wasmSha256,documents,declarations,rustReleaseNotices,controlledPackageReview,retainedPackageEvidence,localDependencyEvidence,limitations:['No claim of exact binary-linked Rust or toolchain SBOM, full attribution or legal clearance.','Citation.js notice coverage remains open.']},null,2));
