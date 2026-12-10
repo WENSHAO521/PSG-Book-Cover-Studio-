@@ -1,0 +1,53 @@
+name: PSG font name and license evidence review
+on:
+  push:
+    branches:
+      - verify/psg-font-name-evidence-v1
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b550da09ab41f72451542f398461fa596bf02722
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48457763998
+          name: psg-built-font-scope-metadata-review-only
+          path: ${{ runner.temp }}/mapping
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'fonttools==4.59.2' 'brotli==1.1.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Inspect exact font name records and KaTeX license files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/audit-font-name-evidence.py "$RUNNER_TEMP/mapping/built-font-scope-review.json" > "$RUNNER_TEMP/font-name-evidence.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads((Path(os.environ['RUNNER_TEMP'])/'font-name-evidence.json').read_bytes())
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert len(j['records'])==166 and all(r['deliveryApproved'] is False for r in j['records'])
+          print(json.dumps({k:v for k,v in j.items() if k!='records'},indent=2))
+          for r in j['records']:
+              if r['path'].endswith('KaTeX_Main-Regular.ttf'):
+                  print(json.dumps(r,indent=2))
+          PY
+          node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-font-name-evidence-review-only
+          path: ${{ runner.temp }}/font-name-evidence.json
+          retention-days: 7
