@@ -16,7 +16,7 @@ interface LegalManifest {
   npm: NpmEntry[];
   fonts: { dir: string; files: string[] }[];
   fontNotices?: { label: string; href: string }[];
-  icc: { file: string; license: string; source: string; condition?: string }[];
+  icc: { file: string; license: string; source: string; condition?: string; data?: string; dataTerms?: string; sha256?: string; status?: string }[];
   csl: { file: string; title?: string; rights?: string; license?: string; authors: string[] }[];
   artworks: number;
 }
@@ -259,10 +259,16 @@ export function LegalCenter({ section }: { section: LegalSection }) {
             </Section>
           )}
           {m && section === 'icc' && (
-            <Section title="ICC 色彩設定檔" lead="內建設定檔僅供試印。使用者自行匯入的 ICC 不隨網站散布，其權利由使用者確認。">
-              <Table caption="ICC 色彩設定檔" head={['檔案', '印刷條件', '授權', '來源']}>
+            <Section title="ICC 色彩設定檔" lead="psg- 開頭的描述檔由本專案以 ArgyllCMS 自建並以 CC0 1.0 釋出，量測數據只用 Fogra 公開數據（原樣署名）；其餘為舊版 Amethyst 候選。全部僅經數位驗證，未經實物印刷驗證。使用者自行匯入的 ICC 不隨網站散布，其權利由使用者確認。">
+              <Table caption="ICC 色彩設定檔" head={['檔案', '印刷條件', '授權', '數據來源', 'SHA-256', '驗證', '來源']}>
                 {[...m.icc].sort((a, b) => a.file.localeCompare(b.file)).map((r) => (
-                  <tr key={r.file}><td><code className="legal-code">{r.file}</code></td><td className="nowrap">{r.condition}</td><td className="nowrap">{r.license}</td><td><Ext to={r.source}>來源</Ext></td></tr>
+                  <tr key={r.file}>
+                    <td><code className="legal-code">{r.file}</code></td><td>{r.condition}</td><td className="nowrap">{r.license}</td>
+                    <td>{r.data ? (r.dataTerms ? <Ext to={r.dataTerms}>{r.data}</Ext> : r.data) : '—'}</td>
+                    <td>{r.sha256 ? <code className="legal-code">{r.sha256}</code> : '—'}</td>
+                    <td className="nowrap">{r.status === 'verified' ? '數位驗證通過' : r.status === 'isolated' ? '未通過，未打包' : '試印候選'}</td>
+                    <td><Ext to={r.source}>來源</Ext></td>
+                  </tr>
                 ))}
               </Table>
             </Section>

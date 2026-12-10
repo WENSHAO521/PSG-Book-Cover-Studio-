@@ -638,3 +638,12 @@ button.chip, a.chip { min-width: 0; max-width: 100%; white-space: normal; overfl
 button.chip > .icon, .check-badge > .icon, .check-chip > .icon { flex: none; }
 .toast > span { min-width: 0; overflow-wrap: anywhere; }
 .toast > button { flex: none; }
+
+/* ICC 推薦（封面 CMYK 輸出與交付頁共用） */
+.icc-recommend { display: grid; gap: var(--space-xs); min-width: 0; }
+.icc-recommend-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0 var(--space-sm); }
+.icc-recommend-grid .field { margin-inline: 0; min-width: 0; }
+.icc-recommend-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
+.icc-recommend-item { display: grid; gap: var(--space-3xs); min-width: 0; overflow-wrap: anywhere; }
+.icc-recommend-item p { margin: 0; }
+.icc-recommend-item .btn { justify-self: start; }

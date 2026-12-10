@@ -1,0 +1,12 @@
+{
+  "package": "argyll",
+  "version": "3.1.0+repack-1build4",
+  "platform": "ubuntu-24.04 (noble), amd64",
+  "install": "sudo apt-get update && sudo apt-get install -y argyll",
+  "tools": {
+    "txt2ti3": "8ce74ea0ec4881de3ec2ea9084cd6417808ab1806c6befbf2a4e74d8da76b647",
+    "colprof": "d61e70930de37bc112130baa16d99ca451e4c1542acefd0b6d322ff0f8caade6",
+    "profcheck": "857176a6026dd48cd60cca7fe4ce29ce21d342f06ed86e7fe315dda6dda25563",
+    "xicclu": "80fc1771167f7f8113810bd60ef5bb44dcabbe050dc9a44e380c21471c62caa2"
+  }
+}

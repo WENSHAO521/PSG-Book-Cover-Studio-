@@ -9,7 +9,7 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-EXCLUDED = {".git", "node_modules", "dist", "coverage", "playwright-report", "test-results", ".wrangler"}
+EXCLUDED = {".git", "node_modules", "dist", "coverage", "playwright-report", "test-results", ".wrangler", ".icc-build"}
 HEX = re.compile(r"[0-9a-f]{64}")
 
 

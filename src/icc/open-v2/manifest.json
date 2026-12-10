@@ -1,0 +1,491 @@
+{
+  "schemaVersion": 1,
+  "draft": false,
+  "date": "2026-12-10",
+  "toolchain": {
+    "package": "argyll",
+    "version": "3.1.0+repack-1build4",
+    "platform": "ubuntu-24.04 (noble), amd64",
+    "install": "sudo apt-get update && sudo apt-get install -y argyll",
+    "tools": {
+      "txt2ti3": "8ce74ea0ec4881de3ec2ea9084cd6417808ab1806c6befbf2a4e74d8da76b647",
+      "colprof": "d61e70930de37bc112130baa16d99ca451e4c1542acefd0b6d322ff0f8caade6",
+      "profcheck": "857176a6026dd48cd60cca7fe4ce29ce21d342f06ed86e7fe315dda6dda25563",
+      "xicclu": "80fc1771167f7f8113810bd60ef5bb44dcabbe050dc9a44e380c21471c62caa2"
+    }
+  },
+  "deltaE00MeanMax": 1.0,
+  "tacQuantisation": 0.5,
+  "recipesSha256": "b470442a3497ee3ba5ba699b0c9008febca257d02f2ec5eceb17a392fde13ce8",
+  "sourcesSha256": "2353560bb61446bc8d192b53e266883b87ba3cfbea9a311fb457e3b76d8c409e",
+  "profiles": {
+    "psg-v2-eu-coated": {
+      "id": "psg-v2-eu-coated",
+      "file": "psg-eu-coated-2026.icc",
+      "description": "PSG EU Coated 2026 (FOGRA51 data, ISO 12647-2)",
+      "kind": "measured",
+      "paper": "coated",
+      "tac": 300,
+      "generationTac": 290,
+      "maxK": 98,
+      "recipeSha256": "f6f0c2f0b28c195203f4cc9b522b47a9cc2473f351ecdf7b5e0a0f1c3b3610eb",
+      "input": {
+        "name": "FOGRA51",
+        "sha256": "94d515e62ee13d06730572b85544ecc52bb6c42ad4cc04f0156aa5628a6a5760",
+        "publisher": "Fogra"
+      },
+      "sha256": "4dfc6091fde7fc9d9b975655bcbd160cf77b5eff078420b61585c773ac42c44c",
+      "size": 1553176
+    },
+    "psg-v2-eu-coated-classic": {
+      "id": "psg-v2-eu-coated-classic",
+      "file": "psg-eu-coated-classic-2026.icc",
+      "description": "PSG EU Coated Classic 2026 (FOGRA39 data, ISO 12647-2)",
+      "kind": "measured",
+      "paper": "coated",
+      "tac": 300,
+      "generationTac": 290,
+      "maxK": 98,
+      "recipeSha256": "247d2325b2735d1b485872afd7cadf368c3e9a78004d30a22385255c52343c66",
+      "input": {
+        "name": "FOGRA39",
+        "sha256": "5210c4a671895a739e6dbe53a3e9923f990fdce8272da7b31b08d1ffd9fce1e8",
+        "publisher": "Fogra"
+      },
+      "sha256": "5511d07e9947e2b6fd49c004360a35dc7c400605fa82355760dfeee9d63e2420",
+      "size": 1553184
+    },
+    "psg-v2-eu-uncoated": {
+      "id": "psg-v2-eu-uncoated",
+      "file": "psg-eu-uncoated-2026.icc",
+      "description": "PSG EU Uncoated 2026 (FOGRA52 data, ISO 12647-2)",
+      "kind": "measured",
+      "paper": "uncoated",
+      "tac": 270,
+      "generationTac": 260,
+      "maxK": 95,
+      "recipeSha256": "11930b68e37e2d248a21eb53bebf53c4ad4c9376bc20672584dd5317be033c80",
+      "input": {
+        "name": "FOGRA52",
+        "sha256": "be4f0732328ed62ade63ec7f317d3b9e9dad6bbe2430fefddaf0f901d5ba13d6",
+        "publisher": "Fogra"
+      },
+      "sha256": "c0994f3ee053b902f74af0d9f5cd8c9ccde5d393146a7965e587bd3a63b7c367",
+      "size": 1553176
+    },
+    "psg-v2-na-coated": {
+      "id": "psg-v2-na-coated",
+      "file": "psg-na-coated-2026.icc",
+      "description": "PSG NA Coated 2026 (PSG condition, ISO 15339 aims)",
+      "kind": "aimed",
+      "paper": "coated",
+      "tac": 300,
+      "generationTac": 290,
+      "maxK": 98,
+      "recipeSha256": "dc1412206b1207a2e91b74b01ffde71ec2a3a85075ba8f82a85d53ff7f2dd942",
+      "input": {
+        "name": "psg-na-coated-2026.txt",
+        "sha256": "af585f8e16358f1ff9f41dd91a4982790ba964ffa859777c6a97920322ecc7fc",
+        "publisher": "PSG",
+        "base": "FOGRA51",
+        "baseSha256": "94d515e62ee13d06730572b85544ecc52bb6c42ad4cc04f0156aa5628a6a5760",
+        "aims": "https://cdn.standards.iteh.ai/samples/68676/8d086bd9cf4e4ee5b8324f3d09f206f2/ISO-PAS-15339-2-2015.pdf",
+        "aimsRow": "CRPC6"
+      },
+      "alignment": {
+        "anchorDelta": {
+          "paper": [
+            -0.04,
+            -0.49,
+            2.11
+          ],
+          "C": [
+            -0.1,
+            -2.08,
+            2.54
+          ],
+          "M": [
+            -0.05,
+            -0.33,
+            1.22
+          ],
+          "Y": [
+            0.06,
+            0.05,
+            0.57
+          ],
+          "K": [
+            0.02,
+            -0.07,
+            0.32
+          ],
+          "R": [
+            -0.99,
+            -1.35,
+            2.13
+          ],
+          "G": [
+            0.55,
+            -0.06,
+            1.65
+          ],
+          "B": [
+            0.26,
+            -1.13,
+            1.46
+          ]
+        },
+        "tviMetric": "colorimetric",
+        "baseTvi50": [
+          12.52,
+          12.71,
+          15.59,
+          15.94
+        ],
+        "targetTvi50": [
+          13.4,
+          16.0,
+          16.0,
+          19.0
+        ]
+      },
+      "sha256": "2fe13ec7943aba6fd57129e164fb99d7687faa7571f83ff4ce4b21f66c7ec277",
+      "size": 1553208
+    },
+    "psg-v2-na-publication": {
+      "id": "psg-v2-na-publication",
+      "file": "psg-na-publication-2026.icc",
+      "description": "PSG NA Publication 2026 (PSG condition, ISO 15339 aims)",
+      "kind": "aimed",
+      "paper": "lwc",
+      "tac": 280,
+      "generationTac": 270,
+      "maxK": 96,
+      "recipeSha256": "e186c2b01b41f02b9c41b01d574cdfa4413cc92ec12ec9a96940005c0a94f95f",
+      "input": {
+        "name": "psg-na-publication-2026.txt",
+        "sha256": "52568d64d85113100a3f327a3c48d0d333154ba04c1de4b01c76e0c51a8ba264",
+        "publisher": "PSG",
+        "base": "FOGRA39",
+        "baseSha256": "5210c4a671895a739e6dbe53a3e9923f990fdce8272da7b31b08d1ffd9fce1e8",
+        "aims": "https://cdn.standards.iteh.ai/samples/68676/8d086bd9cf4e4ee5b8324f3d09f206f2/ISO-PAS-15339-2-2015.pdf",
+        "aimsRow": "CRPC5"
+      },
+      "alignment": {
+        "anchorDelta": {
+          "paper": [
+            -3.03,
+            0.0,
+            2.0
+          ],
+          "C": [
+            1.99,
+            -0.0,
+            6.0
+          ],
+          "M": [
+            -0.01,
+            -2.98,
+            -0.98
+          ],
+          "Y": [
+            -2.0,
+            1.0,
+            -4.97
+          ],
+          "K": [
+            3.02,
+            0.0,
+            1.0
+          ],
+          "R": [
+            1.0,
+            -3.02,
+            -3.0
+          ],
+          "G": [
+            1.0,
+            3.01,
+            -1.01
+          ],
+          "B": [
+            3.01,
+            -5.01,
+            2.0
+          ]
+        },
+        "tviMetric": "colorimetric",
+        "baseTvi50": [
+          9.55,
+          10.7,
+          14.26,
+          17.2
+        ],
+        "targetTvi50": [
+          15.0,
+          16.0,
+          16.0,
+          19.1
+        ]
+      },
+      "sha256": "8f14d7a8b292bdd5ad853f581d0bd683701b2d1fee5cebc0418bf3904a025037",
+      "size": 1553212
+    },
+    "psg-v2-na-uncoated": {
+      "id": "psg-v2-na-uncoated",
+      "file": "psg-na-uncoated-2026.icc",
+      "description": "PSG NA Uncoated 2026 (PSG condition, ISO 15339 aims)",
+      "kind": "aimed",
+      "paper": "uncoated",
+      "tac": 260,
+      "generationTac": 250,
+      "maxK": 95,
+      "recipeSha256": "c7f56c57ef45d7e7af6c3650e0d8224eb4096b06805a05869dc0c154fd7faa61",
+      "input": {
+        "name": "psg-na-uncoated-2026.txt",
+        "sha256": "2b012bfe045670a5c7448f3ab3e35064844e0d0a6ac0a66a7aec43b16d30fb60",
+        "publisher": "PSG",
+        "base": "FOGRA52",
+        "baseSha256": "be4f0732328ed62ade63ec7f317d3b9e9dad6bbe2430fefddaf0f901d5ba13d6",
+        "aims": "https://cdn.standards.iteh.ai/samples/68676/8d086bd9cf4e4ee5b8324f3d09f206f2/ISO-PAS-15339-2-2015.pdf",
+        "aimsRow": "CRPC3"
+      },
+      "alignment": {
+        "anchorDelta": {
+          "paper": [
+            2.48,
+            -1.49,
+            6.01
+          ],
+          "C": [
+            1.3,
+            -3.65,
+            4.12
+          ],
+          "M": [
+            1.46,
+            0.93,
+            2.3
+          ],
+          "Y": [
+            1.34,
+            -0.35,
+            3.62
+          ],
+          "K": [
+            -0.69,
+            -0.24,
+            0.89
+          ],
+          "R": [
+            1.41,
+            0.03,
+            2.49
+          ],
+          "G": [
+            2.03,
+            -1.59,
+            3.75
+          ],
+          "B": [
+            -0.47,
+            0.24,
+            0.96
+          ]
+        },
+        "tviMetric": "colorimetric",
+        "baseTvi50": [
+          18.41,
+          18.68,
+          21.59,
+          22.25
+        ],
+        "targetTvi50": [
+          16.8,
+          19.1,
+          19.0,
+          22.1
+        ]
+      },
+      "sha256": "4a7e1f443d80a66ebe53692cc603c079a2244246623fb6c42fcfcf2a226f98a9",
+      "size": 1553208
+    },
+    "psg-v2-jp-coated": {
+      "id": "psg-v2-jp-coated",
+      "file": "psg-jp-coated-2026.icc",
+      "description": "PSG JP Coated 2026 (PSG condition, published Japanese aims)",
+      "kind": "aimed",
+      "paper": "coated",
+      "tac": 300,
+      "generationTac": 290,
+      "maxK": 98,
+      "recipeSha256": "b04d190a0461dee2283b03156a2393a5fb3702a61c0276d7c2b2bd130b6fa8a4",
+      "input": {
+        "name": "psg-jp-coated-2026.txt",
+        "sha256": "ffb79ade14cc834dfcbf8b0be99374be6c6e22df3527c8de819bdce9075807d6",
+        "publisher": "PSG",
+        "base": "FOGRA39",
+        "baseSha256": "5210c4a671895a739e6dbe53a3e9923f990fdce8272da7b31b08d1ffd9fce1e8",
+        "aims": "https://registry.color.org/cmyk-registry/files/JapanColor2005English.pdf",
+        "aimsRow": "Paper type 1"
+      },
+      "alignment": {
+        "anchorDelta": {
+          "paper": [
+            -4.03,
+            0.0,
+            0.0
+          ],
+          "C": [
+            -1.01,
+            1.0,
+            1.0
+          ],
+          "M": [
+            -3.01,
+            -1.98,
+            -1.98
+          ],
+          "Y": [
+            -3.0,
+            -2.0,
+            -0.97
+          ],
+          "K": [
+            -2.98,
+            1.0,
+            3.0
+          ],
+          "R": [
+            -2.0,
+            -2.02,
+            1.0
+          ],
+          "G": [
+            -1.0,
+            -4.99,
+            -1.01
+          ],
+          "B": [
+            0.01,
+            -6.01,
+            -3.0
+          ]
+        },
+        "tviMetric": "density",
+        "baseTvi50": [
+          11.47,
+          13.71,
+          14.44,
+          17.16
+        ],
+        "targetTvi50": [
+          18,
+          15,
+          15,
+          16
+        ]
+      },
+      "sha256": "08ae7b508eddabc5dcba35377f306863de07af6349f60226930ad5c71c220dcf",
+      "size": 1553224
+    },
+    "psg-v2-jp-uncoated": {
+      "id": "psg-v2-jp-uncoated",
+      "file": "psg-jp-uncoated-2026.icc",
+      "description": "PSG JP Uncoated 2026 (PSG condition, published Japanese aims)",
+      "kind": "aimed",
+      "paper": "uncoated",
+      "tac": 260,
+      "generationTac": 250,
+      "maxK": 95,
+      "recipeSha256": "f30de80dcaa02d03857a3d72999df1faac3276be1b65e8fb7f064b016b1a7326",
+      "input": {
+        "name": "psg-jp-uncoated-2026.txt",
+        "sha256": "ce52eb95bf1f103fbfaddfb1e955934d89a3c0e63e1f7e1cc94358a556e0f0d8",
+        "publisher": "PSG",
+        "base": "FOGRA52",
+        "baseSha256": "be4f0732328ed62ade63ec7f317d3b9e9dad6bbe2430fefddaf0f901d5ba13d6",
+        "aims": "https://registry.color.org/cmyk-registry/files/JapanColor2005English.pdf",
+        "aimsRow": "Paper type 4"
+      },
+      "alignment": {
+        "anchorDelta": {
+          "paper": [
+            -1.52,
+            -2.49,
+            10.01
+          ],
+          "C": [
+            0.3,
+            -1.65,
+            7.12
+          ],
+          "M": [
+            -0.54,
+            -5.07,
+            3.3
+          ],
+          "Y": [
+            1.34,
+            -4.35,
+            -1.38
+          ],
+          "K": [
+            6.31,
+            -0.24,
+            2.89
+          ],
+          "R": [
+            0.41,
+            -3.97,
+            -3.51
+          ],
+          "G": [
+            1.03,
+            -2.59,
+            0.75
+          ],
+          "B": [
+            -1.47,
+            -2.76,
+            3.96
+          ]
+        },
+        "tviMetric": "density",
+        "baseTvi50": [
+          20.22,
+          20.98,
+          21.93,
+          22.07
+        ],
+        "targetTvi50": [
+          24,
+          25,
+          23,
+          25
+        ]
+      },
+      "sha256": "253c5b5908baab2307fb89663cd852c12f2794d8c1302a78e8552a6155f80011",
+      "size": 1553224
+    },
+    "psg-v2-micro": {
+      "id": "psg-v2-micro",
+      "file": "psg-micro-cmyk-2026.icc",
+      "description": "PSG Micro CMYK 2026 (FOGRA39 data, screen and e-book)",
+      "kind": "micro",
+      "paper": "screen",
+      "tac": 300,
+      "generationTac": 290,
+      "maxK": 98,
+      "recipeSha256": "bbc1410fd90143b3770b9b4ea4b91e07bb0f076d2aa1519f0eca6d89b3839d60",
+      "input": {
+        "name": "FOGRA39",
+        "sha256": "5210c4a671895a739e6dbe53a3e9923f990fdce8272da7b31b08d1ffd9fce1e8",
+        "publisher": "Fogra",
+        "resampledFrom": "psg-v2-eu-coated-classic"
+      },
+      "sha256": "0fdc4a1f8810f44c13a10bc62f04fac59b2bf3bca4a4293730b7acb3f275c9f5",
+      "size": 19472
+    }
+  }
+}
