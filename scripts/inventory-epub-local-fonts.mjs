@@ -24,6 +24,7 @@ for(const [slot,record] of Object.entries(lock).sort(([a],[b])=>a.localeCompare(
   need(pkg.name===name&&pkg.version===record.version&&pkg.license===record.license&&/^sha512-[A-Za-z0-9+/]{86}==$/.test(record.integrity),'Lock mismatch: '+slot);
   const notice=checked(slot+'/LICENSE');
   need(notice.length>0&&notice.length<=64000&&/SIL OPEN FONT LICENSE/i.test(notice.toString('utf8')),'Notice missing: '+slot);
+  const rejectedStart=rejectedFiles.length;
   const files=readdirSync(resolve(root,slot,'files')).filter(n=>n.endsWith('.woff2')).sort().map(n=>{
     need(/^[a-zA-Z0-9_.-]+\.woff2$/.test(n),'Unexpected filename');
     const path='files/'+n,b=checked(slot+'/'+path);
@@ -33,6 +34,19 @@ for(const [slot,record] of Object.entries(lock).sort(([a],[b])=>a.localeCompare(
     }
     return {path,bytes:b.length,sha256:sha(b)};
   }).filter(Boolean);
+  // Identify literal references in the package's top-level CSS only.
+  // This is not a claim that the application imports every such stylesheet.
+  const rejected=rejectedFiles.slice(rejectedStart);
+  if(rejected.length){
+    const sheets=readdirSync(resolve(root,slot)).filter(n=>n.endsWith('.css')).sort();
+    const refs=new Map(rejected.map(r=>[r.path,[]]));
+    for(const sheet of sheets){
+      const css=checked(slot+'/'+sheet).toString('utf8');
+      const urls=new Set([...css.matchAll(/url\(\s*['"]?(?:\.\/)?(files\/[a-zA-Z0-9_.-]+\.woff2)['"]?\s*\)/gi)].map(m=>m[1]));
+      for(const path of refs.keys())if(urls.has(path))refs.get(path).push(sheet);
+    }
+    for(const r of rejected)r.referencedByPackageCss=refs.get(r.path);
+  }
   // A package with no eligible slices remains inventoried; it cannot bind any font.
   packages.push({name,version:record.version,integrity:record.integrity,license:'OFL-1.1',noticeSha256:sha(notice),noticeBytes:notice.length,files});
 }
