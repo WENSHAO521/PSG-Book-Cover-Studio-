@@ -47,12 +47,16 @@ for (const theme of ['light', 'dark'] as const) {
       }, width);
       const boxes = await group.evaluate((el, fields) => {
         return fields.map(name => {
-          const control = el.querySelector<HTMLInputElement | HTMLTextAreaElement>('[name="' + name + '"]')!;
+          const control = el.querySelector<HTMLInputElement | HTMLTextAreaElement>('[name="' + name + '"]');
+          if (!control) throw new Error('Missing book title control: ' + name);
           const { x, y, width, height } = control.getBoundingClientRect();
           return { x, y, width, height };
         });
       }, names);
       const [first, connector, second, subtitle, pinyin, series, number] = boxes;
+      if (!first || !connector || !second || !subtitle || !pinyin || !series || !number) {
+        throw new Error('Expected all seven book title controls');
+      }
       const same = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(1);
       for (const box of [connector, second, series, number]) same(box.height, first.height);
       same(subtitle.x, pinyin.x);
@@ -75,7 +79,11 @@ for (const theme of ['light', 'dark'] as const) {
           same(box.x, first.x);
           same(box.width, first.width);
         }
-        for (let i = 1; i < boxes.length; i++) expect(boxes[i].y).toBeGreaterThan(boxes[i - 1].y + boxes[i - 1].height);
+        let previous = first;
+        for (const box of boxes.slice(1)) {
+          expect(box.y).toBeGreaterThan(previous.y + previous.height);
+          previous = box;
+        }
       }
       await group.screenshot({ path: info.outputPath('book-title-' + theme + '-' + width + '.png'), animations: 'disabled' });
     }
@@ -113,8 +121,10 @@ test('shared grid reflows at container widths and fills a conditional single fie
     const layout = (selector: string) => host.locator(selector).evaluate(el => {
       const controls = Array.from(el.querySelectorAll('.input')).map(control => control.getBoundingClientRect());
       const bounds = el.getBoundingClientRect();
+      const first = controls[0];
+      if (!first) throw new Error('Expected at least one grid control');
       return {
-        sameRow: controls.every(control => Math.abs(control.top - controls[0].top) <= 1),
+        sameRow: controls.every(control => Math.abs(control.top - first.top) <= 1),
         fullWidth: controls.every(control => Math.abs(control.width - bounds.width) <= 1),
         contained: controls.every(control => control.left >= bounds.left - 1 && control.right <= bounds.right + 1),
       };
