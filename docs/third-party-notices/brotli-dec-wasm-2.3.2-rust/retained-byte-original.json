@@ -1,0 +1,360 @@
+{
+  "schemaVersion": 1,
+  "status": "isolated-retained-byte-review-package",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "files": [
+    {
+      "path": "pkg/brotli_dec_wasm_bg.wasm",
+      "bytes": 234034,
+      "sha256": "b05d9cb2ad059042d3f371597732124a498a8523ffc18d26e8add249d0fe8c93"
+    },
+    {
+      "path": "pkg/brotli_dec_wasm.js",
+      "bytes": 18788,
+      "sha256": "aec0cec2ec1dc814759cc7945394533f0b2dfec1be33bbcda2039d72b62447b6"
+    },
+    {
+      "path": "pkg/brotli_dec_wasm.d.ts",
+      "bytes": 6248,
+      "sha256": "0606a9dbab2b1e92bbf33b09152e1eb426bee30dfac95eb0b7784425c0b051c6"
+    },
+    {
+      "path": "pkg/brotli_dec_wasm_bg.wasm.d.ts",
+      "bytes": 1914,
+      "sha256": "a413554a20cadc51d7bdaedf27a4ec62322987e4d9366e19ddc9b4f3027e26ed"
+    },
+    {
+      "path": "LICENSES/crates/c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+      "bytes": 1483,
+      "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae"
+    },
+    {
+      "path": "LICENSES/crates/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "LICENSES/crates/e896322d037d6154296c5b3d1876a90977770704dd74799751f52f27e0483905",
+      "bytes": 1081,
+      "sha256": "e896322d037d6154296c5b3d1876a90977770704dd74799751f52f27e0483905"
+    },
+    {
+      "path": "LICENSES/crates/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "path": "LICENSES/crates/65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee",
+      "bytes": 1059,
+      "sha256": "65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee"
+    },
+    {
+      "path": "LICENSES/crates/378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+      "bytes": 1057,
+      "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+    },
+    {
+      "path": "LICENSES/crates/353b508bbc50274d47a23729f568bab2618e3d0eaa10208616f5fd475255b896",
+      "bytes": 10848,
+      "sha256": "353b508bbc50274d47a23729f568bab2618e3d0eaa10208616f5fd475255b896"
+    },
+    {
+      "path": "LICENSES/crates/77674336af8ded214dc3ae07da631c7dd35cc8205f39298474ba98a889e57272",
+      "bytes": 1059,
+      "sha256": "77674336af8ded214dc3ae07da631c7dd35cc8205f39298474ba98a889e57272"
+    },
+    {
+      "path": "LICENSES/crates/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023,
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "path": "LICENSES/crates/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "bytes": 9723,
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "path": "LICENSES/crates/f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1",
+      "bytes": 1995,
+      "sha256": "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1"
+    },
+    {
+      "path": "LICENSES/toolchain/rust-1.94.0/LICENSE-MIT",
+      "bytes": 1068,
+      "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1"
+    },
+    {
+      "path": "LICENSES/toolchain/rust-1.94.0/LICENSE-APACHE",
+      "bytes": 9723,
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "path": "LICENSES/toolchain/rust-1.94.0/COPYRIGHT",
+      "bytes": 1571,
+      "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af"
+    },
+    {
+      "path": "LICENSES/toolchain/wasm-bindgen-0.2.114/LICENSE-MIT",
+      "bytes": 1057,
+      "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+    },
+    {
+      "path": "LICENSES/toolchain/wasm-bindgen-0.2.114/LICENSE-APACHE",
+      "bytes": 10847,
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    {
+      "path": "LICENSES/rust-release/COPYRIGHT-library.html",
+      "bytes": 425661,
+      "sha256": "af70aaabed1b73e872f14f9130db37e09f3f4d73a5f7c598b9173697a5d2729f"
+    },
+    {
+      "path": "LICENSES/rust-release/COPYRIGHT.html",
+      "bytes": 13854550,
+      "sha256": "339573987987fb12edfd4ad47fe65976af4ccf6a0c54b379eb42fccc6dceb2a5"
+    },
+    {
+      "path": "evidence/controlled-package-review-manifest.json",
+      "bytes": 22718,
+      "sha256": "e5ba19984d5271857e520245415927fc8938609aa7ec30d50162438334354f32"
+    },
+    {
+      "path": "evidence/source-attribution-review.json",
+      "bytes": 5895,
+      "sha256": "a86a7c6a34c71b5ac729f5ccd92b665f7f708875d253db4fd3986131065ac285"
+    },
+    {
+      "path": "THIRD-PARTY-NOTICES.md",
+      "bytes": 5634,
+      "sha256": "07865a1785c74d7211ccadf96f527a3d3cbc7caa411cdde1fddca76c5fea73ef"
+    }
+  ],
+  "wasmSections": [
+    {
+      "id": 1,
+      "payloadBytes": 249,
+      "payloadOffset": 11
+    },
+    {
+      "id": 2,
+      "payloadBytes": 343,
+      "payloadOffset": 263
+    },
+    {
+      "id": 3,
+      "payloadBytes": 281,
+      "payloadOffset": 609
+    },
+    {
+      "id": 4,
+      "payloadBytes": 9,
+      "payloadOffset": 892
+    },
+    {
+      "id": 5,
+      "payloadBytes": 3,
+      "payloadOffset": 903
+    },
+    {
+      "id": 6,
+      "payloadBytes": 9,
+      "payloadOffset": 908
+    },
+    {
+      "id": 7,
+      "payloadBytes": 691,
+      "payloadOffset": 920
+    },
+    {
+      "id": 9,
+      "payloadBytes": 94,
+      "payloadOffset": 1613
+    },
+    {
+      "id": 10,
+      "payloadBytes": 70729,
+      "payloadOffset": 1711
+    },
+    {
+      "id": 11,
+      "payloadBytes": 141451,
+      "payloadOffset": 72444
+    },
+    {
+      "id": 0,
+      "payloadBytes": 19858,
+      "payloadOffset": 213899,
+      "customName": "name"
+    },
+    {
+      "id": 0,
+      "payloadBytes": 124,
+      "payloadOffset": 233759,
+      "customName": "producers"
+    },
+    {
+      "id": 0,
+      "payloadBytes": 148,
+      "payloadOffset": 233886,
+      "customName": "target_features"
+    }
+  ],
+  "dictionary": {
+    "bytes": 122784,
+    "sha256": "20e42eb1b511c21806d4d227d07e5dd06877d8ce7b3a817f378f313653f35c70",
+    "contiguousMatch": true,
+    "offset": 85163,
+    "containingSections": [
+      11
+    ],
+    "limitation": "Contiguous byte matching is not a complete link map."
+  },
+  "generatedGlue": {
+    "sha256": "aec0cec2ec1dc814759cc7945394533f0b2dfec1be33bbcda2039d72b62447b6",
+    "copyrightLineCandidates": [],
+    "limitation": "Absence of headers is not evidence of absence of obligations."
+  },
+  "targetLibraryArchives": [
+    {
+      "name": "libaddr2line-91b2f7ea1ef78047.rlib",
+      "bytes": 19906,
+      "sha256": "9e8fb1e76c5aadce7b2dcbd867648c81830b16bedf56fe1c91e126690485aa41"
+    },
+    {
+      "name": "libadler2-62e922e8c5516655.rlib",
+      "bytes": 6800,
+      "sha256": "61957de33b3cccb244c223f20ced8cec752ef0265ce9173342d3d5881e204c1e"
+    },
+    {
+      "name": "liballoc-1288a373cb6e40f6.rlib",
+      "bytes": 578922,
+      "sha256": "155581e5cdd656510734fdadf1170376c7156c8e24509aefae6933dbbd0c43cb"
+    },
+    {
+      "name": "libcfg_if-ac850f6a40675c59.rlib",
+      "bytes": 2992,
+      "sha256": "be01ffaf91ba7fd1d57953fc355ac75e3c1a0c01e51d919e88f4add3e14352a8"
+    },
+    {
+      "name": "libcompiler_builtins-56d862e42ec08c67.rlib",
+      "bytes": 3582264,
+      "sha256": "86f2179e585a9d4ffb8d9af102c871a67db84e73e7ecf1c2b4ab287ee1ecfff9"
+    },
+    {
+      "name": "libcore-81f825b0e1e441bc.rlib",
+      "bytes": 2308002,
+      "sha256": "62cfa2f1043700e3c3486794bede4f381e5681329448ea5f8a47bae4a78d667e"
+    },
+    {
+      "name": "libdlmalloc-850877bfe0c394af.rlib",
+      "bytes": 6200,
+      "sha256": "6750cf9aa206b7b1d177e405eade23a83c1737b87ab5359452476b11f3505b85"
+    },
+    {
+      "name": "libgetopts-58bb89d5c5f253bd.rlib",
+      "bytes": 464736,
+      "sha256": "db9b171106bfc25ecbee158dadf8794672141674863ef7961666d8643b07d1fb"
+    },
+    {
+      "name": "libgimli-0190fec2f90c574e.rlib",
+      "bytes": 785712,
+      "sha256": "a47cb91875d0a2fd2e32bdf57834ad8129b98708e3fe8aa6cc372c62557ed0d7"
+    },
+    {
+      "name": "libhashbrown-c8548f163c70c676.rlib",
+      "bytes": 15590,
+      "sha256": "a0622fed9b53af9a1072a71c37fa3c9c68cbfec562bcc7b6e4f496aa953f38a5"
+    },
+    {
+      "name": "liblibc-73c6d1219d7a4fc3.rlib",
+      "bytes": 2982,
+      "sha256": "62d784d6a791b456bad24a30df1e91c1dce9294ee731fe4d39d865f38f001fe6"
+    },
+    {
+      "name": "libmemchr-63acdfa464fa0feb.rlib",
+      "bytes": 118494,
+      "sha256": "6afa45eb4d8bf70d1671ebb85f589c21ce0edfe7f68dcf8289c6a8f57d9affb4"
+    },
+    {
+      "name": "libminiz_oxide-f3a54ef9d3742ac8.rlib",
+      "bytes": 75244,
+      "sha256": "64cd379408ba6256aa4fbe3ce8a0c2bfde68f49aa56c69e7307579cd1e3cc543"
+    },
+    {
+      "name": "libobject-e06a25220e57e747.rlib",
+      "bytes": 131056,
+      "sha256": "c8ce85cf2e136956515e0b8dc93bec97687de2e57a0b60394d6af88795cffd55"
+    },
+    {
+      "name": "libpanic_abort-1e7e71f2d062b298.rlib",
+      "bytes": 6796,
+      "sha256": "d0ad92bfcfccbcc36dd4c2d98708159c598f9338178711585c12ca14a85d9c49"
+    },
+    {
+      "name": "libpanic_unwind-c7cd95e8e0576007.rlib",
+      "bytes": 14144,
+      "sha256": "2c3ccb88b9186f257fadc53188d0686315758ff040ffee1a7af63cdf16870c3e"
+    },
+    {
+      "name": "libproc_macro-a73126b5d667dd8a.rlib",
+      "bytes": 2516444,
+      "sha256": "1d6b4db57c2dd12f2d5fbf6fa5fd398e8ab3c72c642a7509d6d755b51daa2927"
+    },
+    {
+      "name": "librustc_demangle-9116955b31d753bf.rlib",
+      "bytes": 182712,
+      "sha256": "0c39a2a9c1330fd68f0ffbae82fe7f644ce78fba7a91106373369b632dbdf55b"
+    },
+    {
+      "name": "librustc_literal_escaper-4d66949dcdc9aeaa.rlib",
+      "bytes": 3110,
+      "sha256": "b1acd3551bad990fce506234f17844d83fc868ddea75345b3f01fba25381aaf5"
+    },
+    {
+      "name": "librustc_std_workspace_alloc-56a2bf8fe5e81df7.rlib",
+      "bytes": 3186,
+      "sha256": "eb9c968650ce8922937f39e145baa4fbbc9390b6955a6ead8eb79dcdd01f3561"
+    },
+    {
+      "name": "librustc_std_workspace_core-75327f35e28b8b9c.rlib",
+      "bytes": 3180,
+      "sha256": "93afc901fff866394a50320306240ec4c803a7f370ab806ce57bfd9e341e7c53"
+    },
+    {
+      "name": "librustc_std_workspace_std-35fad5f25c6156a0.rlib",
+      "bytes": 3168,
+      "sha256": "a52376de8f793bfab1369fa04add8904e0ab218c3d25b7bf93bbe3742e96a24d"
+    },
+    {
+      "name": "libstd-767afbad96b61b6a.rlib",
+      "bytes": 2352444,
+      "sha256": "d267a00b13ca1c58f19ad95bf7a143e7eb836027e74a0ed2bfda4943d3884925"
+    },
+    {
+      "name": "libstd_detect-aab3dac4f00b9d1b.rlib",
+      "bytes": 3090,
+      "sha256": "8524332fb7b488960ba051ccf22ebaa7b2e15ed4f58691d29d3bf47f09fe5bcd"
+    },
+    {
+      "name": "libsysroot-1fc0876c5ccafd67.rlib",
+      "bytes": 3064,
+      "sha256": "247beee1fa4ce7881809c03bb638240868a1ff966047ef5f46ef63c1b9c704b9"
+    },
+    {
+      "name": "libtest-c8c03256b57692b7.rlib",
+      "bytes": 3151080,
+      "sha256": "eae15f781a1da9c44f5d64a0ae8470755512c17346cab072c5c46b407840706a"
+    },
+    {
+      "name": "libunwind-9c49b05f728d11ba.rlib",
+      "bytes": 4718,
+      "sha256": "9f9069a36e7d62c159c9601a545987a1cf78c037737f5bbc2f3c5f03cc93bf9b"
+    }
+  ],
+  "limitations": [
+    "Target sysroot archive inventory is not proof of linked runtime components.",
+    "Review package is not installed, published, or approved for distribution.",
+    "Only the JSON report may be uploaded by this workflow."
+  ]
+}

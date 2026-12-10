@@ -1,0 +1,26 @@
+{
+  "status": "application-root-legal-http-review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "documents": [
+    {
+      "name": "LICENSE",
+      "path": "/legal/LICENSE.txt",
+      "bytes": 34523,
+      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+    },
+    {
+      "name": "NOTICE",
+      "path": "/legal/NOTICE.txt",
+      "bytes": 1493,
+      "sha256": "235453c118bfa7b9c544a177164b4a6e14aa30ab9e38ec8eb47702936d04cb02"
+    }
+  ],
+  "indexSha256": "7ff21381cd1a00d1a49336e5df82a042e79c2b0912268f494a72ae4bea7015a8",
+  "httpBytesVerified": true,
+  "limitations": [
+    "Local Vite preview only; no Cloudflare deployment.",
+    "Root notices only; no corresponding-source or complete third-party notice review.",
+    "Legal index accessibility from application UI not tested."
+  ]
+}

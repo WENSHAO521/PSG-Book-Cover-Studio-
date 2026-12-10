@@ -1,0 +1,38 @@
+{
+  "status": "local-npm-package-installed-review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "package": "@psg/brotli-wasm",
+  "version": "2.3.2-review.1",
+  "lockIntegrity": "sha512-YpReBGgPaHZZcRMc+Mqeyyhvdc8Wl1sjE4M11jHy/AusDeoPfUSSnlgrUrfoex07Bhxfxp42cVZAKzx7r0ca5g==",
+  "retainedFiles": 25,
+  "unrelatedLockEntriesUnchanged": true,
+  "oldPackagesAbsent": true,
+  "generatedFiles": [
+    {
+      "name": "brotli_dec_wasm_bg.wasm",
+      "sha256": "b05d9cb2ad059042d3f371597732124a498a8523ffc18d26e8add249d0fe8c93",
+      "role": "runtime-wasm",
+      "bytes": 234034,
+      "distributionStatus": "not-approved"
+    },
+    {
+      "name": "brotli_dec_wasm.js",
+      "sha256": "aec0cec2ec1dc814759cc7945394533f0b2dfec1be33bbcda2039d72b62447b6",
+      "role": "generated-js-glue",
+      "distributionStatus": "not-approved"
+    },
+    {
+      "name": "brotli_dec_wasm.d.ts",
+      "sha256": "0606a9dbab2b1e92bbf33b09152e1eb426bee30dfac95eb0b7784425c0b051c6",
+      "role": "type-declaration",
+      "distributionStatus": "not-approved"
+    },
+    {
+      "name": "brotli_dec_wasm_bg.wasm.d.ts",
+      "sha256": "a413554a20cadc51d7bdaedf27a4ec62322987e4d9366e19ddc9b4f3027e26ed",
+      "role": "type-declaration",
+      "distributionStatus": "not-approved"
+    }
+  ]
+}

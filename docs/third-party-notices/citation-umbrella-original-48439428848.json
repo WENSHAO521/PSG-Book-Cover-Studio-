@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 1,
+  "status": "umbrella-bundle-license-context-review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "umbrella": {
+    "name": "citation-js",
+    "version": "0.7.18",
+    "sourceCommit": "430b40996373d341fb2f830e34ffdc0993d29e05",
+    "npmIntegrity": "sha512-527qZYlzHowRKNPaBQhJLJRXTijlXkwK6LVQDoO+sVEs7ivJUVUsKCFUTu13mIKRMDb6TCYRgLb8dE3kbslARQ==",
+    "npmSha256": "30d65f0f6d32af5c88b8f496c334872c136e96e8cc06f984aa1c808f2ebb05d1",
+    "license": "MIT",
+    "licenseFile": "LICENSE.md",
+    "licenseGitBlob": "5c9a178574b442fad2ea44c209f152d5b408eda9",
+    "licenseSha256": "3439370e82f15ae489278df41f465163ba09b62953d64b559fc16d50b3d955eb",
+    "bundlePath": "build/citation.js",
+    "bundleSha256": "e3726c4910f7b93921ed05f87c9048c606b775996f7b0f510af0fef8ac70a736",
+    "bundleBytes": 3445021
+  },
+  "subpackages": [
+    {
+      "name": "@citation-js/date",
+      "version": "0.5.1",
+      "exactDependencyPin": true,
+      "moduleBodyComparisons": [
+        {
+          "path": "lib/formats/edtf.js",
+          "bytes": 2453,
+          "sha256": "5257de62ed8ab85e130dabb33c7dff8cc691284aa68dc124d94b2e2e554ab7f1",
+          "completeBodyMatch": false,
+          "normalizedBundleOffset": null
+        },
+        {
+          "path": "lib/index.js",
+          "bytes": 538,
+          "sha256": "2a3ac395032956dba0c178b9947ceafbd979276a52c63825bc0be1602510d935",
+          "completeBodyMatch": false,
+          "normalizedBundleOffset": null
+        },
+        {
+          "path": "lib/input.js",
+          "bytes": 7042,
+          "sha256": "49f1197bd4e922121a1a83005a019d64db92869598e772557dbe50f3f34ce1a2",
+          "completeBodyMatch": false,
+          "normalizedBundleOffset": null
+        },
+        {
+          "path": "lib/output.js",
+          "bytes": 796,
+          "sha256": "20012c2a6b71ad179f34f407409991213b73c790ce47191840c914e94b97dc2f",
+          "completeBodyMatch": false,
+          "normalizedBundleOffset": null
+        }
+      ],
+      "bundleReferenceCandidates": [
+        {
+          "offset": 178599,
+          "context": ".js\"\n  },\n  \"dependencies\": {\n    \"@citation-js/date\": \"^0.5.0\",\n    \"@citation-js/name\": \"^0.4.2"
+        },
+        {
+          "offset": 210894,
+          "context": "ord = void 0;\nvar _date = require(\"@citation-js/date\");\nvar _name = require(\"@citation-js/name\");"
+        },
+        {
+          "offset": 215082,
+          "context": "xports.record = parseBibJson;\n\n},{\"@citation-js/date\":44,\"@citation-js/name\":47}],52:[function(re"
+        },
+        {
+          "offset": 283469,
+          "context": "on-js/core\");\nvar _date = require(\"@citation-js/date\");\nvar _biblatexTypes = _interopRequireDefau"
+        },
+        {
+          "offset": 295989,
+          "context": "red.js\":70,\"@citation-js/core\":10,\"@citation-js/date\":44}],65:[function(require,module,exports){\n"
+        },
+        {
+          "offset": 299704,
+          "context": "on-js/core\");\nvar _date = require(\"@citation-js/date\");\nvar _bibtexTypes = _interopRequireDefault"
+        },
+        {
+          "offset": 306091,
+          "context": "red.js\":70,\"@citation-js/core\":10,\"@citation-js/date\":44}],67:[function(require,module,exports){\n"
+        },
+        {
+          "offset": 538433,
+          "context": "t\"] = void 0;\nvar _date = require(\"@citation-js/date\");\nvar _types = _interopRequireDefault(requi"
+        },
+        {
+          "offset": 542959,
+          "context": "TERS;\n\n},{\"./spec/types.json\":100,\"@citation-js/date\":44}],92:[function(require,module,exports){\n"
+        },
+        {
+          "offset": 681308,
+          "context": "on-js/name\");\nvar _date = require(\"@citation-js/date\");\nvar _config = _interopRequireDefault(requ"
+        },
+        {
+          "offset": 686763,
+          "context": ".json\":111,\"@citation-js/core\":10,\"@citation-js/date\":44,\"@citation-js/name\":47}],109:[function(r"
+        },
+        {
+          "offset": 3437286,
+          "context": "ion-js/name');\nvar date = require('@citation-js/date');\nfunction clone(obj) {\n  var copy = {};\n  "
+        },
+        {
+          "offset": 3444282,
+          "context": "plugin-common/output/index.js\":18,\"@citation-js/date\":44,\"@citation-js/name\":47,\"@citation-js/plu"
+        }
+      ],
+      "noticeScope": "pending-review"
+    },
+    {
+      "name": "@citation-js/name",
+      "version": "0.4.2",
+      "exactDependencyPin": true,
+      "moduleBodyComparisons": [
+        {
+          "path": "lib/index.js",
+          "bytes": 538,
+          "sha256": "594efd4f14be68b78d377f65b60a58c7f6cf3d15ca921bf0d78d18e65cc1387f",
+          "completeBodyMatch": false,
+          "normalizedBundleOffset": null
+        },
+        {
+          "path": "lib/input.js",
+          "bytes": 15246,
+          "sha256": "d3819e0f563343f0a77c35d8a9da7c92a38316dac3877097e3d55d6a0edf80fd",
+          "completeBodyMatch": false,
+          "normalizedBundleOffset": null
+        },
+        {
+          "path": "lib/output.js",
+          "bytes": 793,
+          "sha256": "f9a38d86cccb3fb3b71f8379c896004fe2f3e47e3d75c28c42baf6a4c408bd17",
+          "completeBodyMatch": false,
+          "normalizedBundleOffset": null
+        }
+      ],
+      "bundleReferenceCandidates": [
+        {
+          "offset": 36263,
+          "context": "t/label.js\");\nvar _name = require(\"@citation-js/name\");\nfunction getComparisonValue(obj, prop) {\n"
+        },
+        {
+          "offset": 38111,
+          "context": "plugin-common/output/label.js\":20,\"@citation-js/name\":47}],8:[function(require,module,exports){\n\""
+        },
+        {
+          "offset": 85801,
+          "context": "n = parseCsl;\nvar _name = require(\"@citation-js/name\");\nfunction ownKeys(e, r) {\n  var t = Object"
+        },
+        {
+          "offset": 95182,
+          "context": "  }\n    return clean;\n  });\n}\n\n},{\"@citation-js/name\":47}],26:[function(require,module,exports){\n"
+        },
+        {
+          "offset": 178634,
+          "context": "@citation-js/date\": \"^0.5.0\",\n    \"@citation-js/name\": \"^0.4.2\",\n    \"fetch-ponyfill\": \"^7.1.0\",\n"
+        },
+        {
+          "offset": 210936,
+          "context": "on-js/date\");\nvar _name = require(\"@citation-js/name\");\nfunction nameProps(person) {\n  var firstn"
+        },
+        {
+          "offset": 215105,
+          "context": "bJson;\n\n},{\"@citation-js/date\":44,\"@citation-js/name\":47}],52:[function(require,module,exports){\n"
+        },
+        {
+          "offset": 681266,
+          "context": "on-js/core\");\nvar _name = require(\"@citation-js/name\");\nvar _date = require(\"@citation-js/date\");"
+        },
+        {
+          "offset": 686786,
+          "context": "s/core\":10,\"@citation-js/date\":44,\"@citation-js/name\":47}],109:[function(require,module,exports){"
+        },
+        {
+          "offset": 3437245,
+          "context": "e('citeproc');\nvar name = require('@citation-js/name');\nvar date = require('@citation-js/date');\n"
+        },
+        {
+          "offset": 3444305,
+          "context": "dex.js\":18,\"@citation-js/date\":44,\"@citation-js/name\":47,\"@citation-js/plugin-bibjson\":50,\"@citat"
+        }
+      ],
+      "noticeScope": "pending-review"
+    }
+  ],
+  "limitations": [
+    "Umbrella license evidence does not independently establish that its copyright statement covers every bundled module.",
+    "Exact body matches are positive evidence only; Babel/Browserify may change bytes. Nonmatches are not evidence of absence.",
+    "No author-to-copyright-owner inference, no permission grant and no dependency replacement."
+  ]
+}

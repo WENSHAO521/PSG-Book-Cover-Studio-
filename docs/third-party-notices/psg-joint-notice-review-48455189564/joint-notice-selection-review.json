@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "status": "notice-delivery-selection-review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "lockfileSha256": "4c07d011019c5b5693d360e85c9b689b2b88d60121dc15622b85305359ed8f8f",
+  "selectedPackages": [
+    {
+      "resolutionPath": "node_modules/@psg/brotli-wasm",
+      "version": "2.3.2-review.1",
+      "noticeDigests": [
+        "07865a1785c74d7211ccadf96f527a3d3cbc7caa411cdde1fddca76c5fea73ef",
+        "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+        "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+        "339573987987fb12edfd4ad47fe65976af4ccf6a0c54b379eb42fccc6dceb2a5",
+        "353b508bbc50274d47a23729f568bab2618e3d0eaa10208616f5fd475255b896",
+        "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+        "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee",
+        "77674336af8ded214dc3ae07da631c7dd35cc8205f39298474ba98a889e57272",
+        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "af70aaabed1b73e872f14f9130db37e09f3f4d73a5f7c598b9173697a5d2729f",
+        "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+        "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+        "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "e896322d037d6154296c5b3d1876a90977770704dd74799751f52f27e0483905",
+        "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1"
+      ],
+      "declaredLicense": "SEE LICENSE IN THIRD-PARTY-NOTICES.md",
+      "status": "nested-notice-candidate-review-required",
+      "selectedLicense": null,
+      "deliveryApproved": false
+    },
+    {
+      "resolutionPath": "node_modules/citeproc",
+      "version": "2.4.63",
+      "noticeDigests": [
+        "b96ca8e1716f93449b480083c7510c18d129fa9afa4644d62c6347c06177ce30"
+      ],
+      "declaredLicense": "CPAL-1.0 OR AGPL-1.0",
+      "status": "license-election-review-required",
+      "selectedLicense": null,
+      "deliveryApproved": false
+    },
+    {
+      "resolutionPath": "node_modules/lcms-wasm",
+      "version": "1.0.5",
+      "noticeDigests": [
+        "0ab16b2bfb8b51ce0889f89b59724f9f8f15a5af5d32965f75b7949010fe0383",
+        "6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31"
+      ],
+      "declaredLicense": "MIT",
+      "status": "core-notice-scope-review-required",
+      "selectedLicense": null,
+      "deliveryApproved": false
+    }
+  ],
+  "selectedUniqueDocuments": 19,
+  "unselectedPackages": 129,
+  "collectionFindings": [
+    {
+      "code": "no-root-notice-document",
+      "path": "node_modules/@citation-js/date"
+    },
+    {
+      "code": "no-root-notice-document",
+      "path": "node_modules/@citation-js/name"
+    }
+  ],
+  "limitations": [
+    "Candidate selection only; no legal approval, public staging, source delivery or deployment.",
+    "Selection may omit runtime components; not a complete delivery manifest."
+  ]
+}

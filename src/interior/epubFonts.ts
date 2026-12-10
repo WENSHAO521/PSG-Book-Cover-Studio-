@@ -6,12 +6,15 @@ import { ensureFamilies } from '../core/fontLoader';
 import { parseUnicodeRange, unquote } from '../core/fonts';
 import { onlineIdFromFamily } from '../core/onlineFontIdentity';
 import { collectPinnedEpubFonts } from './epubPinnedFonts';
+import type {FontSourceEvidence} from './epubFontProvenance';
 import {collectEpubFontPlanRequests,type EpubFontPlan} from './epubFontPlan';
 
 export interface EpubFontAsset {
   name: string;
   bytes: Uint8Array;
   css: string;
+  /** Collector-side review evidence; legacy callers may omit it. */
+  sources?: FontSourceEvidence[];
 }
 export interface EpubFontBundle {
   assets: EpubFontAsset[];
@@ -32,6 +35,11 @@ const licenseFiles = import.meta.glob<string>([
   '/node_modules/@fontsource/*/LICENSE',
   '/node_modules/@fontsource-variable/*/LICENSE',
 ], { query: '?raw', import: 'default', exhaustive: true });
+
+const officialChironNotices = import.meta.glob<string>([
+  '/docs/third-party-notices/chiron-hei-hk-official-OFL-review.md',
+  '/docs/third-party-notices/chiron-sung-hk-official-OFL-review.md',
+], {query:'?raw',import:'default'});
 
 /** Known specialized roles in the shared fixed-page CSS. A nearest explicit
  * inline override wins, except the dedicated title-page slot which is !important.
@@ -135,7 +143,7 @@ export async function collectEpubFonts(chapters: string[], options?: EpubFontOpt
   const primary = new Set([...stacks.values()].map(s => s.families[0]));
   await import('../styles/fonts.css');
   await ensureFamilies(families);
-  const permitted = new Map<string,{name:string;text:string}>();
+  const permitted = new Map<string,{name:string;text:string;packageName:string}>();
   for (const family of families) {
     const font = licensedFamily(family);
     const pkg = font?.pkg;
@@ -143,15 +151,17 @@ export async function collectEpubFonts(chapters: string[], options?: EpubFontOpt
       if (primary.has(family)) bundle.warnings.push('EPUB 字體未內嵌（未確認再分發條件）：' + family);
       continue;
     }
-    const key = '/node_modules/' + (pkg.startsWith('@') ? pkg : '@fontsource/' + pkg) + '/LICENSE';
-    const read = licenseFiles[key];
+    const official = /^chiron-(hei|sung)-hk-webfont-truetype$/.test(pkg);
+    const key = official ? '/docs/third-party-notices/'+font.id+'-official-OFL-review.md' :
+      '/node_modules/' + (pkg.startsWith('@') ? pkg : '@fontsource/' + pkg) + '/LICENSE';
+    const read = official ? officialChironNotices[key] : licenseFiles[key];
     let notice = '';
     try { notice = read ? await read() : ''; } catch { /* report below */ }
     if (!notice || !/SIL OPEN FONT LICENSE/i.test(notice)) {
       if (primary.has(family)) bundle.warnings.push('EPUB 字體未內嵌（缺少完整授權檔）：' + family);
       continue;
     }
-    permitted.set(family,{name:font.id + '.txt',text:notice});
+    permitted.set(family,{name:font.id + '.txt',text:notice,packageName:official||pkg.startsWith('@')?pkg:'@fontsource/'+pkg});
   }
   const sheets = [...document.styleSheets];
   const visited = new Set<CSSStyleSheet>();
@@ -204,7 +214,7 @@ export async function collectEpubFonts(chapters: string[], options?: EpubFontOpt
   for (const family of primary) if (family && permitted.has(family) && !faces.has(family)) bundle.warnings.push('EPUB 字體未內嵌（未找到適用字體切片）：' + family);
   for (const [family,codes] of requests) {
     const notice = permitted.get(family);
-    if (notice && !bundle.licenses.some(l => l.name === notice.name)) bundle.licenses.push(notice);
+    if (notice && !bundle.licenses.some(l => l.name === notice.name)) bundle.licenses.push({name:notice.name,text:notice.text});
     for (const face of faces.get(family) ?? []) {
       if (![...codes].some(cp => face.ranges.some(([a,b]) => cp >= a && cp <= b))) continue;
       let asset = files.get(face.url);
@@ -216,6 +226,11 @@ export async function collectEpubFonts(chapters: string[], options?: EpubFontOpt
         asset = {name:'fonts/inline-' + (bundle.assets.length+1) + '.woff2',bytes,css:''};
         files.set(face.url,asset);
         bundle.assets.push(asset);
+      }
+      if(notice){
+        const evidence:FontSourceEvidence={family,noticeName:notice.name,packageName:notice.packageName,kind:'served-local',sourcePath:new URL(face.url).pathname};
+        const sources=asset.sources??(asset.sources=[]);
+        if(!sources.some(s=>s.family===family))sources.push(evidence);
       }
       // A shared URL may have several weight/style declarations. Keep one
       // binary in the ZIP and all descriptors in the stylesheet.

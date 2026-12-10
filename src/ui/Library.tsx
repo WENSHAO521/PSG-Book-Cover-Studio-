@@ -1,3 +1,4 @@
+import { LegalNoticeLink } from './LegalNoticeLink';
 import { DialogHeader } from './DialogHeader';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { defaultBookSet, volumeIsbnSettled } from '../core/bookset';
@@ -205,6 +206,8 @@ export function Library() {
             </ul>
           </>}
           <div className="library-rail-foot">
+            <LegalNoticeLink />
+            <span className="library-copyright">© 2026 Panorama Scholarly Group Ltd.</span>
             {usage && usage.quota > 0 && <span title={persist === 'persisted' ? '已向瀏覽器申請保留，空間不足時不會被自動清除' : persist === 'best-effort' ? '瀏覽器沒有同意長期保留，請定期備份' : undefined}>本機已用 {formatBytes(usage.usage)}</span>}
             {load.state === 'ready' && <BackupStatus lastManual={lastBackup} overdue={overdue} onOpen={() => setBackupOpen(true)} />}
             {items.length > 0 && <>

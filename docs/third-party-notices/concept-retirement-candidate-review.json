@@ -1,0 +1,404 @@
+{
+  "schemaVersion": 1,
+  "status": "concept-source-retirement-candidate-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "baseline": "3a29fa80c86b8674aa9757cb8a3d2a442a7b050c",
+  "acceptedRun": 48467398733,
+  "reportSha256": "7e1ee3ad1be3513ed18407736f697fcd89b88c8e58c85c134d6a2c49c7d85324",
+  "browserReportSha256": "b8f616c7cc44b6dcbf23e6c9a2e24275cd8c89d96abab86b1bb49f747e416317",
+  "removed": [
+    {
+      "path": "public/masters/concept/m01.png",
+      "gitBlob": "59f4ca2453317a9dac54105544007a967f4194d7",
+      "bytes": 60140,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m02.png",
+      "gitBlob": "d22bcf8579bef507383cafb2da44c2bb35a6bc38",
+      "bytes": 65876,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m03.png",
+      "gitBlob": "aebf30a16ba2086da28411fbcde0d727364253f9",
+      "bytes": 56649,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m04.png",
+      "gitBlob": "c2ce5adfea2614dc1ee3e0f15e1aed44124f213e",
+      "bytes": 56804,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m05.png",
+      "gitBlob": "8c6b7adaa7610fc19070b08691554a255dde5574",
+      "bytes": 57851,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m06.png",
+      "gitBlob": "fb5b140e90612c58544a4d3fcb0eeedc856c8f92",
+      "bytes": 58730,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m07.png",
+      "gitBlob": "1d97d1d625cd2a28d17f257384f628ba6c2c3413",
+      "bytes": 59554,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m08.png",
+      "gitBlob": "d08da706c95f4ce445a0e6810b9dcee1b350b81b",
+      "bytes": 59809,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m09.png",
+      "gitBlob": "170af01609ac723b4ecd0e041b0c812e04e8f35b",
+      "bytes": 54583,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m10.png",
+      "gitBlob": "3b79db5b354378be908c544b39896bbc444e919d",
+      "bytes": 50788,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m11.png",
+      "gitBlob": "a4521d4a9deb8892db62e7ee2900c19141cf83ad",
+      "bytes": 53011,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m12.png",
+      "gitBlob": "a2fd71ac7488fbc6bb6a9f4219015583f061a673",
+      "bytes": 58595,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m13.png",
+      "gitBlob": "8c4f35c4b7421b21d452a8f36a9cadbc518ae12b",
+      "bytes": 52870,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m14.png",
+      "gitBlob": "df2ffb5cef7f17050dc1067d6b99798f512bd476",
+      "bytes": 54842,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m15.png",
+      "gitBlob": "a585aac6572a171948c8b0d7b76a66c00977c3c9",
+      "bytes": 61022,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m16.png",
+      "gitBlob": "0c8c4ca586fa655d6b3c78f1a870f2ffd03fd7a0",
+      "bytes": 52997,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m17.png",
+      "gitBlob": "88475564d4714073e7d289d8a432412f44459309",
+      "bytes": 62962,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m18.png",
+      "gitBlob": "b3f33963a288ee3c25532084d52683b85708fa77",
+      "bytes": 60804,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m19.png",
+      "gitBlob": "dadfde2c71ef53e25b0a2c070099e10e82138ef2",
+      "bytes": 59532,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m20.png",
+      "gitBlob": "e50cb457c8fc73f12d4cffea230303d3e08d6656",
+      "bytes": 66414,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m21.png",
+      "gitBlob": "6094dea9a94b2f379135dc3f5fef35c186bab1ca",
+      "bytes": 63867,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m22.png",
+      "gitBlob": "db2e45f3adf7adb2b3c1518b148919f8efec3baf",
+      "bytes": 59110,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m23.png",
+      "gitBlob": "fad14422e8f068248390325426ea13e08a2c16ef",
+      "bytes": 62386,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m24.png",
+      "gitBlob": "bdc79e56267c53f97c2b3d2a9c15a6d3c0957d34",
+      "bytes": 66242,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m25.png",
+      "gitBlob": "4a4501a4867677f32bb0430242f4c2d069f4c1ea",
+      "bytes": 47784,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m26.png",
+      "gitBlob": "cb8cad4fa4cea6cf6de52611144a1eaabb1cdc44",
+      "bytes": 54307,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m27.png",
+      "gitBlob": "8807a28eca9183d5f47df26012b193d124eefe45",
+      "bytes": 47275,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m28.png",
+      "gitBlob": "f4af7ce76138c3a72025836093526a29e626375a",
+      "bytes": 53384,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m29.png",
+      "gitBlob": "1a6f55e582995ba393fd620c52a9132baabd9899",
+      "bytes": 49742,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m30.png",
+      "gitBlob": "a1ba57015ad018299ad4f5670706d0a0fc5a3ef1",
+      "bytes": 51585,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m31.png",
+      "gitBlob": "a7d2f88b79074814afcd8cc70cf36b4fc83ae854",
+      "bytes": 54576,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m32.png",
+      "gitBlob": "1f7903fe3c9fe99d9bd3a284413dc95fe0e8ad77",
+      "bytes": 51971,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m33.png",
+      "gitBlob": "cce34819aadb3a409bc91603417aeeb7dd253eb0",
+      "bytes": 92354,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m34.png",
+      "gitBlob": "065e3e57f4a88691521e5eed516c8ea6b5d232b6",
+      "bytes": 92552,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m35.png",
+      "gitBlob": "55f3b6df94802055eb847cd5635992e4a8cf143e",
+      "bytes": 86730,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m36.png",
+      "gitBlob": "b4d96c49a3129148221e4eec217986b346b5a18d",
+      "bytes": 99989,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m37.png",
+      "gitBlob": "4ebb706d8a07691151d09a3d69d9bbbbbb0fb821",
+      "bytes": 85785,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m38.png",
+      "gitBlob": "4ae1b720249b0d92ced181a83d3fe23b1a128bf7",
+      "bytes": 105322,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m39.png",
+      "gitBlob": "d8ada91f5d48b298900711dc4b2dfd3f7781c282",
+      "bytes": 92557,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m40.png",
+      "gitBlob": "64a16e32168ee33e45fd3e269799fe945b15822a",
+      "bytes": 98735,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m41.png",
+      "gitBlob": "cdfd43f20fbda834504db8145f878b2b922186ac",
+      "bytes": 87006,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m42.png",
+      "gitBlob": "65480178f4d840325d6ae91260c74766fa898331",
+      "bytes": 71351,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m43.png",
+      "gitBlob": "078b0901b0dd18d8efd39ec4692290e0a1051c7a",
+      "bytes": 106373,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m44.png",
+      "gitBlob": "91bc288ee46e201323e7997c9fd61bc99453a9e3",
+      "bytes": 102477,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m45.png",
+      "gitBlob": "d1f1457958de51c86043c6fef313824c787af2e2",
+      "bytes": 82791,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m46.png",
+      "gitBlob": "bc9913adbdec785a194436d72beb442fe01df9d6",
+      "bytes": 74088,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m47.png",
+      "gitBlob": "2c871fd89f70a9bf7e37e3cd0697e03f60017836",
+      "bytes": 75583,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    },
+    {
+      "path": "public/masters/concept/m48.png",
+      "gitBlob": "0e649b4fa26f02776831d0c6eea7be194338b996",
+      "bytes": 95547,
+      "license": null,
+      "disposition": "excluded-in-candidate",
+      "historicalRightsResolved": false
+    }
+  ],
+  "remainingUnresolvedCurrentImageRecords": 12,
+  "historicalUnresolvedImageRecords": 60,
+  "limitations": [
+    "Candidate tree only, no main change or release approval.",
+    "Accepted build used same source asset removal but predates this inventory and documentation update; validate final release independently.",
+    "Git history, prior distributions and external links unaffected.",
+    "Original rights register remains historical evidence; no license or rights holder inferred."
+  ]
+}

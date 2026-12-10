@@ -1,0 +1,31 @@
+{
+  "status": "review-register-consistent",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "pending": [
+    "date-parser",
+    "name-parser",
+    "brotli",
+    "citeproc",
+    "image-rights",
+    "runtime-notices",
+    "corresponding-source",
+    "deployment"
+  ],
+  "scope": "Shape and evidence-path checks only; not legal approval or a deployment permit.",
+  "registerSha256": "7308645babd73fc48e3aa3c7ba8c7fc0aa7fab1c17f439045c941be70d8e3cab",
+  "negativeCasesPassed": [
+    "release-ready",
+    "distribution-approved",
+    "approved-revision",
+    "self-approved-decision",
+    "injected-approval",
+    "missing-decision",
+    "duplicate-id",
+    "missing-evidence",
+    "traversal",
+    "unrecognized-field",
+    "changed-baseline",
+    "missing-required-items"
+  ]
+}

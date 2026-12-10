@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "status": "generated-glue-source-scope-review",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "upstream": {
+    "repository": "wasm-bindgen/wasm-bindgen",
+    "commit": "22cfd556870fa897d0b2db4c84603c1a9643298c",
+    "version": "0.2.114",
+    "commitBasis": "Exact registry packages wasm-bindgen, macro, macro-support and shared report same VCS commit; CLI release version pinned separately by archive digest.",
+    "files": [
+      {
+        "path": "crates/cli-support/Cargo.toml",
+        "gitBlob": "f344cc3752a1a0ea25eacd74391e9fa9c1359d93",
+        "sourceUrl": "https://github.com/wasm-bindgen/wasm-bindgen/blob/22cfd556870fa897d0b2db4c84603c1a9643298c/crates/cli-support/Cargo.toml",
+        "templateMarkers": [],
+        "licenseDeclaration": "license = \"MIT OR Apache-2.0\""
+      },
+      {
+        "path": "crates/cli-support/src/js/mod.rs",
+        "gitBlob": "14af2ec1a5b6fd0f24dc626719fc0b4ef35de3e6",
+        "sourceUrl": "https://github.com/wasm-bindgen/wasm-bindgen/blob/22cfd556870fa897d0b2db4c84603c1a9643298c/crates/cli-support/src/js/mod.rs",
+        "templateMarkers": [
+          {
+            "line": 721,
+            "text": "export function initSync(module: {{ module: SyncInitInput{memory_param}{stack_size} }} | SyncInitInput{memory_param}): InitOutput;\\n\\n\\"
+          },
+          {
+            "line": 779,
+            "text": "export function initSync(opts?: InitSyncOptions): InitOutput;"
+          },
+          {
+            "line": 890,
+            "text": "function __wbg_finalize_init(instance, module{init_stack_size_arg}) {{"
+          },
+          {
+            "line": 896,
+            "text": "async function __wbg_load(module, imports) {{"
+          },
+          {
+            "line": 935,
+            "text": "function initSync(module{init_memory_arg}) {{"
+          },
+          {
+            "line": 955,
+            "text": "async function __wbg_init(module_or_path{init_memory_arg}) {{"
+          },
+          {
+            "line": 1065,
+            "text": "export function initSync(opts = {{}}) {{"
+          },
+          {
+            "line": 1374,
+            "text": "\"const {identifier}Finalization = (typeof FinalizationRegistry === 'undefined')"
+          },
+          {
+            "line": 1376,
+            "text": ": new FinalizationRegistry({finalization_callback});\\n\""
+          },
+          {
+            "line": 2878,
+            "text": "const CLOSURE_DTORS = (typeof FinalizationRegistry === 'undefined')"
+          },
+          {
+            "line": 2880,
+            "text": ": new FinalizationRegistry({});"
+          }
+        ]
+      },
+      {
+        "path": "crates/cli-support/src/js/binding.rs",
+        "gitBlob": "9f50cb720635a9f094f2e4dbb33d1cb680ca8aa2",
+        "sourceUrl": "https://github.com/wasm-bindgen/wasm-bindgen/blob/22cfd556870fa897d0b2db4c84603c1a9643298c/crates/cli-support/src/js/binding.rs",
+        "templateMarkers": []
+      }
+    ],
+    "licenseDeclaration": "MIT OR Apache-2.0",
+    "authorsMetadata": "The wasm-bindgen Developers"
+  },
+  "notices": [
+    {
+      "path": "docs/third-party-notices/brotli-self-build-toolchain/wasm-bindgen-0.2.114/LICENSE-MIT",
+      "gitBlob": "39e0ed6602151f235148e6c08413aa7eda5b9038"
+    },
+    {
+      "path": "docs/third-party-notices/brotli-self-build-toolchain/wasm-bindgen-0.2.114/LICENSE-APACHE",
+      "gitBlob": "16fe87b06e802f094b3fbb0894b137bca2b16ef1"
+    }
+  ],
+  "observedCandidate": {
+    "jsSha256": "aec0cec2ec1dc814759cc7945394533f0b2dfec1be33bbcda2039d72b62447b6",
+    "copyrightLineCandidates": [],
+    "templateByteComparison": "not-performed"
+  },
+  "disposition": [
+    "Retain upstream wasm-bindgen MIT and Apache notices alongside generated JS and WASM in candidate review; preserve explicit Alex Crichton copyright from original MIT text.",
+    "Treat CLI executable as a build tool, not a shipped file. Distinguish its emitted templates and macro-generated material from the executable itself.",
+    "No copyright transfer to PSG and no assumption every CLI dependency is embedded.",
+    "Source template markers do not yet establish which exact template portions occur in retained generated JS; compare actual bytes and archive evidence before final distribution review."
+  ],
+  "limitations": [
+    "No license election or legal clearance.",
+    "No final complete linked SBOM.",
+    "No exact generated-template comparison in this checkpoint."
+  ]
+}

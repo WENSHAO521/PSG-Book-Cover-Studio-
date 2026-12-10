@@ -1,0 +1,148 @@
+{
+  "runId": 48412344075,
+  "jobId": 148691050294,
+  "schemaVersion": 1,
+  "status": "exact-source-and-dictionary-evidence-only",
+  "releaseReady": false,
+  "declarations": [
+    {
+      "name": "@citation-js/date",
+      "version": "0.5.1",
+      "declaredLicense": "MIT",
+      "upstreamGitBlob": "8d32665990029b24caa59defe80d30d84e90549d",
+      "lockIntegrity": "sha512-1iDKAZ4ie48PVhovsOXQ+C6o55dWJloXqtznnnKy6CltJBQLIuLLuUqa8zlIvma0ZigjVjgDUhnVaNU1MErtZw==",
+      "status": "declaration-verified-not-full-notice"
+    },
+    {
+      "name": "@citation-js/name",
+      "version": "0.4.2",
+      "declaredLicense": "MIT",
+      "upstreamGitBlob": "a941acf8ca46d8c5b0425320ed6493383b60452b",
+      "lockIntegrity": "sha512-brSPsjs2fOVzSnARLKu0qncn6suWjHVQtrqSUrnqyaRH95r/Ad4wPF5EsoWr+Dx8HzkCGb/ogmoAzfCsqlTwTQ==",
+      "status": "declaration-verified-not-full-notice"
+    },
+    {
+      "name": "brotli",
+      "version": "2.2.0",
+      "declaredLicense": "MIT",
+      "upstreamGitBlob": "3423788a099a3fa4911303214d1c09be7f2ef13f",
+      "lockIntegrity": "sha512-rgAdFn9g2B2bY1zSaojrjamA6aa7zrt8iFfGr4rziJv6aCg2CT5beDXo15vXv+tM3qRI6kiOPfZOUtfaLCK/8w==",
+      "status": "declaration-verified-not-full-notice"
+    }
+  ],
+  "documents": [
+    {
+      "file": "citation-js-project-LICENSE.md",
+      "gitBlob": "21e6a3f453bd141d8e4f2bb96656bd07704ab2ad",
+      "sha256": "f1b1ce790ec4a574930a32b6d684e0a69a3abe044655bc4ba2841ec12ad52705"
+    },
+    {
+      "file": "Apache-2.0.txt",
+      "gitBlob": "137069b823873b8bcf42979bcf8e9371052d26a2",
+      "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+    },
+    {
+      "file": "brotli-2.2.0-readme.md",
+      "gitBlob": "814cd3b47da338e7bcb9b90d5719782f80bdfc17",
+      "sha256": "ebc42f27ff08a10422a2c05110ec006baf9753a3b3e9531fa6f1e3d6d614e7f5"
+    }
+  ],
+  "sources": [
+    {
+      "path": "decompress.js",
+      "gitBlob": "92a91dea37dc377ad3c8077aeb897e383e2ea3fc",
+      "licenseHeader": null,
+      "status": "installed-source-blob-verified"
+    },
+    {
+      "path": "dec/bit_reader.js",
+      "gitBlob": "8f5b71c4d82da6954657e688cc955e99deec1890",
+      "licenseHeader": "Apache-2.0",
+      "status": "installed-source-blob-verified"
+    },
+    {
+      "path": "dec/context.js",
+      "gitBlob": "e161e377c1b4b24df51562f3ec53771b3c181492",
+      "licenseHeader": "Apache-2.0",
+      "status": "installed-source-blob-verified"
+    },
+    {
+      "path": "dec/decode.js",
+      "gitBlob": "6a5c11aa1f01261185d2c5f125cc2b643fce2eee",
+      "licenseHeader": "Apache-2.0",
+      "status": "installed-source-blob-verified"
+    },
+    {
+      "path": "dec/dictionary-browser.js",
+      "gitBlob": "da7ef6eec15ecd6656e4d184b14af5595046e139",
+      "licenseHeader": null,
+      "status": "installed-source-blob-verified"
+    },
+    {
+      "path": "dec/dictionary.js",
+      "gitBlob": "98a40e3c7bb578aa6316025bcba226e45e7d99cc",
+      "licenseHeader": "Apache-2.0",
+      "status": "installed-source-blob-verified"
+    },
+    {
+      "path": "dec/huffman.js",
+      "gitBlob": "589e80bfbb02439db83f6dfe0e1da2a5fff451d6",
+      "licenseHeader": null,
+      "status": "installed-source-blob-verified"
+    },
+    {
+      "path": "dec/prefix.js",
+      "gitBlob": "193275c199eb4e1de11214624a4266c7decc9317",
+      "licenseHeader": "Apache-2.0",
+      "status": "installed-source-blob-verified"
+    },
+    {
+      "path": "dec/streams.js",
+      "gitBlob": "2fde673b976520842fd203130d7b77ab722c3c0c",
+      "licenseHeader": null,
+      "status": "installed-source-blob-verified"
+    },
+    {
+      "path": "dec/transform.js",
+      "gitBlob": "9224e4e322d34b6ba021b8dd1dfbe5db0251e54f",
+      "licenseHeader": "Apache-2.0",
+      "status": "installed-source-blob-verified"
+    },
+    {
+      "path": "dec/dictionary-data.js",
+      "gitBlob": "3efce7e8b9c80631d938b5a6e75add0ceb422e59",
+      "licenseHeader": "Apache-2.0",
+      "status": "installed-source-blob-verified"
+    },
+    {
+      "path": "dec/dictionary.bin.js",
+      "gitBlob": "c8d162b905ef6c4eac9de2c85c50d9505c25f765",
+      "licenseHeader": null,
+      "status": "installed-source-blob-verified"
+    },
+    {
+      "path": "compress.c",
+      "gitBlob": "adb23534359e0ea40a400119a85339d51e6a3e23",
+      "licenseHeader": null,
+      "status": "upstream-build-source-not-in-installed-package"
+    },
+    {
+      "path": "compress.js",
+      "gitBlob": "1306d45df53a21cedd96dd6b19f46b802e81e3e7",
+      "licenseHeader": null,
+      "status": "installed-source-blob-verified"
+    }
+  ],
+  "dictionary": {
+    "compressedBytes": 51749,
+    "decodedBytes": 122784,
+    "sha256": "20e42eb1b511c21806d4d227d07e5dd06877d8ce7b3a817f378f313653f35c70",
+    "identical": true,
+    "sourceLicense": "Apache-2.0",
+    "sourceCopyright": "Copyright 2013 Google Inc. All Rights Reserved."
+  },
+  "limitations": [
+    "Not a runtime SBOM or full license clearance",
+    "Citation.js subpackage coverage and original Brotli MIT notice still require review"
+  ]
+}

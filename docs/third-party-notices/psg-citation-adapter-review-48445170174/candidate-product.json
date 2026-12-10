@@ -1,0 +1,333 @@
+{
+  "imports": [
+    {
+      "entry": {
+        "author": [
+          {
+            "family": "Rivera",
+            "given": "Elena"
+          },
+          {
+            "family": "Cruz",
+            "given": "Ana",
+            "non-dropping-particle": "de la"
+          }
+        ],
+        "citation-key": "trial1",
+        "container-title": "Policy Studies",
+        "DOI": "10.1234/example.2024",
+        "id": "fixture-bibtex",
+        "issued": {
+          "date-parts": [
+            [
+              2024
+            ]
+          ]
+        },
+        "language": "en-US",
+        "page": "11-29",
+        "title": "A study of governance",
+        "type": "article-journal",
+        "volume": "8"
+      },
+      "kind": "bibtex"
+    },
+    {
+      "entry": {
+        "author": [
+          {
+            "family": "Kim",
+            "given": "Minseo"
+          },
+          {
+            "family": "왕명"
+          }
+        ],
+        "citation-key": "trial2",
+        "id": "fixture-biblatex",
+        "issued": {
+          "date-parts": [
+            [
+              2024,
+              2,
+              29
+            ]
+          ]
+        },
+        "language": "en-US",
+        "publisher": "Example Press",
+        "title": "Public administration",
+        "type": "book"
+      },
+      "kind": "biblatex"
+    },
+    {
+      "entry": {
+        "author": [
+          {
+            "family": "Rivera",
+            "given": "Elena"
+          },
+          {
+            "family": "Kim",
+            "given": "Minseo"
+          }
+        ],
+        "container-title": "Institutional Studies",
+        "id": "fixture-ris",
+        "issued": {
+          "date-parts": [
+            [
+              2024
+            ]
+          ]
+        },
+        "language": "en-US",
+        "page": "11-29",
+        "title": "Administrative capacity",
+        "type": "article-journal"
+      },
+      "kind": "ris"
+    },
+    {
+      "entry": {
+        "author": [
+          {
+            "family": "王",
+            "given": "明"
+          },
+          {
+            "literal": "公共政策研究中心"
+          }
+        ],
+        "id": "fixture-csl-json",
+        "issued": {
+          "date-parts": [
+            [
+              2024,
+              2,
+              29
+            ]
+          ]
+        },
+        "language": "zh-CN",
+        "publisher": "研究出版社",
+        "title": "公共治理研究",
+        "type": "book"
+      },
+      "kind": "csl-json"
+    }
+  ],
+  "rendering": [
+    {
+      "bibliography": [
+        "\\[1\\] Rivera E，de la Cruz A. A study of governance\\[J/OL\\]. Policy Studies，2024，8：11-29. DOI:10.1234/example.2024.",
+        "\\[2\\] Kim M，왕명. Public administration\\[M\\]. Example Press，2024.",
+        "\\[3\\] Rivera E，Kim M. Administrative capacity\\[J\\]. Institutional Studies，2024：11-29.",
+        "\\[4\\] 王明，公共政策研究中心. 公共治理研究\\[M\\]. 研究出版社，2024."
+      ],
+      "chapters": [
+        [
+          "chapter",
+          "Evidence <sup>\\[1\\]</sup> and <sup>\\[2,3\\]</sup>. Research <sup>\\[4\\]</sup>."
+        ]
+      ],
+      "style": "gb2025-numeric"
+    },
+    {
+      "bibliography": [
+        "王明，公共政策研究中心，2024. 公共治理研究\\[M\\]. 研究出版社.",
+        "Kim M，왕명，2024. Public administration\\[M\\]. Example Press.",
+        "Rivera E，de la Cruz A，2024a. A study of governance\\[J/OL\\]. Policy Studies，8：11-29. DOI:10.1234/example.2024.",
+        "Rivera E，Kim M，2024b. Administrative capacity\\[J\\]. Institutional Studies，2024：11-29."
+      ],
+      "chapters": [
+        [
+          "chapter",
+          "Evidence （Rivera等，2024a） and （Kim等，2024；Rivera等，2024b）. Research （王等，2024）."
+        ]
+      ],
+      "style": "gb2025-author-date"
+    },
+    {
+      "bibliography": [
+        "\\[1\\] Rivera E，de la Cruz A. A study of governance\\[J/OL\\]. Policy Studies，2024，8：11-29. DOI:10.1234/example.2024.",
+        "\\[2\\] Kim M，왕명. Public administration\\[M\\]. Example Press，2024.",
+        "\\[3\\] Rivera E，Kim M. Administrative capacity\\[J\\]. Institutional Studies，2024：11-29.",
+        "\\[4\\] 王明，公共政策研究中心. 公共治理研究\\[M\\]. 研究出版社，2024."
+      ],
+      "chapters": [
+        [
+          "chapter",
+          "Evidence ^[Rivera E，de la Cruz A. A study of governance\\[J/OL\\]. Policy Studies，2024，8：15. DOI:10.1234/example.2024.] and ^[Kim M，왕명. Public administration\\[M\\]. Example Press，2024；Rivera E，Kim M. Administrative capacity\\[J\\]. Institutional Studies，2024：11-29.]. Research ^[王明，公共政策研究中心. 公共治理研究\\[M\\]. 研究出版社，2024.]."
+        ]
+      ],
+      "style": "gb2025-note"
+    },
+    {
+      "bibliography": [
+        "\\[1\\] RIVERA E, DE LA CRUZ A. A study of governance\\[J/OL\\]. Policy Studies, 2024, 8: 11-29. DOI:10.1234/example.2024.",
+        "\\[2\\] KIM M, 왕명. Public administration\\[M\\]. Example Press, 2024.",
+        "\\[3\\] RIVERA E, KIM M. Administrative capacity\\[J\\]. Institutional Studies, 2024: 11-29.",
+        "\\[4\\] 王明, 公共政策研究中心. 公共治理研究\\[M\\]. 研究出版社, 2024."
+      ],
+      "chapters": [
+        [
+          "chapter",
+          "Evidence <sup>\\[1\\]</sup> and <sup>\\[2,3\\]</sup>. Research <sup>\\[4\\]</sup>."
+        ]
+      ],
+      "style": "gb2015-numeric"
+    },
+    {
+      "bibliography": [
+        "王明, 公共政策研究中心, 2024. 公共治理研究\\[M\\]. 研究出版社.",
+        "KIM M, 왕명, 2024. Public administration\\[M\\]. Example Press.",
+        "RIVERA E, DE LA CRUZ A, 2024. A study of governance\\[J/OL\\]. Policy Studies, 8: 11-29. DOI:10.1234/example.2024.",
+        "RIVERA E, KIM M, 2024. Administrative capacity\\[J\\]. Institutional Studies: 11-29."
+      ],
+      "chapters": [
+        [
+          "chapter",
+          "Evidence (Rivera, de la Cruz, 2024) and (Kim等, 2024; Rivera, Kim, 2024). Research (王等, 2024)."
+        ]
+      ],
+      "style": "gb2015-author-date"
+    },
+    {
+      "bibliography": [
+        "\\[1\\] RIVERA E, DE LA CRUZ A. A study of governance\\[J/OL\\]. Policy Studies, 2024, 8: 11-29. DOI:10.1234/example.2024.",
+        "\\[2\\] KIM M, 왕명. Public administration\\[M\\]. Example Press, 2024.",
+        "\\[3\\] RIVERA E, KIM M. Administrative capacity\\[J\\]. Institutional Studies, 2024: 11-29.",
+        "\\[4\\] 王明, 公共政策研究中心. 公共治理研究\\[M\\]. 研究出版社, 2024."
+      ],
+      "chapters": [
+        [
+          "chapter",
+          "Evidence ^[RIVERA E, DE LA CRUZ A. A study of governance\\[J/OL\\]. Policy Studies, 2024, 8: 15. DOI:10.1234/example.2024.] and ^[KIM M, 왕명. Public administration\\[M\\]. Example Press, 2024; RIVERA E, KIM M. Administrative capacity\\[J\\]. Institutional Studies, 2024: 11-29.]. Research ^[王明, 公共政策研究中心. 公共治理研究\\[M\\]. 研究出版社, 2024.]."
+        ]
+      ],
+      "style": "gb2015-note"
+    },
+    {
+      "bibliography": [
+        "Kim, M., & 왕명. (2024). <i>Public administration</i>. Example Press.",
+        "Rivera, E., & de la Cruz, A. (2024). A study of governance. <i>Policy Studies</i>, <i>8</i>, 11–29. https://doi.org/10.1234/example.2024",
+        "Rivera, E., & Kim, M. (2024). Administrative capacity. <i>Institutional Studies</i>, 11–29.",
+        "王明 & 公共政策研究中心. (2024). <i>公共治理研究</i>. 研究出版社."
+      ],
+      "chapters": [
+        [
+          "chapter",
+          "Evidence (Rivera & de la Cruz, 2024, p. 15) and (Kim & 왕명, 2024; Rivera & Kim, 2024). Research (王 & 公共政策研究中心, 2024)."
+        ]
+      ],
+      "style": "apa"
+    },
+    {
+      "bibliography": [
+        "Kim, Minseo, and 왕명. <i>Public Administration</i>. Example Press, 2024.",
+        "Rivera, Elena, and Ana de la Cruz. “A Study of Governance.” <i>Policy Studies</i> 8 (2024): 11–29. https://doi.org/10.1234/example.2024.",
+        "Rivera, Elena, and Minseo Kim. “Administrative Capacity.” <i>Institutional Studies</i>, 2024, 11–29.",
+        "王明 and 公共政策研究中心. 公共治理研究. 研究出版社, 2024."
+      ],
+      "chapters": [
+        [
+          "chapter",
+          "Evidence ^[Elena Rivera and Ana de la Cruz, “A Study of Governance,” <i>Policy Studies</i> 8 (2024): 15, https://doi.org/10.1234/example.2024.] and ^[Minseo Kim and 왕명, <i>Public Administration</i> (Example Press, 2024); Elena Rivera and Minseo Kim, “Administrative Capacity,” <i>Institutional Studies</i>, 2024, 11–29.]. Research ^[王明 and 公共政策研究中心, 公共治理研究 (研究出版社, 2024).]."
+        ]
+      ],
+      "style": "chicago-notes"
+    },
+    {
+      "bibliography": [
+        "Kim, Minseo, and 왕명. 2024. <i>Public Administration</i>. Example Press.",
+        "Rivera, Elena, and Ana de la Cruz. 2024. “A Study of Governance.” <i>Policy Studies</i> 8: 11–29. https://doi.org/10.1234/example.2024.",
+        "Rivera, Elena, and Minseo Kim. 2024. “Administrative Capacity.” <i>Institutional Studies</i>, 11–29.",
+        "王明 and 公共政策研究中心. 2024. 公共治理研究. 研究出版社."
+      ],
+      "chapters": [
+        [
+          "chapter",
+          "Evidence (Rivera and de la Cruz 2024, 15) and (Kim and 왕명 2024; Rivera and Kim 2024). Research (王 and 公共政策研究中心 2024)."
+        ]
+      ],
+      "style": "chicago-author-date"
+    },
+    {
+      "bibliography": [
+        "Kim, Minseo, and 왕명. <i>Public Administration</i>. Example Press, 2024.",
+        "Rivera, Elena, and Ana de la Cruz. “A Study of Governance.” <i>Policy Studies</i>, vol. 8, 2024, pp. 11–29, https://doi.org/10.1234/example.2024.",
+        "Rivera, Elena, and Minseo Kim. “Administrative Capacity.” <i>Institutional Studies</i>, 2024, pp. 11–29.",
+        "王明 and 公共政策研究中心. 公共治理研究. 研究出版社, 2024."
+      ],
+      "chapters": [
+        [
+          "chapter",
+          "Evidence (Rivera and de la Cruz 15) and (Kim and 왕명; Rivera and Kim). Research (王 and 公共政策研究中心)."
+        ]
+      ],
+      "style": "mla"
+    },
+    {
+      "bibliography": [
+        "1. Rivera E, de la Cruz A. A study of governance. <i>Policy Studies</i>. 2024;8:11-29. doi:10.1234/example.2024",
+        "2. Kim M, 왕명. <i>Public Administration</i>. Example Press; 2024.",
+        "3. Rivera E, Kim M. Administrative capacity. <i>Institutional Studies</i>. Published online 2024:11-29.",
+        "4. 王明, 公共政策研究中心. 公共治理研究. 研究出版社; 2024."
+      ],
+      "chapters": [
+        [
+          "chapter",
+          "Evidence <sup>1(p15)</sup> and <sup>2,3</sup>. Research <sup>4</sup>."
+        ]
+      ],
+      "style": "ama"
+    },
+    {
+      "bibliography": [
+        "Kim, M. and 왕명 (2024) <i>Public administration</i>. Example Press.",
+        "Rivera, E. and de la Cruz, A. (2024) “A study of governance,” <i>Policy Studies</i>, 8, pp. 11–29. Available at: https://doi.org/10.1234/example.2024.",
+        "Rivera, E. and Kim, M. (2024) “Administrative capacity,” <i>Institutional Studies</i>, pp. 11–29.",
+        "王明 and 公共政策研究中心 (2024) 公共治理研究. 研究出版社."
+      ],
+      "chapters": [
+        [
+          "chapter",
+          "Evidence (Rivera and de la Cruz, 2024, p. 15) and (Kim and 왕명, 2024; Rivera and Kim, 2024). Research (王 and 公共政策研究中心, 2024)."
+        ]
+      ],
+      "style": "harvard"
+    },
+    {
+      "bibliography": [
+        "1. Rivera E, de la Cruz A. A study of governance. Policy Studies. 2024;8:11–29. doi:10.1234/example.2024",
+        "2. Kim M, 왕명. Public administration. Example Press; 2024.",
+        "3. Rivera E, Kim M. Administrative capacity. Institutional Studies. 2024;11–29.",
+        "4. 王明, 公共政策研究中心. 公共治理研究. 研究出版社; 2024."
+      ],
+      "chapters": [
+        [
+          "chapter",
+          "Evidence (1) and (2,3). Research (4)."
+        ]
+      ],
+      "style": "vancouver"
+    },
+    {
+      "bibliography": [
+        "\\[1\\] E. Rivera and A. de la Cruz, “A study of governance,” <i>Policy Studies</i>, vol. 8, pp. 11–29, 2024, doi: 10.1234/example.2024.",
+        "\\[2\\] M. Kim and 왕명, <i>Public administration</i>. Example Press, 2024.",
+        "\\[3\\] E. Rivera and M. Kim, “Administrative capacity,” <i>Institutional Studies</i>, pp. 11–29, 2024.",
+        "\\[4\\] 王明 and 公共政策研究中心, 公共治理研究. 研究出版社, 2024."
+      ],
+      "chapters": [
+        [
+          "chapter",
+          "Evidence \\[1, p. 15\\] and \\[2\\], \\[3\\]. Research \\[4\\]."
+        ]
+      ],
+      "style": "ieee"
+    }
+  ]
+}

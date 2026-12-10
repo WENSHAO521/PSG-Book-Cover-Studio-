@@ -16,7 +16,7 @@ import { checkFonts, fontUsages, missingCustomFonts, parseFontRefs } from '../sr
 import { bookClass, bookVars } from '../src/interior/engine';
 import { defaultInterior } from '../src/core/interior';
 import { createProject } from '../src/core/project';
-import { decompress } from 'brotli/decompress';
+import { brotliDecompressSync as decompress } from 'node:zlib';
 
 const root = process.cwd();
 const read = (f: string) => readFileSync(resolve(root, f), 'utf8');

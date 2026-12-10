@@ -1,0 +1,543 @@
+{
+  "schemaVersion": 1,
+  "status": "exact-citation-subpackage-source-review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "packages": [
+    {
+      "name": "@citation-js/date",
+      "version": "0.5.1",
+      "declaredLicense": "MIT",
+      "authorsMetadata": "Lars Willighagen",
+      "sourceCommit": "fb39b251c731bb08cba64ea5e93e3b1adcf06d86",
+      "registryGitHead": "fb39b251c731bb08cba64ea5e93e3b1adcf06d86",
+      "npmIntegrity": "sha512-1iDKAZ4ie48PVhovsOXQ+C6o55dWJloXqtznnnKy6CltJBQLIuLLuUqa8zlIvma0ZigjVjgDUhnVaNU1MErtZw==",
+      "npmSha256": "fdef4b3882a7d9ecc2c26bef2e3cb12d40e89525eb666df6e5753e171dfc63c8",
+      "npm": {
+        "files": [
+          {
+            "path": "README.md",
+            "sha256": "4493a67348f81f07a2590c767a3f97565796d98218d3b750779f2184c714d1ab",
+            "gitBlob": "ce057cdda902cd2cccdb962b9549a20521e34324",
+            "bytes": 1692
+          },
+          {
+            "path": "lib/formats/edtf.js",
+            "sha256": "5257de62ed8ab85e130dabb33c7dff8cc691284aa68dc124d94b2e2e554ab7f1",
+            "gitBlob": "5bb6bd42c9e1b6732910f9f8b3d75fa170705a0e",
+            "bytes": 2453
+          },
+          {
+            "path": "lib/index.js",
+            "sha256": "2a3ac395032956dba0c178b9947ceafbd979276a52c63825bc0be1602510d935",
+            "gitBlob": "3a9edeb14ed6c56f62880dc18188e680e9e34099",
+            "bytes": 538
+          },
+          {
+            "path": "lib/input.js",
+            "sha256": "49f1197bd4e922121a1a83005a019d64db92869598e772557dbe50f3f34ce1a2",
+            "gitBlob": "16a92f562143c6860020016119437067e10f7806",
+            "bytes": 7042
+          },
+          {
+            "path": "lib/output.js",
+            "sha256": "20012c2a6b71ad179f34f407409991213b73c790ce47191840c914e94b97dc2f",
+            "gitBlob": "43a0547401b522c3f298b3d4fe65f8aa39546b40",
+            "bytes": 796
+          },
+          {
+            "path": "package.json",
+            "sha256": "89fb8db9817361a739762858252cbac6821fc2e5391a6e5dbe1500bbb524177e",
+            "gitBlob": "8d32665990029b24caa59defe80d30d84e90549d",
+            "bytes": 1405
+          }
+        ],
+        "noticePathCandidates": [],
+        "sourceLineCandidates": []
+      },
+      "source": {
+        "files": [
+          {
+            "path": ".github/workflows/build.yml",
+            "sha256": "e5569387e07b9fe348587794536a7611d52cff6d43d2b8401d45b827b0d6b983",
+            "gitBlob": "43d8907d4e3950fe667d4b67b704af523ebed831",
+            "bytes": 472
+          },
+          {
+            "path": ".gitignore",
+            "sha256": "7ee614673151a130dbb18a91cc74aefaaa0a83e13ed85010c4b3f1f0498cc8fc",
+            "gitBlob": "3ec306bb92730fcb6603070759db0b2c85403a37",
+            "bytes": 80
+          },
+          {
+            "path": "CHANGELOG.md",
+            "sha256": "4df2f33471a56f94eeb1e69037baf72d5bfb2fe5f8c6c5e531df09e3468a5d2b",
+            "gitBlob": "3c5a0ab9262f86b4334ef9af404abeb54e60162f",
+            "bytes": 1864
+          },
+          {
+            "path": "README.md",
+            "sha256": "4493a67348f81f07a2590c767a3f97565796d98218d3b750779f2184c714d1ab",
+            "gitBlob": "ce057cdda902cd2cccdb962b9549a20521e34324",
+            "bytes": 1692
+          },
+          {
+            "path": "babel.config.js",
+            "sha256": "9aff51e08eebe0419a8ec2bf80de9d152f17299717ae2035219e61530aecbcde",
+            "gitBlob": "3192e9c2795cf1fd91b107b75f892c706f0a535a",
+            "bytes": 206
+          },
+          {
+            "path": "package-lock.json",
+            "sha256": "842520fd6d824838281969b4e23d83aa79f9e09907c79e1f15b6faae2cff9416",
+            "gitBlob": "303af1a2e38a006f2b55c29c5620dcf307224b2f",
+            "bytes": 519013
+          },
+          {
+            "path": "package.json",
+            "sha256": "89fb8db9817361a739762858252cbac6821fc2e5391a6e5dbe1500bbb524177e",
+            "gitBlob": "8d32665990029b24caa59defe80d30d84e90549d",
+            "bytes": 1405
+          },
+          {
+            "path": "src/index.js",
+            "sha256": "bbd2413e9cd24dabed41536cba8a6f51d343054e783b7dce62e426696ffa75bd",
+            "gitBlob": "8a3631a7d0788ead9bf1f7d83853b80133276b63",
+            "bytes": 88
+          },
+          {
+            "path": "src/input.js",
+            "sha256": "029f92cd22bf4bfd996d0c5ffc7450cf55e2529635d5f0e2f85761dd491a6be7",
+            "gitBlob": "3f873783afc9476996b34a6087d8707576e815f0",
+            "bytes": 10627
+          },
+          {
+            "path": "src/output.js",
+            "sha256": "71c292a8ecf563b9838f1e6517cba947929e4f8d0cecc94fb7bf3fb5bdb72e03",
+            "gitBlob": "5e710f9a86e593d59ba2eaeef0395b96efd6b757",
+            "bytes": 952
+          },
+          {
+            "path": "test/input.spec.js",
+            "sha256": "d0c6360171d244dc458b8016a529765f2cdaa4e3206a9f9c92f9e43e9f9b8c60",
+            "gitBlob": "a623ac584fdc3b41ec95c0813472544249bb34ba",
+            "bytes": 8201
+          },
+          {
+            "path": "test/output.spec.js",
+            "sha256": "baa146e9e75da1869b52dc82cafb6bd1978be6153e6651b0617f8d6b6a776133",
+            "gitBlob": "5a203c2a0e239ac50a6328b9d396fda859985b1a",
+            "bytes": 823
+          }
+        ],
+        "noticePathCandidates": [],
+        "sourceLineCandidates": [
+          {
+            "path": "package-lock.json",
+            "line": 6879,
+            "text": "    \"node_modules/spdx-correct\": {"
+          },
+          {
+            "path": "package-lock.json",
+            "line": 6881,
+            "text": "      \"resolved\": \"https://registry.npmjs.org/spdx-correct/-/spdx-correct-3.1.1.tgz\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 6885,
+            "text": "        \"spdx-expression-parse\": \"^3.0.0\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 6886,
+            "text": "        \"spdx-license-ids\": \"^3.0.0\""
+          },
+          {
+            "path": "package-lock.json",
+            "line": 6889,
+            "text": "    \"node_modules/spdx-exceptions\": {"
+          },
+          {
+            "path": "package-lock.json",
+            "line": 6891,
+            "text": "      \"resolved\": \"https://registry.npmjs.org/spdx-exceptions/-/spdx-exceptions-2.3.0.tgz\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 6895,
+            "text": "    \"node_modules/spdx-expression-parse\": {"
+          },
+          {
+            "path": "package-lock.json",
+            "line": 6897,
+            "text": "      \"resolved\": \"https://registry.npmjs.org/spdx-expression-parse/-/spdx-expression-parse-3.0.1.tgz\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 6901,
+            "text": "        \"spdx-exceptions\": \"^2.1.0\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 6902,
+            "text": "        \"spdx-license-ids\": \"^3.0.0\""
+          },
+          {
+            "path": "package-lock.json",
+            "line": 6905,
+            "text": "    \"node_modules/spdx-license-ids\": {"
+          },
+          {
+            "path": "package-lock.json",
+            "line": 6907,
+            "text": "      \"resolved\": \"https://registry.npmjs.org/spdx-license-ids/-/spdx-license-ids-3.0.11.tgz\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 7453,
+            "text": "        \"spdx-correct\": \"^3.0.0\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 7454,
+            "text": "        \"spdx-expression-parse\": \"^3.0.0\""
+          },
+          {
+            "path": "package-lock.json",
+            "line": 12819,
+            "text": "    \"spdx-correct\": {"
+          },
+          {
+            "path": "package-lock.json",
+            "line": 12821,
+            "text": "      \"resolved\": \"https://registry.npmjs.org/spdx-correct/-/spdx-correct-3.1.1.tgz\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 12825,
+            "text": "        \"spdx-expression-parse\": \"^3.0.0\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 12826,
+            "text": "        \"spdx-license-ids\": \"^3.0.0\""
+          },
+          {
+            "path": "package-lock.json",
+            "line": 12829,
+            "text": "    \"spdx-exceptions\": {"
+          },
+          {
+            "path": "package-lock.json",
+            "line": 12831,
+            "text": "      \"resolved\": \"https://registry.npmjs.org/spdx-exceptions/-/spdx-exceptions-2.3.0.tgz\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 12835,
+            "text": "    \"spdx-expression-parse\": {"
+          },
+          {
+            "path": "package-lock.json",
+            "line": 12837,
+            "text": "      \"resolved\": \"https://registry.npmjs.org/spdx-expression-parse/-/spdx-expression-parse-3.0.1.tgz\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 12841,
+            "text": "        \"spdx-exceptions\": \"^2.1.0\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 12842,
+            "text": "        \"spdx-license-ids\": \"^3.0.0\""
+          },
+          {
+            "path": "package-lock.json",
+            "line": 12845,
+            "text": "    \"spdx-license-ids\": {"
+          },
+          {
+            "path": "package-lock.json",
+            "line": 12847,
+            "text": "      \"resolved\": \"https://registry.npmjs.org/spdx-license-ids/-/spdx-license-ids-3.0.11.tgz\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 13247,
+            "text": "        \"spdx-correct\": \"^3.0.0\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 13248,
+            "text": "        \"spdx-expression-parse\": \"^3.0.0\""
+          }
+        ]
+      },
+      "noticeScope": "pending-manual-interpretation"
+    },
+    {
+      "name": "@citation-js/name",
+      "version": "0.4.2",
+      "declaredLicense": "MIT",
+      "authorsMetadata": "Lars Willighagen",
+      "sourceCommit": "5f9c40db372eec65913344e8b6815be4de3c26ca",
+      "registryGitHead": "5f9c40db372eec65913344e8b6815be4de3c26ca",
+      "npmIntegrity": "sha512-brSPsjs2fOVzSnARLKu0qncn6suWjHVQtrqSUrnqyaRH95r/Ad4wPF5EsoWr+Dx8HzkCGb/ogmoAzfCsqlTwTQ==",
+      "npmSha256": "bbddb92a93f8a1ff3f10f661e004570c7a760c6d4caabad471aadfef6ea79ab5",
+      "npm": {
+        "files": [
+          {
+            "path": "CHANGELOG.md",
+            "sha256": "617360565d91f5b5101c281c42bbc2ca2b6a99d246a8b834415c5bae231f8424",
+            "gitBlob": "181495e700c25ef7f03f2e5dbd5d32723b4042a6",
+            "bytes": 2142
+          },
+          {
+            "path": "README.md",
+            "sha256": "5c4a5fda47d0013a9f2957c4ea31062e3d157c530f7c59d24ec11549480e68f5",
+            "gitBlob": "52c3e96f86e31cac8557bb6117d4363df22d9059",
+            "bytes": 624
+          },
+          {
+            "path": "lib/index.js",
+            "sha256": "594efd4f14be68b78d377f65b60a58c7f6cf3d15ca921bf0d78d18e65cc1387f",
+            "gitBlob": "f440363c7b4d40a260aa4116493260192ae6e109",
+            "bytes": 538
+          },
+          {
+            "path": "lib/input.js",
+            "sha256": "d3819e0f563343f0a77c35d8a9da7c92a38316dac3877097e3d55d6a0edf80fd",
+            "gitBlob": "c5c023fb869e7f491263d4b3ffb36630264327f2",
+            "bytes": 15246
+          },
+          {
+            "path": "lib/output.js",
+            "sha256": "f9a38d86cccb3fb3b71f8379c896004fe2f3e47e3d75c28c42baf6a4c408bd17",
+            "gitBlob": "6e3646f38ebaff51c04a4c196432eacbeb8f664a",
+            "bytes": 793
+          },
+          {
+            "path": "package.json",
+            "sha256": "5ba1d4bd15654047c36e7b45c3fbf43711d5f60dfa16a686cecc3b72dffb32a0",
+            "gitBlob": "a941acf8ca46d8c5b0425320ed6493383b60452b",
+            "bytes": 1454
+          }
+        ],
+        "noticePathCandidates": [],
+        "sourceLineCandidates": []
+      },
+      "source": {
+        "files": [
+          {
+            "path": ".gitignore",
+            "sha256": "7ee614673151a130dbb18a91cc74aefaaa0a83e13ed85010c4b3f1f0498cc8fc",
+            "gitBlob": "3ec306bb92730fcb6603070759db0b2c85403a37",
+            "bytes": 80
+          },
+          {
+            "path": ".travis.yml",
+            "sha256": "ee1a8c506ca2b56459072b961d3657e79360d980bb9ace72ac88fda57d847c17",
+            "gitBlob": "87831089a3153bb7f5e208a76eebc5b2a8a36705",
+            "bytes": 192
+          },
+          {
+            "path": "CHANGELOG.md",
+            "sha256": "617360565d91f5b5101c281c42bbc2ca2b6a99d246a8b834415c5bae231f8424",
+            "gitBlob": "181495e700c25ef7f03f2e5dbd5d32723b4042a6",
+            "bytes": 2142
+          },
+          {
+            "path": "README.md",
+            "sha256": "5c4a5fda47d0013a9f2957c4ea31062e3d157c530f7c59d24ec11549480e68f5",
+            "gitBlob": "52c3e96f86e31cac8557bb6117d4363df22d9059",
+            "bytes": 624
+          },
+          {
+            "path": "babel.config.js",
+            "sha256": "2f872173f4da38d6d90d799d8220d8a2c989114d9119467c0ed864f694549a42",
+            "gitBlob": "6aa45d96d2e96294173559901fe430e76e99160b",
+            "bytes": 300
+          },
+          {
+            "path": "package-lock.json",
+            "sha256": "a72bd5b2edb5c13a48323f67dc3ce22beb7a808f0ae4a9a796c9670d1d4f6f5d",
+            "gitBlob": "ffd2546f90837cc6cb77085e22e21b978de88443",
+            "bytes": 218430
+          },
+          {
+            "path": "package.json",
+            "sha256": "5ba1d4bd15654047c36e7b45c3fbf43711d5f60dfa16a686cecc3b72dffb32a0",
+            "gitBlob": "a941acf8ca46d8c5b0425320ed6493383b60452b",
+            "bytes": 1454
+          },
+          {
+            "path": "src/index.js",
+            "sha256": "bbd2413e9cd24dabed41536cba8a6f51d343054e783b7dce62e426696ffa75bd",
+            "gitBlob": "8a3631a7d0788ead9bf1f7d83853b80133276b63",
+            "bytes": 88
+          },
+          {
+            "path": "src/input.js",
+            "sha256": "9fa3e9be995ce85b7bcece9fabf2a0a11ec35a9a13c5fdb57d3a534fc3922566",
+            "gitBlob": "78c9031a6693763249f3b4a75aa0d2bfb6444dd2",
+            "bytes": 5787
+          },
+          {
+            "path": "src/output.js",
+            "sha256": "925bd5af1972345126689745a19dc241a9889013ffbd6585d9732c9c9c3d3669",
+            "gitBlob": "7abef54d505bdef20341db59ac13795138e3b5ec",
+            "bytes": 859
+          },
+          {
+            "path": "test/format/001.json",
+            "sha256": "6b7e7e551bc21c6dd984ac6098e72be2cbdc7e9f955e5048fefb75e1a1ae15a7",
+            "gitBlob": "250df9995e0fca07951423911448bf91f3401e7f",
+            "bytes": 103
+          },
+          {
+            "path": "test/parse/001.json",
+            "sha256": "6f883b89665405c4b1d80126c2d9d2c2a3be04b020952cf1c853cc6d4e82e67e",
+            "gitBlob": "b95018378fabcc879db69a29af8529cc30c0fcb0",
+            "bytes": 115
+          },
+          {
+            "path": "test/suite.js",
+            "sha256": "67845da0828786f27b60dd9911081ef990428ba672862f163efbebf4f73dc972",
+            "gitBlob": "86c5b493ee3ae717cd823efb7e90be9dc7608c53",
+            "bytes": 903
+          }
+        ],
+        "noticePathCandidates": [],
+        "sourceLineCandidates": [
+          {
+            "path": "package-lock.json",
+            "line": 4695,
+            "text": "        \"spdx-correct\": {"
+          },
+          {
+            "path": "package-lock.json",
+            "line": 4700,
+            "text": "            \"spdx-expression-parse\": \"^3.0.0\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 4701,
+            "text": "            \"spdx-license-ids\": \"^3.0.0\""
+          },
+          {
+            "path": "package-lock.json",
+            "line": 4704,
+            "text": "        \"spdx-exceptions\": {"
+          },
+          {
+            "path": "package-lock.json",
+            "line": 4709,
+            "text": "        \"spdx-expression-parse\": {"
+          },
+          {
+            "path": "package-lock.json",
+            "line": 4714,
+            "text": "            \"spdx-exceptions\": \"^2.1.0\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 4715,
+            "text": "            \"spdx-license-ids\": \"^3.0.0\""
+          },
+          {
+            "path": "package-lock.json",
+            "line": 4718,
+            "text": "        \"spdx-license-ids\": {"
+          },
+          {
+            "path": "package-lock.json",
+            "line": 4810,
+            "text": "            \"spdx-correct\": \"^3.0.0\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 4811,
+            "text": "            \"spdx-expression-parse\": \"^3.0.0\""
+          },
+          {
+            "path": "package-lock.json",
+            "line": 5811,
+            "text": "    \"spdx-correct\": {"
+          },
+          {
+            "path": "package-lock.json",
+            "line": 5813,
+            "text": "      \"resolved\": \"https://registry.npmjs.org/spdx-correct/-/spdx-correct-3.1.0.tgz\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 5817,
+            "text": "        \"spdx-expression-parse\": \"^3.0.0\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 5818,
+            "text": "        \"spdx-license-ids\": \"^3.0.0\""
+          },
+          {
+            "path": "package-lock.json",
+            "line": 5821,
+            "text": "    \"spdx-exceptions\": {"
+          },
+          {
+            "path": "package-lock.json",
+            "line": 5823,
+            "text": "      \"resolved\": \"https://registry.npmjs.org/spdx-exceptions/-/spdx-exceptions-2.2.0.tgz\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 5827,
+            "text": "    \"spdx-expression-parse\": {"
+          },
+          {
+            "path": "package-lock.json",
+            "line": 5829,
+            "text": "      \"resolved\": \"https://registry.npmjs.org/spdx-expression-parse/-/spdx-expression-parse-3.0.0.tgz\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 5833,
+            "text": "        \"spdx-exceptions\": \"^2.1.0\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 5834,
+            "text": "        \"spdx-license-ids\": \"^3.0.0\""
+          },
+          {
+            "path": "package-lock.json",
+            "line": 5837,
+            "text": "    \"spdx-license-ids\": {"
+          },
+          {
+            "path": "package-lock.json",
+            "line": 5839,
+            "text": "      \"resolved\": \"https://registry.npmjs.org/spdx-license-ids/-/spdx-license-ids-3.0.3.tgz\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 6240,
+            "text": "        \"spdx-correct\": \"^3.0.0\","
+          },
+          {
+            "path": "package-lock.json",
+            "line": 6241,
+            "text": "        \"spdx-expression-parse\": \"^3.0.0\""
+          }
+        ]
+      },
+      "noticeScope": "pending-manual-interpretation"
+    }
+  ],
+  "limitations": [
+    "An MIT declaration and author metadata do not by themselves identify a complete copyright notice.",
+    "A separate repository's MIT text is not automatically applicable.",
+    "No upstream code execution, publication, or license clearance."
+  ]
+}

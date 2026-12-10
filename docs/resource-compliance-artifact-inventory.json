@@ -1,0 +1,1929 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-10",
+  "repository": "WENSHAO521/PSG-Book-Cover-Studio-",
+  "endpoint": "GitHub Actions artifacts, pages 1–6, 100/page",
+  "reportedTotal": 506,
+  "uniqueRecords": 506,
+  "notMarkedExpired": 506,
+  "expired": 0,
+  "priorityBuildCount": 206,
+  "heuristicReviewCount": 380,
+  "countsByName": {
+    "readme-160-rendered-figures": 1,
+    "eci-license-document-locators": 1,
+    "icc-157-native-cmyk-parity": 1,
+    "icc-157-merged-base-browser-evidence": 2,
+    "retired-eci-license-inventory": 1,
+    "pr156-local-runtime": 2,
+    "icc-157-nine-output-evidence": 1,
+    "fontsource-catalog-159-browser-evidence": 2,
+    "icc-color-center-screenshots": 1,
+    "icc-157-output-evidence": 1,
+    "fontsource-catalog-159": 1,
+    "icc-157-nine-ui-evidence": 1,
+    "pr156-synthetic-print-specimens": 1,
+    "pr156-final-regression": 1,
+    "icc-157-full-sheet-evidence": 1,
+    "international-fit-summary": 1,
+    "pr156-main-integration": 1,
+    "ui-form-rhythm-desktop": 1,
+    "pr156-full-size-diagnostics": 4,
+    "icc-157-fogra-fit-summary": 1,
+    "icc-157-numerical-evidence": 1,
+    "icc-157-international-proof": 1,
+    "reference-metadata-only": 1,
+    "pr156-test-diagnostics": 1,
+    "ui-form-rhythm-mobile": 1,
+    "ui-overflow-desktop-screenshots": 2,
+    "ui-overflow-mobile-screenshots": 2,
+    "ui-overflow-verification-screenshots": 2,
+    "dependency-major-combined": 6,
+    "dependency-compatible-candidate": 11,
+    "lcms-runtime-proof": 1,
+    "dependency-major-vitest": 8,
+    "font-registry-verified-candidates": 24,
+    "lcms-runtime-candidate": 3,
+    "dependency-major-katex": 8,
+    "dependency-audit-reports": 18,
+    "font-registry-application-proofs": 18,
+    "studio-regression-failures-1": 8,
+    "studio-regression-failures-3": 5,
+    "studio-regression-failures-2": 6,
+    "studio-regression-failures-4": 3,
+    "copyright-page-proofs": 139,
+    "studio-performance-evidence": 5,
+    "PSG-Book-Cover-Studio-build": 202,
+    "PSG-Book-Cover-Studio-0.2.0-build": 4
+  },
+  "priorityBuildRecords": [
+    {
+      "id": 15232461038,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122510618,
+      "createdAt": "2026-11-27T21:19:13Z",
+      "expiresAt": "2027-02-25T21:17:17Z",
+      "headSha": "248c08964d807d7cbd431bf728d9e5730b496475",
+      "digest": "sha256:e2237d375ff9dde29ec0ec16d6f3823985fce62f19f911ea2efb4706c64d0ebb"
+    },
+    {
+      "id": 15232337054,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122508408,
+      "createdAt": "2026-11-27T21:19:14Z",
+      "expiresAt": "2027-02-25T21:17:13Z",
+      "headSha": "248c08964d807d7cbd431bf728d9e5730b496475",
+      "digest": "sha256:6315f718fa10519027957db3736f84be5100c2ea0b95de33eda7ed254fbd7ac9"
+    },
+    {
+      "id": 15221456380,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122510423,
+      "createdAt": "2026-11-27T17:32:48Z",
+      "expiresAt": "2027-02-25T17:31:18Z",
+      "headSha": "50a6d07977726dd02daaf49136e2f2f56f3a854f",
+      "digest": "sha256:d6881ff0d537854ce53fade428079b1c283d43f3ee9ddca210e3aa0ae4ca4ca8"
+    },
+    {
+      "id": 15221402542,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122508348,
+      "createdAt": "2026-11-27T17:40:20Z",
+      "expiresAt": "2027-02-25T17:38:22Z",
+      "headSha": "2fa944ed8e3f863fdc32b869ca104928d0754094",
+      "digest": "sha256:4ebe93e25f877300b2867e868a0d03a33df7f879b506fa1c7a40de3094a2d328"
+    },
+    {
+      "id": 15221041449,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122510423,
+      "createdAt": "2026-11-27T17:32:02Z",
+      "expiresAt": "2027-02-25T17:30:02Z",
+      "headSha": "6ac13cb61c225084f8a983fddadc230d8121ed14",
+      "digest": "sha256:e9d767a1a6f934ef3bedf07327a098c9c05c96964fe8a76a0358812d4405e52b"
+    },
+    {
+      "id": 15220932313,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122510423,
+      "createdAt": "2026-11-27T17:35:16Z",
+      "expiresAt": "2027-02-25T17:33:33Z",
+      "headSha": "d9eb0cf6a72af9ff32d7408c2f2102bc1a27e0cc",
+      "digest": "sha256:29f3f21b4a368a8f80cbf9cea123629dfabd50637f62f05e80e85fbc6318e67e"
+    },
+    {
+      "id": 15220237957,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122510423,
+      "createdAt": "2026-11-27T17:33:13Z",
+      "expiresAt": "2027-02-25T17:31:14Z",
+      "headSha": "50a6d07977726dd02daaf49136e2f2f56f3a854f",
+      "digest": "sha256:5e707c894dc9f0603b630746b9e1d26f81987fc6c7fbf8ad5a9afbd3d0afac5b"
+    },
+    {
+      "id": 15220207614,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122510423,
+      "createdAt": "2026-11-27T17:31:49Z",
+      "expiresAt": "2027-02-25T17:30:06Z",
+      "headSha": "6ac13cb61c225084f8a983fddadc230d8121ed14",
+      "digest": "sha256:8fab29445c1b50e09ca7892eed0b4280e882d31bd34eda2317df11c7aac3d279"
+    },
+    {
+      "id": 15220193989,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122510521,
+      "createdAt": "2026-11-27T17:40:36Z",
+      "expiresAt": "2027-02-25T17:38:38Z",
+      "headSha": "2fa944ed8e3f863fdc32b869ca104928d0754094",
+      "digest": "sha256:0aaf0dc77dde13ef59e01588985713ae7402f88959f262fa9b0fab444c258a0c"
+    },
+    {
+      "id": 15219769677,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122507844,
+      "createdAt": "2026-11-27T17:19:52Z",
+      "expiresAt": "2027-02-25T17:17:51Z",
+      "headSha": "e01585580876aef4889a2e799fd4804b306b3f46",
+      "digest": "sha256:c1e9ae496e0406371f1625da52529f22d493cc1412a1c7b202ae511e3ad76c20"
+    },
+    {
+      "id": 15219679731,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122507844,
+      "createdAt": "2026-11-27T17:19:41Z",
+      "expiresAt": "2027-02-25T17:18:11Z",
+      "headSha": "e01585580876aef4889a2e799fd4804b306b3f46",
+      "digest": "sha256:fe830ee6de72ac0376ab457f7b7de648aafb24527434709e2173ec1f935ccb3d"
+    },
+    {
+      "id": 15219455329,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122508234,
+      "createdAt": "2026-11-27T16:52:13Z",
+      "expiresAt": "2027-02-25T16:50:33Z",
+      "headSha": "832fd9ce8c9094e0b110a2fc66fb15733d141d66",
+      "digest": "sha256:ac03bae92a9f3ac38e66d17565d7b446e259ec01531d9bfcdbc1f488a4365e01"
+    },
+    {
+      "id": 15219400376,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122507460,
+      "createdAt": "2026-11-27T16:52:33Z",
+      "expiresAt": "2027-02-25T16:50:30Z",
+      "headSha": "832fd9ce8c9094e0b110a2fc66fb15733d141d66",
+      "digest": "sha256:e7d235b92b0861dd088e5190175f6a487a2496ec6880b033281b2877ca1f04f9"
+    },
+    {
+      "id": 15218880316,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122507420,
+      "createdAt": "2026-11-27T16:51:12Z",
+      "expiresAt": "2027-02-25T16:49:30Z",
+      "headSha": "81e0dc73a92598407ca431ed5294c23841745df4",
+      "digest": "sha256:fcc57354d87b99e7139e9e6195f182d6006c1450d888c040d4672a432ebdb6d8"
+    },
+    {
+      "id": 15218651274,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122508234,
+      "createdAt": "2026-11-27T16:56:50Z",
+      "expiresAt": "2027-02-25T16:55:03Z",
+      "headSha": "1c4c6ed0d920465402cdfa34f38a7dfc52ca92e2",
+      "digest": "sha256:76d35cacadd67e81a5f36fec438669ac5b4873f8966fc9f187885099d51c0688"
+    },
+    {
+      "id": 15218056436,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122508194,
+      "createdAt": "2026-11-27T16:51:18Z",
+      "expiresAt": "2027-02-25T16:49:33Z",
+      "headSha": "81e0dc73a92598407ca431ed5294c23841745df4",
+      "digest": "sha256:2f863ba9c459ebb53fa038e4e4bf612f48fdd9e3a13b5402e2420c3aca675851"
+    },
+    {
+      "id": 15216950205,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122493219,
+      "createdAt": "2026-11-27T16:39:21Z",
+      "expiresAt": "2027-02-25T16:37:12Z",
+      "headSha": "7ed287daab5b36f578c35ae07e3f4c9a0183b0ff",
+      "digest": "sha256:b6f61aa197fe27e6cd61cb9040b5350e32c8353e7041e2553665f7bcdcf15c2f"
+    },
+    {
+      "id": 15216390455,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119172539,
+      "createdAt": "2026-11-27T16:29:42Z",
+      "expiresAt": "2027-02-25T16:27:39Z",
+      "headSha": "b0e421699dc3f274bad871dabb03e06250cde7ef",
+      "digest": "sha256:48a1f7a1380d349ceeba3ced3173dbd306bfa11d69e9e67f0307644fb97127d4"
+    },
+    {
+      "id": 15215841234,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122485242,
+      "createdAt": "2026-11-27T16:29:00Z",
+      "expiresAt": "2027-02-25T16:27:07Z",
+      "headSha": "4e8e2fb4d9a8f173a2d29a600dddf419440475d6",
+      "digest": "sha256:4b28da6e277bb494bc2806a4af532d71b5824e198d1338d661416d10267d9efd"
+    },
+    {
+      "id": 15215665382,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119172487,
+      "createdAt": "2026-11-27T16:21:10Z",
+      "expiresAt": "2027-02-25T16:19:44Z",
+      "headSha": "a97ba3975f2e5e577642545d1ee3acceb857dce7",
+      "digest": "sha256:ad5c88650052d19aeba4eb5946a02afad05e312abaa40fc51207b081eac649ba"
+    },
+    {
+      "id": 15215552409,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122485242,
+      "createdAt": "2026-11-27T16:28:40Z",
+      "expiresAt": "2027-02-25T16:26:52Z",
+      "headSha": "4e8e2fb4d9a8f173a2d29a600dddf419440475d6",
+      "digest": "sha256:a4ac60e1ea2796c8242424d4b17052f157720e276d9a9c7298e255c239ce6423"
+    },
+    {
+      "id": 15215387285,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119172539,
+      "createdAt": "2026-11-27T16:26:28Z",
+      "expiresAt": "2027-02-25T16:24:23Z",
+      "headSha": "27634c3a70872f14bd75cc14bc1137196ef04321",
+      "digest": "sha256:ad166d35a48dbdb63bcbc829baf5dab43d6310dad0722c47f1f25dbaea12963e"
+    },
+    {
+      "id": 15215367241,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119172539,
+      "createdAt": "2026-11-27T16:26:10Z",
+      "expiresAt": "2027-02-25T16:24:20Z",
+      "headSha": "27634c3a70872f14bd75cc14bc1137196ef04321",
+      "digest": "sha256:04758f8c25d7a0172a13bb8c3928c2480d51a446b82348b0937e1d7cbc404c6a"
+    },
+    {
+      "id": 15215059965,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 122492445,
+      "createdAt": "2026-11-27T16:38:58Z",
+      "expiresAt": "2027-02-25T16:37:08Z",
+      "headSha": "7ed287daab5b36f578c35ae07e3f4c9a0183b0ff",
+      "digest": "sha256:b5cc303a14a901ab184c339a95b212b83ae8352e70fd893a4afb871dbad87b9c"
+    },
+    {
+      "id": 15213884961,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119172487,
+      "createdAt": "2026-11-27T16:20:42Z",
+      "expiresAt": "2027-02-25T16:19:18Z",
+      "headSha": "a97ba3975f2e5e577642545d1ee3acceb857dce7",
+      "digest": "sha256:de902388f41a11a385310c7e7715a1ecdd0b24fc9e4b3b3a0771e16a671653dd"
+    },
+    {
+      "id": 15201160412,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171779,
+      "createdAt": "2026-11-27T13:09:37Z",
+      "expiresAt": "2027-02-25T13:08:01Z",
+      "headSha": "d4a5d0e6f5d013e880eb7d37ed560620a8fba73e",
+      "digest": "sha256:d301e199c5d290fd06189059e9b2256f26dc976e8791a19ef842c7d9c6dac1d7"
+    },
+    {
+      "id": 15199821454,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171779,
+      "createdAt": "2026-11-27T13:07:00Z",
+      "expiresAt": "2027-02-25T13:05:03Z",
+      "headSha": "135651469a65e74c55c0ee7b9c14d331d60fed02",
+      "digest": "sha256:d4d05687a8374c9439fad3c14138a04613c792101d2c59cdec960d9517f51ada"
+    },
+    {
+      "id": 15199570653,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171779,
+      "createdAt": "2026-11-27T12:58:21Z",
+      "expiresAt": "2027-02-25T12:57:01Z",
+      "headSha": "16024b6759071cf602524ba476ce0cfc82a39057",
+      "digest": "sha256:da6efb78fd1051240386af16d6387e2feb49b86d3a83fb08a64d38be91d2f1cd"
+    },
+    {
+      "id": 15199510978,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171839,
+      "createdAt": "2026-11-27T12:58:43Z",
+      "expiresAt": "2027-02-25T12:57:00Z",
+      "headSha": "7a8a596ed8a4d970b9050162e1d2b21fb1e0d5ce",
+      "digest": "sha256:c70583b2fbad4f1b1f182f6ca643cb8403f0d1e928a5ecb6bf75dd21286ee9e6"
+    },
+    {
+      "id": 15199381654,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171779,
+      "createdAt": "2026-11-27T13:00:26Z",
+      "expiresAt": "2027-02-25T12:59:02Z",
+      "headSha": "32612d3b5d5adc4c9583864e842ed8889ed24232",
+      "digest": "sha256:a52786d2f1a6bc217029b5f136b1e1e5071517655481dde6a1bdcc508deb790c"
+    },
+    {
+      "id": 15199223664,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171779,
+      "createdAt": "2026-11-27T13:06:38Z",
+      "expiresAt": "2027-02-25T13:04:58Z",
+      "headSha": "135651469a65e74c55c0ee7b9c14d331d60fed02",
+      "digest": "sha256:175ae9a6091467527a02a4af3b2876a5aa6fb4fd747551af8e9b21cb141ace84"
+    },
+    {
+      "id": 15199157227,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171779,
+      "createdAt": "2026-11-27T12:57:34Z",
+      "expiresAt": "2027-02-25T12:56:09Z",
+      "headSha": "d5708adfc83b25d454f0919b2cd961876f4dddbd",
+      "digest": "sha256:796483d8bf03e58ef91bb63dedcad8462e0d9a423c58340bcebc00a6fc6b6a77"
+    },
+    {
+      "id": 15199137594,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171779,
+      "createdAt": "2026-11-27T12:58:39Z",
+      "expiresAt": "2027-02-25T12:56:57Z",
+      "headSha": "16024b6759071cf602524ba476ce0cfc82a39057",
+      "digest": "sha256:05c357c27e7ec3bffe943b538e5fb789b87288e751a625a28c1c4fcb4111a90f"
+    },
+    {
+      "id": 15199027087,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171779,
+      "createdAt": "2026-11-27T12:58:13Z",
+      "expiresAt": "2027-02-25T12:56:12Z",
+      "headSha": "d5708adfc83b25d454f0919b2cd961876f4dddbd",
+      "digest": "sha256:4d78aba73c61ccafabe8430f50f572cb1c4717480a9d015cc8fcfab3b4aa69f7"
+    },
+    {
+      "id": 15198937665,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171839,
+      "createdAt": "2026-11-27T12:56:57Z",
+      "expiresAt": "2027-02-25T12:54:59Z",
+      "headSha": "ea8a69bdc8087e55d77f5f9fea5e9ab47f42a4b7",
+      "digest": "sha256:ee838221270a4a89ef166cf08db4bc1c4f25f48e05b3a4d25ca897d55f870f4e"
+    },
+    {
+      "id": 15198793524,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171839,
+      "createdAt": "2026-11-27T12:58:55Z",
+      "expiresAt": "2027-02-25T12:56:56Z",
+      "headSha": "7a8a596ed8a4d970b9050162e1d2b21fb1e0d5ce",
+      "digest": "sha256:84001193ac8a18e7318546cfc8c79f3318ab3910d782e0bb9efc5a0061730903"
+    },
+    {
+      "id": 15198770453,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171580,
+      "createdAt": "2026-11-27T12:42:37Z",
+      "expiresAt": "2027-02-25T12:40:44Z",
+      "headSha": "776022ce826063403a902cf96c37e891f3f2a1cc",
+      "digest": "sha256:c209a03fb3c7d5d429bfd7efa3591aa150c3e19643728cfb6c81e2f67406d0ea"
+    },
+    {
+      "id": 15198697741,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171839,
+      "createdAt": "2026-11-27T12:56:59Z",
+      "expiresAt": "2027-02-25T12:54:55Z",
+      "headSha": "ea8a69bdc8087e55d77f5f9fea5e9ab47f42a4b7",
+      "digest": "sha256:ff0482eb7d63f43d737a44138e386eb579786ae69041436ba179d8ad64de87a9"
+    },
+    {
+      "id": 15198478252,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171516,
+      "createdAt": "2026-11-27T12:55:01Z",
+      "expiresAt": "2027-02-25T12:53:20Z",
+      "headSha": "c090f45788e15754efbfccdedc2713ab080919ca",
+      "digest": "sha256:3c158758db6ed5387c14e124d9f018601329513e4875f9b5dd9a5450ad5ee6aa"
+    },
+    {
+      "id": 15198363845,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171839,
+      "createdAt": "2026-11-27T13:00:15Z",
+      "expiresAt": "2027-02-25T12:58:49Z",
+      "headSha": "2a05cf7d0702d6600aedbe86eaee442b2f2270b0",
+      "digest": "sha256:e1c3f578b2c95c0fdbfdad0e39ef1e7a414a55602d725571b31a7f13867695e3"
+    },
+    {
+      "id": 15198244048,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171516,
+      "createdAt": "2026-11-27T12:55:03Z",
+      "expiresAt": "2027-02-25T12:53:07Z",
+      "headSha": "c090f45788e15754efbfccdedc2713ab080919ca",
+      "digest": "sha256:63c98c4b76cd1f02a4a0ae9dae7f5555ff20742d204e6a28b4f9c12257faa4e0"
+    },
+    {
+      "id": 15198096971,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171580,
+      "createdAt": "2026-11-27T12:43:22Z",
+      "expiresAt": "2027-02-25T12:41:58Z",
+      "headSha": "4da815e426865f506f3d5e188182c5f4a8e63a9f",
+      "digest": "sha256:177030348192f0ce25b592795053d05cd574412571a72627c4ccb5fed71d8832"
+    },
+    {
+      "id": 15197651522,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171211,
+      "createdAt": "2026-11-27T12:31:59Z",
+      "expiresAt": "2027-02-25T12:30:20Z",
+      "headSha": "a8ef28358c8bbb59d3c08889d4e6b32ee9a9247b",
+      "digest": "sha256:57478904ecce01765c4343d2471cea4f63ec13e97c98b8cd5607a131351bf3e0"
+    },
+    {
+      "id": 15197424771,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171580,
+      "createdAt": "2026-11-27T12:43:56Z",
+      "expiresAt": "2027-02-25T12:41:55Z",
+      "headSha": "4da815e426865f506f3d5e188182c5f4a8e63a9f",
+      "digest": "sha256:cfd5fda520c2dd4ab0bed5847526d78157a7d3a85c277a97449fff7ab01292a0"
+    },
+    {
+      "id": 15197194448,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119171580,
+      "createdAt": "2026-11-27T12:42:34Z",
+      "expiresAt": "2027-02-25T12:40:58Z",
+      "headSha": "776022ce826063403a902cf96c37e891f3f2a1cc",
+      "digest": "sha256:9444ca59393dbea76ed2ec667eb9c85e76cc8aa77d46c4b6133f0fd1876eb5f6"
+    },
+    {
+      "id": 15197005077,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118510150,
+      "createdAt": "2026-11-27T12:12:04Z",
+      "expiresAt": "2027-02-25T12:10:41Z",
+      "headSha": "1bc9c9689fcceb3217eb9f98b0d443626dffc557",
+      "digest": "sha256:940a1b7dd8ca6a24fe1a8c7d82fec7b9c0e1805d36b764f5bf75cbe595625d8e"
+    },
+    {
+      "id": 15195881993,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118509402,
+      "createdAt": "2026-11-27T12:06:42Z",
+      "expiresAt": "2027-02-25T12:05:06Z",
+      "headSha": "51f24ac11d78d321df98986fd67813419d4e361f",
+      "digest": "sha256:6c7849990c7d523553ef16ccf0064b34c95f7b09b10f45ad922697544f9660c1"
+    },
+    {
+      "id": 15195837140,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118509402,
+      "createdAt": "2026-11-27T12:06:58Z",
+      "expiresAt": "2027-02-25T12:05:03Z",
+      "headSha": "51f24ac11d78d321df98986fd67813419d4e361f",
+      "digest": "sha256:edb340b171321e3c16ce29b85790a8f70d891fb71e3bb7b6a61a95781753d039"
+    },
+    {
+      "id": 15195671568,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118509288,
+      "createdAt": "2026-11-27T12:01:12Z",
+      "expiresAt": "2027-02-25T11:59:15Z",
+      "headSha": "48aa37d53b45ae08c93e4577b32c23949e29a4d2",
+      "digest": "sha256:61bf5e6b79c7ea5f6d9c94e21b63f6b78103c04195fc0e6672eb0374d67b5b2d"
+    },
+    {
+      "id": 15195669573,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 119170668,
+      "createdAt": "2026-11-27T12:18:35Z",
+      "expiresAt": "2027-02-25T12:16:54Z",
+      "headSha": "be1b71ee76aa46167b5a5019cd9cbf52b08f3618",
+      "digest": "sha256:184383077fb79de73765096ec2dc15657b808a5f451a37499119a4b9bf1ada0d"
+    },
+    {
+      "id": 15195643350,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118509402,
+      "createdAt": "2026-11-27T12:09:30Z",
+      "expiresAt": "2027-02-25T12:07:32Z",
+      "headSha": "35d3c289d1b9993668fd63098cec782d0dd2152c",
+      "digest": "sha256:93b25f7874f4972984241d51240d561f9340210efff8026e37fc722f5bd47593"
+    },
+    {
+      "id": 15195254549,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118509402,
+      "createdAt": "2026-11-27T12:06:07Z",
+      "expiresAt": "2027-02-25T12:04:46Z",
+      "headSha": "102bf4d02aef790e2642df24f80e890596c57f20",
+      "digest": "sha256:ab28975d6f6a95c46c7976b8c1b3c99c9dfc099e2beedd8f45a5235429de4672"
+    },
+    {
+      "id": 15195146368,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118502278,
+      "createdAt": "2026-11-27T11:48:32Z",
+      "expiresAt": "2027-02-25T11:46:42Z",
+      "headSha": "c73d8962d05aee60fa5b6a11489d9df6e73ea1b9",
+      "digest": "sha256:ccd3020ca6caf89b06f744019a92a98c979fa4dd9d282d8d14a48e165649f34f"
+    },
+    {
+      "id": 15195095015,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118493391,
+      "createdAt": "2026-11-27T11:38:55Z",
+      "expiresAt": "2027-02-25T11:37:17Z",
+      "headSha": "3fe08a1240351eb214bfdf6c9131e976bc72d290",
+      "digest": "sha256:77bc0afc6153772e516151abbd74754d89a174a5e7a8943de5872ed094078dba"
+    },
+    {
+      "id": 15195052565,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118504727,
+      "createdAt": "2026-11-27T11:51:59Z",
+      "expiresAt": "2027-02-25T11:50:07Z",
+      "headSha": "452292d5818c266cf900c9d4e21168ad60fecd06",
+      "digest": "sha256:6b22e00c7d40e47dc9af96077fc6a0e4c3750259c1a6d2ddccab7c1503a2d934"
+    },
+    {
+      "id": 15194824647,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118509402,
+      "createdAt": "2026-11-27T12:06:23Z",
+      "expiresAt": "2027-02-25T12:04:49Z",
+      "headSha": "102bf4d02aef790e2642df24f80e890596c57f20",
+      "digest": "sha256:762f4c2860ad22319e282af4751dfd56581b5f0543593399b1478f6c01ec68a4"
+    },
+    {
+      "id": 15194801377,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118496832,
+      "createdAt": "2026-11-27T11:44:55Z",
+      "expiresAt": "2027-02-25T11:43:19Z",
+      "headSha": "39fc01f61855faf65249f5cf562467abb214ac70",
+      "digest": "sha256:5635e6c68e894c05fd8589b492048cf625524dcba767c8ff8555cdf3968a2700"
+    },
+    {
+      "id": 15194750031,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118491124,
+      "createdAt": "2026-11-27T11:35:44Z",
+      "expiresAt": "2027-02-25T11:33:58Z",
+      "headSha": "332245745d77ac55304f1b359cce12c929afc194",
+      "digest": "sha256:83154234d577fad7736e1474e701555182ef45990194a9aba585a78493f9648f"
+    },
+    {
+      "id": 15194700063,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118491124,
+      "createdAt": "2026-11-27T11:35:53Z",
+      "expiresAt": "2027-02-25T11:34:02Z",
+      "headSha": "332245745d77ac55304f1b359cce12c929afc194",
+      "digest": "sha256:2c8c1a2bd8b11219d03732524001e4aaf3e1185fec63d94a94f3c4cf3e2c92a1"
+    },
+    {
+      "id": 15194645884,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118493391,
+      "createdAt": "2026-11-27T11:38:46Z",
+      "expiresAt": "2027-02-25T11:37:12Z",
+      "headSha": "3fe08a1240351eb214bfdf6c9131e976bc72d290",
+      "digest": "sha256:b3d9bf1c5a932e75fc5cd48ba895914d1b797e4c757d8a8eb445ef39525f823e"
+    },
+    {
+      "id": 15194580356,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118492118,
+      "createdAt": "2026-11-27T11:37:19Z",
+      "expiresAt": "2027-02-25T11:35:29Z",
+      "headSha": "5b1e78a80799d8d0a4eff4f5b40237c578d86633",
+      "digest": "sha256:7d68b5fd33ae069f53e909d4f0b1ea1d50c1f407dba936da40c28d46237ec7ac"
+    },
+    {
+      "id": 15194504604,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118507423,
+      "createdAt": "2026-11-27T11:58:12Z",
+      "expiresAt": "2027-02-25T11:56:19Z",
+      "headSha": "46f44cc9a6451ab231386a51c96f79b376e4e870",
+      "digest": "sha256:2834528c07770a6b1b77bbee4be7cd94fb6c197d9b0f91e5623d957acb7b9995"
+    },
+    {
+      "id": 15194500742,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118492118,
+      "createdAt": "2026-11-27T11:37:03Z",
+      "expiresAt": "2027-02-25T11:35:26Z",
+      "headSha": "5b1e78a80799d8d0a4eff4f5b40237c578d86633",
+      "digest": "sha256:ffe88be4e4efef6f4be87a2962d2842dcc38d44dc0885634f2b8d5c25558eb3d"
+    },
+    {
+      "id": 15194429339,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118509288,
+      "createdAt": "2026-11-27T12:00:55Z",
+      "expiresAt": "2027-02-25T11:59:12Z",
+      "headSha": "48aa37d53b45ae08c93e4577b32c23949e29a4d2",
+      "digest": "sha256:433549d29348f1f09b3c28ab0d2eb556329e6090e684bcea0da9a5d26c6c147f"
+    },
+    {
+      "id": 15194368945,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118504727,
+      "createdAt": "2026-11-27T11:51:56Z",
+      "expiresAt": "2027-02-25T11:50:11Z",
+      "headSha": "452292d5818c266cf900c9d4e21168ad60fecd06",
+      "digest": "sha256:686b0d890dc15a76138edc7e2842fa433a77f5c4f6f3cc6ca5bef9c024c39fd3"
+    },
+    {
+      "id": 15194324795,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118507423,
+      "createdAt": "2026-11-27T11:57:47Z",
+      "expiresAt": "2027-02-25T11:56:16Z",
+      "headSha": "46f44cc9a6451ab231386a51c96f79b376e4e870",
+      "digest": "sha256:e66e7c3d57a166e6cfc418156f8a9e5d97d7ec14d8545678a26348cb8b0a7542"
+    },
+    {
+      "id": 15194210311,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118490520,
+      "createdAt": "2026-11-27T11:32:04Z",
+      "expiresAt": "2027-02-25T11:30:27Z",
+      "headSha": "2c5759296a5fe18125c68ff1da0dc76f280a0098",
+      "digest": "sha256:af4bbdbd1cad191fb5b498a03b68ab4b8987a345ce0e4473a8e063659a0f0b11"
+    },
+    {
+      "id": 15194147965,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118502278,
+      "createdAt": "2026-11-27T11:48:26Z",
+      "expiresAt": "2027-02-25T11:46:38Z",
+      "headSha": "c73d8962d05aee60fa5b6a11489d9df6e73ea1b9",
+      "digest": "sha256:d8719f79d4d53033f8423029e7d99f004c7301bea904f6cb8d17edb8ba0b2812"
+    },
+    {
+      "id": 15193814579,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118496832,
+      "createdAt": "2026-11-27T11:45:06Z",
+      "expiresAt": "2027-02-25T11:43:14Z",
+      "headSha": "39fc01f61855faf65249f5cf562467abb214ac70",
+      "digest": "sha256:ba90b3549aee8717be496d624999d7acc496da61c49f97b629559f5379b04621"
+    },
+    {
+      "id": 15192549627,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118490520,
+      "createdAt": "2026-11-27T11:31:57Z",
+      "expiresAt": "2027-02-25T11:30:07Z",
+      "headSha": "2c5759296a5fe18125c68ff1da0dc76f280a0098",
+      "digest": "sha256:9080b8f120400b4861536826437ea981424693f0e2c1940ec1d242e1b5ae1d7d"
+    },
+    {
+      "id": 15185808000,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118488333,
+      "createdAt": "2026-11-27T09:17:39Z",
+      "expiresAt": "2027-02-25T09:15:48Z",
+      "headSha": "3375d3ffee09b4e22a11a40b29c1629cc0d4534e",
+      "digest": "sha256:304ee10a4770bb370a07c2ab0d635abc580bc23513319a83a941095e25bc0f0a"
+    },
+    {
+      "id": 15184929644,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118488301,
+      "createdAt": "2026-11-27T09:20:37Z",
+      "expiresAt": "2027-02-25T09:18:56Z",
+      "headSha": "e6e8889622c767cda45d38bab24c2c67ad21c728",
+      "digest": "sha256:fd054149fe9c7d92d6c0b031cb955641e81b3c2bc465b56afca4673ca1d6d293"
+    },
+    {
+      "id": 15182685631,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486769,
+      "createdAt": "2026-11-27T08:14:49Z",
+      "expiresAt": "2027-02-25T08:13:11Z",
+      "headSha": "648f45a697f0c60ccc6e9efb14606a7172bfb833",
+      "digest": "sha256:f4c32558e076d898f695d8835d14163b3ab0d29ed914161691badbc932bf26a5"
+    },
+    {
+      "id": 15182387372,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486769,
+      "createdAt": "2026-11-27T08:16:33Z",
+      "expiresAt": "2027-02-25T08:14:45Z",
+      "headSha": "621a3769fd92934d28f28449b40968113dea2ec4",
+      "digest": "sha256:a7dbc061caccaee6969979aca4276f63c69253a125a8db73cd4c5a50c450f54d"
+    },
+    {
+      "id": 15181413000,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486347,
+      "createdAt": "2026-11-27T08:14:54Z",
+      "expiresAt": "2027-02-25T08:13:08Z",
+      "headSha": "648f45a697f0c60ccc6e9efb14606a7172bfb833",
+      "digest": "sha256:8691793f22f699da4afa00aa44e2fb152217d23b138e30670ccf41c973eaf03f"
+    },
+    {
+      "id": 15181000554,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486605,
+      "createdAt": "2026-11-27T07:40:27Z",
+      "expiresAt": "2027-02-25T07:38:59Z",
+      "headSha": "c30597b55334666dd07b83b4a95599da351bb140",
+      "digest": "sha256:dca0b79b1caa556617b495e31fe0b864c5dec8d07295b01f5a594d5558fa62c4"
+    },
+    {
+      "id": 15180776370,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486446,
+      "createdAt": "2026-11-27T07:40:54Z",
+      "expiresAt": "2027-02-25T07:39:12Z",
+      "headSha": "d52405724f8b1852e24ec1a71bcc2eefb58c25e4",
+      "digest": "sha256:ad71c202b6ab59c41e9a3dc74ffb980f4397a47dd101e51bc4598668a367424f"
+    },
+    {
+      "id": 15180456689,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486311,
+      "createdAt": "2026-11-27T07:40:30Z",
+      "expiresAt": "2027-02-25T07:38:43Z",
+      "headSha": "c30597b55334666dd07b83b4a95599da351bb140",
+      "digest": "sha256:a2c3f16cac92ca74efbd2fee9b6ccb834eab70eeba28ef9ec0f3e54e95b7dfdd"
+    },
+    {
+      "id": 15180381501,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486391,
+      "createdAt": "2026-11-27T07:36:00Z",
+      "expiresAt": "2027-02-25T07:34:13Z",
+      "headSha": "79492368acff9d502d8edf1b957752f31a429a1a",
+      "digest": "sha256:f902366ba0538604641d068d1656b5ef2936effe68753f8ddb04faa5f30ec1a8"
+    },
+    {
+      "id": 15180327125,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486446,
+      "createdAt": "2026-11-27T07:38:40Z",
+      "expiresAt": "2027-02-25T07:37:13Z",
+      "headSha": "106050cd532fce132d24a0355c77128266a6d3f3",
+      "digest": "sha256:44e2c965b94370f1387a75c60c2398c897538f1407f3e74dbe337de95575ee8e"
+    },
+    {
+      "id": 15180251754,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486446,
+      "createdAt": "2026-11-27T07:38:53Z",
+      "expiresAt": "2027-02-25T07:37:17Z",
+      "headSha": "106050cd532fce132d24a0355c77128266a6d3f3",
+      "digest": "sha256:05533a25b4e231b2e994329a02c816917797149826a47a2f92b77ddf0ce5b923"
+    },
+    {
+      "id": 15180076122,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486391,
+      "createdAt": "2026-11-27T07:33:01Z",
+      "expiresAt": "2027-02-25T07:31:29Z",
+      "headSha": "888f85b5178f931e3e5d7127e429a5517766221c",
+      "digest": "sha256:421577201a0295f0ed016bd261238d8487b9e2096410ae86423ca2d4adc7bde5"
+    },
+    {
+      "id": 15180041881,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486456,
+      "createdAt": "2026-11-27T07:36:43Z",
+      "expiresAt": "2027-02-25T07:35:02Z",
+      "headSha": "6aeeb2731d44ba0fa69b02ca6e7bcf7a6e138127",
+      "digest": "sha256:0c65b20b425a567f1d8fd984f63a68efe4e7fda390229d5392319a257cb6833d"
+    },
+    {
+      "id": 15180005220,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486148,
+      "createdAt": "2026-11-27T07:25:13Z",
+      "expiresAt": "2027-02-25T07:23:29Z",
+      "headSha": "73f2b8d82dbc3da4ae9f7643b7e8d2a35350d44f",
+      "digest": "sha256:b4288ce9c720c717a5513c2b4c5f099db61118accabbd2fd1dd51ff906742621"
+    },
+    {
+      "id": 15179811364,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486101,
+      "createdAt": "2026-11-27T07:20:37Z",
+      "expiresAt": "2027-02-25T07:18:46Z",
+      "headSha": "3c61ead082dc284973c6c5825cabc0c1cae744ff",
+      "digest": "sha256:4474e06b5f4f1cab10eb94025e8f055abad6bc3461593efdd93ffe861a3e1589"
+    },
+    {
+      "id": 15179805415,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483817,
+      "createdAt": "2026-11-27T07:15:24Z",
+      "expiresAt": "2027-02-25T07:13:54Z",
+      "headSha": "181a0c7fb4113ef8d651a660813587d32c7de1ab",
+      "digest": "sha256:398ad0b7540069db3789b8edd1846f638a8238544b4355e7ed881e4f517325d4"
+    },
+    {
+      "id": 15179761917,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486090,
+      "createdAt": "2026-11-27T07:22:45Z",
+      "expiresAt": "2027-02-25T07:21:26Z",
+      "headSha": "0d0ca03c6ea9d9b2ddc7857ad974aaf58a93450e",
+      "digest": "sha256:e19688f4d4f112de860835f4605fbb2d1ca0437265d6bdb0720eb4765ee78275"
+    },
+    {
+      "id": 15179698367,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486334,
+      "createdAt": "2026-11-27T07:31:43Z",
+      "expiresAt": "2027-02-25T07:29:52Z",
+      "headSha": "8cc76a16c650d3ec928b3f3e88ed5235be48124c",
+      "digest": "sha256:0d62ab9ed197d08fe8874356f7ab64c64e4bf1fa744de41b8364ed99c35fa04e"
+    },
+    {
+      "id": 15179663877,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486334,
+      "createdAt": "2026-11-27T07:31:29Z",
+      "expiresAt": "2027-02-25T07:29:35Z",
+      "headSha": "8cc76a16c650d3ec928b3f3e88ed5235be48124c",
+      "digest": "sha256:e5cffed0301c57b1dc414c722550fefdd6ef98064a0b8e4c819f38d7bd610350"
+    },
+    {
+      "id": 15179654994,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486456,
+      "createdAt": "2026-11-27T07:36:29Z",
+      "expiresAt": "2027-02-25T07:35:00Z",
+      "headSha": "6aeeb2731d44ba0fa69b02ca6e7bcf7a6e138127",
+      "digest": "sha256:2144bf4f46cd0442f876a3c902fd430832a1c2d9d30ebb3e04cd385efd2a2770"
+    },
+    {
+      "id": 15179597520,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486148,
+      "createdAt": "2026-11-27T07:22:59Z",
+      "expiresAt": "2027-02-25T07:21:28Z",
+      "headSha": "0d0ca03c6ea9d9b2ddc7857ad974aaf58a93450e",
+      "digest": "sha256:1387b16744f5c830fc5847fef3e530bfbbc63e530be5de93d3394d29bbe88089"
+    },
+    {
+      "id": 15179546174,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483817,
+      "createdAt": "2026-11-27T07:15:39Z",
+      "expiresAt": "2027-02-25T07:13:52Z",
+      "headSha": "181a0c7fb4113ef8d651a660813587d32c7de1ab",
+      "digest": "sha256:87a7e0fa267703dd2b312f6a76fef2b1721aed6e3894b3cc2156673893f6974d"
+    },
+    {
+      "id": 15179439835,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486391,
+      "createdAt": "2026-11-27T07:33:12Z",
+      "expiresAt": "2027-02-25T07:31:25Z",
+      "headSha": "888f85b5178f931e3e5d7127e429a5517766221c",
+      "digest": "sha256:dc065209240c8f5704d03647ca2a8cf9026027a607d0dbf60f755d7c24d1d8c7"
+    },
+    {
+      "id": 15179277673,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483817,
+      "createdAt": "2026-11-27T07:17:24Z",
+      "expiresAt": "2027-02-25T07:15:49Z",
+      "headSha": "8d609b9d14d170e7170509de19b361ca7df863f7",
+      "digest": "sha256:6685d26614a2513280272e407ef3958bcf4339927f85b2151e4b7bb75cd1268e"
+    },
+    {
+      "id": 15179146001,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483804,
+      "createdAt": "2026-11-27T07:05:27Z",
+      "expiresAt": "2027-02-25T07:03:48Z",
+      "headSha": "e76a9db9bf4f1207a31ed9970e3968d5bc3eb520",
+      "digest": "sha256:e9d7741210dad22f999840fdedc49b2e579b3bcf399c7dccc77d4f694ba0b5c8"
+    },
+    {
+      "id": 15179117211,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483817,
+      "createdAt": "2026-11-27T07:15:02Z",
+      "expiresAt": "2027-02-25T07:13:37Z",
+      "headSha": "18a3600f60b3808972e751720644c95cf9d74ca8",
+      "digest": "sha256:bcfda76061258e1edc8d83772f08326c39f65ee6b032c80c704955c8b9b20b7a"
+    },
+    {
+      "id": 15178769143,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118486050,
+      "createdAt": "2026-11-27T07:20:23Z",
+      "expiresAt": "2027-02-25T07:18:31Z",
+      "headSha": "3c61ead082dc284973c6c5825cabc0c1cae744ff",
+      "digest": "sha256:2adfdf3b048bc2e6eb6d177a6fd2dff7b710aee27026f455953eed2b72ff06c1"
+    },
+    {
+      "id": 15178738392,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483817,
+      "createdAt": "2026-11-27T07:15:18Z",
+      "expiresAt": "2027-02-25T07:13:46Z",
+      "headSha": "18a3600f60b3808972e751720644c95cf9d74ca8",
+      "digest": "sha256:8696c5b72ed82268f97831e29b100d13ed44d4743a925070081517751b1b3be8"
+    },
+    {
+      "id": 15178325856,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483037,
+      "createdAt": "2026-11-27T06:47:37Z",
+      "expiresAt": "2027-02-25T06:46:19Z",
+      "headSha": "89ac89805ddf506f807d1352d942a00ceb3ce9fa",
+      "digest": "sha256:051f281fb992b10ee51b887fbd4f10808d85aef3509fe32f9a79eec850372764"
+    },
+    {
+      "id": 15178136718,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483037,
+      "createdAt": "2026-11-27T06:47:53Z",
+      "expiresAt": "2027-02-25T06:46:07Z",
+      "headSha": "89ac89805ddf506f807d1352d942a00ceb3ce9fa",
+      "digest": "sha256:ce41db128fcbb527536e1613a2ba7bd215a49745bec85ac408e9d84e8cf8abc6"
+    },
+    {
+      "id": 15178044651,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483804,
+      "createdAt": "2026-11-27T06:59:02Z",
+      "expiresAt": "2027-02-25T06:57:50Z",
+      "headSha": "75bfed51ebb369f2bce4ceb76f7181791db39fac",
+      "digest": "sha256:56deb85803f5d494d0992036ed6b3ed789f6e3f9f6621a1690253db28eb157e7"
+    },
+    {
+      "id": 15177949212,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483804,
+      "createdAt": "2026-11-27T06:59:47Z",
+      "expiresAt": "2027-02-25T06:58:12Z",
+      "headSha": "75bfed51ebb369f2bce4ceb76f7181791db39fac",
+      "digest": "sha256:e92f0ef2c316d291b5e9ba89a413c51b0ca9ab86318efce7e5673e53f15a7a71"
+    },
+    {
+      "id": 15176994982,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483037,
+      "createdAt": "2026-11-27T06:50:47Z",
+      "expiresAt": "2027-02-25T06:49:32Z",
+      "headSha": "d49554ea8caf7e7350a465d1b49b6bebf5d72081",
+      "digest": "sha256:041404d76ddcd0c2ff8fa75ff28b7abc94dd7b6960f1f8e763fdcdce51fdf2d9"
+    },
+    {
+      "id": 15169595372,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483050,
+      "createdAt": "2026-11-27T03:11:36Z",
+      "expiresAt": "2027-02-25T03:10:13Z",
+      "headSha": "de7df87d2d7bf0608bc380119d41cc84e65bdcf1",
+      "digest": "sha256:41b1a8447a42ae58d19e9b153f673cd7e84eae7e3e7d3ff5e2b9643c694d4af5"
+    },
+    {
+      "id": 15169335771,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483050,
+      "createdAt": "2026-11-27T03:10:31Z",
+      "expiresAt": "2027-02-25T03:08:31Z",
+      "headSha": "d2952f389b3cc0703b3edacfa6f897ff931f2f44",
+      "digest": "sha256:e6a7b70e280930e508d8308716990bf89dc2183b484b2a2a83081b850dc4eca0"
+    },
+    {
+      "id": 15169140241,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483059,
+      "createdAt": "2026-11-27T03:04:14Z",
+      "expiresAt": "2027-02-25T03:02:37Z",
+      "headSha": "9a208cd18295e3df6bcad3ba86e14cb44545ffbd",
+      "digest": "sha256:a4b8dab8b84b9748d1a0b916665eb6d1ade2be56d73e63f22bfa2c3d50898d39"
+    },
+    {
+      "id": 15169013115,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483050,
+      "createdAt": "2026-11-27T03:05:14Z",
+      "expiresAt": "2027-02-25T03:03:54Z",
+      "headSha": "8482de6b672143b72621e2fc3e45d4621641e485",
+      "digest": "sha256:c7864de6826431e3bf710b15c2411557f928e9d36f0c7a5333bb3e393282dd4d"
+    },
+    {
+      "id": 15168961153,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118482785,
+      "createdAt": "2026-11-27T02:51:41Z",
+      "expiresAt": "2027-02-25T02:50:16Z",
+      "headSha": "10a0a45c1debf74f6fb1c468a3f39260bdfe0988",
+      "digest": "sha256:7c940af7f45f5fcdf79a058e9d44d44b7ba71895cae2573c44b98de5cff879d6"
+    },
+    {
+      "id": 15168956179,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118482983,
+      "createdAt": "2026-11-27T02:52:01Z",
+      "expiresAt": "2027-02-25T02:50:34Z",
+      "headSha": "10a0a45c1debf74f6fb1c468a3f39260bdfe0988",
+      "digest": "sha256:c44f218d35f6f58b4b9bce793051d41cf5d15cdbb877b369aa03273e1cb36fe1"
+    },
+    {
+      "id": 15168895281,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118482658,
+      "createdAt": "2026-11-27T02:45:57Z",
+      "expiresAt": "2027-02-25T02:44:29Z",
+      "headSha": "fe99c2aa1296eb1574610a2f233e2dbb5e7430f6",
+      "digest": "sha256:a16222e29ff7a43e88231859adfab76b8466fa14a280de9e588f0b8150ec0176"
+    },
+    {
+      "id": 15168699117,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483050,
+      "createdAt": "2026-11-27T03:05:00Z",
+      "expiresAt": "2027-02-25T03:03:50Z",
+      "headSha": "8482de6b672143b72621e2fc3e45d4621641e485",
+      "digest": "sha256:8bb114999bbd23215224a729034350e726cbe7b75709e120f804a342d037bfc7"
+    },
+    {
+      "id": 15168657680,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118482884,
+      "createdAt": "2026-11-27T02:57:26Z",
+      "expiresAt": "2027-02-25T02:56:04Z",
+      "headSha": "b9e476fddeded92ef5e3bc61a779ffa6dfe5036b",
+      "digest": "sha256:1c368fb6107a02a0bc0a77426e1398aea18751088b048411309122b1bda636a3"
+    },
+    {
+      "id": 15168574127,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483059,
+      "createdAt": "2026-11-27T03:04:05Z",
+      "expiresAt": "2027-02-25T03:02:27Z",
+      "headSha": "9a208cd18295e3df6bcad3ba86e14cb44545ffbd",
+      "digest": "sha256:2b5eb9cc690b5cb9947bcbb3aba8be7cc0edafc2fbf53d8a417e7e30be05bb2d"
+    },
+    {
+      "id": 15168541167,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118482658,
+      "createdAt": "2026-11-27T02:45:35Z",
+      "expiresAt": "2027-02-25T02:44:15Z",
+      "headSha": "fe99c2aa1296eb1574610a2f233e2dbb5e7430f6",
+      "digest": "sha256:2a274fd78393ea178d1aeec6c50b80110ca7d0ffffa5a3f6ef54883c2b3ae2ee"
+    },
+    {
+      "id": 15168458616,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483050,
+      "createdAt": "2026-11-27T03:06:45Z",
+      "expiresAt": "2027-02-25T03:05:11Z",
+      "headSha": "8797dbc3763aafc09a4a5db3200651c50bd128a5",
+      "digest": "sha256:49f56b566827e2192e7c41e967d7f3d1f23c611b5ba047f2c0acf42238c8904c"
+    },
+    {
+      "id": 15168319193,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483060,
+      "createdAt": "2026-11-27T02:59:54Z",
+      "expiresAt": "2027-02-25T02:58:15Z",
+      "headSha": "31235c6b0c23f3d3e2f6126c8a75f8c3b3f55e20",
+      "digest": "sha256:dcecb78404a315a946e6ac7578e023fce939f839056566b169973f6084e76de5"
+    },
+    {
+      "id": 15168054782,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483050,
+      "createdAt": "2026-11-27T03:10:09Z",
+      "expiresAt": "2027-02-25T03:08:43Z",
+      "headSha": "d2952f389b3cc0703b3edacfa6f897ff931f2f44",
+      "digest": "sha256:63a9cb14ea8e89d1c31cd83d069b9115a0370eccb8d7837e9d445940fbb5af1f"
+    },
+    {
+      "id": 15167997951,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118482658,
+      "createdAt": "2026-11-27T02:48:41Z",
+      "expiresAt": "2027-02-25T02:47:18Z",
+      "headSha": "4a42552e487c1c62986f5897db62c1ce634e4025",
+      "digest": "sha256:1a11ebbb014f401b6a53b26ee14fe2dcb0e04ac69cd0c12823e1084b17196606"
+    },
+    {
+      "id": 15167819064,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118483060,
+      "createdAt": "2026-11-27T02:57:31Z",
+      "expiresAt": "2027-02-25T02:56:07Z",
+      "headSha": "b9e476fddeded92ef5e3bc61a779ffa6dfe5036b",
+      "digest": "sha256:ba1c8c124422ceef348c35b48f511d0181fbc3c96b93e2af9086d14815c9e2f3"
+    },
+    {
+      "id": 15167326331,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118482502,
+      "createdAt": "2026-11-27T02:20:56Z",
+      "expiresAt": "2027-02-25T02:19:26Z",
+      "headSha": "be9174b66e7dd437f3d45ef234a0d74ed34e4c7f",
+      "digest": "sha256:53299dca6b973a841824a16d2e453789128260127f5b568f141d1cd89bf21b4f"
+    },
+    {
+      "id": 15167310243,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118481875,
+      "createdAt": "2026-11-27T02:14:52Z",
+      "expiresAt": "2027-02-25T02:13:23Z",
+      "headSha": "246974d383c3fcc6db6b1ee5a952bea81835ec6e",
+      "digest": "sha256:9cca8d2ce11a1083935fd776613a0cd0ab65b6275c2ffe3572a253c13dafde81"
+    },
+    {
+      "id": 15167162097,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118482502,
+      "createdAt": "2026-11-27T02:18:26Z",
+      "expiresAt": "2027-02-25T02:17:10Z",
+      "headSha": "ab5471ebb59943add8b0fff8e38a32534d5e50ac",
+      "digest": "sha256:8bb263bca75af7e73ab351efaf55afa92598e1008e45451da0d5dc56a42c7264"
+    },
+    {
+      "id": 15167066836,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118481875,
+      "createdAt": "2026-11-27T02:14:49Z",
+      "expiresAt": "2027-02-25T02:13:35Z",
+      "headSha": "246974d383c3fcc6db6b1ee5a952bea81835ec6e",
+      "digest": "sha256:edfc79773cc10ff00fd109a5be8f234261249e9f5b108120bd99cc9a61f8cfed"
+    },
+    {
+      "id": 15167007045,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118482502,
+      "createdAt": "2026-11-27T02:18:34Z",
+      "expiresAt": "2027-02-25T02:17:06Z",
+      "headSha": "ab5471ebb59943add8b0fff8e38a32534d5e50ac",
+      "digest": "sha256:5b90ff3e1b812239e388d4b6b78f96914cd001402473acca373d8d377f5db860"
+    },
+    {
+      "id": 15166656107,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118481904,
+      "createdAt": "2026-11-27T02:03:36Z",
+      "expiresAt": "2027-02-25T02:02:13Z",
+      "headSha": "f97267de9fa775cdcda4532569ac0e8b346b79f4",
+      "digest": "sha256:81315bcba0071eb1bb6eadfcf682e92691563601cd6943c10de47b9d95df79d8"
+    },
+    {
+      "id": 15165982102,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118481904,
+      "createdAt": "2026-11-27T01:54:12Z",
+      "expiresAt": "2027-02-25T01:52:30Z",
+      "headSha": "ca98f98b2b83f0ac5daaf371d0f0b20af9841453",
+      "digest": "sha256:994e53b56f6f8e8a806ea9077721bcbc025bc160fb24568c48380492e26937c0"
+    },
+    {
+      "id": 15165798232,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118481904,
+      "createdAt": "2026-11-27T01:53:39Z",
+      "expiresAt": "2027-02-25T01:52:33Z",
+      "headSha": "ca98f98b2b83f0ac5daaf371d0f0b20af9841453",
+      "digest": "sha256:b397b9c77068e84ad683091de0ebee5ecb0ebcf31447eaa279125013b01e1b49"
+    },
+    {
+      "id": 15165188650,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118481627,
+      "createdAt": "2026-11-27T01:46:05Z",
+      "expiresAt": "2027-02-25T01:44:25Z",
+      "headSha": "718c4b4292bf7e0e4219d562cce684f7f4d3a9b6",
+      "digest": "sha256:2b6abb7a3be99d71f8f52e07d3f5109155ea67ab6df8fb7182a3a4e9a5f9ac8c"
+    },
+    {
+      "id": 15165008732,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 118481627,
+      "createdAt": "2026-11-27T01:45:40Z",
+      "expiresAt": "2027-02-25T01:44:05Z",
+      "headSha": "718c4b4292bf7e0e4219d562cce684f7f4d3a9b6",
+      "digest": "sha256:cd2fe158ea51281d437c5276c1319adea4b8e08389ceb9b43b0aeb61814f2932"
+    },
+    {
+      "id": 15132196865,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106352855,
+      "createdAt": "2026-11-26T15:09:49Z",
+      "expiresAt": "2027-02-24T15:08:19Z",
+      "headSha": "367838420f133310c60168a2586a682c9adab470",
+      "digest": "sha256:924165e1c8bb8a84a85cb8959fcba0cfec87effd05fdbe5d821572d4bc25bc82"
+    },
+    {
+      "id": 15132060010,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106349724,
+      "createdAt": "2026-11-26T14:57:44Z",
+      "expiresAt": "2027-02-24T14:56:20Z",
+      "headSha": "728e25ee6b4798094d3511ff2238a851bd42eb4a",
+      "digest": "sha256:80de5b5047fc0e247021f5a2b605b2e68729d41614d42629c9f1002c319e998a"
+    },
+    {
+      "id": 15131571769,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106352855,
+      "createdAt": "2026-11-26T15:07:01Z",
+      "expiresAt": "2027-02-24T15:05:58Z",
+      "headSha": "5f4eca118f879e88653475a6103ffdede7e00155",
+      "digest": "sha256:f60c600b251925af8c86ab6990fb04fa6e1a0cb9ce03e230bd2e1aa9d2bb79e8"
+    },
+    {
+      "id": 15131330475,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106352414,
+      "createdAt": "2026-11-26T14:58:53Z",
+      "expiresAt": "2027-02-24T14:57:50Z",
+      "headSha": "4b9a40dc727e640008aa87fa54238a1c4c32f440",
+      "digest": "sha256:d97817edcd86f74e8f6ffc640d1dcc9019d444e9f722557734b4dd9abf4f95fa"
+    },
+    {
+      "id": 15131170982,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106352420,
+      "createdAt": "2026-11-26T15:01:13Z",
+      "expiresAt": "2027-02-24T14:59:52Z",
+      "headSha": "5ba3aac43d6205088f5c3367622c0765a50d78d0",
+      "digest": "sha256:427e7d414c07e6ed90cc2dec23aea23195dc20d42ff28dc1759de55925cf5201"
+    },
+    {
+      "id": 15131131903,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106352855,
+      "createdAt": "2026-11-26T15:07:29Z",
+      "expiresAt": "2027-02-24T15:06:03Z",
+      "headSha": "5f4eca118f879e88653475a6103ffdede7e00155",
+      "digest": "sha256:cfb4387c6468ca27c45b0e7f300f63f10227a429c95b8cf85ea94551bb312049"
+    },
+    {
+      "id": 15130995992,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106352420,
+      "createdAt": "2026-11-26T15:01:42Z",
+      "expiresAt": "2027-02-24T15:00:18Z",
+      "headSha": "5ba3aac43d6205088f5c3367622c0765a50d78d0",
+      "digest": "sha256:80197d3c805974616f2a65b27c64947d8b166b40ba732ac3f21b5d350274e2ac"
+    },
+    {
+      "id": 15129940793,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106345318,
+      "createdAt": "2026-11-26T14:50:02Z",
+      "expiresAt": "2027-02-24T14:49:03Z",
+      "headSha": "3183d61bde30261f48bd6d013f315e1c3c7a2d94",
+      "digest": "sha256:a6de82f91679de4a8f11d5aaed4c3d85cab611536d7c024bf5474589b3b3d805"
+    },
+    {
+      "id": 15128508087,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106349593,
+      "createdAt": "2026-11-26T14:54:42Z",
+      "expiresAt": "2027-02-24T14:53:16Z",
+      "headSha": "8dfe0e4430214a3b26e3f7fd9b83740eb16226f1",
+      "digest": "sha256:e3599eb184057cdfc922f2be16306042bad9925d96898d4bb0591a465f95e268"
+    },
+    {
+      "id": 15127935770,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106152851,
+      "createdAt": "2026-11-26T14:32:09Z",
+      "expiresAt": "2027-02-24T14:30:47Z",
+      "headSha": "a9aa76d62a7be7c118a0b7a8ed39a6eb84dc501d",
+      "digest": "sha256:65c5a8f86e396886e0aaa08089f06831a17a94b8fc2af47e5f60f6578344ddfb"
+    },
+    {
+      "id": 15127890163,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106152528,
+      "createdAt": "2026-11-26T14:23:04Z",
+      "expiresAt": "2027-02-24T14:21:45Z",
+      "headSha": "69e28243c3acc26028faa08b06f67d650f72fdbd",
+      "digest": "sha256:0f1eb1731895244c0e4990f89a5e41faecccfe2c6197955c28d5687cbf0fae3c"
+    },
+    {
+      "id": 15127615792,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106152515,
+      "createdAt": "2026-11-26T14:31:20Z",
+      "expiresAt": "2027-02-24T14:30:00Z",
+      "headSha": "af86f7091ba198890c3fc84f02afe341eb4afe63",
+      "digest": "sha256:9e08778a9f9790afcf1ce5a2ea498a57750aadf9706c0f83eb8fd6037615fd3f"
+    },
+    {
+      "id": 15127357638,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106146419,
+      "createdAt": "2026-11-26T14:26:54Z",
+      "expiresAt": "2027-02-24T14:25:40Z",
+      "headSha": "d2f68fc51bef141620176f383f6dde7741d6f1ed",
+      "digest": "sha256:5f8760d3f096961352ab48387bed0f58dd526d5cd5542cb3c29b960394af53a3"
+    },
+    {
+      "id": 15127273041,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106152075,
+      "createdAt": "2026-11-26T14:26:02Z",
+      "expiresAt": "2027-02-24T14:24:41Z",
+      "headSha": "b9c861e8d20c8a1f598571a8aaad9edcba592a8c",
+      "digest": "sha256:cef70566c429fc077e7754ceb1fb1d21f93770ac43d13b54a332daaaf4ec9b5b"
+    },
+    {
+      "id": 15127253013,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106152515,
+      "createdAt": "2026-11-26T14:26:43Z",
+      "expiresAt": "2027-02-24T14:25:45Z",
+      "headSha": "d2f68fc51bef141620176f383f6dde7741d6f1ed",
+      "digest": "sha256:9c3d0a71938151e625ff3b8d3ed2e5ef10285f8f29f66fa99344848ab074d8ed"
+    },
+    {
+      "id": 15126897618,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106152075,
+      "createdAt": "2026-11-26T14:25:57Z",
+      "expiresAt": "2027-02-24T14:24:54Z",
+      "headSha": "b9c861e8d20c8a1f598571a8aaad9edcba592a8c",
+      "digest": "sha256:6320a645d3762e355c36bc393473375c3ce9c4bec5134ef357defd3b0f346777"
+    },
+    {
+      "id": 15126217348,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106146420,
+      "createdAt": "2026-11-26T14:22:45Z",
+      "expiresAt": "2027-02-24T14:21:32Z",
+      "headSha": "69e28243c3acc26028faa08b06f67d650f72fdbd",
+      "digest": "sha256:c55d90366a6f4f43f17076c3ed9d3c3356f07201e02b3b2c33dae9cf288216e8"
+    },
+    {
+      "id": 15125252639,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106151805,
+      "createdAt": "2026-11-26T14:14:04Z",
+      "expiresAt": "2027-02-24T14:12:44Z",
+      "headSha": "affa4cdfe68c2a12b892b383bec8ae564aaac696",
+      "digest": "sha256:0527ba66f7f9e93e544a19bde3db407b994d8051703112f692c89bfa7360a6d6"
+    },
+    {
+      "id": 15125046783,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106151805,
+      "createdAt": "2026-11-26T14:07:55Z",
+      "expiresAt": "2027-02-24T14:06:21Z",
+      "headSha": "af1781a59782a0ae4b7255ec605386b337030bf4",
+      "digest": "sha256:d3d07fbc37524b86829d98fcbb6c3cbe644f07853b02df403a2dc675473706f0"
+    },
+    {
+      "id": 15123403426,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106151805,
+      "createdAt": "2026-11-26T14:07:23Z",
+      "expiresAt": "2027-02-24T14:06:19Z",
+      "headSha": "af1781a59782a0ae4b7255ec605386b337030bf4",
+      "digest": "sha256:d40de2a0c94bc9074a84add6ff64a2c33b781a4b937ad34a6f2325fae83d8ba4"
+    },
+    {
+      "id": 15115660553,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105813561,
+      "createdAt": "2026-11-26T11:55:57Z",
+      "expiresAt": "2027-02-24T11:54:34Z",
+      "headSha": "5637dc6bf4e0d06404a15160f5a707ca2bcae15d",
+      "digest": "sha256:fdb5237a9c98645ea743ce98a0e556b0bcc770f67436971852ab87c33f156168"
+    },
+    {
+      "id": 15115475901,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106151794,
+      "createdAt": "2026-11-26T11:56:29Z",
+      "expiresAt": "2027-02-24T11:55:29Z",
+      "headSha": "a02ea18e20fac1a1145666e4f9a7cf031730ea7e",
+      "digest": "sha256:f6c764af3b4c464a9c0f1a885563b64161b7ac166246cf95cdaca70b4258a10f"
+    },
+    {
+      "id": 15115380916,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106151794,
+      "createdAt": "2026-11-26T11:56:06Z",
+      "expiresAt": "2027-02-24T11:54:51Z",
+      "headSha": "5637dc6bf4e0d06404a15160f5a707ca2bcae15d",
+      "digest": "sha256:3b4ad4437025d6a222f92fe7be92cc205a78cda22276446482c7c37540175005"
+    },
+    {
+      "id": 15115160756,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106145723,
+      "createdAt": "2026-11-26T11:53:24Z",
+      "expiresAt": "2027-02-24T11:52:06Z",
+      "headSha": "f15f4c3fed48b20df80eb569387d50ee84571051",
+      "digest": "sha256:46c1f2880cd057549d2bfd135e31555dc4770ef80d68dc7b5c098c5855f83a44"
+    },
+    {
+      "id": 15115085502,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106145723,
+      "createdAt": "2026-11-26T11:51:10Z",
+      "expiresAt": "2027-02-24T11:50:07Z",
+      "headSha": "a5178008482ec271d13995b415bc85c3404138c1",
+      "digest": "sha256:1aaf42cb7df228d3fa39906041032e0b64a4438b7a20a0c43666a23d111821e3"
+    },
+    {
+      "id": 15115066657,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106151794,
+      "createdAt": "2026-11-26T11:56:38Z",
+      "expiresAt": "2027-02-24T11:55:25Z",
+      "headSha": "a02ea18e20fac1a1145666e4f9a7cf031730ea7e",
+      "digest": "sha256:65d0c8c35f57a382de1fd639dc438dcafc3cc7a586878ec09c388cb11f42a3e3"
+    },
+    {
+      "id": 15114655127,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106145390,
+      "createdAt": "2026-11-26T11:46:02Z",
+      "expiresAt": "2027-02-24T11:44:41Z",
+      "headSha": "3df54815210d2dc024f374518859834fbf628cea",
+      "digest": "sha256:84650da404ff828c79129ed6b9fc4ca733bd201c1d157deb628b4368c6ef6c3b"
+    },
+    {
+      "id": 15114592503,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106145390,
+      "createdAt": "2026-11-26T11:46:12Z",
+      "expiresAt": "2027-02-24T11:44:59Z",
+      "headSha": "3df54815210d2dc024f374518859834fbf628cea",
+      "digest": "sha256:9f481a4a7274c6b5117a45abe8aca3ff2824e168afc15ec971756dc023cb5d07"
+    },
+    {
+      "id": 15113594312,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 106145723,
+      "createdAt": "2026-11-26T11:51:10Z",
+      "expiresAt": "2027-02-24T11:50:01Z",
+      "headSha": "a5178008482ec271d13995b415bc85c3404138c1",
+      "digest": "sha256:ac449f1dcbddcf082a6cfe587a6b739bf3e42c2e509fa87215e47d9ef495ea6f"
+    },
+    {
+      "id": 15108695087,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105807432,
+      "createdAt": "2026-11-26T10:32:09Z",
+      "expiresAt": "2027-02-24T10:31:06Z",
+      "headSha": "1cf2e33eca386d3274989da1420b502496ae9994",
+      "digest": "sha256:b3b536aff662370f6b35dc75a0e6b42b388127a94cd7e3239f43768f014a9535"
+    },
+    {
+      "id": 15108011188,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105807276,
+      "createdAt": "2026-11-26T10:31:18Z",
+      "expiresAt": "2027-02-24T10:30:04Z",
+      "headSha": "d139994a91eabc4c8023e807d6a1620629768a28",
+      "digest": "sha256:b83a3734eb64eacaba42322e9f71201b719402686089d29b85cd439c6c207184"
+    },
+    {
+      "id": 15107681647,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105807276,
+      "createdAt": "2026-11-26T10:31:23Z",
+      "expiresAt": "2027-02-24T10:30:01Z",
+      "headSha": "d139994a91eabc4c8023e807d6a1620629768a28",
+      "digest": "sha256:678e3d21995022e310857a06a09f0401611bcc00b81378ef179e9b0cb27624cc"
+    },
+    {
+      "id": 15107221165,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105807279,
+      "createdAt": "2026-11-26T10:25:05Z",
+      "expiresAt": "2027-02-24T10:23:46Z",
+      "headSha": "1ebc40ad4bcb7ffea2747e034f12daf0b597616f",
+      "digest": "sha256:21e966f517006e5955b6062c319ee8e083543921a107958c3ec5886ac61d6a7e"
+    },
+    {
+      "id": 15107159253,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105807432,
+      "createdAt": "2026-11-26T10:33:53Z",
+      "expiresAt": "2027-02-24T10:32:38Z",
+      "headSha": "dc31c9e02ca1fe0606df8b762bdfb9bfe820519b",
+      "digest": "sha256:56e345b63fc07ed8c9feb1154906e6b3be60a1397c736289d09373040eeb82fd"
+    },
+    {
+      "id": 15106924680,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105807432,
+      "createdAt": "2026-11-26T10:32:13Z",
+      "expiresAt": "2027-02-24T10:31:03Z",
+      "headSha": "1cf2e33eca386d3274989da1420b502496ae9994",
+      "digest": "sha256:7cd675c9fb963078dbf27569625115d6819b2c2897f0f20e8611b8413a2a6138"
+    },
+    {
+      "id": 15106180186,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105791194,
+      "createdAt": "2026-11-26T09:58:09Z",
+      "expiresAt": "2027-02-24T09:56:50Z",
+      "headSha": "185ce03608bfec8743c4a296e54343906ae674f4",
+      "digest": "sha256:aa71cceb8b7185e9c154493223c63fb1379e54646fa0d57efc440e91737edb08"
+    },
+    {
+      "id": 15106169190,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105807279,
+      "createdAt": "2026-11-26T10:24:47Z",
+      "expiresAt": "2027-02-24T10:23:27Z",
+      "headSha": "1ebc40ad4bcb7ffea2747e034f12daf0b597616f",
+      "digest": "sha256:c37e020947d8a468dcadab6804aea8f050a7194bf885c4f789cf564c5c596850"
+    },
+    {
+      "id": 15104953805,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105791194,
+      "createdAt": "2026-11-26T10:00:48Z",
+      "expiresAt": "2027-02-24T09:59:34Z",
+      "headSha": "0227bd9cb3faae61f659659f5bb8cb0be7d7e839",
+      "digest": "sha256:300ee7bd1eaf93ea214096a2c70b3392d854f6be36c9ef6635b0692342354d85"
+    },
+    {
+      "id": 15104753356,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105790787,
+      "createdAt": "2026-11-26T09:55:32Z",
+      "expiresAt": "2027-02-24T09:54:26Z",
+      "headSha": "4537422d2e7ccf8540fc81d56208c8f228f9b276",
+      "digest": "sha256:1d6c71bcfe122d689b37765549f3d4a6825e83a02a7de2bda9730064efdfb8d6"
+    },
+    {
+      "id": 15104649041,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105791194,
+      "createdAt": "2026-11-26T09:58:04Z",
+      "expiresAt": "2027-02-24T09:56:53Z",
+      "headSha": "185ce03608bfec8743c4a296e54343906ae674f4",
+      "digest": "sha256:244463c94dd28f6964b932a0781376f8403551e7e2ac8c61202516f5ab19cd89"
+    },
+    {
+      "id": 15104643446,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105790787,
+      "createdAt": "2026-11-26T09:55:35Z",
+      "expiresAt": "2027-02-24T09:54:21Z",
+      "headSha": "4537422d2e7ccf8540fc81d56208c8f228f9b276",
+      "digest": "sha256:8c7cce71d248b92efbda45b4ac77af36e442b6941f426f69933afca5ed35c366"
+    },
+    {
+      "id": 15104532022,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105683033,
+      "createdAt": "2026-11-26T09:45:57Z",
+      "expiresAt": "2027-02-24T09:45:00Z",
+      "headSha": "6401cb0854e487ab110f12ae8c110c4428cf4ecb",
+      "digest": "sha256:6fffb37ba8ff947cde18bfe2535b72ada81c879bcce25d9f74cc9b106d705a90"
+    },
+    {
+      "id": 15103693544,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105683033,
+      "createdAt": "2026-11-26T09:45:32Z",
+      "expiresAt": "2027-02-24T09:44:44Z",
+      "headSha": "6401cb0854e487ab110f12ae8c110c4428cf4ecb",
+      "digest": "sha256:5237b5a3ca449b1125b14d23143c38bf1da8122e758d79ccc97a3220b16ce310"
+    },
+    {
+      "id": 15091596063,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105641356,
+      "createdAt": "2026-11-26T05:52:15Z",
+      "expiresAt": "2027-02-24T05:51:21Z",
+      "headSha": "9be077b614a107992339bbf77b6f6e89bbb63694",
+      "digest": "sha256:e98ce79f13ffe0b4acac0332c799e83caa7fc3183dd92a36326c8cbfc2107d00"
+    },
+    {
+      "id": 15091502386,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105641829,
+      "createdAt": "2026-11-26T05:55:47Z",
+      "expiresAt": "2027-02-24T05:54:43Z",
+      "headSha": "1b14c3d05c4ce60e3888b0fd0f8f47c62ee06779",
+      "digest": "sha256:22a0a035ee0e3df3dcb665d953b0322a316df5cb1a39d8479694e0311b51da11"
+    },
+    {
+      "id": 15091377366,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105641829,
+      "createdAt": "2026-11-26T05:57:27Z",
+      "expiresAt": "2027-02-24T05:56:28Z",
+      "headSha": "4d7b44ea8d3d2c002a69abb0bb21640173e686b9",
+      "digest": "sha256:fe95fb4b0ab35e830851499332035236ae2fa56a0e2bed1c11b27fdc9751f6f2"
+    },
+    {
+      "id": 15091346767,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105641356,
+      "createdAt": "2026-11-26T05:52:27Z",
+      "expiresAt": "2027-02-24T05:51:18Z",
+      "headSha": "9be077b614a107992339bbf77b6f6e89bbb63694",
+      "digest": "sha256:7182c7e4d18f4618ff40992cf8da2a3178e7348ca3512719a2eda752cfd781f8"
+    },
+    {
+      "id": 15091296750,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105638981,
+      "createdAt": "2026-11-26T05:47:25Z",
+      "expiresAt": "2027-02-24T05:46:25Z",
+      "headSha": "b97ed8c80659cf0eb60faf3069cb904737e47693",
+      "digest": "sha256:1096fadf40d63e0ea4f7f952f5ca7f24e34cdbdcaa20b30c17d63911e633c263"
+    },
+    {
+      "id": 15091156683,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105638886,
+      "createdAt": "2026-11-26T05:45:19Z",
+      "expiresAt": "2027-02-24T05:44:30Z",
+      "headSha": "1d9e8f3f333089f9b52259cf6a32d2f7472aa003",
+      "digest": "sha256:20e4381c06affe023686a8333e96c09ba693d4a89b26d92a523b4a0fa8ec5cb0"
+    },
+    {
+      "id": 15090882271,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105638981,
+      "createdAt": "2026-11-26T05:47:22Z",
+      "expiresAt": "2027-02-24T05:46:21Z",
+      "headSha": "b97ed8c80659cf0eb60faf3069cb904737e47693",
+      "digest": "sha256:34826cc99f816da980bdd3dbe078e0284e3840fdc6c2c727e94edaa28e86d0a0"
+    },
+    {
+      "id": 15090881985,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105638886,
+      "createdAt": "2026-11-26T05:45:38Z",
+      "expiresAt": "2027-02-24T05:44:34Z",
+      "headSha": "1d9e8f3f333089f9b52259cf6a32d2f7472aa003",
+      "digest": "sha256:191e54764a8db0fc4a593280cc9c6db33e16cabcdd39849421c7565954678863"
+    },
+    {
+      "id": 15090699370,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 105641829,
+      "createdAt": "2026-11-26T05:55:40Z",
+      "expiresAt": "2027-02-24T05:54:46Z",
+      "headSha": "1b14c3d05c4ce60e3888b0fd0f8f47c62ee06779",
+      "digest": "sha256:b038903b39bdd2c7c343989a7435febfffcf3e32a9780a9d4e688192f459c717"
+    },
+    {
+      "id": 15090661249,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 69309894,
+      "createdAt": "2026-11-26T05:40:02Z",
+      "expiresAt": "2027-02-24T05:39:07Z",
+      "headSha": "5f9bb8265d997f3405d963c848818a645e08a560",
+      "digest": "sha256:3525784083460c56b712719c2bde421f07d0f794a52b6ecee7fb8c4782e6e65e"
+    },
+    {
+      "id": 15090481844,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 69309894,
+      "createdAt": "2026-11-26T05:40:05Z",
+      "expiresAt": "2027-02-24T05:39:20Z",
+      "headSha": "5f9bb8265d997f3405d963c848818a645e08a560",
+      "digest": "sha256:905010b8e5e99b1514302ea2ee0bc60c26b7dceb15e147fb1847e9a533773c96"
+    },
+    {
+      "id": 15089682608,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 69309859,
+      "createdAt": "2026-11-26T05:18:59Z",
+      "expiresAt": "2027-02-24T05:18:07Z",
+      "headSha": "ad954faa069fd93e8c3715e1c21c7b0c0d57ba8e",
+      "digest": "sha256:dfca58886e77000b3e250769d99ef23ecb11c9e4947190c5a9d170bbff922206"
+    },
+    {
+      "id": 15089099637,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 69309859,
+      "createdAt": "2026-11-26T05:21:21Z",
+      "expiresAt": "2027-02-24T05:20:29Z",
+      "headSha": "86782f433798dfa08d97bf540503b94ec5694387",
+      "digest": "sha256:3ff4a8073424146eaff417d8e1b4c92239707cdc104da3b297b72342ce30c4ea"
+    },
+    {
+      "id": 15089048156,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 69309859,
+      "createdAt": "2026-11-26T05:19:00Z",
+      "expiresAt": "2027-02-24T05:18:10Z",
+      "headSha": "ad954faa069fd93e8c3715e1c21c7b0c0d57ba8e",
+      "digest": "sha256:82f287734829774c77cbfa243dfe17ef24820cce8e72397f1d2b44be8f5fcee3"
+    },
+    {
+      "id": 15088615997,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 93039,
+      "createdAt": "2026-11-26T04:43:38Z",
+      "expiresAt": "2027-02-24T04:43:04Z",
+      "headSha": "6ef09fa3f4f7d35721e8e76bbee1ac748797ab29",
+      "digest": "sha256:aee75d08c7bed69db48600d3dfd9e8e2df97726d3cb67a4a34220abb78c0bc14"
+    },
+    {
+      "id": 15088520295,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 783,
+      "createdAt": "2026-11-26T04:38:30Z",
+      "expiresAt": "2027-02-24T04:38:04Z",
+      "headSha": "922eb1e158ae29f5d66a8c9abd04237fb6a82cb8",
+      "digest": "sha256:0ee7ec0652007516198f1ffa2921d6de380a5f5aa03beab2ff5ab40e4e16de2d"
+    },
+    {
+      "id": 15088373159,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 111575,
+      "createdAt": "2026-11-26T04:52:04Z",
+      "expiresAt": "2027-02-24T04:51:27Z",
+      "headSha": "59e5a411c3ce7615af72364d13fdc2cf4720d62a",
+      "digest": "sha256:98d1e8c13f00dc7c36cc7e1985fa4ec483c87c3a65bb416b2ab145a07c56823f"
+    },
+    {
+      "id": 15088300893,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 783,
+      "createdAt": "2026-11-26T04:38:38Z",
+      "expiresAt": "2027-02-24T04:38:07Z",
+      "headSha": "922eb1e158ae29f5d66a8c9abd04237fb6a82cb8",
+      "digest": "sha256:be667c7d1d3f42977556ff0e6a52d07a7d878e60125f28b2c2ad4539651fdaf3"
+    },
+    {
+      "id": 15088157681,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 111575,
+      "createdAt": "2026-11-26T04:51:55Z",
+      "expiresAt": "2027-02-24T04:51:24Z",
+      "headSha": "59e5a411c3ce7615af72364d13fdc2cf4720d62a",
+      "digest": "sha256:7dee59413c110b56ec3433922522743607464558aac73635ba908f911f65c0c1"
+    },
+    {
+      "id": 15088018342,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 93784,
+      "createdAt": "2026-11-26T04:47:12Z",
+      "expiresAt": "2027-02-24T04:46:32Z",
+      "headSha": "d17a47fbe1540656bf6e69860351af09f5e43fa4",
+      "digest": "sha256:016cb36e29142ed4c37390b5154aa774e14e36ccfc1382232f97655616ae3bbb"
+    },
+    {
+      "id": 15087892748,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 93784,
+      "createdAt": "2026-11-26T04:47:06Z",
+      "expiresAt": "2027-02-24T04:46:30Z",
+      "headSha": "d17a47fbe1540656bf6e69860351af09f5e43fa4",
+      "digest": "sha256:ed9968362e91f74eb3c475fbf73e99b14d8170e872f364b454217bec1aeae118"
+    },
+    {
+      "id": 15087757563,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 93039,
+      "createdAt": "2026-11-26T04:43:43Z",
+      "expiresAt": "2027-02-24T04:43:07Z",
+      "headSha": "6ef09fa3f4f7d35721e8e76bbee1ac748797ab29",
+      "digest": "sha256:9c24628752903b0145351ab006c7d42f8bba63e99c45f4161ab0faef114b91dd"
+    },
+    {
+      "id": 15087630639,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 785,
+      "createdAt": "2026-11-26T04:23:18Z",
+      "expiresAt": "2027-02-24T04:22:56Z",
+      "headSha": "83ab62fd89705f73e648c609b4c2a19a2c9885c2",
+      "digest": "sha256:f8da8b1212cf8fe5f50aac7c4b9c1ed25cce346e2a6445ea244a56393e47697b"
+    },
+    {
+      "id": 15087351114,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 108023,
+      "createdAt": "2026-11-26T04:19:23Z",
+      "expiresAt": "2027-02-24T04:19:01Z",
+      "headSha": "c0bff1c1827a7145ffb792e73d2648ac258ed91e",
+      "digest": "sha256:064efef0a841942177a52bc07961fe3811e2d9be54fe7b690fa289087f0b2ac8"
+    },
+    {
+      "id": 15087257779,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 786,
+      "createdAt": "2026-11-26T04:24:42Z",
+      "expiresAt": "2027-02-24T04:24:14Z",
+      "headSha": "8e642dd18fc7f856018bf3fcd78e4418cf91754c",
+      "digest": "sha256:5176f92954e4ace1ade48be1cb0e88e91db096eac81f6a93f17be2c58e7416d4"
+    },
+    {
+      "id": 15086799071,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 786,
+      "createdAt": "2026-11-26T04:24:44Z",
+      "expiresAt": "2027-02-24T04:24:12Z",
+      "headSha": "8e642dd18fc7f856018bf3fcd78e4418cf91754c",
+      "digest": "sha256:01c80efa370669ee110142cd6978275daa7abab38c72c7e41267319a4424b223"
+    },
+    {
+      "id": 15086529071,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 785,
+      "createdAt": "2026-11-26T04:23:31Z",
+      "expiresAt": "2027-02-24T04:23:01Z",
+      "headSha": "83ab62fd89705f73e648c609b4c2a19a2c9885c2",
+      "digest": "sha256:f76e07c86573147834cd804f08f3ae070c3a26b20434e6b011cba70e742c78af"
+    },
+    {
+      "id": 15086413820,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 108023,
+      "createdAt": "2026-11-26T04:19:39Z",
+      "expiresAt": "2027-02-24T04:19:16Z",
+      "headSha": "c0bff1c1827a7145ffb792e73d2648ac258ed91e",
+      "digest": "sha256:33cf988d90328cff38a9d2cd10001d4343935288ab26b58257a38e437363d241"
+    },
+    {
+      "id": 15086249322,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 108137,
+      "createdAt": "2026-11-26T04:20:35Z",
+      "expiresAt": "2027-02-24T04:20:11Z",
+      "headSha": "d248dcc7b53d21046fd19491d3fb93e6b56306de",
+      "digest": "sha256:ccb6e34a1fbcc912648f8148b457d6badfd430dcf0ef8c17312351cb7ded0b3a"
+    },
+    {
+      "id": 15086234188,
+      "name": "PSG-Book-Cover-Studio-build",
+      "size": 108137,
+      "createdAt": "2026-11-26T04:20:39Z",
+      "expiresAt": "2027-02-24T04:20:14Z",
+      "headSha": "d248dcc7b53d21046fd19491d3fb93e6b56306de",
+      "digest": "sha256:e9659d7d1b2bb44916ad1d04e866acd16b91a6c59e07101a99dfc51bb9f2386a"
+    },
+    {
+      "id": 15039577686,
+      "name": "PSG-Book-Cover-Studio-0.2.0-build",
+      "size": 59394,
+      "createdAt": "2026-11-25T15:57:18Z",
+      "expiresAt": "2027-02-23T15:55:17Z",
+      "headSha": "6b28f219b712edf78d0c2671d29ad498c8c278b1",
+      "digest": "sha256:5534c8d9f2a946dc3cf9db53798f5f41e8b1343a17983141382202a0b6054c7c"
+    },
+    {
+      "id": 14915030485,
+      "name": "PSG-Book-Cover-Studio-0.2.0-build",
+      "size": 59394,
+      "createdAt": "2026-11-24T11:09:40Z",
+      "expiresAt": "2027-02-22T11:07:56Z",
+      "headSha": "6b28f219b712edf78d0c2671d29ad498c8c278b1",
+      "digest": "sha256:7a4fa21b67b0846fc61e7a85dc488e24b5229ca0bcfb8a678b51f1da39d28cc1"
+    },
+    {
+      "id": 14914055723,
+      "name": "PSG-Book-Cover-Studio-0.2.0-build",
+      "size": 59394,
+      "createdAt": "2026-11-24T11:05:51Z",
+      "expiresAt": "2027-02-22T11:04:13Z",
+      "headSha": "9ff1c4524239c649eec90c5684caa82747077fe7",
+      "digest": "sha256:32d7916bf7c76acca9d4fe433f3563243f2198e758535c21270096f900894449"
+    },
+    {
+      "id": 14913048616,
+      "name": "PSG-Book-Cover-Studio-0.2.0-build",
+      "size": 59394,
+      "createdAt": "2026-11-24T11:06:04Z",
+      "expiresAt": "2027-02-22T11:04:16Z",
+      "headSha": "9ff1c4524239c649eec90c5684caa82747077fe7",
+      "digest": "sha256:edc4c2e3f7a705692e57a088a6623bb8a277df2867ad3d4df8596a8566dd35dd"
+    }
+  ],
+  "historyEvidence": {
+    "run": 48394110760,
+    "job": 148625656918,
+    "knownRetired": 8,
+    "reachableRetired": 8,
+    "headRetired": 0,
+    "conclusion": "success"
+  },
+  "limitations": [
+    "API metadata snapshot only; expiration flag does not prove anonymous downloadability or content.",
+    "No artifacts downloaded or inspected; classification by artifact name only.",
+    "Pagination is not an atomic snapshot; new artifacts or deletions can occur.",
+    "No Cloudflare deployment or cache inspection, no deletion."
+  ]
+}

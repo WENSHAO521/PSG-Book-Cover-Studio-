@@ -1,0 +1,70 @@
+{
+  "status": "installed-local-parser-bytes-verified",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "unchangedOtherLockRecords": true,
+  "records": [
+    {
+      "name": "@citation-js/date",
+      "version": "0.5.1",
+      "archive": "vendor/psg-date-compatibility-review.tgz",
+      "integrity": "sha512-uW+oSi8EhWpyPLmhoERhV1urk6gfPAMRxeO3ZglDmvXouMaP9CheZ/knkBIbFx+qGjqNX3Zt0UjFA5iu+94qxg==",
+      "archiveSha256": "3eff996b118f550b66b620bfc97f9a2811e87e02ff0208a1289d36860059eb11",
+      "oldExports": [
+        "format",
+        "parse"
+      ],
+      "newExports": [
+        "format",
+        "parse"
+      ],
+      "files": [
+        {
+          "file": "psgDateAdapter.js",
+          "sha256": "c1de9e1149ebe3bcedd1cc3603e06737ac8530cc92b8c832cf64fbaa011c5100"
+        },
+        {
+          "file": "psgDateParser.js",
+          "sha256": "2533fa9f027b8ce7fb5f01b1808a3f3980064c0b12c1165434c11b77c169f82e"
+        }
+      ],
+      "consumers": [
+        "node_modules/@citation-js/core",
+        "node_modules/@citation-js/plugin-bibtex",
+        "node_modules/@citation-js/plugin-csl",
+        "node_modules/@citation-js/plugin-doi",
+        "node_modules/@citation-js/plugin-ris"
+      ]
+    },
+    {
+      "name": "@citation-js/name",
+      "version": "0.4.2",
+      "archive": "vendor/psg-name-compatibility-review.tgz",
+      "integrity": "sha512-YhVQJ6odL53Gmtm6b9aJ3OwzUGyJKNHfOpFpgPuIZLMb8+ynhParsis4dCxqWCsAYC2Y6lkhWfcfMwkDoCUdKA==",
+      "archiveSha256": "8eac11ca3d4fc3efa4acc9b3cc4cd8cc7e6e56bde6308bb2754cce49d94da69e",
+      "oldExports": [
+        "format",
+        "parse"
+      ],
+      "newExports": [
+        "format",
+        "parse"
+      ],
+      "files": [
+        {
+          "file": "psgNameAdapter.js",
+          "sha256": "e2035fe12eb983e6f6d4d706f3bfe857aa563f565331de5d52d69a16c9e1b4f9"
+        },
+        {
+          "file": "psgNameParser.js",
+          "sha256": "b6b37ddd8ef7de34fd7365dbe44fbf349f37dadac3a20560a06c0f0e76fc7486"
+        }
+      ],
+      "consumers": [
+        "node_modules/@citation-js/core",
+        "node_modules/@citation-js/plugin-bibtex",
+        "node_modules/@citation-js/plugin-ris"
+      ]
+    }
+  ]
+}

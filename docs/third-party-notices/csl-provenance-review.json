@@ -1,0 +1,566 @@
+{
+  "schemaVersion": 1,
+  "status": "csl-original-source-attribution-review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "project": "https://citationstyles.org/",
+  "license": "CC-BY-SA-3.0",
+  "licenseUri": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "sourceFiles": [
+    {
+      "path": "src/interior/csl/american-medical-association.csl",
+      "kind": "style",
+      "title": "AMA Manual of Style 11th edition",
+      "people": [
+        {
+          "role": "author",
+          "name": "Julian Onions"
+        },
+        {
+          "role": "contributor",
+          "name": "Christian Pietsch"
+        },
+        {
+          "role": "contributor",
+          "name": "Daniel W. Chan"
+        },
+        {
+          "role": "contributor",
+          "name": "Patrick O'Brien"
+        },
+        {
+          "role": "contributor",
+          "name": "Andrew Dunning"
+        }
+      ],
+      "styleId": "http://www.zotero.org/styles/american-medical-association",
+      "updated": "2026-02-06T00:00:00+00:00",
+      "originalRightsText": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+      "originalLicenseUri": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "license": "CC-BY-SA-3.0",
+      "gitBlob": "ef052da4c9995c1ae2ed8421e044b1aaa331cf8d",
+      "sha256": "d70f843d93c2b1e8c59c0e26e2396bea4ed99fb4a1aac69b6dddc249a10fadf7",
+      "bytes": 11575,
+      "upstreamCommit": "df0f8b62d64dccc09ccf4ce1a315ebd5c475310b",
+      "upstreamUrl": "https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/american-medical-association.csl",
+      "sourceModificationStatus": "exact-upstream-bytes",
+      "deliveryApproved": false
+    },
+    {
+      "path": "src/interior/csl/apa.csl",
+      "kind": "style",
+      "title": "APA Style 7th edition",
+      "people": [
+        {
+          "role": "author",
+          "name": "Brenton M. Wiernik"
+        },
+        {
+          "role": "author",
+          "name": "Andrew Dunning"
+        },
+        {
+          "role": "contributor",
+          "name": "Jay Pfaffman"
+        }
+      ],
+      "styleId": "http://www.zotero.org/styles/apa",
+      "updated": "2026-02-07T00:00:00+00:00",
+      "originalRightsText": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+      "originalLicenseUri": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "license": "CC-BY-SA-3.0",
+      "gitBlob": "d663d1e1b728c5fbc70dea233e1c0d09121e8909",
+      "sha256": "3917def5fc951b104d64216c3373096042368b9704ba269ca83c14ebaba889fc",
+      "bytes": 85817,
+      "upstreamCommit": "df0f8b62d64dccc09ccf4ce1a315ebd5c475310b",
+      "upstreamUrl": "https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/apa.csl",
+      "sourceModificationStatus": "exact-upstream-bytes",
+      "deliveryApproved": false
+    },
+    {
+      "path": "src/interior/csl/chicago-author-date.csl",
+      "kind": "style",
+      "title": "Chicago Manual of Style 18th edition (author-date)",
+      "people": [
+        {
+          "role": "author",
+          "name": "Andrew Dunning"
+        }
+      ],
+      "styleId": "http://www.zotero.org/styles/chicago-author-date",
+      "updated": "2025-02-09T00:00:00+00:00",
+      "originalRightsText": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+      "originalLicenseUri": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "license": "CC-BY-SA-3.0",
+      "gitBlob": "78652be4c1a2b5d7c47d5b74ffb7dcd94a67ed30",
+      "sha256": "002fade78d7e4fe9d42936a16b43a8066b097013f6255df40b1bfba6631eff9b",
+      "bytes": 167761,
+      "upstreamCommit": "df0f8b62d64dccc09ccf4ce1a315ebd5c475310b",
+      "upstreamUrl": "https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/chicago-author-date.csl",
+      "sourceModificationStatus": "exact-upstream-bytes",
+      "deliveryApproved": false
+    },
+    {
+      "path": "src/interior/csl/chicago-notes-bibliography.csl",
+      "kind": "style",
+      "title": "Chicago Manual of Style 18th edition (notes and bibliography)",
+      "people": [
+        {
+          "role": "author",
+          "name": "Andrew Dunning"
+        }
+      ],
+      "styleId": "http://www.zotero.org/styles/chicago-notes-bibliography",
+      "updated": "2025-02-09T00:00:00+00:00",
+      "originalRightsText": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+      "originalLicenseUri": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "license": "CC-BY-SA-3.0",
+      "gitBlob": "af4289099035133f51975bf133f235e85daf0eef",
+      "sha256": "4b6be4bceaf8f3c31b49331c9f9e38c977f666d6ab80e19a2ac8482c7511abeb",
+      "bytes": 242663,
+      "upstreamCommit": "df0f8b62d64dccc09ccf4ce1a315ebd5c475310b",
+      "upstreamUrl": "https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/chicago-notes-bibliography.csl",
+      "sourceModificationStatus": "exact-upstream-bytes",
+      "deliveryApproved": false
+    },
+    {
+      "path": "src/interior/csl/china-national-standard-gb-t-7714-2015-author-date.csl",
+      "kind": "style",
+      "title": "China National Standard GB/T 7714-2015 (author-date, 中文)",
+      "people": [
+        {
+          "role": "author",
+          "name": "牛耕田"
+        },
+        {
+          "role": "contributor",
+          "name": "Zeping Lee"
+        }
+      ],
+      "styleId": "http://www.zotero.org/styles/china-national-standard-gb-t-7714-2015-author-date",
+      "updated": "2024-01-22T23:27:33+08:00",
+      "originalRightsText": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+      "originalLicenseUri": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "license": "CC-BY-SA-3.0",
+      "gitBlob": "47cca65549cd43c99d90793880249a7e07052cd1",
+      "sha256": "7665fb1198c3dd3684b5a8238d019420baf0b53ad4694876b796255d6aa389a1",
+      "bytes": 16728,
+      "upstreamCommit": "df0f8b62d64dccc09ccf4ce1a315ebd5c475310b",
+      "upstreamUrl": "https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/china-national-standard-gb-t-7714-2015-author-date.csl",
+      "sourceModificationStatus": "exact-upstream-bytes",
+      "deliveryApproved": false
+    },
+    {
+      "path": "src/interior/csl/china-national-standard-gb-t-7714-2015-note.csl",
+      "kind": "style",
+      "title": "China National Standard GB/T 7714-2015 (note, 中文)",
+      "people": [
+        {
+          "role": "author",
+          "name": "牛耕田"
+        },
+        {
+          "role": "contributor",
+          "name": "Zeping Lee"
+        }
+      ],
+      "styleId": "http://www.zotero.org/styles/china-national-standard-gb-t-7714-2015-note",
+      "updated": "2024-01-22T22:42:27+08:00",
+      "originalRightsText": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+      "originalLicenseUri": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "license": "CC-BY-SA-3.0",
+      "gitBlob": "d4e4147113ded3924d35d422c3286cd1dbf700ed",
+      "sha256": "50a2ad2f1863ef607661bb9c02d6e74f78d696aae81744343ed8ad0c8839f2ee",
+      "bytes": 16620,
+      "upstreamCommit": "df0f8b62d64dccc09ccf4ce1a315ebd5c475310b",
+      "upstreamUrl": "https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/china-national-standard-gb-t-7714-2015-note.csl",
+      "sourceModificationStatus": "exact-upstream-bytes",
+      "deliveryApproved": false
+    },
+    {
+      "path": "src/interior/csl/china-national-standard-gb-t-7714-2015-numeric.csl",
+      "kind": "style",
+      "title": "China National Standard GB/T 7714-2015 (numeric, 中文)",
+      "people": [
+        {
+          "role": "author",
+          "name": "牛耕田"
+        },
+        {
+          "role": "contributor",
+          "name": "Zeping Lee"
+        }
+      ],
+      "styleId": "http://www.zotero.org/styles/china-national-standard-gb-t-7714-2015-numeric",
+      "updated": "2024-01-22T22:07:03+08:00",
+      "originalRightsText": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+      "originalLicenseUri": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "license": "CC-BY-SA-3.0",
+      "gitBlob": "cc05707d5feaa7cb78df27a8da7f44de6aeb4934",
+      "sha256": "d9cd04f94bc21a99dc320d0a2230d5a1fb47e3634c17c5820cf975c40db3c0c7",
+      "bytes": 15530,
+      "upstreamCommit": "df0f8b62d64dccc09ccf4ce1a315ebd5c475310b",
+      "upstreamUrl": "https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/china-national-standard-gb-t-7714-2015-numeric.csl",
+      "sourceModificationStatus": "exact-upstream-bytes",
+      "deliveryApproved": false
+    },
+    {
+      "path": "src/interior/csl/china-national-standard-gb-t-7714-2025-author-date.csl",
+      "kind": "style",
+      "title": "China National Standard GB/T 7714-2025 (author-date, 中文)",
+      "people": [
+        {
+          "role": "author",
+          "name": "Zeping Lee"
+        }
+      ],
+      "styleId": "http://www.zotero.org/styles/china-national-standard-gb-t-7714-2025-author-date",
+      "updated": "2026-05-10T09:40:31+08:00",
+      "originalRightsText": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+      "originalLicenseUri": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "license": "CC-BY-SA-3.0",
+      "gitBlob": "0daa58c53b9830613d66e35e087ec4ecfffe4150",
+      "sha256": "499b234519c2f0f7b56d201137a4df5f19b993c5fa4ceb3ad8b870fef82d0132",
+      "bytes": 18912,
+      "upstreamCommit": "df0f8b62d64dccc09ccf4ce1a315ebd5c475310b",
+      "upstreamUrl": "https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/china-national-standard-gb-t-7714-2025-author-date.csl",
+      "sourceModificationStatus": "exact-upstream-bytes",
+      "deliveryApproved": false
+    },
+    {
+      "path": "src/interior/csl/china-national-standard-gb-t-7714-2025-note.csl",
+      "kind": "style",
+      "title": "China National Standard GB/T 7714-2025 (note, 中文)",
+      "people": [
+        {
+          "role": "author",
+          "name": "Zeping Lee"
+        }
+      ],
+      "styleId": "http://www.zotero.org/styles/china-national-standard-gb-t-7714-2025-note",
+      "updated": "2026-05-10T10:07:37+08:00",
+      "originalRightsText": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+      "originalLicenseUri": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "license": "CC-BY-SA-3.0",
+      "gitBlob": "8025a6d8584849ed1a50c04ca58188eebacd57be",
+      "sha256": "143f81129ae59a0791d40603be07cc026c823cdb61d1d98472ef564c2065548e",
+      "bytes": 18002,
+      "upstreamCommit": "df0f8b62d64dccc09ccf4ce1a315ebd5c475310b",
+      "upstreamUrl": "https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/china-national-standard-gb-t-7714-2025-note.csl",
+      "sourceModificationStatus": "exact-upstream-bytes",
+      "deliveryApproved": false
+    },
+    {
+      "path": "src/interior/csl/china-national-standard-gb-t-7714-2025-numeric.csl",
+      "kind": "style",
+      "title": "China National Standard GB/T 7714-2025 (numeric, 中文)",
+      "people": [
+        {
+          "role": "author",
+          "name": "Zeping Lee"
+        }
+      ],
+      "styleId": "http://www.zotero.org/styles/china-national-standard-gb-t-7714-2025-numeric",
+      "updated": "2026-05-10T09:37:36+08:00",
+      "originalRightsText": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+      "originalLicenseUri": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "license": "CC-BY-SA-3.0",
+      "gitBlob": "c80760bad63954ab958b8ebcc1bad218de30f03e",
+      "sha256": "3b5ab6249ce23b57954c9a4a67e0df422d8759b0573cae7e7de2f2ef94895faf",
+      "bytes": 17228,
+      "upstreamCommit": "df0f8b62d64dccc09ccf4ce1a315ebd5c475310b",
+      "upstreamUrl": "https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/china-national-standard-gb-t-7714-2025-numeric.csl",
+      "sourceModificationStatus": "exact-upstream-bytes",
+      "deliveryApproved": false
+    },
+    {
+      "path": "src/interior/csl/harvard-cite-them-right.csl",
+      "kind": "style",
+      "title": "Cite Them Right 12th edition (author-date/Harvard)",
+      "people": [
+        {
+          "role": "author",
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "styleId": "http://www.zotero.org/styles/harvard-cite-them-right",
+      "updated": "2026-02-12T10:08:06+00:00",
+      "originalRightsText": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+      "originalLicenseUri": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "license": "CC-BY-SA-3.0",
+      "gitBlob": "b177f1bdc692f67e3279bd8e7f4a93c2f36bb51c",
+      "sha256": "0ca3d2c7c881cd98cdd81098b5349f5921edf430498aa9a5a41918621cf7cc45",
+      "bytes": 10569,
+      "upstreamCommit": "c4b23ac4ba0de5b165fde037cbdc1df52645f861",
+      "upstreamUrl": "https://github.com/citation-style-language/styles/blob/c4b23ac4ba0de5b165fde037cbdc1df52645f861/harvard-cite-them-right.csl",
+      "sourceModificationStatus": "exact-upstream-bytes",
+      "deliveryApproved": false
+    },
+    {
+      "path": "src/interior/csl/ieee.csl",
+      "kind": "style",
+      "title": "IEEE Reference Guide version 11.29.2023",
+      "people": [
+        {
+          "role": "author",
+          "name": "Michael Berkowitz"
+        },
+        {
+          "role": "contributor",
+          "name": "Julian Onions"
+        },
+        {
+          "role": "contributor",
+          "name": "Rintze Zelle"
+        },
+        {
+          "role": "contributor",
+          "name": "Stephen Frank"
+        },
+        {
+          "role": "contributor",
+          "name": "Sebastian Karcher"
+        },
+        {
+          "role": "contributor",
+          "name": "Giuseppe Silano"
+        },
+        {
+          "role": "contributor",
+          "name": "Patrick O'Brien"
+        },
+        {
+          "role": "contributor",
+          "name": "Brenton M. Wiernik"
+        },
+        {
+          "role": "contributor",
+          "name": "Oliver Couch"
+        },
+        {
+          "role": "contributor",
+          "name": "Andrew Dunning"
+        }
+      ],
+      "styleId": "http://www.zotero.org/styles/ieee",
+      "updated": "2024-03-27T11:41:27+00:00",
+      "originalRightsText": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+      "originalLicenseUri": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "license": "CC-BY-SA-3.0",
+      "gitBlob": "7612c1512be1c1a5fa7c553b8a47a2170c0e52bd",
+      "sha256": "b4c7619fc16c45a31e4cc3271eab94ffe83192d3b4c7fc729470a3b459448de3",
+      "bytes": 17587,
+      "upstreamCommit": "1ccf4696be22ea0b55f83cc9163bde3061fddb0a",
+      "upstreamUrl": "https://github.com/citation-style-language/styles/blob/1ccf4696be22ea0b55f83cc9163bde3061fddb0a/ieee.csl",
+      "sourceModificationStatus": "exact-upstream-bytes",
+      "deliveryApproved": false
+    },
+    {
+      "path": "src/interior/csl/locales-en-US.xml",
+      "kind": "locale",
+      "title": "en-US",
+      "people": [
+        {
+          "role": "translator",
+          "name": "Andrew Dunning"
+        },
+        {
+          "role": "translator",
+          "name": "Sebastian Karcher"
+        },
+        {
+          "role": "translator",
+          "name": "Rintze M. Zelle"
+        },
+        {
+          "role": "translator",
+          "name": "Denis Meier"
+        },
+        {
+          "role": "translator",
+          "name": "Brenton M. Wiernik"
+        }
+      ],
+      "styleId": "",
+      "updated": "2026-01-10T00:00:00+00:00",
+      "originalRightsText": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+      "originalLicenseUri": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "license": "CC-BY-SA-3.0",
+      "gitBlob": "0d74676be4376660f43f2fdb4bf7cade9cf15fe6",
+      "sha256": "ac864c7c21166b4390d82c31792cdc509400727fa0060b43d8aa17e07f9cb079",
+      "bytes": 32649,
+      "upstreamCommit": "1d8cae8dcf374f0afc637d4b2085ccba99efde97",
+      "upstreamUrl": "https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-en-US.xml",
+      "sourceModificationStatus": "exact-upstream-bytes",
+      "deliveryApproved": false
+    },
+    {
+      "path": "src/interior/csl/locales-zh-CN.xml",
+      "kind": "locale",
+      "title": "zh-CN",
+      "people": [
+        {
+          "role": "translator",
+          "name": "rongls"
+        },
+        {
+          "role": "translator",
+          "name": "sati-bodhi"
+        },
+        {
+          "role": "translator",
+          "name": "Heromyth"
+        },
+        {
+          "role": "translator",
+          "name": "Zeping Lee"
+        },
+        {
+          "role": "translator",
+          "name": "韩小土"
+        },
+        {
+          "role": "translator",
+          "name": "韩敏义"
+        }
+      ],
+      "styleId": "",
+      "updated": "2025-10-16T11:24:00+08:00",
+      "originalRightsText": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+      "originalLicenseUri": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "license": "CC-BY-SA-3.0",
+      "gitBlob": "6f2bb7696c69feec60bbd4c1fb929d6822c73f44",
+      "sha256": "95cebc667f2da8fb5b9864e49941e3f867d59f79feba929bc58e8ed6bfd4d582",
+      "bytes": 18641,
+      "upstreamCommit": "1d8cae8dcf374f0afc637d4b2085ccba99efde97",
+      "upstreamUrl": "https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-zh-CN.xml",
+      "sourceModificationStatus": "exact-upstream-bytes",
+      "deliveryApproved": false
+    },
+    {
+      "path": "src/interior/csl/locales-zh-TW.xml",
+      "kind": "locale",
+      "title": "zh-TW",
+      "people": [
+        {
+          "role": "translator",
+          "name": "sati-bodhi"
+        }
+      ],
+      "styleId": "",
+      "updated": "2026-01-10T00:00:00+00:00",
+      "originalRightsText": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+      "originalLicenseUri": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "license": "CC-BY-SA-3.0",
+      "gitBlob": "5dd6ff20aabfca907cfd8919f4997dea003f437d",
+      "sha256": "207f39ff0c6f287fbffbd08d48b263d6aee8053125b7db54f4ef26899f5a7912",
+      "bytes": 22273,
+      "upstreamCommit": "1d8cae8dcf374f0afc637d4b2085ccba99efde97",
+      "upstreamUrl": "https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-zh-TW.xml",
+      "sourceModificationStatus": "exact-upstream-bytes",
+      "deliveryApproved": false
+    },
+    {
+      "path": "src/interior/csl/modern-language-association.csl",
+      "kind": "style",
+      "title": "MLA Handbook 9th edition (in-text citations)",
+      "people": [
+        {
+          "role": "author",
+          "name": "Sebastian Karcher"
+        },
+        {
+          "role": "author",
+          "name": "Andrew Dunning"
+        },
+        {
+          "role": "contributor",
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "styleId": "http://www.zotero.org/styles/modern-language-association",
+      "updated": "2026-02-03T00:00:00+00:00",
+      "originalRightsText": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+      "originalLicenseUri": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "license": "CC-BY-SA-3.0",
+      "gitBlob": "233c13d8a6964849cb07803b857a564bfa331674",
+      "sha256": "e1432698ef28938d044b06bd45ddcc57d6b974cec25f71007075646a11f99484",
+      "bytes": 44381,
+      "upstreamCommit": "df0f8b62d64dccc09ccf4ce1a315ebd5c475310b",
+      "upstreamUrl": "https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/modern-language-association.csl",
+      "sourceModificationStatus": "exact-upstream-bytes",
+      "deliveryApproved": false
+    },
+    {
+      "path": "src/interior/csl/nlm-citation-sequence.csl",
+      "kind": "style",
+      "title": "NLM/Vancouver: Citing Medicine 2nd edition (citation-sequence)",
+      "people": [
+        {
+          "role": "author",
+          "name": "Michael Berkowitz"
+        },
+        {
+          "role": "author",
+          "name": "Andrew Dunning"
+        },
+        {
+          "role": "contributor",
+          "name": "Petr Hlustik"
+        },
+        {
+          "role": "contributor",
+          "name": "Sebastian Karcher"
+        },
+        {
+          "role": "contributor",
+          "name": "Charles Parnot"
+        },
+        {
+          "role": "contributor",
+          "name": "Sean Takats"
+        }
+      ],
+      "styleId": "http://www.zotero.org/styles/nlm-citation-sequence",
+      "updated": "2026-01-07T00:00:00+00:00",
+      "originalRightsText": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+      "originalLicenseUri": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "license": "CC-BY-SA-3.0",
+      "gitBlob": "1285bd9316ccfda091777881d65d38552449913c",
+      "sha256": "492f7935df42054b33d515f7275122f419780df990ea35925dcbbff0fecf1137",
+      "bytes": 18126,
+      "upstreamCommit": "df0f8b62d64dccc09ccf4ce1a315ebd5c475310b",
+      "upstreamUrl": "https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/nlm-citation-sequence.csl",
+      "sourceModificationStatus": "exact-upstream-bytes",
+      "deliveryApproved": false
+    }
+  ],
+  "upstreamAttributionDeclarations": [
+    {
+      "repository": "styles",
+      "commit": "df0f8b62d64dccc09ccf4ce1a315ebd5c475310b",
+      "gitBlob": "d8eacace4110a4abb693fb4ca9c653654595a8cf",
+      "sha256": "eeda35e6ab1c71ef74ba98e8d63f3f5c07e1b1c458b92d54cdd7515afcb1b04e",
+      "attributionRequirementVerified": true,
+      "sourceUrl": "https://github.com/citation-style-language/styles/blob/df0f8b62d64dccc09ccf4ce1a315ebd5c475310b/README.md"
+    },
+    {
+      "repository": "locales",
+      "commit": "1d8cae8dcf374f0afc637d4b2085ccba99efde97",
+      "gitBlob": "3dba681bd510d36184f317dc2431aeeb2b7cfb1f",
+      "sha256": "f8e1b34d3e1b66f101b45bc45e5fca0397aa923fe4abeab6f98139c8f731c320",
+      "attributionRequirementVerified": true,
+      "sourceUrl": "https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/README.md"
+    }
+  ],
+  "notice": {
+    "path": "csl-attribution-review.txt",
+    "sha256": "4ae2694dcaceabe4bb0086a6eae9dd99313559a9aef5c8ea744bc00056857d90",
+    "bytes": 7881
+  },
+  "limitations": [
+    "Exact source identity only, not verification of emitted JS serialization or public notice access.",
+    "No update of Harvard or IEEE; the pinned older upstream versions are retained.",
+    "No legal clearance, publication, or change to application license."
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "status": "source-attribution-review-evidence-only",
+  "releaseReady": false,
+  "sourceArtifact": {
+    "runId": 48431564432,
+    "id": 16347890034,
+    "zipSha256": "64245c179e3125dc24718547a675f1a7d317fbda3ee0bdf9d58f3ed696fd1136",
+    "reportSha256": "d0cf1a55ada0bfccfab622183a5e1596353eab50fbeb6385a7c279143dd8b9f3",
+    "reportGitBlob": "7a87dd1f90a18fa6963b82b666eac27a0bb55e6b",
+    "reportBytes": 54733,
+    "localZipDigestVerified": true,
+    "permanentRawReportArchived": false
+  },
+  "dictionary": {
+    "rust": {
+      "repository": "dropbox/rust-brotli-decompressor",
+      "commit": "a91c112180789502cdb9bf9e87f9546dd9a970fd",
+      "path": "src/dictionary/mod.rs",
+      "gitBlob": "ae1b571c764baf18d2e1dc170bed69a173735f4b",
+      "registryFileSha256": "e04c7480c6fb72d5971167d30a9d9936ac85da092f491abcca6d29d8aefaccdf"
+    },
+    "historicalReference": {
+      "repository": "foliojs/brotli.js",
+      "commit": "b382e31f2aec134a22003303c1e8aaa8bfe9ea43",
+      "path": "dec/dictionary-data.js",
+      "gitBlob": "3efce7e8b9c80631d938b5a6e75add0ceb422e59",
+      "declaredSourceCopyright": "Copyright 2013 Google Inc. All Rights Reserved.",
+      "declaredSourceLicense": "Apache-2.0"
+    },
+    "comparison": {
+      "method": "Parse hex array literals from exact Git source refs, compare every byte",
+      "bytes": 122784,
+      "allBytesEqual": true
+    },
+    "disposition": "Preserve historical Google attribution and Apache-2.0 text in conservative candidate notice review; identical data alone does not establish license exclusivity or final binary linkage."
+  },
+  "context": {
+    "repository": "dropbox/rust-brotli-decompressor",
+    "commit": "a91c112180789502cdb9bf9e87f9546dd9a970fd",
+    "path": "src/context.rs",
+    "gitBlob": "1dc8a4f4de339a8f9ec321b87fc4170b2a9a0d22",
+    "header": "#![allow(non_snake_case)]\n#![allow(non_upper_case_globals)]\n#![allow(non_camel_case_types)]\n\n// Copyright 2013 Google Inc. All Rights Reserved.\n//\n// Distributed under MIT license.\n// See file LICENSE for detail or copy at https://opensource.org/licenses/MIT\n//\n\n// Lookup table to map the previous two bytes to a context id.\n//\n// There are four different context modeling modes defined here:\n// CONTEXT_LSB6: context id is the least significant 6 bits of the last byte,\n// CONTEXT_MSB6: context id is the most significant 6 bits of the last byte,\n// CONTEXT_UTF8: second-order context model tuned for UTF8-encoded text,\n// CONTEXT_SIGNED: second-order context model tuned for signed integers.\n//\n// The context id for the UTF8 context model is calculated as follows. If p1\n// and p2 are the previous two bytes, we calculate the context as\n//\n// context = kContextLookup[p1] | kContextLookup[p2 + 256].\n//\n// If the previous two bytes are ASCII characters (i.e. < 128), this will be\n// equivalent to\n//\n// context = 4 * context1(p1) + context2(p2),\n//\n// where context1 is based on the previous byte in the following way:\n//"
+  },
+  "unicode": {
+    "component": "unicode-ident",
+    "version": "1.0.24",
+    "declaredLicense": "(MIT OR Apache-2.0) AND Unicode-3.0",
+    "copyright": "Copyright © 1991-2023 Unicode, Inc.",
+    "noticeSha256": "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1",
+    "disposition": "Retain exact Unicode notice; do not replace cumulative terms with alternative terms."
+  },
+  "genericMit": [
+    {
+      "name": "once_cell",
+      "version": "1.21.4",
+      "authorsMetadata": "Aleksey Kladov",
+      "sourceCommit": "80fe900b21f6d76c1a2ed74d3343e8a3a88c46d0",
+      "copyrightOwner": "not-inferred",
+      "disposition": "Preserve original license text; review applicable Apache alternative and source-level notices without fabricating copyright lines."
+    },
+    {
+      "name": "proc-macro2",
+      "version": "1.0.106",
+      "authorsMetadata": "David Tolnay; Alex Crichton",
+      "sourceCommit": "58ab776b95a4c2865554badbb6629c50971a9118",
+      "copyrightOwner": "not-inferred",
+      "disposition": "Preserve original license text; review applicable Apache alternative and source-level notices without fabricating copyright lines."
+    },
+    {
+      "name": "quote",
+      "version": "1.0.45",
+      "authorsMetadata": "David Tolnay",
+      "sourceCommit": "842ffde933fdd76cd1681a288bed136d8b95a97a",
+      "copyrightOwner": "not-inferred",
+      "disposition": "Preserve original license text; review applicable Apache alternative and source-level notices without fabricating copyright lines."
+    },
+    {
+      "name": "rustversion",
+      "version": "1.0.22",
+      "authorsMetadata": "David Tolnay",
+      "sourceCommit": "9e86f839b6a34a7d9398f243d88bf400b7fa1f7c",
+      "copyrightOwner": "not-inferred",
+      "disposition": "Preserve original license text; review applicable Apache alternative and source-level notices without fabricating copyright lines."
+    },
+    {
+      "name": "syn",
+      "version": "2.0.117",
+      "authorsMetadata": "David Tolnay",
+      "sourceCommit": "7bcb37cdb3399977658c8b52d2441d37e42e48f2",
+      "copyrightOwner": "not-inferred",
+      "disposition": "Preserve original license text; review applicable Apache alternative and source-level notices without fabricating copyright lines."
+    },
+    {
+      "name": "unicode-ident",
+      "version": "1.0.24",
+      "authorsMetadata": "David Tolnay",
+      "sourceCommit": "5b54a632702b5744a1c40ea01c127c0ac0498172",
+      "copyrightOwner": "not-inferred",
+      "disposition": "Preserve original license text; review applicable Apache alternative and source-level notices without fabricating copyright lines."
+    }
+  ],
+  "limitations": [
+    "Source byte comparison does not establish final WASM linkage.",
+    "Raw source attribution report is not yet archived in repository.",
+    "Generated glue, compiler runtime and final packaged notices remain pending."
+  ]
+}

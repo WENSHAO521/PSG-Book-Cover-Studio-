@@ -1,0 +1,590 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "library",
+      "bom-ref": "review:retained-files",
+      "name": "PSG Brotli retained-file review",
+      "version": "2.3.2",
+      "description": "Observed isolated review package files and one confirmed embedded data component. Excludes the generated report itself. Not an installed or distributed package or a complete binary-linked SBOM."
+    },
+    "properties": [
+      {
+        "name": "psg:review:releaseReady",
+        "value": "false"
+      },
+      {
+        "name": "psg:review:distributionApproved",
+        "value": "false"
+      },
+      {
+        "name": "psg:review:evidenceRun",
+        "value": "48432520513"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "file",
+      "bom-ref": "file:pkg/brotli_dec_wasm_bg.wasm",
+      "name": "pkg/brotli_dec_wasm_bg.wasm",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b05d9cb2ad059042d3f371597732124a498a8523ffc18d26e8add249d0fe8c93"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "234034"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:pkg/brotli_dec_wasm.js",
+      "name": "pkg/brotli_dec_wasm.js",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "aec0cec2ec1dc814759cc7945394533f0b2dfec1be33bbcda2039d72b62447b6"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "18788"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:pkg/brotli_dec_wasm.d.ts",
+      "name": "pkg/brotli_dec_wasm.d.ts",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0606a9dbab2b1e92bbf33b09152e1eb426bee30dfac95eb0b7784425c0b051c6"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "6248"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:pkg/brotli_dec_wasm_bg.wasm.d.ts",
+      "name": "pkg/brotli_dec_wasm_bg.wasm.d.ts",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a413554a20cadc51d7bdaedf27a4ec62322987e4d9366e19ddc9b4f3027e26ed"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "1914"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:LICENSES/crates/c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+      "name": "LICENSES/crates/c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "1483"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:LICENSES/crates/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "name": "LICENSES/crates/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "11357"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:LICENSES/crates/e896322d037d6154296c5b3d1876a90977770704dd74799751f52f27e0483905",
+      "name": "LICENSES/crates/e896322d037d6154296c5b3d1876a90977770704dd74799751f52f27e0483905",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e896322d037d6154296c5b3d1876a90977770704dd74799751f52f27e0483905"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "1081"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:LICENSES/crates/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "name": "LICENSES/crates/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "10847"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:LICENSES/crates/65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee",
+      "name": "LICENSES/crates/65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "1059"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:LICENSES/crates/378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+      "name": "LICENSES/crates/378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "1057"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:LICENSES/crates/353b508bbc50274d47a23729f568bab2618e3d0eaa10208616f5fd475255b896",
+      "name": "LICENSES/crates/353b508bbc50274d47a23729f568bab2618e3d0eaa10208616f5fd475255b896",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "353b508bbc50274d47a23729f568bab2618e3d0eaa10208616f5fd475255b896"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "10848"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:LICENSES/crates/77674336af8ded214dc3ae07da631c7dd35cc8205f39298474ba98a889e57272",
+      "name": "LICENSES/crates/77674336af8ded214dc3ae07da631c7dd35cc8205f39298474ba98a889e57272",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "77674336af8ded214dc3ae07da631c7dd35cc8205f39298474ba98a889e57272"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "1059"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:LICENSES/crates/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "name": "LICENSES/crates/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "1023"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:LICENSES/crates/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "name": "LICENSES/crates/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "9723"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:LICENSES/crates/f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1",
+      "name": "LICENSES/crates/f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "1995"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:LICENSES/toolchain/rust-1.94.0/LICENSE-MIT",
+      "name": "LICENSES/toolchain/rust-1.94.0/LICENSE-MIT",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "1068"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:LICENSES/toolchain/rust-1.94.0/LICENSE-APACHE",
+      "name": "LICENSES/toolchain/rust-1.94.0/LICENSE-APACHE",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "9723"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:LICENSES/toolchain/rust-1.94.0/COPYRIGHT",
+      "name": "LICENSES/toolchain/rust-1.94.0/COPYRIGHT",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "1571"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:LICENSES/toolchain/wasm-bindgen-0.2.114/LICENSE-MIT",
+      "name": "LICENSES/toolchain/wasm-bindgen-0.2.114/LICENSE-MIT",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "1057"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:LICENSES/toolchain/wasm-bindgen-0.2.114/LICENSE-APACHE",
+      "name": "LICENSES/toolchain/wasm-bindgen-0.2.114/LICENSE-APACHE",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "10847"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:LICENSES/rust-release/COPYRIGHT-library.html",
+      "name": "LICENSES/rust-release/COPYRIGHT-library.html",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "af70aaabed1b73e872f14f9130db37e09f3f4d73a5f7c598b9173697a5d2729f"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "425661"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:LICENSES/rust-release/COPYRIGHT.html",
+      "name": "LICENSES/rust-release/COPYRIGHT.html",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "339573987987fb12edfd4ad47fe65976af4ccf6a0c54b379eb42fccc6dceb2a5"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "13854550"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:evidence/controlled-package-review-manifest.json",
+      "name": "evidence/controlled-package-review-manifest.json",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e5ba19984d5271857e520245415927fc8938609aa7ec30d50162438334354f32"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "22718"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:evidence/source-attribution-review.json",
+      "name": "evidence/source-attribution-review.json",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a86a7c6a34c71b5ac729f5ccd92b665f7f708875d253db4fd3986131065ac285"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "5895"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "file:THIRD-PARTY-NOTICES.md",
+      "name": "THIRD-PARTY-NOTICES.md",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "07865a1785c74d7211ccadf96f527a3d3cbc7caa411cdde1fddca76c5fea73ef"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "5634"
+        },
+        {
+          "name": "psg:review:scope",
+          "value": "review-package-file-observed"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "embedded:brotli-dictionary",
+      "name": "Brotli static dictionary",
+      "description": "Exact contiguous dictionary bytes found inside the observed WASM Data Section; not a standalone shipped file.",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "20e42eb1b511c21806d4d227d07e5dd06877d8ce7b3a817f378f313653f35c70"
+        }
+      ],
+      "properties": [
+        {
+          "name": "psg:review:bytes",
+          "value": "122784"
+        },
+        {
+          "name": "psg:review:wasmOffset",
+          "value": "85163"
+        },
+        {
+          "name": "psg:review:historicalLicenseContext",
+          "value": "Apache-2.0; final applicable attribution review pending"
+        }
+      ]
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "review:retained-files"
+      ]
+    }
+  ]
+}

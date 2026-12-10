@@ -1,0 +1,555 @@
+{
+  "schemaVersion": 1,
+  "status": "exact-four-package-license-review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "catalogSha256": "94e30dbe8d74085ac4dafc9e1ff77271aff4c4b88af7adfdaf85933c7f827810",
+  "packages": [
+    {
+      "name": "duck",
+      "version": "0.1.12",
+      "lockIntegrity": "sha512-wkctla1O6VfP89gQ+J/yDesM0S7B7XLXjKGzXxMDVFg7uEn706niAtyYovKbyq1oT9YwDcly721/iUWoc8MVRg==",
+      "archiveSha256": "851cf25b200ff6e7cb3b18dbc342917d7ab27aee7a5a94a555157601a8f20ba3",
+      "registryGitHead": "6e342b5447b157dd265b1bba7bb915e2dfeb3560",
+      "repository": {
+        "url": "git+https://github.com/mwilliamson/duck.js.git",
+        "type": "git"
+      },
+      "declaredLicense": "BSD",
+      "selectedLicense": null,
+      "deliveryApproved": false,
+      "archiveFileCount": 6,
+      "archiveBytesExpanded": 19880,
+      "historicalRootNoticeDigestsVerified": true,
+      "additionalRootNoticeDigests": [],
+      "notices": [
+        {
+          "path": "LICENSE",
+          "sha256": "6663bbd049205d38a496ccacb412a151980b444627d38de218b3b809aef330f1",
+          "bytes": 1307,
+          "flags": {
+            "mitText": false,
+            "gplV3Text": false,
+            "apacheV2Text": false,
+            "zlibText": false,
+            "bsdRedistributionText": true,
+            "bsdNonEndorsementText": false,
+            "bsdAdvertisingText": false
+          },
+          "copyrightLines": [
+            "Copyright (c) 2013, Michael Williamson",
+            "1. Redistributions of source code must retain the above copyright notice, this",
+            "2. Redistributions in binary form must reproduce the above copyright notice,",
+            "THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\" AND",
+            "DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR"
+          ]
+        }
+      ],
+      "entrypoints": {},
+      "headerCandidates": [],
+      "zlibSourceNoticeEvidence": [],
+      "consumers": [
+        "node_modules/lop"
+      ]
+    },
+    {
+      "name": "jszip",
+      "version": "3.10.1",
+      "lockIntegrity": "sha512-xXDvecyTpGLrqFrvkrUSoxxfJI5AH7U8zxxtVclpsUtMCq4JQ290LY8AW5c7Ggnr/Y/oK+bQMbqK2qmtk3pN4g==",
+      "archiveSha256": "5117f4a2a645aeb307bf3b829c575ad58135cc97e75291e594532ab5b5b21b23",
+      "registryGitHead": "0f2f1e4d0509514417db83fe5b86bde90e0ffe8d",
+      "repository": {
+        "url": "git+https://github.com/Stuk/jszip.git",
+        "type": "git"
+      },
+      "declaredLicense": "(MIT OR GPL-3.0-or-later)",
+      "selectedLicense": null,
+      "deliveryApproved": false,
+      "archiveFileCount": 54,
+      "archiveBytesExpanded": 762000,
+      "historicalRootNoticeDigestsVerified": true,
+      "additionalRootNoticeDigests": [],
+      "notices": [
+        {
+          "path": "LICENSE.markdown",
+          "sha256": "566c953c6090b1218ca6217dd7359d45dde46581968586dc607d59a78af6a9c4",
+          "bytes": 33753,
+          "flags": {
+            "mitText": true,
+            "gplV3Text": true,
+            "apacheV2Text": false,
+            "zlibText": false,
+            "bsdRedistributionText": false,
+            "bsdNonEndorsementText": false,
+            "bsdAdvertisingText": false
+          },
+          "copyrightLines": [
+            "Copyright (c) 2009-2016 Stuart Knightley, David Duponchel, Franz Buchinger, António Afonso",
+            "The above copyright notice and this permission notice shall be included in",
+            "AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER",
+            "Copyright (C) 2007 Free Software Foundation, Inc. <http://fsf.org/>",
+            "(1) assert copyright on the software, and (2) offer you this License",
+            "\"Copyright\" also means copyright-like laws that apply to other kinds of",
+            "\"The Program\" refers to any copyrightable work licensed under this",
+            "in a fashion requiring copyright permission, other than the making of an",
+            "infringement under applicable copyright law, except executing it on a",
+            "feature that (1) displays an appropriate copyright notice, and (2)",
+            "copyright on the Program, and are irrevocable provided the stated",
+            "rights of fair use or other equivalent, as provided by copyright law.",
+            "not control copyright.  Those thus making or running the covered works",
+            "your copyrighted material outside their relationship with you.",
+            "11 of the WIPO copyright treaty adopted on 20 December 1996, or",
+            "appropriately publish on each copy an appropriate copyright notice;",
+            "\"aggregate\" if the compilation and its resulting copyright are not",
+            "for which you have or can give appropriate copyright permission.",
+            "add to a covered work, you may (if authorized by the copyright holders of",
+            "license from a particular copyright holder is reinstated (a)",
+            "provisionally, unless and until the copyright holder explicitly and",
+            "finally terminates your license, and (b) permanently, if the copyright",
+            "Moreover, your license from a particular copyright holder is",
+            "reinstated permanently if the copyright holder notifies you of the",
+            "copyright holder, and you cure the violation prior to 30 days after",
+            "modify any covered work.  These actions infringe copyright if you do",
+            "A \"contributor\" is a copyright holder who authorizes use under this",
+            "author or copyright holder as a result of your choosing to follow a",
+            "APPLICABLE LAW.  EXCEPT WHEN OTHERWISE STATED IN WRITING THE COPYRIGHT",
+            "WILL ANY COPYRIGHT HOLDER, OR ANY OTHER PARTY WHO MODIFIES AND/OR CONVEYS"
+          ]
+        },
+        {
+          "path": "lib/license_header.js",
+          "sha256": "27873abeec2df3693480a8d1b8fe17dd61bee843d1b39c1c9cfab57ffe93099e",
+          "bytes": 388,
+          "flags": {
+            "mitText": false,
+            "gplV3Text": true,
+            "apacheV2Text": false,
+            "zlibText": false,
+            "bsdRedistributionText": false,
+            "bsdNonEndorsementText": false,
+            "bsdAdvertisingText": false
+          },
+          "copyrightLines": []
+        }
+      ],
+      "entrypoints": {
+        "main": "./lib/index",
+        "browser": {
+          "./lib/index": "./dist/jszip.min.js",
+          "readable-stream": "./lib/readable-stream-browser.js"
+        }
+      },
+      "headerCandidates": [
+        {
+          "path": "dist/jszip.js",
+          "text": "(c) 2009-2016 Stuart Knightley <stuart [at] stuartk.com>"
+        },
+        {
+          "path": "dist/jszip.min.js",
+          "text": "(c) 2009-2016 Stuart Knightley <stuart [at] stuartk.com>"
+        },
+        {
+          "path": "lib/license_header.js",
+          "text": "(c) 2009-2016 Stuart Knightley <stuart [at] stuartk.com>"
+        }
+      ],
+      "zlibSourceNoticeEvidence": [],
+      "consumers": [
+        "(application)",
+        "node_modules/mammoth"
+      ]
+    },
+    {
+      "name": "opencc-js",
+      "version": "1.4.2",
+      "lockIntegrity": "sha512-EdcspgdROiCCZDM+jZR6Pa670xW+EW2QhctPBQ8gRjg6lrx4IHEl+2s+kt5izk/TkxVRgdWuFgaGkaEdIUfdaw==",
+      "archiveSha256": "acde2ed46fecc53eb1c329ff093886bf702975be24ace4caa3d01321167d69c8",
+      "registryGitHead": "ba20c6eda99e7ec385bcf706da2776372675b898",
+      "repository": {
+        "url": "git+https://github.com/nk2028/opencc-js.git",
+        "type": "git"
+      },
+      "declaredLicense": "MIT AND Apache-2.0",
+      "selectedLicense": null,
+      "deliveryApproved": false,
+      "archiveFileCount": 57,
+      "archiveBytesExpanded": 6094454,
+      "historicalRootNoticeDigestsVerified": true,
+      "additionalRootNoticeDigests": [
+        "42c7dbe71c178fcca97ba945e9ac9ff360fb69bbfea4cb50556f6c65bfa59806"
+      ],
+      "notices": [
+        {
+          "path": "LICENSE",
+          "sha256": "960f7fc16d8baa126802316a7df9078a383af4fb6bc60033adb28e85c08d5e5e",
+          "bytes": 1080,
+          "flags": {
+            "mitText": true,
+            "gplV3Text": false,
+            "apacheV2Text": false,
+            "zlibText": false,
+            "bsdRedistributionText": false,
+            "bsdNonEndorsementText": false,
+            "bsdAdvertisingText": false
+          },
+          "copyrightLines": [
+            "Copyright (c) 2020-2021 The nk2028 Project",
+            "The above copyright notice and this permission notice shall be included in all",
+            "AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER"
+          ]
+        },
+        {
+          "path": "LICENSES/Apache-2.0.txt",
+          "sha256": "b534e465949558eec2597b04f5092b5e161236a68dfbfd04d547592ac3964308",
+          "bytes": 9165,
+          "flags": {
+            "mitText": false,
+            "gplV3Text": false,
+            "apacheV2Text": true,
+            "zlibText": false,
+            "bsdRedistributionText": false,
+            "bsdNonEndorsementText": false,
+            "bsdAdvertisingText": false
+          },
+          "copyrightLines": [
+            "\"Licensor\" shall mean the copyright owner or entity authorized by the copyright owner that is granting the License.",
+            "\"Work\" shall mean the work of authorship, whether in Source or Object form, made available under the License, as indicated by a copyright notice that is included in or attached to the work (an example is provided in the Appendix below).",
+            "\"Contribution\" shall mean any work of authorship, including the original version of the Work and any modifications or additions to that Work or Derivative Works thereof, that is intentionally submitted to Licensor for inclusion in the Work by the copyright owner or by an individual or Legal Entity authorized to submit on behalf of the copyright owner. For the purposes of this definition, \"submitte",
+            "2. Grant of Copyright License. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license to reproduce, prepare Derivative Works of, publicly display, publicly perform, sublicense, and distribute the Work and such Derivative Works in Source or Object form.",
+            "3. You must retain, in the Source form of any Derivative Works that You distribute, all copyright, patent, trademark, and attribution notices from the Source form of the Work, excluding those notices that do not pertain to any part of the Derivative Works; and",
+            "You may add Your own copyright statement to Your modifications and may provide additional or different license terms and conditions for use, reproduction, or distribution of Your modifications, or for any such Derivative Works as a whole, provided Your use, reproduction, and distribution of the Work otherwise complies with the conditions stated in this License."
+          ]
+        },
+        {
+          "path": "THIRD_PARTY_LICENSES.md",
+          "sha256": "42c7dbe71c178fcca97ba945e9ac9ff360fb69bbfea4cb50556f6c65bfa59806",
+          "bytes": 10232,
+          "flags": {
+            "mitText": false,
+            "gplV3Text": false,
+            "apacheV2Text": true,
+            "zlibText": false,
+            "bsdRedistributionText": false,
+            "bsdNonEndorsementText": false,
+            "bsdAdvertisingText": false
+          },
+          "copyrightLines": [
+            "\"Licensor\" shall mean the copyright owner or entity authorized by",
+            "the copyright owner that is granting the License.",
+            "the License, as indicated by a copyright notice that is included",
+            "in the Work by the copyright owner or by an individual or Legal Entity",
+            "authorized to submit on behalf of the copyright owner. For the purposes",
+            "marked or designated in writing by the copyright owner as \"Not a",
+            "2. Grant of Copyright License. Subject to the terms and conditions of",
+            "copyright license to reproduce, prepare Derivative Works of,",
+            "that You distribute, all copyright, patent, trademark, and"
+          ]
+        }
+      ],
+      "entrypoints": {
+        "main": "./dist/umd/full.js",
+        "exports": {
+          ".": {
+            "types": "./types/full.d.ts",
+            "import": "./dist/esm/full.js",
+            "require": "./dist/umd/full.js"
+          },
+          "./cn2t": {
+            "types": "./types/full.d.ts",
+            "import": "./dist/esm/cn2t.js",
+            "require": "./dist/umd/cn2t.js"
+          },
+          "./t2cn": {
+            "types": "./types/full.d.ts",
+            "import": "./dist/esm/t2cn.js",
+            "require": "./dist/umd/t2cn.js"
+          },
+          "./core": {
+            "types": "./types/core.d.ts",
+            "default": "./dist/esm-lib/core.js"
+          },
+          "./preset": {
+            "types": "./types/preset.d.ts",
+            "default": "./dist/esm-lib/preset/full.js"
+          },
+          "./preset/cn2t": {
+            "types": "./types/preset.d.ts",
+            "default": "./dist/esm-lib/preset/cn2t.js"
+          },
+          "./preset/t2cn": {
+            "types": "./types/preset.d.ts",
+            "default": "./dist/esm-lib/preset/t2cn.js"
+          },
+          "./*": "./dist/esm-lib/*.js"
+        }
+      },
+      "headerCandidates": [
+        {
+          "path": "dist/umd/cn2t.js",
+          "text": "(c)}(n))return n;if(c(n))return[n];if(!Array.isArray(n))throw new TypeError(\"Invalid ConverterFactory argument: expected a dictionary group or locale dictionary collection.\");const e=[];let t=0;for(;t<n.length&&c(n[t]);)e.push(n[t].slice()),t+=1;const r"
+        },
+        {
+          "path": "dist/umd/t2cn.js",
+          "text": "(c)}(n))return n;if(c(n))return[n];if(!Array.isArray(n))throw new TypeError(\"Invalid ConverterFactory argument: expected a dictionary group or locale dictionary collection.\");const e=[];let t=0;for(;t<n.length&&c(n[t]);)e.push(n[t].slice()),t+=1;const r"
+        }
+      ],
+      "zlibSourceNoticeEvidence": [],
+      "consumers": [
+        "(application)"
+      ]
+    },
+    {
+      "name": "pako",
+      "version": "1.0.11",
+      "lockIntegrity": "sha512-4hLB8Py4zZce5s4yd9XzopqwVv/yGNhV1Bl8NTmCq1763HeK2+EwVTv+leGeL13Dnh2wfbqowVPXCIO0z4taYw==",
+      "archiveSha256": "0d4028dc0352a740c30cbfd772917f2744986d42bfa0b06ec7642bffe7ad3941",
+      "registryGitHead": "a718e4f6e5ce87b0964d8f84541d92a23263365b",
+      "repository": {
+        "url": "git+https://github.com/nodeca/pako.git",
+        "type": "git"
+      },
+      "declaredLicense": "(MIT AND Zlib)",
+      "selectedLicense": null,
+      "deliveryApproved": false,
+      "archiveFileCount": 27,
+      "archiveBytesExpanded": 788283,
+      "historicalRootNoticeDigestsVerified": true,
+      "additionalRootNoticeDigests": [],
+      "notices": [
+        {
+          "path": "LICENSE",
+          "sha256": "a04665b3b2de56c66730c1f720f528175739e4104f79073614aa611da1e85539",
+          "bytes": 1104,
+          "flags": {
+            "mitText": true,
+            "gplV3Text": false,
+            "apacheV2Text": false,
+            "zlibText": false,
+            "bsdRedistributionText": false,
+            "bsdNonEndorsementText": false,
+            "bsdAdvertisingText": false
+          },
+          "copyrightLines": [
+            "Copyright (C) 2014-2017 by Vitaly Puzrin and Andrei Tuputcyn",
+            "The above copyright notice and this permission notice shall be included in",
+            "AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER"
+          ]
+        }
+      ],
+      "entrypoints": {},
+      "headerCandidates": [
+        {
+          "path": "lib/zlib/adler32.js",
+          "text": "(C) 1995-2013 Jean-loup Gailly and Mark Adler"
+        },
+        {
+          "path": "lib/zlib/adler32.js",
+          "text": "(C) 2014-2017 Vitaly Puzrin and Andrey Tupitsin"
+        },
+        {
+          "path": "lib/zlib/adler32.js",
+          "text": "origin of this software must not be misrepresented; you must not"
+        },
+        {
+          "path": "lib/zlib/constants.js",
+          "text": "(C) 1995-2013 Jean-loup Gailly and Mark Adler"
+        },
+        {
+          "path": "lib/zlib/constants.js",
+          "text": "(C) 2014-2017 Vitaly Puzrin and Andrey Tupitsin"
+        },
+        {
+          "path": "lib/zlib/constants.js",
+          "text": "origin of this software must not be misrepresented; you must not"
+        },
+        {
+          "path": "lib/zlib/crc32.js",
+          "text": "(C) 1995-2013 Jean-loup Gailly and Mark Adler"
+        },
+        {
+          "path": "lib/zlib/crc32.js",
+          "text": "(C) 2014-2017 Vitaly Puzrin and Andrey Tupitsin"
+        },
+        {
+          "path": "lib/zlib/crc32.js",
+          "text": "origin of this software must not be misrepresented; you must not"
+        },
+        {
+          "path": "lib/zlib/deflate.js",
+          "text": "(C) 1995-2013 Jean-loup Gailly and Mark Adler"
+        },
+        {
+          "path": "lib/zlib/deflate.js",
+          "text": "(C) 2014-2017 Vitaly Puzrin and Andrey Tupitsin"
+        },
+        {
+          "path": "lib/zlib/deflate.js",
+          "text": "origin of this software must not be misrepresented; you must not"
+        },
+        {
+          "path": "lib/zlib/gzheader.js",
+          "text": "(C) 1995-2013 Jean-loup Gailly and Mark Adler"
+        },
+        {
+          "path": "lib/zlib/gzheader.js",
+          "text": "(C) 2014-2017 Vitaly Puzrin and Andrey Tupitsin"
+        },
+        {
+          "path": "lib/zlib/gzheader.js",
+          "text": "origin of this software must not be misrepresented; you must not"
+        },
+        {
+          "path": "lib/zlib/inffast.js",
+          "text": "(C) 1995-2013 Jean-loup Gailly and Mark Adler"
+        },
+        {
+          "path": "lib/zlib/inffast.js",
+          "text": "(C) 2014-2017 Vitaly Puzrin and Andrey Tupitsin"
+        },
+        {
+          "path": "lib/zlib/inffast.js",
+          "text": "origin of this software must not be misrepresented; you must not"
+        },
+        {
+          "path": "lib/zlib/inflate.js",
+          "text": "(C) 1995-2013 Jean-loup Gailly and Mark Adler"
+        },
+        {
+          "path": "lib/zlib/inflate.js",
+          "text": "(C) 2014-2017 Vitaly Puzrin and Andrey Tupitsin"
+        },
+        {
+          "path": "lib/zlib/inflate.js",
+          "text": "origin of this software must not be misrepresented; you must not"
+        },
+        {
+          "path": "lib/zlib/inftrees.js",
+          "text": "(C) 1995-2013 Jean-loup Gailly and Mark Adler"
+        },
+        {
+          "path": "lib/zlib/inftrees.js",
+          "text": "(C) 2014-2017 Vitaly Puzrin and Andrey Tupitsin"
+        },
+        {
+          "path": "lib/zlib/inftrees.js",
+          "text": "origin of this software must not be misrepresented; you must not"
+        },
+        {
+          "path": "lib/zlib/messages.js",
+          "text": "(C) 1995-2013 Jean-loup Gailly and Mark Adler"
+        },
+        {
+          "path": "lib/zlib/messages.js",
+          "text": "(C) 2014-2017 Vitaly Puzrin and Andrey Tupitsin"
+        },
+        {
+          "path": "lib/zlib/messages.js",
+          "text": "origin of this software must not be misrepresented; you must not"
+        },
+        {
+          "path": "lib/zlib/trees.js",
+          "text": "(C) 1995-2013 Jean-loup Gailly and Mark Adler"
+        },
+        {
+          "path": "lib/zlib/trees.js",
+          "text": "(C) 2014-2017 Vitaly Puzrin and Andrey Tupitsin"
+        },
+        {
+          "path": "lib/zlib/trees.js",
+          "text": "origin of this software must not be misrepresented; you must not"
+        },
+        {
+          "path": "lib/zlib/zstream.js",
+          "text": "(C) 1995-2013 Jean-loup Gailly and Mark Adler"
+        },
+        {
+          "path": "lib/zlib/zstream.js",
+          "text": "(C) 2014-2017 Vitaly Puzrin and Andrey Tupitsin"
+        },
+        {
+          "path": "lib/zlib/zstream.js",
+          "text": "origin of this software must not be misrepresented; you must not"
+        }
+      ],
+      "zlibSourceNoticeEvidence": [
+        {
+          "path": "lib/zlib/adler32.js",
+          "sourceSha256": "99618eb68a96858148e2dd56f478aa7e4321c434f5f2ee6c57f59c0c568f0596",
+          "noticeSha256": "170d7d544d380b38d5f76ab5eda29475b44ef537f4564163d6d9bece85c51c13",
+          "noticeBytes": 960
+        },
+        {
+          "path": "lib/zlib/constants.js",
+          "sourceSha256": "e0c4148ed267a27f03aba9f9a34cba4bade2090c0f12905907539e38c842abbc",
+          "noticeSha256": "170d7d544d380b38d5f76ab5eda29475b44ef537f4564163d6d9bece85c51c13",
+          "noticeBytes": 960
+        },
+        {
+          "path": "lib/zlib/crc32.js",
+          "sourceSha256": "213f85e8b2e52e2cf6f7634897197400f7ddaed587274f160045f0b548ec21da",
+          "noticeSha256": "170d7d544d380b38d5f76ab5eda29475b44ef537f4564163d6d9bece85c51c13",
+          "noticeBytes": 960
+        },
+        {
+          "path": "lib/zlib/deflate.js",
+          "sourceSha256": "4b9b71ae7f42e506fe1fb134f1c21b944ef2b7ef79667ba1fe59eb963c353d22",
+          "noticeSha256": "170d7d544d380b38d5f76ab5eda29475b44ef537f4564163d6d9bece85c51c13",
+          "noticeBytes": 960
+        },
+        {
+          "path": "lib/zlib/gzheader.js",
+          "sourceSha256": "8fa0b4995cea477be96b8783a7d6c7cf5fec96765c2108c3bd52e77104bfdbd3",
+          "noticeSha256": "170d7d544d380b38d5f76ab5eda29475b44ef537f4564163d6d9bece85c51c13",
+          "noticeBytes": 960
+        },
+        {
+          "path": "lib/zlib/inffast.js",
+          "sourceSha256": "b1beb3b55270e8338f23fc397132d179942d5866153ca4e9be264200b00c0d44",
+          "noticeSha256": "170d7d544d380b38d5f76ab5eda29475b44ef537f4564163d6d9bece85c51c13",
+          "noticeBytes": 960
+        },
+        {
+          "path": "lib/zlib/inflate.js",
+          "sourceSha256": "d31799a23f2ae87f0c52d21241c92278b41d23bb5365b452f2706d41b00c4245",
+          "noticeSha256": "170d7d544d380b38d5f76ab5eda29475b44ef537f4564163d6d9bece85c51c13",
+          "noticeBytes": 960
+        },
+        {
+          "path": "lib/zlib/inftrees.js",
+          "sourceSha256": "75f75d8ae4a7bed86f90a4a38f70c5d95e807515e9326801f9a073a7f2bf8bc7",
+          "noticeSha256": "170d7d544d380b38d5f76ab5eda29475b44ef537f4564163d6d9bece85c51c13",
+          "noticeBytes": 960
+        },
+        {
+          "path": "lib/zlib/messages.js",
+          "sourceSha256": "eec5f5d6b8120ada9cd48a3ca0a253c64777906e835477b090e053434d38cf6c",
+          "noticeSha256": "170d7d544d380b38d5f76ab5eda29475b44ef537f4564163d6d9bece85c51c13",
+          "noticeBytes": 960
+        },
+        {
+          "path": "lib/zlib/trees.js",
+          "sourceSha256": "718adbbf68f4343bf17d61edffd9d0788a96a93e4e191d857459d95257e614cf",
+          "noticeSha256": "170d7d544d380b38d5f76ab5eda29475b44ef537f4564163d6d9bece85c51c13",
+          "noticeBytes": 960
+        },
+        {
+          "path": "lib/zlib/zstream.js",
+          "sourceSha256": "5fa10c7a59ca99113cf92d1260e56cbd6282e15afa85dc8a0eb8e8d6d2321298",
+          "noticeSha256": "170d7d544d380b38d5f76ab5eda29475b44ef537f4564163d6d9bece85c51c13",
+          "noticeBytes": 960
+        }
+      ],
+      "consumers": [
+        "node_modules/@pdf-lib/standard-fonts",
+        "node_modules/@pdf-lib/upng",
+        "node_modules/jszip",
+        "node_modules/pdf-lib"
+      ]
+    }
+  ],
+  "limitations": [
+    "Text indicators are evidence, not a license classification or election.",
+    "Exact root notice match proves identity only; bundled code/data, dictionary origins, nested attributions and runtime selection remain subject to review.",
+    "No package code executed, no archive/source/notice publication, no dependency changes."
+  ]
+}

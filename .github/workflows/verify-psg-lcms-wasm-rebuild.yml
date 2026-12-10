@@ -1,0 +1,158 @@
+name: PSG Little CMS WASM reconstruction trial
+on:
+  push:
+    branches:
+      - verify/psg-lcms-wasm-rebuild-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mattdesl/lcms-wasm
+          ref: 762214c66e907674c8a5538223c624291f5039dd
+          path: upstream-lcms
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: emscripten-core/emsdk
+          ref: 6abe5123c34a7751a2d5b679e856b2591ba04145
+          path: emsdk-trial
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+      - name: Pin upstream source and compiler release inputs
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream-lcms rev-parse HEAD)" = 762214c66e907674c8a5538223c624291f5039dd
+          test "$(git -C upstream-lcms rev-parse HEAD^{tree})" = 2ff13cc16caf623284663db6af8a5d68c93c19c3
+          test "$(git -C upstream-lcms/Little-CMS rev-parse HEAD)" = c2a54017d73080f97c5cd34a78ff2fb51564aade
+          test "$(git -C upstream-lcms/Little-CMS rev-parse HEAD^{tree})" = f671822529e90cdb9cd19f4744d2d70f153eb43b
+          test "$(git -C upstream-lcms hash-object package-lock.json)" = badb7abfdf58ac2c2db71616c3033a364491b352
+          test "$(git -C emsdk-trial rev-parse HEAD)" = 6abe5123c34a7751a2d5b679e856b2591ba04145
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path("upstream-lcms")
+          assert hashlib.sha256((p/"build.sh").read_bytes()).hexdigest()=="4be8f94c2de6dd5d670827bee5db96555210d38211677abf0084ea8f664ca18e"
+          assert json.loads((p/"package-lock.json").read_text())["packages"]["node_modules/esbuild"]["version"]=="0.20.0"
+          assert json.loads(pathlib.Path("emsdk-trial/emscripten-releases-tags.json").read_text())["releases"]["3.1.73"]=="b363a836e75a245c548b7a6a021822d8c9e4c6df"
+          assert hashlib.sha256(pathlib.Path("vendor/lcms-wasm-1.0.5-psg.tgz").read_bytes()).hexdigest()=="e1a238aa0e2ed82001896faaef655e686c148ab12a8c4e568e8a2c0bb484206a"
+          PY
+      - name: Install fixed trial toolchain and minifier
+        run: |
+          set -euo pipefail
+          (cd emsdk-trial && ./emsdk install 3.1.73 && ./emsdk activate 3.1.73)
+          (cd upstream-lcms && npm ci --no-audit --no-fund && test "$(node_modules/.bin/esbuild --version)" = 0.20.0)
+      - name: Rebuild twice using original recipe
+        run: |
+          set -eo pipefail
+          source emsdk-trial/emsdk_env.sh
+          emcc --version | tee "$RUNNER_TEMP/lcms-emcc-version.txt"
+          grep -F '3.1.73' "$RUNNER_TEMP/lcms-emcc-version.txt"
+          mkdir -p "$RUNNER_TEMP/lcms-original" "$RUNNER_TEMP/lcms-first" "$RUNNER_TEMP/lcms-second"
+          cd upstream-lcms
+          cp dist/lcms.js dist/lcms.wasm dist/lcms.min.js dist/lcms.min.js.map "$RUNNER_TEMP/lcms-original/"
+          for target in first second; do
+            rm -- dist/lcms.js dist/lcms.wasm dist/lcms.min.js dist/lcms.min.js.map
+            bash build.sh
+            npm run minify
+            cp dist/lcms.js dist/lcms.wasm dist/lcms.min.js dist/lcms.min.js.map "$RUNNER_TEMP/lcms-$target/"
+          done
+      - name: Compare original and rebuilt artifact identities
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          t=pathlib.Path(os.environ["RUNNER_TEMP"])
+          files={"lcms.js":"1a5c8f81186211856ba7c5d6841e35fe3fa901b857a247f72318e1652c5e1cec","lcms.wasm":"dbcbee3fb3a49459a60bb6b29d6ab25fe7c219b0cc0c2b9579c0cc78f7390ddd","lcms.min.js":"64a9de84e747063caf5fcf762285f6db04695177ed3e3409c616c7c5ceb47d2e","lcms.min.js.map":"74e25a091fe807abaf66b0e98b75ce39315f228f6f3a6c42d1f471b759dfa494"}
+          rows=[]
+          for name,expected in files.items():
+              data=[(t/("lcms-"+phase)/name).read_bytes() for phase in ["original","first","second"]]
+              hashes=[hashlib.sha256(b).hexdigest() for b in data]
+              assert hashes[0]==expected
+              rows.append({"path":name,"originalSha256":hashes[0],"firstSha256":hashes[1],"secondSha256":hashes[2],"originalBytes":len(data[0]),"rebuiltBytes":len(data[1]),"exactHistoricalMatch":data[0]==data[1],"sameRunnerRepeat":data[1]==data[2]})
+          assert all(r["sameRunnerRepeat"] for r in rows)
+          d={"status":"lcms-reconstruction-trial-only","releaseReady":False,"distributionApproved":False,"correspondingSourceComplete":False,"upstreamCommit":"762214c66e907674c8a5538223c624291f5039dd","coreCommit":"c2a54017d73080f97c5cd34a78ff2fb51564aade","emsdkCommit":"6abe5123c34a7751a2d5b679e856b2591ba04145","trialCompiler":"3.1.73","compilerVersion":(t/"lcms-emcc-version.txt").read_text(),"esbuild":"0.20.0","records":rows,"allHistoricalOutputsMatch":all(r["exactHistoricalMatch"] for r in rows),"scope":"Compiler trial; historical mismatch is reported, not treated as identity. No product dependency change or distribution."}
+          (t/"psg-lcms-rebuild-review.json").write_text(json.dumps(d,indent=2)+"\n")
+          print(json.dumps(d,indent=2))
+          PY
+      - name: Install application and Chromium
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Compare actual browser CMYK and PDF engine results
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,pathlib,os
+          p=pathlib.Path("node_modules/lcms-wasm/dist")
+          t=pathlib.Path(os.environ["RUNNER_TEMP"])/"lcms-first"
+          assert hashlib.sha256((p/"lcms.wasm").read_bytes()).hexdigest()=="dbcbee3fb3a49459a60bb6b29d6ab25fe7c219b0cc0c2b9579c0cc78f7390ddd"
+          assert hashlib.sha256((t/"lcms.wasm").read_bytes()).hexdigest()=="c96b86b2ef6ab5ba3f8a990c021135a28c72cc3d58ae8cf05f4134b6c3992b14"
+          assert hashlib.sha256((t/"lcms.js").read_bytes()).hexdigest()=="c8b9b22c6047a539a87b0480c3ac41d308b8b4f399a066d8625c14a0a2ff3f6c"
+          PY
+          PSG_CMYK_PROOF=1 PSG_CMYK_REPORT="$RUNNER_TEMP/lcms-browser-original.json" PSG_CMYK_DENSE_REPORT="$RUNNER_TEMP/lcms-dense-original.json" npx playwright test --config=playwright.lcms-rebuild-review.config.ts
+          cp "$RUNNER_TEMP/lcms-first/"{lcms.js,lcms.wasm,lcms.min.js,lcms.min.js.map} node_modules/lcms-wasm/dist/
+          PSG_CMYK_PROOF=1 PSG_CMYK_REPORT="$RUNNER_TEMP/lcms-browser-rebuilt.json" PSG_CMYK_DENSE_REPORT="$RUNNER_TEMP/lcms-dense-rebuilt.json" npx playwright test --config=playwright.lcms-rebuild-review.config.ts
+          python3 - <<'PY'
+          import json,os,pathlib,hashlib
+          t=pathlib.Path(os.environ["RUNNER_TEMP"])
+          a=json.loads((t/"lcms-browser-original.json").read_text())
+          b=json.loads((t/"lcms-browser-rebuilt.json").read_text())
+          assert len(a)==len(b)==4
+          rows=[]
+          for old,new in zip(a,b):
+              for k in ["id","condition","iccSha256","rgb"]:
+                  assert old[k]==new[k]
+              d={"id":old["id"],"iccSha256":old["iccSha256"]}
+              for mode in ["relative","perceptual"]:
+                  assert len(old[mode])==len(new[mode])==32
+                  diffs=[abs(x-y) for x,y in zip(old[mode],new[mode])]
+                  d[mode]={"samples":len(diffs),"changed":sum(x!=0 for x in diffs),"maxChannelDifference":max(diffs)}
+              rows.append(d)
+          exact=a==b
+          report={"status":"lcms-browser-comparison-review-only","releaseReady":False,"distributionApproved":False,"profiles":rows,"exactSamplesMatch":exact,"scope":"Existing browser proof: four pinned ICC profiles, eight pixels per profile and two intents. Both runs validate PDF image and embedded ICC structure, not full print certification."}
+          (t/"lcms-browser-comparison.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report,indent=2))
+          assert exact,"CMYK sample differences require further review"
+          PY
+      - name: Compare dense colour and chunk boundary digests
+        run: |
+          python3 - <<'PY'
+          import json,pathlib,os
+          t=pathlib.Path(os.environ["RUNNER_TEMP"])
+          a=json.loads((t/"lcms-dense-original.json").read_text())
+          b=json.loads((t/"lcms-dense-rebuilt.json").read_text())
+          assert len(a["dense"])==len(b["dense"])==8
+          assert all(r["pixels"]==10289 and r["channels"]==41156 for r in a["dense"]+b["dense"])
+          assert a["chunk"]["pixels"]==b["chunk"]["pixels"]==1048593
+          assert a["chunk"]["channels"]==b["chunk"]["channels"]==4194372
+          assert a["releaseReady"] is b["releaseReady"] is False
+          assert a["distributionApproved"] is b["distributionApproved"] is False
+          report={"status":"dense-lcms-comparison-review-only","releaseReady":False,"distributionApproved":False,"denseCases":8,"denseChannelComparisons":329248,"chunkChannelComparisons":4194372,"exact":a==b,"differentDenseCases":[x["id"]+":"+x["intent"] for x,y in zip(a["dense"],b["dense"]) if x!=y],"chunkExact":a["chunk"]==b["chunk"],"scope":"Deterministic input grid and actual product chunk boundary; SHA-256 comparison, not exhaustive colour-space or physical print certification."}
+          (t/"lcms-dense-comparison.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report,indent=2))
+          assert a==b,"Dense colour or chunk differences require investigation"
+          PY
+      - run: node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: psg-lcms-reconstruction-metadata-only
+          path: |
+            ${{ runner.temp }}/psg-lcms-rebuild-review.json
+            ${{ runner.temp }}/lcms-browser-original.json
+            ${{ runner.temp }}/lcms-browser-rebuilt.json
+            ${{ runner.temp }}/lcms-browser-comparison.json
+            ${{ runner.temp }}/lcms-dense-original.json
+            ${{ runner.temp }}/lcms-dense-rebuilt.json
+            ${{ runner.temp }}/lcms-dense-comparison.json
+          retention-days: 7
+          if-no-files-found: warn

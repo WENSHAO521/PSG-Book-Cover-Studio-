@@ -1,0 +1,12 @@
+{
+  "status": "private-installed-package-contract-passed",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "archiveIntegrity": "sha512-Yc7ax5rn/InpDDq0s2gPCiJPk2qJh3SHHM7Y6ymFcdZSgHubK2AvPWowYRzgrSDe/9shH3o34V6OJCrCZBhe+A==",
+  "installedFiles": 15,
+  "wasmSha256": "c96b86b2ef6ab5ba3f8a990c021135a28c72cc3d58ae8cf05f4134b6c3992b14",
+  "node": "v22.22.2",
+  "esmImport": true,
+  "wasmInstantiation": true,
+  "rgbIdentity": true
+}

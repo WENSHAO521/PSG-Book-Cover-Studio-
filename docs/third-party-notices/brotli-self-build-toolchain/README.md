@@ -1,0 +1,3 @@
+# Controlled Brotli build — toolchain source notice evidence
+
+Five exact root documents from Rust 1.94.0 and wasm-bindgen 0.2.114, archived for review. Rust's COPYRIGHT distinguishes source-level metadata from the generated release COPYRIGHT.html and COPYRIGHT-library.html. The latter describes the standard library subset and must be reviewed using the exact installed release. Root notices are not sufficient evidence of every embedded third-party component. Compiler artifacts from the controlled build distinguish host-only and target builds, not final linkage after LTO. No claim that the CLI itself is redistributed. No runtime changes or release clearance.

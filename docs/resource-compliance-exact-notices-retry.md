@@ -1,0 +1,7 @@
+# Exact dependency notices — npm archive versus source tree
+
+Verification run 48411962482, job 148689714442, reached exact source inspection and failed on ENOENT for node_modules/brotli/compress.c. That file is an upstream encoder build input, not installed in the locked npm release. The scanner previously conflated the source tree with the published package. The correction explicitly allows absence of only compress.c, records it as upstream build source not installed, and continues to require byte-identical installed decoder and dictionary files. Other missing paths or mismatches still fail. The dictionary equality test was not reached in the failed run; no success claim.
+
+The author and MIT declarations remain documented, but third-party notices from other consumers (including https://toolbox.thoughtasylum.com/credits/ and https://docs.raynet.de/raynet-one/cloud/2026.2/operations-supplement/en/brotli.htm) are secondary evidence, not an original author notice for this release. Do not substitute another project's notice or Google current Brotli MIT text for the retained 2013 Apache-2.0 decoder headers.
+
+Citation.js project's MIT text and the independent date/name package declarations are preserved; request explicit confirmation of notice coverage if needed. For the Brotli port, seek the original MIT attribution wording and scope of any additional generated encoder obligations. No external correspondence has been sent, no dependency replacement or release authorization performed.

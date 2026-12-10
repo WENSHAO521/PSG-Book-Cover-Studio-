@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "status": "review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "declaredOwner": "Panorama Scholarly Group Ltd.",
+  "baselineRevision": "6deda154e3476e884e34b4f2b6e86756c004f87c",
+  "approvedRelease": null,
+  "decisions": [
+    {
+      "id": "date-parser",
+      "proposal": "AGPL-3.0-only subject to rights confirmation",
+      "required": [
+        "rights holder authority over exact source",
+        "approved license text",
+        "release package identity",
+        "applicable notices"
+      ],
+      "evidence": [
+        "docs/third-party-notices/psg-parser-package-rebuild-48519663249.json"
+      ],
+      "state": "pending",
+      "approval": null
+    },
+    {
+      "id": "name-parser",
+      "proposal": "AGPL-3.0-only subject to rights confirmation",
+      "required": [
+        "rights holder authority over exact source",
+        "approved license text",
+        "release package identity",
+        "applicable notices"
+      ],
+      "evidence": [
+        "docs/third-party-notices/psg-parser-package-rebuild-48519663249.json"
+      ],
+      "state": "pending",
+      "approval": null
+    },
+    {
+      "id": "brotli",
+      "proposal": "Preserve applicable upstream grants and attribution",
+      "required": [
+        "linked material scope",
+        "dictionary and generated glue attribution",
+        "redistribution authorization",
+        "approved release package identity"
+      ],
+      "evidence": [
+        "docs/psg-component-release-decision-draft.md"
+      ],
+      "state": "pending",
+      "approval": null
+    },
+    {
+      "id": "citeproc",
+      "proposal": "AGPL v3 election subject to approval",
+      "required": [
+        "record election",
+        "preserve original dual grant",
+        "applicable source delivery"
+      ],
+      "evidence": [
+        "docs/psg-component-release-decision-draft.md"
+      ],
+      "state": "pending",
+      "approval": null
+    },
+    {
+      "id": "image-rights",
+      "proposal": "Retain original examples; no synthetic replacement",
+      "required": [
+        "confirm rights to incorporated content",
+        "separate PSG brand and original work from third-party claims",
+        "approve distribution scope"
+      ],
+      "evidence": [
+        "docs/third-party-notices/psg-image-classification-review-2026-12-10.json"
+      ],
+      "state": "pending",
+      "approval": null
+    },
+    {
+      "id": "runtime-notices",
+      "proposal": "Release-specific runtime resource and attribution manifest",
+      "required": [
+        "actual build mapping",
+        "third-party notice scope",
+        "approved HTTP delivery"
+      ],
+      "evidence": [
+        "docs/psg-component-release-decision-draft.md"
+      ],
+      "state": "pending",
+      "approval": null
+    },
+    {
+      "id": "corresponding-source",
+      "proposal": "Revision-specific reviewed source delivery",
+      "required": [
+        "complete source scope",
+        "source archive digest",
+        "approved hosting",
+        "unauthenticated retrieval and retention"
+      ],
+      "evidence": [
+        "docs/psg-corresponding-source-delivery-plan.md"
+      ],
+      "state": "pending",
+      "approval": null
+    },
+    {
+      "id": "deployment",
+      "proposal": "Require separately approved final release revision and actual Cloudflare entrypoint review",
+      "required": [
+        "exact final build digest",
+        "actual external build and deploy configuration",
+        "approved revision",
+        "release owner approval"
+      ],
+      "evidence": [
+        "docs/psg-corresponding-source-delivery-plan.md"
+      ],
+      "state": "pending",
+      "approval": null
+    }
+  ],
+  "scope": "Records unresolved release decisions only. Not a release gate that permits deployment, not a license election or proof of legal ownership."
+}

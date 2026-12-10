@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "status": "generated-stub-review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "viteVersion": "6.4.6",
+  "lockIntegrity": "sha512-RtsraAwEG68idOA6iUOoIpOlcSKROnf815aIq9qHTSrDNpLoBrBa12suyfcEd8qn0xwOVQI1Yhm1GbmTjF600A==",
+  "upstreamResolverGitBlob": "c618e3331faa045d7b75412e4108e757f691b1d5",
+  "upstreamLicenseGitBlob": "b7e97ecb6aa4dd70b3e3a637afa2ae16feb7cd12",
+  "installedLicensePath": "node_modules/vite/LICENSE.md",
+  "installedLicenseSha256": "008938a3441801ca3960f8e3ccb4c0738e7996442a53063141d57d3769a7344d",
+  "installedLicenseBytes": 115624,
+  "installedGeneratorCandidates": [
+    {
+      "path": "node_modules/vite/dist/node/chunks/dep-Cohbwjf9.js",
+      "sha256": "fa53d1dc4b52f57e9a933248f51be9e22964aefd4ce9d0e4a0992ab8287245b2",
+      "bytes": 1510673
+    }
+  ],
+  "fixtureStub": {
+    "name": "__vite-browser-external-BIHI7g3E.js",
+    "sha256": "82507b0bb9ac4affaeb17c40968d830cbd6d14a2ffa04d8994faf1a78e58e1b5",
+    "bytes": 33
+  },
+  "exactHistoricalStubMatch": true,
+  "limitations": [
+    "A minimal fixture, not a new product build or complete generated-code attribution.",
+    "No legal approval or deployment."
+  ]
+}

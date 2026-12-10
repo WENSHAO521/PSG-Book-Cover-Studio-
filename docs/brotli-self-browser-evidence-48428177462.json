@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "releaseReady": false,
+  "runId": 48428177462,
+  "jobId": 148747330251,
+  "verifiedRevision": "051e2ba1c0b758a6534d212f79dfc7dfacc5733c",
+  "unitTests": {
+    "files": 135,
+    "tests": 1264
+  },
+  "buildPassed": true,
+  "devBrowserPassed": true,
+  "overlay": {
+    "status": "independent-runner-overlay",
+    "releaseReady": false,
+    "previousRun": 48427486140,
+    "currentRun": "48428177462",
+    "hashes": {
+      "brotli_dec_wasm_bg.wasm": "b05d9cb2ad059042d3f371597732124a498a8523ffc18d26e8add249d0fe8c93",
+      "brotli_dec_wasm.js": "aec0cec2ec1dc814759cc7945394533f0b2dfec1be33bbcda2039d72b62447b6",
+      "brotli_dec_wasm.d.ts": "0606a9dbab2b1e92bbf33b09152e1eb426bee30dfac95eb0b7784425c0b051c6",
+      "brotli_dec_wasm_bg.wasm.d.ts": "a413554a20cadc51d7bdaedf27a4ec62322987e4d9366e19ddc9b4f3027e26ed"
+    },
+    "matchedPrevious": true,
+    "scope": "Temporary node_modules overlay; npm package metadata is unchanged; no redistribution or deployment."
+  },
+  "worker": {
+    "status": "self-built-production-worker-proof",
+    "result": {
+      "first": {
+        "ok": true
+      },
+      "repeat": {
+        "ok": true
+      },
+      "missing": {
+        "ok": false,
+        "error": "實際字檔缺字：U+10FFFF"
+      },
+      "invalid": {
+        "ok": false,
+        "error": "無效字體資源"
+      }
+    },
+    "wasmResponses": [
+      {
+        "url": "http://127.0.0.1:4173/assets/brotli_dec_wasm_bg-DATrV3Ms.wasm",
+        "status": 200,
+        "sha256": "b05d9cb2ad059042d3f371597732124a498a8523ffc18d26e8add249d0fe8c93",
+        "mime": "application/wasm"
+      }
+    ],
+    "worker": "onlineFontInspect.worker-CuD6c2Md.js",
+    "releaseReady": false
+  },
+  "artifact": {
+    "id": 16346227114,
+    "sha256": "dcd942f8a92684a782cda9fd40948de8d9fd84be567f4dec7ef0ed9b19b42e47",
+    "downloadVerified": true
+  },
+  "limitations": [
+    "Temporary node_modules overlay only; existing npm dependency metadata not a description of this self-built binary.",
+    "No production package replacement, no release permission."
+  ]
+}

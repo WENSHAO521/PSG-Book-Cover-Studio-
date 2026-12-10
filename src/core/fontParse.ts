@@ -2,7 +2,7 @@
  * 讀取字型檔資訊（只在匯入自訂字體時動態載入）。
  *
  * 讀取的表：name、OS/2、fvar、cmap（格式 4、12）、maxp。WOFF 用 zlib（DecompressionStream）解壓；
- * WOFF2 的表用 Brotli 整包壓縮，解碼器（brotli 套件，MIT）也是用到才載入。
+ * WOFF2 的表用 Brotli 整包壓縮；獨立 WASM 解碼器按需載入，限制輸出長度。
  */
 import type { FontAxis } from './fontLibrary';
 import { CUSTOM_PREFIX } from './fontLibrary';
@@ -47,9 +47,50 @@ function readBase128(v: DataView, o: { p: number }): number {
 
 type Brotli = (data: Uint8Array, outputSize?: number) => Uint8Array;
 let brotliMod: Promise<Brotli> | null = null;
-/** 只在匯入 WOFF2 時才載入 Brotli 解碼器（約 150 KB）。 */
+/** Decode only the declared WOFF2 table stream, never unbounded output. */
+const MAX_LOCAL_WOFF2_DECODED = 128 * 1024 * 1024;
 export function loadBrotli(): Promise<Brotli> {
-  return (brotliMod ??= import('brotli/decompress').then((m) => (d: Uint8Array, size?:number) => (m.decompress as Brotli)(d,size)));
+  if (!brotliMod) {
+    // Vite must own the WASM asset URL in both the main and worker graphs.
+    brotliMod = Promise.all([
+      import('brotli-dec-wasm/web'),
+      import('brotli-dec-wasm/web/bg.wasm?url'),
+    ]).then(async ([api, wasm]) => {
+      await api.default({ module_or_path: wasm.default });
+      return api;
+    }).then(api => {
+      const decode: Brotli = (input, size) => {
+        if (size === undefined || !Number.isSafeInteger(size) || size < 1 || size > MAX_LOCAL_WOFF2_DECODED) throw Error('WOFF2 解壓限制超出');
+        const out = new Uint8Array(size);
+        const stream = new api.DecompressStream();
+        let consumed = 0, written = 0;
+        try {
+          while (true) {
+            const result = stream.decompress(input.subarray(consumed), Math.min(65536, size - written + 1));
+            try {
+              const chunk = result.buf;
+              const used = result.input_offset;
+              if (!Number.isSafeInteger(used) || used < 0 || consumed + used > input.length || written + chunk.length > size) throw Error('WOFF2 解壓長度不一致');
+              out.set(chunk, written);
+              consumed += used;
+              written += chunk.length;
+              if (result.code === api.BrotliStreamResultCode.ResultSuccess) {
+                if (consumed !== input.length || written !== size) throw Error('WOFF2 解壓長度不一致');
+                return out;
+              }
+              if (result.code !== api.BrotliStreamResultCode.NeedsMoreOutput || (!used && !chunk.length)) throw Error('WOFF2 壓縮區段無效');
+            } finally {
+              result.free();
+            }
+          }
+        } finally {
+          stream.free();
+        }
+      };
+      return decode;
+    }).catch(error => { brotliMod = null; throw error; });
+  }
+  return brotliMod;
 }
 
 /** 取出需要的表（未壓縮的位元組）。 */
@@ -106,9 +147,10 @@ export async function readTables(buf: ArrayBuffer, brotli?: Brotli, maxDecodedBy
       if(maxDecodedBytes!==undefined&&(orig>maxDecodedBytes||offset>maxDecodedBytes))throw Error('WOFF2 解壓限制超出');
     }
     if(maxDecodedBytes!==undefined&&(!offset||!compressed||o.p+compressed>buf.byteLength))throw Error('WOFF2 壓縮區段無效');
+    if(!Number.isSafeInteger(offset)||offset<1||offset>MAX_LOCAL_WOFF2_DECODED||!compressed||o.p+compressed>buf.byteLength)throw Error('WOFF2 壓縮區段無效或解壓限制超出');
     if (!brotli) brotli = await loadBrotli();
-    const data = brotli(u8.subarray(o.p, o.p + compressed),maxDecodedBytes===undefined?undefined:offset);
-    if(maxDecodedBytes!==undefined&&data.byteLength!==offset)throw Error('WOFF2 解壓長度不一致');
+    const data = brotli(u8.subarray(o.p, o.p + compressed),offset);
+    if(data.byteLength!==offset)throw Error('WOFF2 解壓長度不一致');
     for (const t of tables) if (WANT.has(t.tag) && t.tag !== 'glyf') out.set(t.tag, data.subarray(t.offset, t.offset + t.length));
     if (tables.some((t) => t.tag === 'glyf')) out.set('glyf', new Uint8Array(0));
     return out;

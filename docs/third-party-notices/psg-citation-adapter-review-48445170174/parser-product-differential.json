@@ -1,0 +1,81 @@
+{
+  "releaseReady": false,
+  "distributionApproved": false,
+  "importComparisons": [
+    {
+      "kind": "bibtex",
+      "exact": true
+    },
+    {
+      "kind": "biblatex",
+      "exact": true
+    },
+    {
+      "kind": "ris",
+      "exact": true
+    },
+    {
+      "kind": "csl-json",
+      "exact": true
+    }
+  ],
+  "renderComparisons": [
+    {
+      "style": "gb2025-numeric",
+      "exact": true
+    },
+    {
+      "style": "gb2025-author-date",
+      "exact": true
+    },
+    {
+      "style": "gb2025-note",
+      "exact": true
+    },
+    {
+      "style": "gb2015-numeric",
+      "exact": true
+    },
+    {
+      "style": "gb2015-author-date",
+      "exact": true
+    },
+    {
+      "style": "gb2015-note",
+      "exact": true
+    },
+    {
+      "style": "apa",
+      "exact": true
+    },
+    {
+      "style": "chicago-notes",
+      "exact": true
+    },
+    {
+      "style": "chicago-author-date",
+      "exact": true
+    },
+    {
+      "style": "mla",
+      "exact": true
+    },
+    {
+      "style": "ama",
+      "exact": true
+    },
+    {
+      "style": "harvard",
+      "exact": true
+    },
+    {
+      "style": "vancouver",
+      "exact": true
+    },
+    {
+      "style": "ieee",
+      "exact": true
+    }
+  ],
+  "allTestedOutputsEqual": true
+}
