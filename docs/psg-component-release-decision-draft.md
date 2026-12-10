@@ -25,7 +25,7 @@ Exact source files for the proposed parser review:
 - src/interior/review/psgNameParser.ts — Git blob `55225881a081a40136bd2f70d45d5c5d272e707d`
 - src/interior/review/psgNameAdapter.ts — Git blob `149ab299360e4545bb87e6cdcde9adb4fddab359`
 
-These four files were independently authored for compatibility trials. No clean-room certification or legal originality determination is made. Review the contribution history, use of AI assistance, source/API exposure, relevant rights and jurisdiction before asserting copyright or relicensing.
+These four files were developed for compatibility trials. Independent authorship, clean-room status and legal originality have not been certified. Review the contribution history, use of AI assistance, source/API exposure, relevant rights and jurisdiction before asserting copyright or relicensing.
 
 ## Consolidated evidence and remaining decisions (2026-12-10)
 
@@ -36,7 +36,7 @@ The following are verified engineering results, not approved legal dispositions:
 - [Little CMS notice 48452616904](https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48452616904): exact wrapper and core MIT notices. Toolchain and final linkage review remain incomplete.
 - [citeproc license archive 48453928991](https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48453928991): original 2.4.63 LICENSE and entrypoint grant AGPL v3 or later as an alternative to CPAL v1 or later, despite npm metadata. Propose selecting AGPL v3; preserve original metadata and notices. Election is not yet recorded.
 - [Notice selection 48454434145](https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48454434145): 8 selection and 12 collector tests passed; two packages, three candidate documents. This does not cover all installed dependencies.
-- [Joint notice integration 48454863450](https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48454863450) failed because overlaying files populated the Git index. The isolated correction `c068e52` uses worktree-only restoration and asserts a clean index before migration; the original strict migration check remains unchanged. [Corrected run 48455189564](https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48455189564) has not yet been accepted.
+- [Joint notice integration 48454863450](https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48454863450) failed because overlaying files populated the Git index. The isolated correction `c068e52` uses worktree-only restoration and asserts a clean index before migration; the original strict migration check remains unchanged. [Corrected run 48455189564](https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48455189564) passed. The downloaded artifact 16359105603 contains seven JSON reports; three technical reports match the historical archive byte-for-byte. The current joint candidate catalog records 132 non-dev entries, 158 notice references, 132 unique document digests, and two actual UNLICENSED PSG parser gaps. Candidate selection validates 19 unique notice documents across Brotli, citeproc and Little CMS; 129 entries are not selected. No candidate is delivery-approved. These results conclude the narrow joint notice reconciliation, not full runtime attribution or public delivery.
 
 ### Required owner decisions, distinct from technical testing
 
