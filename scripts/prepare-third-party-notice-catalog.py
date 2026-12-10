@@ -46,7 +46,9 @@ def main():
                 "version":record.get("version"),"licenseDeclaration":record.get("license"),
                 "integrity":record.get("integrity"),"noticeDigests":refs,
                 "status":package["status"],"noticeOrigin":package.get("noticeOrigin","package-root" if refs else None),
-                "licenseEvidence":package.get("licenseEvidence")})
+                "licenseEvidence":package.get("licenseEvidence"),
+                "pinnedNoticeEvidence":[{"source":n["source"],"sha256":n["sha256"],**n["evidence"]}
+                                        for n in package["notices"] if "evidence" in n]})
         require(len(rows)==sum(bool(k) and not v.get("dev") for k,v in lock.items()),"Incomplete lock coverage")
         result={"schemaVersion":1,"status":"third-party-notice-catalog-review-only","releaseReady":False,
             "distributionApproved":False,"lockfileSha256":report["lockfileSha256"],
