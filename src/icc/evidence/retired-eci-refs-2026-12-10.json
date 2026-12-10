@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-10",
+  "source": "fresh git clone --mirror of the GitHub repository (all branches, tags and refs/pull/*)",
+  "repositoryVisibility": "public (GitHub API, 2026-12-10)",
+  "mainHead": "6623884607ec076dea81f7dbdaec961eac2db416",
+  "shallow": false,
+  "refsScanned": 410,
+  "knownRetired": 8,
+  "reachableRetired": [
+    {
+      "gitBlob": "0c46e9eb8bf46d559ab27e82746096c3c06a22c7",
+      "originalPath": "src/icc/ISOcoated_v2_300_eci.icc",
+      "atHead": false
+    },
+    {
+      "gitBlob": "3d2554adfef1bfd33b1e1a1e0e3b9ea86bd7e855",
+      "originalPath": "src/icc/PSOuncoated_v3_FOGRA52.icc",
+      "atHead": false
+    },
+    {
+      "gitBlob": "3e873e822704f035b97d00afe70e4dabb024e50f",
+      "originalPath": "src/icc/eciCMYK_v2.icc",
+      "atHead": false
+    },
+    {
+      "gitBlob": "60bbdf9a8c371036e8b0379bc6590da59b05b762",
+      "originalPath": "src/icc/PSO_Uncoated_ISO12647_eci.icc",
+      "atHead": false
+    },
+    {
+      "gitBlob": "657da7c39a8827e1f90688282b23f2d363eab206",
+      "originalPath": "src/icc/PSOcoated_v3.icc",
+      "atHead": false
+    },
+    {
+      "gitBlob": "720207ea54c37622868200c46ac0f7708f1f64bb",
+      "originalPath": "src/icc/PSO_Coated_v3_Matte_laminate.icc",
+      "atHead": false
+    },
+    {
+      "gitBlob": "dceb393f6000176c72159ac2422c5a1c5eaa5bb3",
+      "originalPath": "src/icc/ISOcoated_v2_eci.icc",
+      "atHead": false
+    },
+    {
+      "gitBlob": "ffad35f85c75609e7fa7b720351edb8eb0d7fb66",
+      "originalPath": "src/icc/PSO_Coated_v3_Glossy_laminate.icc",
+      "atHead": false
+    }
+  ],
+  "headRetiredCount": 0,
+  "firstIntroducingCommit": "718c4b4292bf7e0e4219d562cce684f7f4d3a9b6",
+  "lastCommitTouchingRetired": "69b67e004877b1c6991ae280799025d212f4884b (#157, removal)",
+  "refsContainingIntroducingCommit": 390,
+  "refsByGroup": {
+    "refs/heads/claude": {
+      "refs": 44,
+      "containRetired": 36
+    },
+    "refs/heads/codex": {
+      "refs": 3,
+      "containRetired": 3
+    },
+    "refs/heads/feat": {
+      "refs": 19,
+      "containRetired": 19
+    },
+    "refs/heads/fix": {
+      "refs": 12,
+      "containRetired": 12
+    },
+    "refs/heads/main": {
+      "refs": 1,
+      "containRetired": 1
+    },
+    "refs/heads/qa": {
+      "refs": 2,
+      "containRetired": 2
+    },
+    "refs/heads/review": {
+      "refs": 6,
+      "containRetired": 6
+    },
+    "refs/heads/v0.2.0-publishing-ui": {
+      "refs": 1,
+      "containRetired": 0
+    },
+    "refs/heads/v0.2.0-workbench": {
+      "refs": 1,
+      "containRetired": 0
+    },
+    "refs/heads/verify": {
+      "refs": 142,
+      "containRetired": 142
+    },
+    "refs/pull": {
+      "refs": 179,
+      "containRetired": 169
+    }
+  },
+  "mainContainsRetired": true,
+  "limitations": [
+    "GitHub-side caches, forks, clones, Actions artifacts and Cloudflare deployments are not covered.",
+    "No binary content was read or output; identity is by Git blob ID.",
+    "No deletion, history rewrite or visibility change was made."
+  ]
+}

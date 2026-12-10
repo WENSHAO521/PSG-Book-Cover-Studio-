@@ -73,9 +73,11 @@ test('Cover-06：文衡小開本自動調整封底與長書名，16 開不介入
   expect(await wenheng('v=spread')).toEqual(['ok']);
   await expect(page.locator('[data-over]')).toHaveCount(0);
   for (const q of ['v=spread&t=a5', 'v=spread&t=32k', 'v=case&t=a5&p=multi', 'v=jacket&t=d16k&p=mixed']) expect(await wenheng(q), q).toEqual(['ok']);
-  // 極端長書名縮到下限仍放不下（改寫前同樣被裁），安全區檢查要報出封面書名溢出
-  const long = await wenheng('v=spread&sp=thin&p=long');
-  expect(long[0]).toContain('"panel":"front","kind":"overflow"');
+  // 極端長書名縮到下限仍放不下：改成折兩行，不再裁字（#162），安全區檢查不再有溢出
+  expect(await wenheng('v=spread&sp=thin&p=long')).toEqual(['ok']);
+  const line1 = page.locator('.psg-jacket .face .line1').first();
+  await expect(line1).toHaveAttribute('data-fit-wrap', '');
+  expect(await line1.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   // 32 開：封底內容提要自動縮字放進版面，不溢出
   await wenheng('v=spread&t=32k');
   await expect(page.locator('[data-over]')).toHaveCount(0);

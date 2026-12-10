@@ -68,6 +68,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # 資源清單與 ICC 指紋：有未登記、已退役或被改過的資源就失敗（工程檢查，不是法律結論）
+      - run: npm run audit:resources
   e2e:
     needs: scope
     if: ${{ needs.scope.outputs.run_checks == 'true' && !startsWith(github.head_ref || github.ref_name, 'feat/font-registry-') }}
