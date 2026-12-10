@@ -371,7 +371,7 @@ function TrimPresets({ W, H, onPick }: { W: number; H: number; onPick: (W: numbe
       <Field name="trimAll" label="全球常用尺寸">
         {(id) => (
           <select id={id} name="trimAll" className="input" value={cur?.id ?? ''} onChange={(e) => pick(e.target.value)}>
-            <option value="" disabled>{cur ? '' : '自訂尺寸'}</option>
+            <option value="" disabled hidden={Boolean(cur)}>自訂尺寸</option>
             {TRIM_GROUPS.map((g) => (
               <optgroup key={g.id} label={g.label}>
                 {g.sizes.map((t) => <option key={t.id} value={t.id}>{`${t.label}\u3000${t.W}×${t.H} mm${t.note ? '\u3000' + t.note : ''}`}</option>)}
