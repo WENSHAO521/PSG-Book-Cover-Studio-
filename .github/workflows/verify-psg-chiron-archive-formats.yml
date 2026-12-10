@@ -1,0 +1,52 @@
+name: PSG Chiron archive format review
+on:
+  push:
+    branches:
+      - verify/psg-chiron-archive-formats-v1
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: aeb6cf9d1fc25324e56b082e8bfdcb316c9c8388
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48506254560
+          name: psg-installed-fontsource-review-metadata-only
+          path: ${{ runner.temp }}/installed
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48461154652
+          name: psg-runtime-module-metadata-review-only
+          path: ${{ runner.temp }}/delivery
+      - name: Fetch only exact locked original archives and reconcile
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/chiron"
+          curl --fail --silent --show-error --location --max-time 120 --max-filesize 268435456 'https://registry.npmjs.org/@fontsource-variable/chiron-hei-hk/-/chiron-hei-hk-5.3.2.tgz' -o "$RUNNER_TEMP/chiron/chiron-hei-hk-5.3.2.tgz"
+          curl --fail --silent --show-error --location --max-time 120 --max-filesize 268435456 'https://registry.npmjs.org/@fontsource-variable/chiron-sung-hk/-/chiron-sung-hk-5.3.1.tgz' -o "$RUNNER_TEMP/chiron/chiron-sung-hk-5.3.1.tgz"
+          python3 scripts/review-chiron-archive-formats.py "$RUNNER_TEMP/installed/installed-fontsource-review.json" "$RUNNER_TEMP/delivery/runtime-delivery-inventory.json" "$RUNNER_TEMP/chiron" > "$RUNNER_TEMP/chiron-format-review.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads((Path(os.environ['RUNNER_TEMP'])/'chiron-format-review.json').read_bytes())
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert j['counts']['archiveExactMatches']==480 and j['counts']['historicalDeliveryFiles']==239
+          print(json.dumps({'packages':j['packages'],'counts':j['counts']},indent=2))
+          PY
+          node scripts/verify-production-release-hold.mjs
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-chiron-format-review-metadata-only
+          path: ${{ runner.temp }}/chiron-format-review.json
+          if-no-files-found: error
+          retention-days: 7
