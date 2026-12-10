@@ -20,7 +20,7 @@ import { FrontThumb, TemplateGallery } from './Thumbs';
 import { OWN_BOOKS, applyOwnBook } from '../cover/masters/books';
 import { stageOf, stepStates, type BookStage } from './progress';
 import { WORKSPACE_LABEL } from './Shell';
-import { THEME_LABEL, nextTheme, useTheme } from './theme';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
 type Load = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; items: Project[] };
 
@@ -34,7 +34,6 @@ function readLibraryPrefs(): { view: 'list' | 'grid'; sort: 'recent' | 'title' |
 }
 
 export function Library() {
-  const [theme, setTheme] = useTheme();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
   const [query, setQuery] = useState('');
@@ -186,9 +185,7 @@ export function Library() {
           <input id="book-search" type="search" name="q" placeholder="搜尋書名、作者、ISBN 或叢書" value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
         <div className="lib-top-actions">
-          <button type="button" className="icon-btn" aria-label={`切換介面主題（目前：${THEME_LABEL[theme]}）`} title={`目前：${THEME_LABEL[theme]}；切換至${THEME_LABEL[nextTheme(theme)]}`} onClick={() => setTheme(nextTheme(theme))}>
-            <Icon name={theme === 'system' ? 'monitor' : theme === 'light' ? 'sun' : 'moon'} />
-          </button>
+          <ThemeSwitcher />
           <button type="button" className="btn btn-outline" onClick={() => file.current?.click()}>匯入專案檔</button>
           <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}><Icon name="plus" /> 新建書稿</button>
           <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ''; }} />
