@@ -22,7 +22,9 @@ def run_json(root, script, *args):
     return {"exitCode": run.returncode, "report": report}
 
 
-def review(root, *, local_review=False):
+def review(root, *, local_review=False, joint_review=False):
+    if joint_review and not local_review:
+        raise ValueError('Joint review requires local review')
     checks = {}
     blockers = []
     for name, script, args in (
@@ -37,7 +39,7 @@ def review(root, *, local_review=False):
             blockers.append(name + ":technical-findings")
     # Validate exact installed notice provenance separately from notice collection.
     # A successful identity check is evidence, not approval of license coverage.
-    proc = subprocess.run(["node", str(root / "scripts" / "verify-wasm-dependency-notices.mjs"), *(["--local-review"] if local_review else [])],
+    proc = subprocess.run(["node", str(root / "scripts" / "verify-wasm-dependency-notices.mjs"), *(["--joint-review"] if joint_review else ["--local-review"] if local_review else [])],
                           cwd=root, capture_output=True, text=True, timeout=120)
     if proc.returncode != 0:
         raise ValueError("Exact dependency notice verification failed (exit " + str(proc.returncode) + ")")
@@ -47,6 +49,8 @@ def review(root, *, local_review=False):
             exact.get("oldBrotliAbsent") is not True or
             exact.get("wasmSha256") != ("b05d9cb2ad059042d3f371597732124a498a8523ffc18d26e8add249d0fe8c93" if local_review else "79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f")):
         raise ValueError("Incomplete exact dependency notice evidence")
+    if joint_review and (exact.get('jointReview') is not True or exact.get('parserReview', {}).get('releaseReady') is not False):
+        raise ValueError('Missing verified joint parser evidence')
     checks["exactDependencyNotices"] = {"exitCode": 0, "report": exact}
     with tempfile.TemporaryDirectory(prefix="psg-notice-review-") as tmp:
         target = Path(tmp) / "collection"
@@ -67,14 +71,14 @@ def review(root, *, local_review=False):
     # The review is deliberately not a release approval system. Keep the
     # current production path unchanged until the owner reviews these scopes.
     blockers.extend(("distribution:notice-obligations-not-reviewed",
-                     "distribution:citation-js-subpackage-notice-scope-unconfirmed",
+                     ("distribution:psg-parser-ownership-and-release-license-unreviewed" if joint_review else "distribution:citation-js-subpackage-notice-scope-unconfirmed"),
                      "distribution:wasm-transitive-and-toolchain-attribution-not-reviewed",
                      "distribution:asset-rights-and-runtime-sbom-not-reviewed",
                      "legacy:deployment-and-artifact-content-not-reviewed"))
     historical = checks["historicalICC"]["report"]
     return {"schemaVersion": 1, "mode": "review-only", "releaseReady": False,
             "technicalChecksPassed": all(c["exitCode"] == 0 for c in checks.values()) and "notices:collection-gaps" not in blockers,
-            "localReview": local_review,
+            "localReview": local_review, "jointReview": joint_review,
             "knownHistoricalMatches": len(historical["reachableRetired"]),
             "blockers": blockers, "checks": checks,
             "limitations": ["No build, upload or deployment is performed.",
@@ -87,9 +91,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--require-release-ready", action="store_true")
     parser.add_argument("--local-review", action="store_true", help="Inspect the installed local candidate; never permits release.")
+    parser.add_argument('--joint-review', action='store_true', help='Inspect isolated installed PSG parsers and Brotli; never permits release.')
     args = parser.parse_args()
     try:
-        report = review(ROOT, local_review=args.local_review)
+        report = review(ROOT, local_review=args.local_review or args.joint_review, joint_review=args.joint_review)
         print(json.dumps(report, indent=2, ensure_ascii=False))
         return 1 if not report["technicalChecksPassed"] or args.require_release_ready else 0
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
