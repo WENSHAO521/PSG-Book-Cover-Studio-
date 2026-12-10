@@ -1,0 +1,49 @@
+name: PSG CSL delivery review
+on:
+  push:
+    branches:
+      - verify/psg-runtime-module-scope-csl-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 416ec2cafb4a858027ccf02c74257d687b205f4c
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Build isolated candidate and verify actual local delivery
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PSG_RUNTIME_REVIEW_LOG="$RUNNER_TEMP/csl-runtime-modules.jsonl"
+          test ! -e "$PSG_RUNTIME_REVIEW_LOG"
+          npx --no-install vite build --config vite.csl-delivery-review.config.ts
+          npx --no-install vite preview --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &
+          preview=$!
+          trap 'kill "$preview" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4173/ > /dev/null
+          node scripts/verify-csl-delivery-review.mjs "$PSG_RUNTIME_REVIEW_LOG" > "$RUNNER_TEMP/csl-delivery-review.json"
+          python3 scripts/verify-root-legal-delivery.py > "$RUNNER_TEMP/csl-root-legal-review.json"
+          cat "$RUNNER_TEMP/csl-delivery-review.json"
+          node scripts/verify-production-release-hold.mjs
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-csl-delivery-metadata-only
+          path: |
+            ${{ runner.temp }}/csl-delivery-review.json
+            ${{ runner.temp }}/csl-root-legal-review.json
+          if-no-files-found: error
+          retention-days: 7
