@@ -69,6 +69,46 @@ def main():
         replace("src/core/fontLibrary.ts","pkg: '@fontsource-variable/"+name+"'","pkg: '"+new+"'")
         replace("src/core/fontLibrary.ts","url: 'https://github.com/chiron-fonts/"+name+"'","url: 'https://github.com/chiron-fonts/"+name+"', version: '"+fv+"'")
         css_reports.append({"id":name,"family":fam+" Variable","referencedFiles":len(refs),"generatedCssSha256":sha(css.encode())})
+    # Reproducible generator changes, only in the isolated candidate.
+    for name,(_,_,_,_,_,family) in PINS.items():
+        replace("scripts/build-library-css.mjs",
+            "pkg: '@fontsource-variable/"+name+"', css: ['wght.css'], cjk: true",
+            "pkg: '"+name+"-webfont-truetype', css: ['css/vf.css'], cjk: true, officialFamily: '"+family+"'")
+    replace("scripts/build-library-css.mjs","for (const f of FONTS) {",'''const selected=process.argv.slice(2);
+if(selected.some(id=>!FONTS.some(f=>f.id===id)))throw Error('Unknown font ID');
+for (const f of FONTS.filter(f=>!selected.length||selected.includes(f.id))) {''')
+    replace("scripts/build-library-css.mjs","  const faces = [];",'''  if(f.officialFamily){
+    let css=readFileSync(join(dir,f.css[0]),'utf8');
+    const original="font-family: '"+f.officialFamily+" WS'";
+    if(!css.includes(original))throw Error('Missing official font family');
+    css=css.replaceAll(original,"font-family: '"+f.officialFamily+" Variable'");
+    const pattern=/url\\('\\.\\.\\/(woff2\\/[a-zA-Z0-9_./-]+\\.woff2)'\\)/g;
+    const refs=[...css.matchAll(pattern)].map(m=>m[1]);
+    if(!refs.length)throw Error('Missing official font references');
+    for(const ref of new Set(refs)){
+      if(ref.split('/').includes('..'))throw Error('Invalid official font path');
+      const b=readFileSync(join(dir,ref));
+      if(b.length>MAX||b.subarray(0,4).toString()!=='wOF2')throw Error('Invalid official font slice: '+ref);
+    }
+    css=css.replace(pattern,(_,ref)=>"url('"+f.pkg+"/"+ref+"')");
+    writeFileSync(join(OUT,f.id+'.css'),css);
+    console.log(f.id,new Set(refs).size,'official WOFF2 resources');
+    continue;
+  }
+  const faces = [];''')
+    subprocess.run(["node","scripts/build-library-css.mjs",*PINS],cwd=ROOT,check=True)
+    for r in css_reports:
+        need(sha((ROOT/"src/fonts/library"/(r["id"]+".css")).read_bytes())==r["generatedCssSha256"],"Generator output mismatch")
+    # Add exact upstream notices to the existing collector's evidence format.
+    provenance_path=ROOT/"docs/third-party-notices/provenance.json"
+    provenance=load(provenance_path)
+    commits={"chiron-hei-hk":"106b59c99e6164b26a11d46214a98dd68386b31a","chiron-sung-hk":"afbff1d96113607c7dab761c445604b20838ec76"}
+    for name,(v,fv,sri,arc,nb,fam) in PINS.items():
+        package=name+"-webfont-truetype"
+        need(not any(r["package"]==package for r in provenance["noticeEvidence"]),"Duplicate provenance")
+        provenance["noticeEvidence"].append({"package":package,"version":v,"upstream":"chiron-fonts/"+name,"commit":commits[name],"upstreamPath":"LICENSE.md","gitBlob":nb,
+          "localPath":"docs/third-party-notices/"+name+"-official-OFL-review.md","status":"upstream-notice-located; distribution-review-pending","lockIntegrity":sri,"declaredLicense":"OFL-1.1"})
+    write(provenance_path,provenance)
     # Explicit new package-to-notice mapping. Do not counterfeit an npm LICENSE.
     replace("src/interior/epubFonts.ts","/** Known specialized roles",'''const officialChironNotices = import.meta.glob<string>([
   '/docs/third-party-notices/chiron-hei-hk-official-OFL-review.md',
@@ -102,5 +142,5 @@ def main():
     allcat["packages"].extend(catalog)
     out.mkdir()
     write(out/"installed-fontsource-review.json",allcat)
-    write(out/"migration-review.json",{"status":"chiron-isolated-migration-review-only","releaseReady":False,"distributionApproved":False,"changedLockSlots":sorted(changed),"lockSha256":sha((ROOT/"package-lock.json").read_bytes()),"css":css_reports,"verifiedOfficialAssets":sum(len(p["files"]) for p in catalog),"remainingRejectedFontsourceFiles":len(allcat["rejectedFiles"]),"limitations":["Fixture changes not committed; production generator, notices collector and saved-book revision policy remain to be integrated; candidate legal center only.","No final approval or deployment."]})
+    write(out/"migration-review.json",{"status":"chiron-isolated-migration-review-only","releaseReady":False,"distributionApproved":False,"changedLockSlots":sorted(changed),"lockSha256":sha((ROOT/"package-lock.json").read_bytes()),"css":css_reports,"verifiedOfficialAssets":sum(len(p["files"]) for p in catalog),"remainingRejectedFontsourceFiles":len(allcat["rejectedFiles"]),"limitations":["Fixture changes not committed; generator, collector provenance and legal center are candidate-only; saved-book revision policy and complete notice clearance remain open.","No final approval or deployment."]})
 if __name__=="__main__":main()
