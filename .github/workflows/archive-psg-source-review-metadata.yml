@@ -1,0 +1,50 @@
+name: Archive verified source-review metadata
+on:
+  push:
+    branches:
+      - verify/psg-source-archive-v1
+permissions:
+  actions: read
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: review/psg-copyright-alignment-v1
+          fetch-depth: 1
+      - name: Verify reviewed branch and obtain original metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = e00828ba306c039f91dc6767b4e958892ad79815
+          gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/16392116482/zip" > "$RUNNER_TEMP/psg-source-metadata.zip"
+          python3 - <<'PY'
+          import hashlib,json,os,zipfile,pathlib
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"psg-source-metadata.zip"
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=="01753524d21123712198a0dd65bf657fa3fd60918f5eed96f9898a1d2135cd5c"
+          with zipfile.ZipFile(p) as z:
+              assert z.namelist()==["psg-source-archive-review.json"] and z.testzip() is None
+              b=z.read("psg-source-archive-review.json")
+          assert len(b)==278949
+          assert hashlib.sha256(b).hexdigest()=="37741319d130d49b36a320b1a417a98b31795dfd0acbefb7c10f7ab35ef27415"
+          assert hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()=="1badd625b770907aebcf3edb7640aebdcd8803af"
+          d=json.loads(b)
+          assert d["releaseReady"] is False and d["distributionApproved"] is False and d["correspondingSourceComplete"] is False
+          assert len(d["entries"])==len({x["path"] for x in d["entries"]})==1186
+          out=pathlib.Path("docs/third-party-notices/psg-source-archive-review-48521493184.json")
+          assert not out.exists()
+          out.write_bytes(b)
+          PY
+      - name: Archive original JSON only
+        run: |
+          set -euo pipefail
+          file=docs/third-party-notices/psg-source-archive-review-48521493184.json
+          test "$(git hash-object "$file")" = 1badd625b770907aebcf3edb7640aebdcd8803af
+          git add -- "$file"
+          test "$(git diff --cached --name-only)" = "$file"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'docs(review): archive original full tracked-source metadata'
+          git push origin HEAD:refs/heads/review/psg-copyright-alignment-v1
