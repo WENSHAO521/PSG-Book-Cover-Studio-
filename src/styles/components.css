@@ -539,7 +539,10 @@ select:is(.input, .vol-select, .ms-role, .select, .chip):disabled { cursor: not-
 /* 分段鈕：淺軌道＋浮起滑塊。.segmented-wrap 只是多列排法，外觀相同。 */
 .dialog-body .segmented { display: flex; }
 .field .segmented { display: flex; }
-.segmented-wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.segmented-wrap, .field .segmented-wrap, .dialog-body .segmented-wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Quick trim labels are short identifiers: wrap the grid, never the identifier. */
+.segmented.trim-quick { width: 100%; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(88px, calc((100% - 4px) / 3))), 1fr)); }
+.segmented.trim-quick .segment { white-space: nowrap; overflow-wrap: normal; overflow: hidden; text-overflow: ellipsis; padding-inline: 8px; }
 /* One state system for segmented buttons and segmented navigation links. */
 .seg > button, .segmented .segment, .seg-item {
   flex: 1 1 auto; min-width: 0; min-height: var(--ui-control-height-sm); margin: 0;
