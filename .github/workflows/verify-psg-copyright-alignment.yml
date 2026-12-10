@@ -64,12 +64,27 @@ jobs:
               assert Path('dist/legal/fonts/'+name+'-OFL.txt').read_bytes()==Path('docs/third-party-notices/'+name+'-official-OFL-review.md').read_bytes()
           print('Combined WOFF2 files with correct signature:',len(paths))
           PY
-          npx --no-install vite preview --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/legal-preview.log" 2>&1 &
+          # Launch the actual Vite process, not an npx wrapper with surviving children.
+          node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/legal-preview.log" 2>&1 &
           server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
-          for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:4173/legal/index.html >/dev/null; then break; fi; sleep 1; done
+          cleanup() {
+            kill "$server" 2>/dev/null || true
+            wait "$server" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=0
+          for i in $(seq 1 30); do
+            kill -0 "$server"
+            if curl -fsS http://127.0.0.1:4173/legal/index.html >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" -eq 1
           python3 scripts/verify-root-legal-delivery.py > "$RUNNER_TEMP/legal-http-review.json"
           cat "$RUNNER_TEMP/legal-http-review.json"
+          cleanup
+          trap - EXIT
+          # Fail closed if another listener remains; Playwright must own its own server.
+          node --input-type=module -e 'import net from "node:net"; const s=net.createServer(); s.once("error",e=>{console.error(e);process.exitCode=1}); s.listen(4173,"127.0.0.1",()=>s.close());'
       - run: npx --no-install playwright install --with-deps chromium
       - run: npx --no-install playwright test --config playwright.legal-review.config.ts
       - run: node scripts/verify-production-release-hold.mjs
