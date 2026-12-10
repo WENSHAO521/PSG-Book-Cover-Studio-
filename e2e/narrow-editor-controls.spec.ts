@@ -61,3 +61,35 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 }
+
+for (const theme of ['light', 'dark'] as const) {
+  test('library legal text link aligns with footer content: ' + theme, async ({ page }, info) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/#/');
+    const footer = page.locator('.library-rail-foot');
+    const link = footer.getByRole('link', { name: '版權與授權', exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).not.toHaveAttribute('target', /.+/);
+    await expect(link).toHaveCSS('padding-left', '0px');
+    await expect(link).toHaveCSS('border-left-width', '0px');
+    for (const width of [1440, 1024, 360]) {
+      await page.setViewportSize({ width, height: 900 });
+      const geometry = await footer.evaluate(el => {
+        const legal = el.querySelector('.legal-notice-link');
+        const copyright = el.querySelector('.library-copyright');
+        if (!legal || !copyright) throw new Error('Missing footer legal content');
+        const range = document.createRange();
+        range.selectNodeContents(legal);
+        const text = range.getBoundingClientRect();
+        const box = legal.getBoundingClientRect();
+        return { textX: text.left, linkX: box.left, copyrightX: copyright.getBoundingClientRect().left,
+          overflow: el.scrollWidth - el.clientWidth };
+      });
+      expect(Math.abs(geometry.textX - geometry.linkX)).toBeLessThanOrEqual(1);
+      if (width >= 1024) expect(Math.abs(geometry.textX - geometry.copyrightX)).toBeLessThanOrEqual(1);
+      expect(geometry.overflow).toBeLessThanOrEqual(1);
+      await footer.screenshot({ path: info.outputPath('library-legal-' + theme + '-' + width + '.png'), animations: 'disabled' });
+    }
+  });
+}
