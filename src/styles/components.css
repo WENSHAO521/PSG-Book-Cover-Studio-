@@ -63,6 +63,9 @@ label.field { display: block; }
 .readout { display: grid; grid-template-columns: minmax(0, min(38%, 12em)) minmax(0,1fr); gap: 4px var(--space-md); margin: var(--space-xs) 0 0; font-size: var(--text-sm); }
 .readout dt { color: var(--color-muted); }
 .readout dd { margin: 0; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+/* Read-only summaries: separate their action and explanatory text from the data. */
+.group > .readout + .btn { display: flex; width: fit-content; margin-top: var(--space-md); }
+.group > .readout + .btn + .field-hint { margin-top: var(--space-xs); }
 .toggle-field { display: flex; width: fit-content; margin-bottom: var(--space-xs); }
 .toggle-field:not(.toggle) { flex-direction: column; width: auto; }
 .toggle-field:not(.toggle) > .field-hint { margin: -4px 0 0 24px; }
@@ -513,11 +516,16 @@ select:is(.input, .vol-select, .ms-role, .select, .chip):disabled { cursor: not-
   select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select, .ms-role, .select-sm, .input-sm, .chip))::picker(select) {
     background: var(--ui-surface); color: var(--color-ink);
     border: 1px solid var(--ui-control-border); border-radius: var(--ui-popover-radius);
-    box-shadow: var(--shadow-pop); padding: 4px; margin-block: 4px;
-    max-block-size: min(320px, 50vh); max-inline-size: calc(100vw - 24px); overflow-y: auto;
+    box-shadow: var(--shadow-pop); padding: 4px; margin-block: 4px; margin-inline: 0;
+    box-sizing: border-box; min-inline-size: 0;
+    /* The implicit picker anchor is its select, not the longest option. */
+    inline-size: anchor-size(width);
+    max-block-size: min(320px, 50vh); max-inline-size: calc(100vw - 24px);
+    overflow-x: hidden; overflow-y: auto; scrollbar-width: thin;
+    scrollbar-color: var(--color-muted) transparent; scrollbar-gutter: stable;
     font: 400 var(--text-sm)/1.4 var(--font-body);
   }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select, .ms-role, .select-sm, .input-sm, .chip)) option { display: flex; align-items: center; gap: 8px; min-height: var(--ui-option-height); padding: 7px 9px; border-radius: 6px; white-space: normal; overflow-wrap: anywhere; }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select, .ms-role, .select-sm, .input-sm, .chip)) option { display: flex; align-items: center; gap: 8px; min-inline-size: 0; min-height: var(--ui-option-height); padding: 7px 9px; border-radius: 6px; white-space: normal; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
   select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select, .ms-role, .select-sm, .input-sm, .chip)) option:hover:not(:disabled) { background: var(--ui-hover); color: var(--color-ink); }
   select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select, .ms-role, .select-sm, .input-sm, .chip)) option:checked { background: var(--ui-selected); color: var(--ui-on-selected); font-weight: 500; }
   select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select, .ms-role, .select-sm, .input-sm, .chip)) option:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }

@@ -122,3 +122,86 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(profile).toHaveValue('psg-open-v1-fogra52');
   });
 }
+
+for (const theme of ['light', 'dark'] as const) {
+  test('opened enhanced picker aligns with its trigger: ' + theme, async ({ page }, info) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    await page.goto('/#/');
+    test.skip(!(await page.evaluate(() => CSS.supports('appearance', 'base-select') &&
+      CSS.supports('selector(::picker(select))') && CSS.supports('inline-size', 'anchor-size(width)'))),
+      'Browser uses its platform native picker');
+    await page.evaluate((label) => {
+      const host = document.createElement('section');
+      host.id = 'opened-select-fixture';
+      host.className = 'panel-scroll';
+      host.style.cssText = 'position:fixed;top:30px;left:30px;padding:12px;z-index:10000;background:var(--ui-surface)';
+      const select = document.createElement('select');
+      select.className = 'input';
+      select.style.width = '100%';
+      const group = document.createElement('optgroup');
+      group.label = '中國大陸（GB／ISO）';
+      group.append(new Option('16 開　170×240 mm', 'short'), new Option(label, 'long'));
+      for (let i = 0; i < 20; i++) group.append(new Option('開本 ' + i, 'item-' + i));
+      select.append(group);
+      host.append(select);
+      document.body.append(host);
+    }, longLabel);
+    const host = page.locator('#opened-select-fixture');
+    const select = host.locator('select');
+    for (const width of [240, 320, 480]) {
+      await host.evaluate((el, w) => { el.style.width = w + 'px'; }, width);
+      await select.selectOption('short');
+      await select.click();
+      await expect.poll(() => select.evaluate(el => el.matches(':open'))).toBe(true);
+      const bounds = await select.evaluate(el => {
+        const a = el.getBoundingClientRect();
+        const option = el.querySelector('option[value="short"]')!.getBoundingClientRect();
+        const picker = getComputedStyle(el, '::picker(select)');
+        return { leftInset: option.left - a.left, rightInset: a.right - option.right,
+          optionWidth: option.width, triggerWidth: a.width, scrollbar: picker.scrollbarWidth };
+      });
+      expect(bounds.leftInset).toBeGreaterThanOrEqual(0);
+      expect(bounds.leftInset).toBeLessThanOrEqual(16);
+      expect(bounds.rightInset).toBeGreaterThanOrEqual(0);
+      expect(bounds.rightInset).toBeLessThanOrEqual(24);
+      expect(bounds.optionWidth).toBeGreaterThan(bounds.triggerWidth - 40);
+      expect(bounds.scrollbar).toBe('thin');
+      await page.screenshot({ path: info.outputPath('ui-proof-picker-' + theme + '-' + width + '.png'), animations: 'disabled' });
+      await page.keyboard.press('Escape');
+      await expect.poll(() => select.evaluate(el => el.matches(':open'))).toBe(false);
+      await expect(select).toHaveValue('short');
+    }
+  });
+
+  test('real publication trim picker hides inactive placeholder and stays aligned: ' + theme, async ({ page }, info) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    const id = await newBook(page);
+    await page.goto('/#/p/' + encodeURIComponent(id) + '/info/spec');
+    const select = page.locator('select[name="trimAll"]');
+    await expect(select).toBeVisible();
+    const first = await select.locator('optgroup option').first().getAttribute('value');
+    if (!first) throw new Error('Missing trim preset');
+    await select.selectOption(first);
+    await expect(select).toHaveValue(first);
+    await expect(select.locator('option[value=""]')).toHaveAttribute('hidden', '');
+    if (await select.evaluate(el => getComputedStyle(el).appearance === 'base-select' &&
+      CSS.supports('inline-size', 'anchor-size(width)'))) {
+      await select.click();
+      await expect.poll(() => select.evaluate(el => el.matches(':open'))).toBe(true);
+      const result = await select.evaluate(el => {
+        const a = el.getBoundingClientRect();
+        const b = el.querySelector('option:checked')!.getBoundingClientRect();
+        return { left: b.left - a.left, right: a.right - b.right };
+      });
+      expect(result.left).toBeGreaterThanOrEqual(0);
+      expect(result.left).toBeLessThanOrEqual(16);
+      expect(result.right).toBeGreaterThanOrEqual(0);
+      expect(result.right).toBeLessThanOrEqual(24);
+      await page.screenshot({ path: info.outputPath('ui-proof-trim-picker-' + theme + '.png'), animations: 'disabled' });
+      await page.keyboard.press('Escape');
+    }
+    await expect(select).toHaveValue(first);
+  });
+}
