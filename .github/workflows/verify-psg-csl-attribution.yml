@@ -1,0 +1,81 @@
+name: PSG CSL attribution review
+on:
+  push:
+    branches:
+      - verify/psg-csl-attribution-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 82f166e525b4870b248bcdb642bacc5ab111c80a
+      - name: Verify official source bytes and original attribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare-csl-attribution-review.py "$RUNNER_TEMP/csl-review"
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'csl-review'
+          j=json.loads((p/'csl-provenance-review.json').read_bytes())
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert len(j['sourceFiles'])==17 and sum(x['kind']=='style' for x in j['sourceFiles'])==14
+          assert sum(x['kind']=='locale' for x in j['sourceFiles'])==3
+          assert all(x['license']=='CC-BY-SA-3.0' and x['sourceModificationStatus']=='exact-upstream-bytes' and x['deliveryApproved'] is False for x in j['sourceFiles'])
+          assert all(x['attributionRequirementVerified'] for x in j['upstreamAttributionDeclarations'])
+          notice=(p/'csl-attribution-review.txt').read_bytes()
+          assert hashlib.sha256(notice).hexdigest()==j['notice']['sha256']
+          assert len(notice)==j['notice']['bytes'] and b'https://citationstyles.org/' in notice
+          print(json.dumps([{'path':x['path'],'title':x['title'],'credits':len(x['people']),'upstreamCommit':x['upstreamCommit']} for x in j['sourceFiles']],ensure_ascii=False,indent=2))
+          PY
+          node scripts/verify-production-release-hold.mjs
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-csl-attribution-review-only
+          path: |
+            ${{ runner.temp }}/csl-review/csl-attribution-review.txt
+            ${{ runner.temp }}/csl-review/csl-provenance-review.json
+          if-no-files-found: error
+          retention-days: 7
+  archive:
+    needs: review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 82f166e525b4870b248bcdb642bacc5ab111c80a
+      - uses: actions/download-artifact@v4
+        with:
+          name: psg-csl-attribution-review-only
+          path: ${{ runner.temp }}/csl-review
+      - name: Retain exact candidate text and provenance only
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'csl-review'
+          j=json.loads((p/'csl-provenance-review.json').read_bytes())
+          assert j['releaseReady'] is False and j['distributionApproved'] is False and len(j['sourceFiles'])==17
+          assert all(r['deliveryApproved'] is False for r in j['sourceFiles'])
+          assert hashlib.sha256((p/'csl-attribution-review.txt').read_bytes()).hexdigest()==j['notice']['sha256']
+          for name in ('csl-attribution-review.txt','csl-provenance-review.json'):
+              dst=Path('docs/third-party-notices')/name
+              assert not dst.exists()
+              dst.write_bytes((p/name).read_bytes())
+          PY
+          git add -- docs/third-party-notices/csl-attribution-review.txt docs/third-party-notices/csl-provenance-review.json
+          test "$(git diff --cached --name-only | wc -l)" -eq 2
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'docs(compliance): retain verified CSL attribution candidates'
+          test "$(git rev-parse HEAD^)" = 82f166e525b4870b248bcdb642bacc5ab111c80a
+          git push origin HEAD:refs/heads/feat/licensed-dependency-migration
