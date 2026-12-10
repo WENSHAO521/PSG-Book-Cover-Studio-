@@ -1,0 +1,54 @@
+name: Interior PDF paper-color validation
+on:
+  push:
+    branches:
+      - qa/interior-paper-color-20261210
+permissions:
+  contents: read
+jobs:
+  paper-color:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx vitest run tests/interior-paper-color.test.ts
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test e2e/interior-paper-color.spec.ts --project=desktop --trace off
+      - name: Verify actual PDF page colors independently
+        run: |
+          command -v pdftoppm || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+          python3 - <<'PY'
+          import pathlib, subprocess
+          for name, expected in [('paper-preserved.pdf', (228,232,225)), ('paper-white.pdf', (255,255,255))]:
+              paths = list(pathlib.Path('test-results').rglob(name))
+              assert len(paths) == 1, (name, paths)
+              pdf = paths[0]
+              ppm = subprocess.check_output(['pdftoppm','-f','1','-l','1','-r','36',str(pdf)])
+              magic, dims, maxval, pixels = ppm.split(b'\n', 3)
+              assert magic == b'P6' and maxval == b'255'
+              width, height = map(int, dims.split())
+              assert len(pixels) == width * height * 3
+              samples = []
+              for x,y in [(5,5),(width-6,5),(5,height-6),(width-6,height-6)]:
+                  i = (y*width+x)*3
+                  samples.append(tuple(pixels[i:i+3]))
+              assert all(max(abs(a-b) for a,b in zip(rgb,expected)) <= 2 for rgb in samples), (name,samples,expected)
+              print(name, 'PDF corner RGB:', samples)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: interior-paper-color-proof
+          path: |
+            test-results/**/paper-*.pdf
+            test-results/**/error-context.md
+          if-no-files-found: warn
+          retention-days: 3
