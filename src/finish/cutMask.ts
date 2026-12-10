@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
  * - object：拍攝在單色或漸層背景前的器物。以左右兩側邊條逐列估出背景色（可跟著上下漸層變化），
  *   與背景差異夠大的像素為候選，再從圖邊向內填充背景，沒被填到的區域（器物本體與其中的封閉部分）就是器物。
  *
- * 演算法只用圖像像素、沒有隨機成分，同一張圖每次得到相同遮罩。結果以縮小尺寸（長邊 640 px）計算，
+ * 演算法只用圖像像素、沒有隨機成分，同一張圖每次得到相同遮罩。結果以長邊最多 CUT_MAX_PX 的尺寸計算（工藝預檢以這個尺寸檢查輪廓的實際解析度），
  * 顯示時以 CSS mask 放大套回原圖位置。
  */
 export type CutKind = 'ink' | 'object';
@@ -92,6 +92,12 @@ export function computeCut(px: Uint8ClampedArray, w: number, h: number, kind: Cu
   return out;
 }
 
+/** 輪廓遮罩長邊的最大像素數。 */
+export const CUT_MAX_PX = 2048;
+
+/** 原圖尺寸 → 遮罩實際的像素寬。 */
+export const cutMaskWidth = (w: number, h: number) => Math.max(1, Math.round(w * Math.min(1, CUT_MAX_PX / Math.max(w, h))));
+
 const cache = new Map<string, Promise<string | null>>();
 
 /** 等所有正在計算的輪廓遮罩完成，並讓 React 畫上去（輸出擷取前呼叫，避免分版少了圖像輪廓）。 */
@@ -112,7 +118,7 @@ export function cutMaskUrl(url: string, kind: CutKind): Promise<string | null> {
       im.decoding = 'async';
       im.onload = () => {
         try {
-          const k = Math.min(1, 640 / Math.max(im.naturalWidth, im.naturalHeight));
+          const k = Math.min(1, CUT_MAX_PX / Math.max(im.naturalWidth, im.naturalHeight));
           const w = Math.max(1, Math.round(im.naturalWidth * k));
           const h = Math.max(1, Math.round(im.naturalHeight * k));
           const cv = document.createElement('canvas');

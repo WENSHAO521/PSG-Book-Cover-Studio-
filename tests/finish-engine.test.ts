@@ -169,3 +169,37 @@ describe('settings edits inside the store draft', () => {
     expect(draftSettings(undefined)).toEqual(DEFAULT_FINISH_SETTINGS);
   });
 });
+
+describe('Codex review fixes', () => {
+  it('blind relief is ignored once the element also has UV (keeps the printed element)', () => {
+    const s = DEFAULT_FINISH_SETTINGS.sim;
+    expect(filterChain(s, ['uv', 'emboss'], true, 'e')).not.toContain('blind');
+    expect(filterChain(s, ['emboss'], true, 'e')).toContain('emboss-blind');
+  });
+
+  it('main-print knockout and effect styles never reach a separation sheet', async () => {
+    const { createElement } = await import('react');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const { Sheet } = await import('../src/template/Sheet');
+    const { bookOf } = await import('../src/core/project');
+    const p = createProject('sample', 'pcm-a-zhukuang');
+    p.style.finishes = { [elTarget('front.title')]: ['gold'] } as NonNullable<Style['finishes']>;
+    p.style.finishSettings = structuredClone(DEFAULT_FINISH_SETTINGS);
+    p.style.finishSettings.prod.underprint.gold = 'knockout';
+    const book = bookOf(p, 0);
+    const main = renderToStaticMarkup(createElement(Sheet, { book, mode: 'print' }));
+    expect(main).toContain('.psg-sheet[data-mode]:not([data-effect]):not([data-plate])');
+    const plate = renderToStaticMarkup(createElement(Sheet, { book, mode: 'print', plate: 'gold' }));
+    expect(plate).toContain('.psg-sheet[data-plate=&quot;gold&quot;]');
+    expect(plate).not.toMatch(/\.psg-sheet\[data-plate\]\s/);
+  });
+
+  it('offers only separation resolutions that fit the browser canvas', async () => {
+    const { maxSeparationDpi, separationDpis } = await import('../src/ui/FinishExport');
+    const wide = maxSeparationDpi([{ width: 534, height: 260 }]);
+    expect(wide).toBe(Math.floor((16384 * 25.4) / 534));
+    expect(separationDpis(wide)).toEqual([600]);
+    expect(separationDpis(maxSeparationDpi([{ width: 320, height: 240 }]))).toEqual([600, 1200]);
+    expect(separationDpis(500)).toEqual([500]);
+  });
+});

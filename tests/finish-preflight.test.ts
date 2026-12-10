@@ -77,3 +77,29 @@ describe('工藝預檢（版面量測）', () => {
     trim.remove();
   });
 });
+
+describe('圖像有效輪廓的解析度', () => {
+  it('以遮罩實際尺寸（不是原圖）檢查輪廓解析度', async () => {
+    const { cutMaskWidth, CUT_MAX_PX } = await import('../src/finish/cutMask');
+    expect(cutMaskWidth(3000, 2000)).toBe(CUT_MAX_PX);
+    expect(cutMaskWidth(800, 600)).toBe(800);
+    const p = createProject('sample', 'pcm-d-qiwu');
+    const g = geometry(p.volumes[0]!.spec, 'print');
+    const front = g.panels.find((x) => x.key === 'front')!;
+    p.style.finishes = fin({ [elTarget('art.main.cut')]: ['uv'] });
+    const trim = document.createElement('div');
+    trim.getBoundingClientRect = () => ({ left: 0, top: 0, right: g.trim.width, bottom: g.trim.height, width: g.trim.width, height: g.trim.height, x: 0, y: 0, toJSON() {} }) as DOMRect;
+    const el = document.createElement('div');
+    el.setAttribute('data-fx', 'art.main.cut');
+    el.style.backgroundImage = 'url("art.jpg")';
+    // 寬 400 mm 的放置：原圖 20000 px 約 1270 dpi，遮罩 2048 px 只有約 130 dpi
+    el.getBoundingClientRect = () => ({ left: front.x, top: 10, right: front.x + 400, bottom: 210, width: 400, height: 200, x: front.x, y: 10, toJSON() {} }) as DOMRect;
+    Object.defineProperty(el, 'offsetWidth', { value: 400 });
+    trim.append(el);
+    document.body.append(trim);
+    const found = finishPreflight(trim, p.style, g, new Map([['art.jpg', { w: 20000, h: 10000 }]]));
+    const dpi = found.find((f) => f.id === 'fx-dpi-art.main.cut');
+    expect(dpi?.detail).toMatch(/約 13\d dpi/);
+    trim.remove();
+  });
+});

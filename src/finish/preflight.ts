@@ -3,6 +3,7 @@ import type { Geometry } from '../core/geometry';
 import { elKeyOf, finishEntries, isElTarget, processLabel, usedProcesses } from '../template/finishes';
 import { finishLabel } from './elements';
 import { finishSettingsOf, SPOT_NAME } from './model';
+import { cutMaskWidth } from './cutMask';
 
 /**
  * 工藝預檢：在實際排好的封面上量每個加工元素（字級、線寬、距裁切線與折線、重疊、書脊、
@@ -29,17 +30,28 @@ function hasOwnText(el: Element): boolean {
   return false;
 }
 
-/** 讀背景圖或 <img> 的原始像素寬（已載入的才算）。 */
-function naturalWidth(el: HTMLElement, cache: Map<string, number>): number | null {
-  if (el instanceof HTMLImageElement) return el.naturalWidth || null;
-  const m = /url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle(el).backgroundImage);
-  if (!m) return null;
-  return cache.get(m[1]!) ?? null;
+/**
+ * 讀背景圖或 <img> 實際用於加工的像素寬（已載入的才算）。圖像有效輪廓（art.*.cut）的加工範圍是算出的遮罩，
+ * 遮罩長邊最多 CUT_MAX_PX，所以以遮罩寬度計算，而不是原圖。
+ */
+function naturalWidth(el: HTMLElement, cache: Map<string, ImageSize>): number | null {
+  const cut = !!el.dataset.fx?.endsWith('.cut');
+  let size: ImageSize | null = null;
+  if (el instanceof HTMLImageElement) size = el.naturalWidth ? { w: el.naturalWidth, h: el.naturalHeight } : null;
+  else {
+    // 與 loadImageSizes 一樣先讀行內樣式（計算樣式會把相對網址轉成絕對網址，對不上快取）
+    const m = /url\(["']?([^"')]+)["']?\)/.exec(el.style.backgroundImage || getComputedStyle(el).backgroundImage);
+    size = m ? cache.get(m[1]!) ?? null : null;
+  }
+  if (!size) return null;
+  return cut ? cutMaskWidth(size.w, size.h) : size.w;
 }
 
+export interface ImageSize { w: number; h: number }
+
 /** 先載入加工圖像的原圖，取得像素尺寸（預檢解析度用）。 */
-export async function loadImageSizes(root: ParentNode, style: Style): Promise<Map<string, number>> {
-  const out = new Map<string, number>();
+export async function loadImageSizes(root: ParentNode, style: Style): Promise<Map<string, ImageSize>> {
+  const out = new Map<string, ImageSize>();
   const urls = new Set<string>();
   for (const e of finishEntries(style)) {
     root.querySelectorAll<HTMLElement>(e.selector).forEach((el) => {
@@ -49,7 +61,7 @@ export async function loadImageSizes(root: ParentNode, style: Style): Promise<Ma
   }
   await Promise.all([...urls].map((u) => new Promise<void>((resolve) => {
     const im = new Image();
-    im.onload = () => { out.set(u, im.naturalWidth); resolve(); };
+    im.onload = () => { out.set(u, { w: im.naturalWidth, h: im.naturalHeight }); resolve(); };
     im.onerror = () => resolve();
     im.src = u;
   })));
@@ -60,7 +72,7 @@ export async function loadImageSizes(root: ParentNode, style: Style): Promise<Ma
  * 量測並檢查。trimEl 是淨尺寸範圍的元素（印張的 .psg-trim 或畫布 #canvas-jacket），
  * g 是同一冊的幾何（用面板位置找折線與書脊）。
  */
-export function finishPreflight(trimEl: HTMLElement, style: Style, g: Geometry, images = new Map<string, number>()): FinishFinding[] {
+export function finishPreflight(trimEl: HTMLElement, style: Style, g: Geometry, images = new Map<string, ImageSize>()): FinishFinding[] {
   const st = finishSettingsOf(style);
   const th = st.prod.thresholds;
   const out: FinishFinding[] = [];
@@ -143,8 +155,8 @@ export function finishPreflight(trimEl: HTMLElement, style: Style, g: Geometry, 
       const hinge = g.hinge !== undefined ? `，精裝書槽 ${g.hinge} mm 內尤其容易壓壞` : '';
       out.push({ id: `fx-spine-${m.key}`, severity: 'warning', key: m.key, title: '書脊上的凹凸', detail: `${m.label}位於書脊；書脊會彎折${hinge}，凹凸容易破紙或走位，請和印廠確認。` });
     }
-    if (m.dpi !== null && m.dpi < th.minDpi && m.processes.includes('uv')) {
-      out.push({ id: `fx-dpi-${m.key}`, severity: 'warning', key: m.key, title: '局部 UV 圖像解析度偏低', detail: `${m.label}約 ${Math.round(m.dpi)} dpi，低於 ${th.minDpi} dpi，輪廓遮罩邊緣可能出現鋸齒。` });
+    if (m.dpi !== null && m.dpi < th.minDpi && (m.processes.includes('uv') || m.key.endsWith('.cut'))) {
+      out.push({ id: `fx-dpi-${m.key}`, severity: 'warning', key: m.key, title: m.processes.includes('uv') ? '局部 UV 圖像解析度偏低' : '圖像輪廓解析度偏低', detail: `${m.label}約 ${Math.round(m.dpi)} dpi，低於 ${th.minDpi} dpi，輪廓遮罩邊緣可能出現鋸齒。` });
     }
     if (relief && inked.length && (m.lineMm ?? Infinity) < th.reliefMinLineMm * 2) {
       out.push({ id: `fx-reg-${m.key}`, severity: 'info', key: m.key, title: '多工藝套準', detail: `${m.label}同時有${m.processes.map(processLabel).join('、')}，細線處套準容差小，建議請印廠評估是否加大凹凸範圍。` });

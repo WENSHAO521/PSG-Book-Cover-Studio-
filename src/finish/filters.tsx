@@ -205,7 +205,7 @@ export function filterChain(s: FinishSim, processes: FinishProcess[], blind: boo
   if (metal) out.push(fxId(s, metal, unit));
   if (has('uv')) out.push(fxId(s, 'uv', unit));
   const relief = has('emboss') ? 'emboss' : has('deboss') ? 'deboss' : null;
-  // 有金屬或 UV 時凹凸不可能無色
-  if (relief) out.push(fxId(s, (blind && !metal ? `${relief}-blind` : relief) as FxKind, unit));
+  // 有金屬或 UV 時凹凸不可能無色（印了墨或上了光，無色設定不生效）
+  if (relief) out.push(fxId(s, (blind && !metal && !has('uv') ? `${relief}-blind` : relief) as FxKind, unit));
   return out.map((id) => `url(#${id})`).join(' ');
 }

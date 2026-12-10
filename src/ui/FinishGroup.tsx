@@ -116,8 +116,10 @@ export function FinishGroup({ project }: { project: Project }) {
   const issues = comboIssues(style);
   const legacyTargets = engine ? [] : finishTargets(style.template);
   const labelOf = (t: FinishTarget) => (isElTarget(t) ? finishLabel(t.slice(3)) : FINISH_TARGETS_LABEL(style.template, t));
+  // 舊版分類設定在畫面上以逐元素顯示（與修改時展開的結果相同），勾選框才不會和實際加工相反
+  const shown: typeof f = engine && legacyKeys.length ? (() => { const c = { ...f }; expandLegacy(c); return c; })() : f;
   const row = (t: FinishTarget, label: string, hidden?: boolean) => {
-    const list = f[t] ?? [];
+    const list = shown[t] ?? [];
     const relief = list.includes('emboss') || list.includes('deboss');
     const inked = list.some((p) => p === 'gold' || p === 'silver' || p === 'uv');
     return (
@@ -201,7 +203,7 @@ export function FinishGroup({ project }: { project: Project }) {
                   <tbody>{els.map((e) => row(elTarget(e.key), e.label, e.hidden))}</tbody>
                 </table>
               );
-              const any = els.some((e) => f[elTarget(e.key)]?.length);
+              const any = els.some((e) => shown[elTarget(e.key)]?.length);
               return g === 'back' ? (
                 <details key={g} className="finish-fold" open={any}>
                   <summary>{GROUP_LABEL[g]}</summary>

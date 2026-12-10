@@ -32,9 +32,9 @@ export function Sheet({ book, mode, page, plate, effect }: { book: Book; mode: O
       data-effect={effect && !plate ? '' : undefined}
       style={{ width: `${g.page.width}mm`, height: `${g.page.height}mm`, background: plate ? '#ffffff' : book.style.palette.paper, page } as React.CSSProperties}
     >
-      {plate && <style>{plateCss(book.style, plate)}</style>}
-      {!plate && effect && <style>{effectCss(book.style, '.psg-sheet[data-effect]')}</style>}
-      {!plate && !effect && mode !== 'digital' && <style>{knockoutCss(book.style, '.psg-sheet[data-mode]:not([data-effect])')}</style>}
+      {plate && <style>{plateCss(book.style, plate, `.psg-sheet[data-plate="${plate}"]`)}</style>}
+      {!plate && effect && <style>{effectCss(book.style, '.psg-sheet[data-effect]:not([data-plate])')}</style>}
+      {!plate && !effect && mode !== 'digital' && <style>{knockoutCss(book.style, '.psg-sheet[data-mode]:not([data-effect]):not([data-plate])')}</style>}
       {(plate || (effect && usedProcesses(book.style).length > 0)) && <FinishDefs settings={finishSettingsOf(book.style)} effect={!plate} />}
       {mode !== 'digital' && tpl.spineBand && spine && g.bleed > 0 && (
         <div

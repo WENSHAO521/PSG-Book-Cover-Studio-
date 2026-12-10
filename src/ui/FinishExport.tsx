@@ -21,6 +21,20 @@ import { useEditor } from './store';
 type State = { kind: 'idle' } | { kind: 'busy'; text: string } | { kind: 'done'; text: string } | { kind: 'error'; text: string };
 
 const DPIS = [600, 1200];
+/** 瀏覽器畫布單邊的像素上限（與 renderToCanvas 的檢查相同）。 */
+const CANVAS_MAX_PX = 16384;
+
+/** 這些分冊的印張在畫布上限內能輸出的最高解析度。 */
+export function maxSeparationDpi(pagesMm: { width: number; height: number }[]): number {
+  const mm = Math.max(1, ...pagesMm.map((p) => Math.max(p.width, p.height)));
+  return Math.floor((CANVAS_MAX_PX * 25.4) / mm);
+}
+
+/** 可選的分版解析度：超出畫布上限的不列；連 600 dpi 都超出時給上限值（取 50 的倍數）。 */
+export function separationDpis(maxDpi: number): number[] {
+  const ok = DPIS.filter((d) => d <= maxDpi);
+  return ok.length ? ok : [Math.max(50, Math.floor(maxDpi / 50) * 50)];
+}
 const safe = (s: string) => s.replace(/[\\/:*?"<>|]/g, '_');
 const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
@@ -79,7 +93,10 @@ function download(name: string, bytes: Uint8Array | string, type: string) {
  * 工藝預檢、效果校樣圖與工藝說明打包。全部在本機完成。
  */
 export function FinishExport({ project, volumes, part, blocked }: { project: Project; volumes: number[]; part?: 'jacket' | 'case'; blocked: boolean }) {
-  const [dpi, setDpi] = useState(600);
+  const [dpiPick, setDpi] = useState(600);
+  const maxDpi = maxSeparationDpi(volumes.map((i) => geometry(bookOf(project, i, part).spec, 'print').page));
+  const dpis = separationDpis(maxDpi);
+  const dpi = dpis.includes(dpiPick) ? dpiPick : dpis[dpis.length - 1]!;
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [findings, setFindings] = useState<FinishFinding[] | null>(null);
   const used = usedProcesses(project.style);
@@ -191,13 +208,14 @@ export function FinishExport({ project, volumes, part, blocked }: { project: Pro
         <label className="field-inline">
           <span className="field-label">分版解析度</span>
           <select className="input input-sm" value={dpi} disabled={busy} onChange={(e) => setDpi(Number(e.target.value))} aria-label="分版解析度">
-            {DPIS.map((d) => <option key={d} value={d}>{d} dpi</option>)}
+            {dpis.map((d) => <option key={d} value={d}>{d} dpi</option>)}
           </select>
         </label>
         <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={runPreflight}>工藝預檢</button>
         <button type="button" className="btn btn-outline btn-sm" disabled={busy || blocked} onClick={runSeparations}>專色分版 PDF</button>
         <button type="button" className="btn btn-primary btn-sm" disabled={busy || blocked} onClick={runPackage}>工藝交付包</button>
       </div>
+      {maxDpi < 1200 && <p className="field-hint">這個開本的印張較寬，受瀏覽器畫布寬度上限（{CANVAS_MAX_PX} 像素）限制，分版最高約 {maxDpi} dpi。</p>}
       {state.kind === 'busy' && <p className="note" role="status">{state.text}</p>}
       {state.kind === 'done' && <p className="note" role="status">{state.text}</p>}
       {state.kind === 'error' && <p className="dialog-alert" role="alert">{state.text}</p>}
