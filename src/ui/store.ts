@@ -47,7 +47,7 @@ interface EditorState {
   setPrintPlate: (k: Plate | null) => void;
   open: (p: Project) => void;
   close: () => void;
-  edit: (key: string, recipe: (draft: Project) => void) => void;
+  edit: (key: string, recipe: (draft: Project) => void, options?: { coalesce?: boolean }) => void;
   /** 程式自動同步的資料（例如正文頁數寫入開本）：照樣存檔，但不進復原紀錄 */
   sync: (recipe: (draft: Project) => void) => void;
   undo: () => void;
@@ -110,7 +110,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   printVolumes: [0],
   open: (project) => set({ project, past: [], future: [], lastKey: null, selected: null, element: null, saveState: 'saved', volume: 0, printVolumes: [0] }),
   close: () => set({ project: null, past: [], future: [], selected: null }),
-  edit: (key, recipe) => {
+  edit: (key, recipe, options) => {
     flushContinuousInputs();
     const { project, past, lastKey, lastAt } = get();
     if (!project) return;
@@ -118,7 +118,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     if (changed === project) return;
     const now = Date.now();
     const draft = { ...changed, updatedAt: now };
-    const coalesce = key === lastKey && now - lastAt < COALESCE_MS;
+    const coalesce = options?.coalesce !== false && key === lastKey && now - lastAt < COALESCE_MS;
     set({
       volume: Math.min(get().volume, draft.volumes.length - 1),
       project: draft,

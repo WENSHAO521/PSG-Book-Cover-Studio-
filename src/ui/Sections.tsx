@@ -22,7 +22,7 @@ import { ContributorsPanel } from './ContributorsPanel';
 import { creditLines } from '../core/contributors';
 import { CoverArtGroups, QrGroup, SpineArtGroup } from './SectionsExtra';
 import { VolumeMarkPicker } from './Thumbs';
-import { ColorInput, Field, Icon, ListInput, move, NumberInput, RangeInput, RowActions, TextArea, TextInput } from './fields';
+import { ColorInput, Field, Icon, ListInput, move, NumberInput, RangeInput, RowActions, SortableRows, TextArea, TextInput } from './fields';
 import { projectRoute, routeHref, type SectionId } from './route';
 import { useEditor } from './store';
 
@@ -61,7 +61,7 @@ export function sectionOf(field: string, hasBackFlap = false): SectionId {
 
 function useContent() {
   const edit = useEditor((s) => s.edit);
-  return <K extends keyof Content>(key: K, value: Content[K]) => edit(`content.${key}`, (p) => { p.content[key] = value; });
+  return <K extends keyof Content>(key: K, value: Content[K], reorder = false) => edit(`content.${key}${reorder ? '.reorder' : ''}`, (p) => { p.content[key] = value; }, { coalesce: !reorder });
 }
 
 /** 修改目前分冊的資料（書號、定價、開本、名稱）。 */
@@ -268,17 +268,17 @@ function BiblioSection({ project, book }: { project: Project; book: Book }) {
           <TextInput name="colophon.place" label="出版地" value={col.place} onChange={(v) => setCol('place', v)} />
           <TextInput name="colophon.date" label="出版年月" value={col.date} onChange={(v) => setCol('date', v)} placeholder="2027.1" />
         </div>
-        <ListInput name="meta" label="封底出版資訊" items={c.meta} single addLabel="新增一行" onChange={(v) => set('meta', v)} hint="出版發行、裝幀設計、上架建議等" />
+        <ListInput name="meta" label="封底出版資訊" items={c.meta} single addLabel="新增一行" onChange={(v) => set('meta', v)} onReorder={(v) => set('meta', v, true)} hint="出版發行、裝幀設計、上架建議等" />
       </Group>
       <IsbnGroup project={project} book={book} />
       <Group title="分類與主題">
         <TextInput name="colophon.clc" label="中圖分類號" mono value={col.clc} onChange={(v) => setCol('clc', v)} />
-        <ListInput name="colophon.subjects" label="主題詞" items={col.subjects} single addLabel="新增主題詞" onChange={(v) => set('colophon', { ...c.colophon, subjects: v })} hint="例如「发展战略—研究—中国」，印在版權頁 CIP 區（編目模式為出版者編目時）" />
+        <ListInput name="colophon.subjects" label="主題詞" items={col.subjects} single addLabel="新增主題詞" onChange={(v) => set('colophon', { ...c.colophon, subjects: v })} onReorder={(v) => set('colophon', { ...c.colophon, subjects: v }, true)} hint="例如「发展战略—研究—中国」，印在版權頁 CIP 區（編目模式為出版者編目時）" />
       </Group>
       <Group title="內容簡介">
         <Heading k="abstract" c={c} />
-        <ListInput name="abstract" label="段落" items={c.abstract} rows={5} addLabel="新增段落" onChange={(v) => set('abstract', v)} hint="印在封底" />
-        <ListInput name="keywords" label="關鍵詞" items={c.keywords} single addLabel="新增關鍵詞" onChange={(v) => set('keywords', v)} />
+        <ListInput name="abstract" label="段落" items={c.abstract} rows={5} addLabel="新增段落" onChange={(v) => set('abstract', v)} onReorder={(v) => set('abstract', v, true)} hint="印在封底" />
+        <ListInput name="keywords" label="關鍵詞" items={c.keywords} single addLabel="新增關鍵詞" onChange={(v) => set('keywords', v)} onReorder={(v) => set('keywords', v, true)} />
       </Group>
     </>
   );
@@ -299,31 +299,30 @@ function FlapsSection({ project, book }: { project: Project; book: Book }) {
   if (book.spec.binding === 'paperback') {
     return <p className="note">目前為無勒口平裝。到出版資訊的「開本與裝幀」把裝幀改為帶勒口，即可編輯勒口內容。</p>;
   }
-  const setValues = (values: Content['values']) => edit('content.values', (p) => { p.content.values = values; });
+  const setValues = (values: Content['values'], reorder = false) => edit(reorder ? 'content.values.reorder' : 'content.values', (p) => { p.content.values = values; }, { coalesce: !reorder });
   return (
     <>
       <Group title="前勒口">
         <Heading k="intro" c={c} />
-        <ListInput name="intro" label="著作簡介" items={c.intro} rows={4} addLabel="新增段落" onChange={(v) => set('intro', v)} />
+        <ListInput name="intro" label="著作簡介" items={c.intro} rows={4} addLabel="新增段落" onChange={(v) => set('intro', v)} onReorder={(v) => set('intro', v, true)} />
         <Heading k="values" c={c} />
         <Field name="values" label="研究價值" hint="小標題加粗，接續說明文字">
           {(id) => (
-            <div className="list" id={id} role="group" aria-label="研究價值">
-              {c.values.map((v, i) => (
-                <div className="list-row list-row-stack" key={v.id}>
+            <SortableRows id={id} label="研究價值" items={c.values} itemKey={(v) => v.id} itemLabel={(i) => `價值 ${i + 1}`}
+              onMove={(from, to) => setValues(move(c.values, from, to), true)}
+              onRemove={(i) => setValues(c.values.filter((_, j) => i !== j))}
+              renderItem={(v, i) => (
                   <div className="stack">
                     <input className="input" name={`value-title-${i}`} aria-label={`價值 ${i + 1} 小標題`} placeholder="小標題" value={v.title} onFocus={() => select('values')}
                       onChange={(e) => setValues(c.values.map((x) => (x.id === v.id ? { ...x, title: e.target.value } : x)))} />
                     <textarea className="input" name={`value-text-${i}`} aria-label={`價值 ${i + 1} 說明`} rows={2} value={v.text} onFocus={() => select('values')}
                       onChange={(e) => setValues(c.values.map((x) => (x.id === v.id ? { ...x, text: e.target.value } : x)))} />
                   </div>
-                  <RowActions index={i} count={c.values.length} label={`價值 ${i + 1}`} onMove={(to) => setValues(move(c.values, i, to))} onRemove={() => setValues(c.values.filter((x) => x.id !== v.id))} />
-                </div>
-              ))}
+              )}>
               <button type="button" className="btn btn-quiet" onClick={() => setValues([...c.values, { id: uid(), title: '', text: '' }])}>
                 <Icon name="plus" /> 新增一項
               </button>
-            </div>
+            </SortableRows>
           )}
         </Field>
         <Heading k="readers" c={c} />
