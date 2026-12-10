@@ -1,4 +1,5 @@
 import { fixedPageLinks, type FixedEpubOptions } from './epubFixed';
+import { svgText } from '../core/imageAssets';
 
 type Expected = Pick<FixedEpubOptions,'pages'|'toc'|'width'|'height'|'title'|'direction'|'textDirection'|'cover'|'assets'|'fontLicenses'|'css'|'language'|'identifier'>;
 const pathOf = (i:number) => 'OEBPS/text/p'+String(i+1).padStart(5,'0')+'.xhtml';
@@ -78,13 +79,14 @@ export async function auditFixedEpub(bytes:Uint8Array, expected:Expected):Promis
       const source=srcImages[j]!.getAttribute('src') ?? '';
       const output=outImages[j]?.getAttribute('src') ?? '';
       const match=/^data:image\/(?:png|jpeg|jpg|gif|webp);base64,([A-Za-z0-9+/=\s]+)$/i.exec(source);
-      if(!match || !/^\.\.\/images\/[a-zA-Z0-9._-]+$/.test(output)){
+      const svg=match?null:svgText(source);
+      if((!match&&svg===null) || !/^\.\.\/images\/[a-zA-Z0-9._-]+$/.test(output)){
         errors.push(prefix+'第 '+(j+1)+' 張圖片資源未能核對');continue;
       }
       const imagePath='OEBPS/'+output.slice(3);
       let data=imageCache.get(imagePath);
       if(!data){data=await zip.file(imagePath)?.async('uint8array');if(data) imageCache.set(imagePath,data);}
-      const original=Uint8Array.from(atob(match[1]!),ch=>ch.charCodeAt(0));
+      const original=match?Uint8Array.from(atob(match[1]!),ch=>ch.charCodeAt(0)):new TextEncoder().encode(svg!);
       if(!data||!equalBytes(original,data)) errors.push(prefix+'第 '+(j+1)+' 張圖片內容不一致');
     }
   }

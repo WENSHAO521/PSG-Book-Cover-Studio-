@@ -27,6 +27,8 @@ import { collectAnchors, fontStack, isEnglishLayout, isVertical, leadingOf, prep
 import { bookLanguage } from './language';
 import { scriptTypography } from './scriptTypography';
 import type { PreparedChapter } from './engine';
+import type { LanguageTag } from '../core/languages';
+import { openingImageOf } from './openingRule';
 import { runsText, type Block } from './markdown';
 import { blockHTML, esc, rightsCreditHTML, runsHTML, plateRecordHTML, mixedBoxHTML } from './render';
 import type { RenderCtx } from './render';
@@ -56,6 +58,8 @@ export interface EpubResult {
   images: number;
   notes: number;
   fontWarnings: string[];
+  /** 可重排版本無法照紙本呈現的內容（例如頁面圖片） */
+  layoutWarnings: string[];
   audit: EpubAuditChapter[];
 }
 
@@ -191,10 +195,12 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
       seen.add(n);
       return `<a epub:type="noteref" role="doc-noteref" href="#fn-${n}"${first ? ` id="fnref-${n}"` : ''}><sup>${n}</sup></a>`;
     });
-    const openingId = vertical && c.es?.verticalImage ? c.artImage || c.es.verticalImage.imageId : undefined;
-    const openingFile = openingId ? imageFile(openingId, true) : null;
-    const openingPic = openingFile ? `<figure class="vimage-flow"><img src="../${esc(openingFile)}" alt=""/></figure>` : '';
-    const imageAfter = c.es?.verticalImage?.kind === 'image-bottom';
+    // 章首圖：直排章首圖、橫排通用章首樣式的圖、母版章首的自訂插畫，都跟紙本一樣放進章首
+    const opening = openingImageOf(layout, { kind: c.kind, part: c.part, specialRole: c.specialRole, art: c.artImage, verticalImage: vertical ? c.es?.verticalImage : undefined, chapterStyle: c.es?.chapterStyle }, (id) => interior.images.some((i) => i.id === id));
+    // 章首圖遺失時紙本只留警告、不留缺圖框，電子書也一樣略過
+    const openingFile = opening && interior.images.some((i) => i.id === opening.id) ? imageFile(opening.id, true) : null;
+    const openingPic = openingFile ? `<figure class="${vertical ? 'vimage-flow' : 'opening-art'}"><img src="../${esc(openingFile)}" alt=""/></figure>` : '';
+    const imageAfter = opening?.after === true;
     const head = `<header class="ch-head${c.specialRole ? ' matter-'+c.specialRole : ''}${headClass ? ' ' + esc(headClass) : ''}"${c.titleId ? ` id="${esc(c.titleId)}"` : ''}>${c.label && !c.sourceTitle ? `<p class="ch-num">${esc(c.label)}</p>` : ''}<h1>${titleHtml}</h1>${rightsCreditHTML(c.credits)}</header>`;
     const region = c.kind === 'front' ? 'frontmatter' : c.kind === 'back' ? 'backmatter' : 'bodymatter';
     // EPUB 3 結構語意只用規範裡有的詞；出版說明、整理說明等沒有對應詞的不加
@@ -216,24 +222,6 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     file: 'text/title.xhtml', id: 'titlepage', title: fullName, toc: [],
     html: `<section epub:type="titlepage" class="titlepage"><h1 class="tp-title">${esc(title)}</h1>${p.content.subtitle ? `<p class="tp-sub">${esc(p.content.subtitle)}</p>` : ''}${book.volumeLabel ? `<p class="tp-vol">${esc(book.volumeLabel)}</p>` : ''}${titleCredits.map((l) => `<p class="tp-author"${l.dir === 'rtl' ? ' dir="rtl"' : ''}>${esc(l.text)}</p>`).join('')}<p class="tp-press">${esc(p.content.publisherZh)}</p></section>`,
   };
-  // EPUB 元數據：主要創作者用 dc:creator，其他貢獻者用 dc:contributor，各附 MARC relator 角色
-  const metaLang = (layout.language ?? creditLanguage);
-  const epubPeople = p.content.contributors
-    .map((c) => ({ c, roles: rolesAt(c, 'epub') }))
-    .filter((x) => x.roles.length && displayName(x.c, metaLang) && (!x.c.volumes?.length || !book.volumeId || x.c.volumes.includes(book.volumeId)));
-  const peopleMeta = epubPeople.flatMap(({ c, roles }, i) => {
-    const creator = roles.some((r) => r.role !== 'custom' && ROLES[r.role].creator);
-    const tag = creator ? 'dc:creator' : 'dc:contributor';
-    const id = (creator ? 'au' : 'ctb') + i;
-    const marcs = [...new Set(roles.map((r) => (r.role === 'custom' ? 'ctb' : ROLES[r.role].marc)))];
-    const fileAs = c.romanized?.trim();
-    return [
-      `<${tag} id="${id}">${esc(displayName(c, metaLang))}</${tag}>`,
-      ...marcs.map((m) => `<meta refines="#${id}" property="role" scheme="marc:relators">${m}</meta>`),
-      fileAs ? `<meta refines="#${id}" property="file-as">${esc(fileAs)}</meta>` : '',
-      `<meta refines="#${id}" property="display-seq">${i + 1}</meta>`,
-    ].filter(Boolean);
-  });
   const col = colophonText(p, volume, 'epub');
   const colSection = (part: ColophonText) => {
     const prose = (value: string, kind: 'rights' | 'catalog' | 'value', fieldKey?: string) => justifyColophonText(value,kind,p.content.colophon.layout.alignment,fieldKey) ? ' class="cp-prose"' : '';
@@ -265,21 +253,12 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   // ---------- 書目資料 ----------
   const uuid = opt.uuid ?? (globalThis.crypto?.randomUUID?.() ?? `${p.id}-${volume}`);
   const modified = (opt.now ?? new Date()).toISOString().replace(/\.\d+Z$/, 'Z');
-  const isbn = book.isbn.replace(/[^0-9Xx]/g, '');
-  const subjects = p.content.keywords.filter((s) => s.trim());
-  const description = p.content.abstract.filter((s) => s.trim()).join('\n');
   const identifier = epubIsbn.status === 'valid' ? 'urn:isbn:' + epubIsbn.digits : 'urn:uuid:' + uuid;
   const meta = [
     `<dc:identifier id="uid">${esc(identifier)}</dc:identifier>`,
     `<dc:title>${esc(fullName)}</dc:title>`,
     `<dc:language>${lang}</dc:language>`,
-    ...peopleMeta,
-    p.content.publisherZh.trim() ? `<dc:publisher>${esc(p.content.publisherZh)}</dc:publisher>` : '',
-    // 印刷版書號只作為來源記錄；電子書應另申請書號
-    isbn.length === 13 || isbn.length === 10 ? `<dc:source>urn:isbn:${isbn}</dc:source>` : '',
-    p.content.colophon.date ? `<dc:date>${esc(isoDate(p.content.colophon.date))}</dc:date>` : '',
-    description ? `<dc:description>${esc(description)}</dc:description>` : '',
-    ...subjects.map((s) => `<dc:subject>${esc(s)}</dc:subject>`),
+    ...epubBookMetadata(p, volume, layout.language ?? creditLanguage),
     `<meta property="dcterms:modified">${modified}</meta>`,
     opt.cover ? '<meta name="cover" content="cover-image"/>' : '',
     '<meta property="schema:accessMode">textual</meta>',
@@ -330,7 +309,44 @@ ${spine.join('\n')}
   for (const f of fonts.assets) zip.file(`OEBPS/${f.name}`, f.bytes);
   for (const license of fonts.licenses) zip.file(`META-INF/psg-font-licenses/${license.name}`, license.text);
   const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 9 }, mimeType: 'application/epub+zip' });
-  return { bytes, chapters: docs.length, images: files.size, notes: noteTotal, fontWarnings: fonts.warnings, audit };
+  // 頁面圖片是放在紙本固定頁面位置的版面圖，可重排版本沒有頁面可放
+  const pageImages = (source.overlays ?? []).filter((o) => !o.hidden && source.images.some((i) => i.id === o.imageId)).length;
+  const layoutWarnings = pageImages ? [`有 ${pageImages} 張頁面圖片依紙本頁面位置擺放，可重排 EPUB 不收錄；要保留請下載固定版式 EPUB，或把圖片改成正文引用（![說明](檔名)）。`] : [];
+  return { bytes, chapters: docs.length, images: files.size, notes: noteTotal, fontWarnings: fonts.warnings, layoutWarnings, audit };
+}
+
+/** EPUB 書目元數據（創作者與角色、出版者、來源書號、日期、簡介、主題詞）。可重排與固定版式共用。 */
+export function epubBookMetadata(p: Project, volume: number, metaLang: LanguageTag): string[] {
+  const book = bookOf(p, volume);
+  // EPUB 元數據：主要創作者用 dc:creator，其他貢獻者用 dc:contributor，各附 MARC relator 角色
+  const epubPeople = p.content.contributors
+    .map((c) => ({ c, roles: rolesAt(c, 'epub') }))
+    .filter((x) => x.roles.length && displayName(x.c, metaLang) && (!x.c.volumes?.length || !book.volumeId || x.c.volumes.includes(book.volumeId)));
+  const peopleMeta = epubPeople.flatMap(({ c, roles }, i) => {
+    const creator = roles.some((r) => r.role !== 'custom' && ROLES[r.role].creator);
+    const tag = creator ? 'dc:creator' : 'dc:contributor';
+    const id = (creator ? 'au' : 'ctb') + i;
+    const marcs = [...new Set(roles.map((r) => (r.role === 'custom' ? 'ctb' : ROLES[r.role].marc)))];
+    const fileAs = c.romanized?.trim();
+    return [
+      `<${tag} id="${id}">${esc(displayName(c, metaLang))}</${tag}>`,
+      ...marcs.map((m) => `<meta refines="#${id}" property="role" scheme="marc:relators">${m}</meta>`),
+      fileAs ? `<meta refines="#${id}" property="file-as">${esc(fileAs)}</meta>` : '',
+      `<meta refines="#${id}" property="display-seq">${i + 1}</meta>`,
+    ].filter(Boolean);
+  });
+  const isbn = book.isbn.replace(/[^0-9Xx]/g, '');
+  const subjects = p.content.keywords.filter((s) => s.trim());
+  const description = p.content.abstract.filter((s) => s.trim()).join('\n');
+  return [
+    ...peopleMeta,
+    p.content.publisherZh.trim() ? `<dc:publisher>${esc(p.content.publisherZh)}</dc:publisher>` : '',
+    // 印刷版書號只作為來源記錄；電子書應另申請書號
+    isbn.length === 13 || isbn.length === 10 ? `<dc:source>urn:isbn:${isbn}</dc:source>` : '',
+    p.content.colophon.date ? `<dc:date>${esc(isoDate(p.content.colophon.date))}</dc:date>` : '',
+    description ? `<dc:description>${esc(description)}</dc:description>` : '',
+    ...subjects.map((s) => `<dc:subject>${esc(s)}</dc:subject>`),
+  ].filter(Boolean);
 }
 
 const plain = (b: Extract<Block, { type: 'heading' }>) => b.runs.filter((r) => !r.fn && !r.ix).map((r) => r.t).join('');
@@ -537,6 +553,8 @@ p { margin: 0 0 .6em; }
 .ip-pa { }
 figure.fig { margin: 1.2em 0; text-align: center; page-break-inside: avoid; break-inside: avoid; }
 figure.fig img { max-width: 100%; height: auto; }
+figure.opening-art { margin: 0 0 1.2em; margin-block: 0 1.2em; text-align: center; page-break-inside: avoid; break-inside: avoid; }
+figure.opening-art img { max-width: 100%; max-height: 60vh; height: auto; object-fit: contain; }
 .vrtl figure.fig img { max-width: 100%; max-height: 75vh; object-fit: contain; }
 .ip-plate { margin-block: 1em; }
 .ip-plate-record dd { overflow-wrap: anywhere; }

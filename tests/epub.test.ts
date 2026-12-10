@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { createChapter, defaultBib, defaultInterior } from '../src/core/interior';
+import { chapterStyleDefaults, createChapter, defaultBib, defaultInterior } from '../src/core/interior';
 import { createProject, createVolume, parseProject, serializeProject } from '../src/core/project';
 import { emptySupplementalRight, linkedRightsErrors, publishingOutputErrors } from '../src/core/publishingRules';
 import { parseReferences } from '../src/interior/cite';
@@ -143,7 +143,7 @@ describe('EPUB 3', () => {
     await expect(buildEpub({ project, interior, volume: 1 })).rejects.toThrow('請確認章節或插圖的權利聲明：地圖');
   });
 
-  it('checks custom chapter-opening artwork only where the printed layout uses it', () => {
+  it('checks custom chapter-opening artwork only where the layout uses it', () => {
     const project = createProject('blank');
     const interior = defaultInterior();
     interior.images = [{ id: 'art', name: 'opening.png', src: PNG, width: 1, height: 1 }];
@@ -160,12 +160,52 @@ describe('EPUB 3', () => {
     };
     col.rights.supplemental = [right];
     expect(linkedRightsErrors(col, interior, 'print', 1)).toEqual(['請確認章節或插圖的權利聲明：章首插畫']);
-    expect(linkedRightsErrors(col, interior, 'epub', 1)).toEqual([]);
+    // EPUB 也把章首插畫放進章首，同樣要確認權利
+    expect(linkedRightsErrors(col, interior, 'epub', 1)).toEqual(['請確認章節或插圖的權利聲明：章首插畫']);
     interior.layout.template = 'psg-fr-gallimard';
     expect(linkedRightsErrors(col, interior, 'print', 1)).toEqual([]);
     interior.layout.template = 'psg-kr-essay';
     right.confirmed = true;
     expect(linkedRightsErrors(col, interior, 'print', 1)).toEqual([]);
+  });
+
+  it('packages horizontal chapter-opening images, not only figures', async () => {
+    const chapterText = async (r: { bytes: Uint8Array }, title: string) => {
+      const zip = await JSZip.loadAsync(r.bytes);
+      const names = Object.keys(zip.files).filter((n) => /text\/ch\d+\.xhtml$/.test(n));
+      const texts = await Promise.all(names.map((n) => zip.file(n)!.async('string')));
+      return { zip, html: texts.find((t) => t.includes(title)) ?? '' };
+    };
+    const project = createProject('blank');
+    const interior = defaultInterior();
+    interior.images = [
+      { id: 'shared', name: 'opening.png', src: PNG, width: 1, height: 1 },
+      { id: 'own', name: 'own.png', src: PNG, width: 1, height: 1 },
+    ];
+    interior.chapters = [createChapter('# 第一章 共用\n\n正文。', 0), { ...createChapter('# 第二章 本章\n\n正文。', 0), opts: { art: 'own' } }];
+    // 通用章首樣式（頂部圖片）
+    interior.layout = { ...interior.layout, direction: 'horizontal', chapterStyle: { ...chapterStyleDefaults('image-top'), imageId: 'shared' } };
+    let r = await buildEpub({ project, interior, volume: 0 });
+    expect(r.images).toBe(2);
+    let first = await chapterText(r, '共用');
+    expect(first.html).toMatch(/<figure class="opening-art"><img src="\.\.\/images\/img-\d+\.png" alt=""\/><\/figure><header/);
+    const opf = await first.zip.file('OEBPS/content.opf')!.async('string');
+    expect(opf.match(/media-type="image\/png"/g)).toHaveLength(2);
+    // 底部圖片構圖：圖放在章名之後
+    interior.layout.chapterStyle = { ...chapterStyleDefaults('image-bottom'), imageId: 'shared' };
+    r = await buildEpub({ project, interior, volume: 0 });
+    first = await chapterText(r, '共用');
+    expect(first.html).toMatch(/<\/header><figure class="opening-art">/);
+    // 母版章首的自訂插畫
+    delete interior.layout.chapterStyle;
+    interior.layout = { ...interior.layout, template: 'psg-kr-essay', chapterOpening: 'dedicated', art: { mode: 'custom', imageId: 'shared', fit: 'cover', opacity: 100, scale: 100, x: 0, y: 0 } };
+    r = await buildEpub({ project, interior, volume: 0 });
+    expect(r.images).toBe(2);
+    // 母版沒有插畫框時，紙本不印，電子書也不放
+    interior.layout.template = 'psg-fr-gallimard';
+    r = await buildEpub({ project, interior, volume: 0 });
+    expect(r.images).toBe(0);
+    expect((await chapterText(r, '共用')).html).not.toContain('opening-art');
   });
 
   it('allows EPUB export while the print edition rights record is incomplete', async () => {

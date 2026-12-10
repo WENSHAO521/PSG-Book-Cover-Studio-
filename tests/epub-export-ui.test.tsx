@@ -68,7 +68,7 @@ describe('checked EPUB package reuse', () => {
     vi.mocked(renderToImage).mockResolvedValue('data:image/jpeg;base64,AA==');
     const bytes = new Uint8Array([80,75,3,4,1,2,3,4]);
     const audit=[{path:'OEBPS/text/ch001.xhtml',title:'Chapter 1',blocks:[],notes:0,noteTexts:[]}];
-    vi.mocked(buildEpub).mockResolvedValue({bytes,chapters:1,images:0,notes:0,fontWarnings:[],audit});
+    vi.mocked(buildEpub).mockResolvedValue({bytes,chapters:1,images:0,notes:0,fontWarnings:[],layoutWarnings:[],audit});
     vi.mocked(epubChapterPreview).mockResolvedValue('<!doctype html><p>Checked chapter</p>');
     vi.mocked(checkEpub).mockResolvedValue({errors:[],warnings:[]});
     vi.mocked(readEpubColophonPreview).mockResolvedValue({srcDoc:'<!doctype html><p>Checked colophon</p>',xhtml:'<section/>',css:''});

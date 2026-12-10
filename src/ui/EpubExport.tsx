@@ -14,6 +14,20 @@ type State = { kind: 'idle' } | { kind: 'busy' | 'done' | 'error'; text: string 
 type Preview = { project: Project; volume: number; url: string; bytes: Uint8Array };
 type PackagePreview = { project: Project; volume: number; bytes: Uint8Array; srcDoc: string; summary: string; audit: EpubAuditChapter[] };
 
+/** 最近一次產生的電子書封面。只改正文時封面資料不變，不必再擷取一次（擷取封面要嵌入字體，最花時間）。 */
+let lastCover: { key: string; url: string; bytes: Uint8Array } | null = null;
+
+function saveEpub(bytes: Uint8Array, name: string) {
+  const href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/epub+zip' }));
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 5000);
+}
+
 /** 正式封面與 EPUB 套件共用相同的預覽、檢查及輸出資料。 */
 export function EpubExport({ project, volume, colophonOnly = false }: { project: Project; volume: number; colophonOnly?: boolean }) {
   const [state, setState] = useState<State>({ kind: 'idle' });
@@ -78,12 +92,19 @@ export function EpubExport({ project, volume, colophonOnly = false }: { project:
     return () => { cancelled = true; };
   },[fixed,fixedAt,colophonOnly]);
 
-  const run = async (mode: 'cover' | 'colophon' | 'body' | 'fixed' | 'download') => {
+  const epubName = (suffix: string) => `${(fullTitle(project.content) || project.name).replace(/[\\/:*?"<>|]/g, '_')}${project.volumes.length > 1 ? `_${volumeName(project, volume)}` : ''}${suffix}.epub`;
+
+  const run = async (mode: 'cover' | 'colophon' | 'body' | 'fixed' | 'fixed-download' | 'download') => {
     if (mode !== 'cover' && errors.length) return;
     const job = ++epoch.current;
     try {
       assertOnlineFontOutputAllowed(project);
       let cover = preview?.project === project && preview.volume === volume ? preview : null;
+      const coverKey = JSON.stringify(book);
+      if (!cover && lastCover?.key === coverKey) {
+        cover = { project, volume, url: lastCover.url, bytes: lastCover.bytes };
+        setPreview(cover);
+      }
       if (!cover) {
         setState({ kind: 'busy', text: '載入封面字體與圖片…' });
         const url = await renderToImage(<EpubCover book={book} />, {
@@ -98,6 +119,7 @@ export function EpubExport({ project, volume, colophonOnly = false }: { project:
           throw new Error('封面圖片比例與原始成品尺寸不一致');
         }
         cover = { project, volume, url, bytes: new Uint8Array(await (await fetch(url)).arrayBuffer()) };
+        lastCover = { key: coverKey, url: cover.url, bytes: cover.bytes };
         if (job !== epoch.current) return;
         setPreview(cover);
       }
@@ -105,16 +127,27 @@ export function EpubExport({ project, volume, colophonOnly = false }: { project:
         setState({ kind: 'done', text: '封面預覽已產生。' });
         return;
       }
-      if (mode === 'fixed') {
-        setState({kind:'busy',text:'準備固定版式分頁…'});
-        const {buildFixedPreview} = await import('../interior/epubFixedPreview');
-        const result = await buildFixedPreview(project,interior,volume,cover.bytes,()=>job===epoch.current,p=>{
-          if (job===epoch.current) setState({kind:'busy',text:'固定版式分頁 '+Math.round(p*100)+'%'});
-        });
-        if (!result || job!==epoch.current) return;
-        setFixedPacked({project,volume,result});
-        setFixedAt(0);
-        setState({kind:'done',text:'固定版式試驗預覽已產生（'+result.pages.length+' 頁）。尚未完成正式閱讀器與字體驗收。'+(result.warnings.length?' '+result.warnings.join('；'):'')});
+      if (mode === 'fixed' || mode === 'fixed-download') {
+        let result = fixedPacked?.project === project && fixedPacked.volume === volume ? fixedPacked.result : null;
+        if (!result) {
+          setState({kind:'busy',text:'準備固定版式分頁…'});
+          const {buildFixedPreview} = await import('../interior/epubFixedPreview');
+          result = await buildFixedPreview(project,interior,volume,cover.bytes,()=>job===epoch.current,p=>{
+            if (job===epoch.current) setState({kind:'busy',text:'固定版式分頁 '+Math.round(p*100)+'%'});
+          });
+          if (!result || job!==epoch.current) return;
+          setFixedPacked({project,volume,result});
+          setFixedAt(0);
+        }
+        const note = '（'+result.pages.length+' 頁）。檔案完整性、頁面資源及注釋連結檢查通過。'+(result.warnings.length?' '+result.warnings.join('；'):'')+'上架前請另用 EPUBCheck 與目標閱讀器驗收。';
+        if (mode === 'fixed') {
+          setState({kind:'done',text:'已從固定版式 EPUB 讀取頁面。下載將使用相同套件'+note});
+          return;
+        }
+        assertOnlineFontOutputAllowed(project);
+        const name = epubName('_固定版式');
+        saveEpub(result.bytes, name);
+        setState({kind:'done',text:'已下載 '+name+note});
         return;
       }
       let artifact = packaged?.project === project && packaged.volume === volume ? packaged : null;
@@ -130,7 +163,7 @@ export function EpubExport({ project, volume, colophonOnly = false }: { project:
         if (job !== epoch.current) return;
         const reader = await readEpubColophonPreview(result.bytes);
         if (job !== epoch.current) return;
-        const warnings = [...check.warnings,...result.fontWarnings];
+        const warnings = [...check.warnings,...result.fontWarnings,...result.layoutWarnings];
         artifact = { project,volume,bytes:result.bytes,srcDoc:reader.srcDoc,audit:result.audit,
           summary: `（${result.chapters} 章、${result.images} 張圖、${result.notes} 條注釋）。檔案完整性及書稿區塊檢查通過。${warnings.length ? ' ' + warnings.join('；') : ''}上架前請另用 EPUBCheck 與目標閱讀器驗收。` };
         setPackaged(artifact);
@@ -146,15 +179,8 @@ export function EpubExport({ project, volume, colophonOnly = false }: { project:
       }
       if (job !== epoch.current) return;
       assertOnlineFontOutputAllowed(project);
-      const name = `${(fullTitle(project.content) || project.name).replace(/[\\/:*?"<>|]/g, '_')}${project.volumes.length > 1 ? `_${volumeName(project, volume)}` : ''}.epub`;
-      const href = URL.createObjectURL(new Blob([artifact.bytes as BlobPart], { type: 'application/epub+zip' }));
-      const a = document.createElement('a');
-      a.href = href;
-      a.download = name;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(href), 5000);
+      const name = epubName('');
+      saveEpub(artifact.bytes, name);
       setState({ kind: 'done', text: '已下載 ' + name + artifact.summary });
     } catch (error) {
       if (job === epoch.current) setState({ kind: 'error', text: error instanceof Error ? error.message : 'EPUB 產生失敗，請再試一次。' });
@@ -164,12 +190,13 @@ export function EpubExport({ project, volume, colophonOnly = false }: { project:
   return (
     <section className="cmyk-export epub-colophon-export" aria-label={colophonOnly ? "EPUB 正式版權頁" : "EPUB 電子書"}>
       <h3 className="group-title">{colophonOnly ? "EPUB 正式版權頁" : "EPUB 電子書"}</h3>
-      <p className="note">封面以正式封面正面產生。正文為流式排版，章末附注釋與目錄；閱讀方向依書籍語言設定。</p>
+      <p className="note">封面以正式封面正面產生。「下載 EPUB」為可重排版本，章末附注釋與目錄；「下載固定版式 EPUB」逐頁保留紙本版面（含頁面圖片與章首裝飾），適合圖文書。閱讀方向依書籍語言設定。</p>
       <div className="dialog-actions">
         {!colophonOnly && <button type="button" className="btn btn-outline" disabled={state.kind === 'busy'} onClick={() => void run('cover')}>預覽 EPUB 封面</button>}
         <button type="button" className="btn btn-outline" disabled={state.kind === 'busy' || errors.length > 0} onClick={() => void run('colophon')}>預覽 EPUB 正式版權頁</button>
-        {!colophonOnly&&<><button type="button" className="btn btn-outline" disabled={state.kind === 'busy' || errors.length > 0} onClick={() => void run('body')}>預覽 EPUB 正文</button><button type="button" className="btn btn-outline" disabled={state.kind === 'busy' || errors.length > 0} onClick={() => void run('fixed')}>預覽固定版式（試驗）</button></>}
+        {!colophonOnly&&<><button type="button" className="btn btn-outline" disabled={state.kind === 'busy' || errors.length > 0} onClick={() => void run('body')}>預覽 EPUB 正文</button><button type="button" className="btn btn-outline" disabled={state.kind === 'busy' || errors.length > 0} onClick={() => void run('fixed')}>預覽固定版式</button></>}
         <button type="button" className="btn btn-outline" disabled={state.kind === 'busy' || errors.length > 0} onClick={() => void run('download')}>{state.kind === 'busy' ? '產生中' : '下載 EPUB'}</button>
+        {!colophonOnly && <button type="button" className="btn btn-outline" disabled={state.kind === 'busy' || errors.length > 0} onClick={() => void run('fixed-download')}>下載固定版式 EPUB</button>}
       </div>
       {!colophonOnly && preview?.project === project && preview.volume === volume && <figure className="epub-cover-preview">
         <img src={preview.url} alt="EPUB 封面預覽" style={{ display: 'block', maxWidth: 'min(100%, 260px)', height: 'auto' }} />
@@ -190,7 +217,7 @@ export function EpubExport({ project, volume, colophonOnly = false }: { project:
         {previewError ? <p className="note is-warn" role="alert">{previewError}</p> : chapterHtml ? <iframe title="EPUB 正文閱讀預覽" sandbox="" srcDoc={chapterHtml} style={{width:'100%', height:'min(70vh, 720px)', border:'1px solid var(--ui-control-border)', borderRadius:'var(--ui-control-radius)', background:'#fff'}} /> : <p className="note" role="status">載入章節…</p>}
       </section>}
       {!colophonOnly && fixed && <section className="group" aria-label="EPUB 固定版式預覽">
-        <p className="note">試驗功能：直接讀取打包後的固定頁面，可捲動檢視。正式下載尚未開放。</p>
+        <p className="note">直接讀取打包後的固定版式頁面，與紙本版面逐頁一致；下載使用相同套件。</p>
         <label className="field"><span className="field-label">預覽頁面</span>
           <select className="input" value={fixedAt} onChange={e=>setFixedAt(Number(e.target.value))}>
             {fixed.pages.map((page,i)=><option key={page.path} value={i}>{i+1}. {page.label}</option>)}
