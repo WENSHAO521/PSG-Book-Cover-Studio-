@@ -1,0 +1,34 @@
+name: PSG EPUB local font binding review
+on:
+  push:
+    branches:
+      - verify/psg-epub-local-binding-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3ead76f1e6768cfd32f37fad4ede4d6d6c6e16e2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Verify exact installed font binding and EPUB regressions
+        run: npx --no-install vitest run tests/epub-local-font-binding.test.ts tests/epub-font-provenance.test.ts tests/epubPinnedFonts.test.ts tests/epub-fixed.test.ts tests/epub.test.ts tests/epub-integrity.test.ts
+      - name: Retain metadata only
+        run: |
+          set -euo pipefail
+          node scripts/inventory-epub-local-fonts.mjs > "$RUNNER_TEMP/installed-fontsource-review.json"
+          node scripts/verify-production-release-hold.mjs
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-installed-fontsource-review-metadata-only
+          path: ${{ runner.temp }}/installed-fontsource-review.json
+          retention-days: 7
