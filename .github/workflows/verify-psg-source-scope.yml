@@ -1,0 +1,36 @@
+name: PSG corresponding-source scope review
+on:
+  push:
+    branches:
+      - verify/psg-source-scope-v1
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect tracked source and local package evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/audit-source-delivery-scope.py > "$RUNNER_TEMP/source-scope-review.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads((Path(os.environ['RUNNER_TEMP'])/'source-scope-review.json').read_bytes())
+          assert j['revision']==os.environ['GITHUB_SHA']
+          assert j['releaseReady'] is False and j['correspondingSourceComplete'] is False
+          assert j['trackedEntries']==len(j['entries'])
+          assert j['trackedBytes']==sum(r['bytes'] or 0 for r in j['entries'])
+          assert len(j['requiredPins'])==8
+          assert [r['archive']['path'] for r in j['localArchives']]==['vendor/lcms-wasm-1.0.5-psg.tgz']
+          assert j['localArchives'][0]['archive']['sha256']=='e1a238aa0e2ed82001896faaef655e686c148ab12a8c4e568e8a2c0bb484206a'
+          print(json.dumps({k:j[k] for k in ['revision','tree','trackedEntries','trackedBytes','localArchives','findings','correspondingSourceComplete','releaseReady']},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-source-scope-metadata-review-only
+          path: ${{ runner.temp }}/source-scope-review.json
+          retention-days: 7
