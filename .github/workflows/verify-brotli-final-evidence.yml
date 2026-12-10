@@ -1,0 +1,40 @@
+name: Brotli final technical evidence review
+on:
+  push:
+    branches:
+      - verify/brotli-final-evidence-v1
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify archived technical evidence and deployment hold
+        run: |
+          set -euo pipefail
+          node scripts/verify-wasm-dependency-notices.mjs > "$RUNNER_TEMP/final-technical-review.json"
+          node scripts/verify-production-release-hold.mjs
+          node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const r=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/final-technical-review.json'));assert.equal(r.releaseReady,false);assert.equal(r.additionalReviewEvidence.staticTemplateLinesMatched,26);assert.equal(r.additionalReviewEvidence.uniqueDeliveredDocuments,16);"
+      - name: Reject modified generated glue evidence
+        run: |
+          set -euo pipefail
+          f=docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/generated-glue-original.json
+          cp "$f" "$RUNNER_TEMP/original.json"
+          printf '\n' >> "$f"
+          if node scripts/verify-wasm-dependency-notices.mjs > "$RUNNER_TEMP/tampered.log" 2>&1; then
+            echo 'Modified evidence unexpectedly accepted'; exit 1
+          fi
+          grep -F 'generated-glue-original.json Git blob' "$RUNNER_TEMP/tampered.log"
+          cp "$RUNNER_TEMP/original.json" "$f"
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brotli-final-technical-review-only
+          path: ${{ runner.temp }}/final-technical-review.json
+          retention-days: 7
