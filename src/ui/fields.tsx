@@ -1,6 +1,6 @@
 import { QjywMark } from '../template/QjywMark';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { ReactNode, PointerEvent as ReactPointerEvent } from 'react';
+import type { ReactNode } from 'react';
 import { useEditor } from './store';
 import { useFrameInput } from './useFrameInput';
 import type { CoverPreviewKey } from './coverPreview';
@@ -200,16 +200,58 @@ export function SortableRows<T>({ id, label, items, itemKey, itemLabel, onMove, 
   renderItem: (item: T, index: number) => ReactNode; children?: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const session = useRef<{ from: number; pointer: number; x: number; y: number; moved: boolean } | null>(null);
+  const session = useRef<{ from: number; pointer: number; x: number; y: number; clientX: number; clientY: number; moved: boolean; handle: HTMLButtonElement; scroller: HTMLElement | null } | null>(null);
+  const frame = useRef<number | null>(null);
   const [drag, setDrag] = useState<{ from: number; to: number | null } | null>(null);
   const [announcement, setAnnouncement] = useState('');
-  const target = (e: ReactPointerEvent<HTMLButtonElement>) => {
-    const row = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-sort-row]');
+  const target = (x: number, y: number) => {
+    const row = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-sort-row]');
     if (!row || row.parentElement !== root.current) return null;
     const index = Number(row.dataset.sortRow);
     return Number.isInteger(index) && index >= 0 && index < items.length ? index : null;
   };
-  const clear = () => { session.current = null; setDrag(null); };
+  const findScroller = (element: HTMLElement) => {
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+      if (/^(auto|scroll)$/.test(getComputedStyle(parent).overflowY) && parent.scrollHeight > parent.clientHeight + 1) return parent;
+    }
+    return null;
+  };
+  const updateTarget = (from: number, to: number | null) => {
+    setDrag(previous => previous?.from === from && previous.to === to ? previous : { from, to });
+  };
+  const tick = () => {
+    frame.current = null;
+    const active = session.current;
+    if (!active?.moved) return;
+    const scroller = active.scroller;
+    if (scroller) {
+      const rect = scroller.getBoundingClientRect();
+      const top = Math.max(0, rect.top);
+      const bottom = Math.min(window.innerHeight, rect.bottom);
+      const edge = Math.min(48, (bottom - top) / 3);
+      const { clientX: x, clientY: y } = active;
+      if (edge > 0 && x >= rect.left && x <= rect.right && y >= top && y <= bottom) {
+        const speed = y < top + edge ? -Math.ceil(16 * (top + edge - y) / edge) :
+          y > bottom - edge ? Math.ceil(16 * (y - bottom + edge) / edge) : 0;
+        if (speed) scroller.scrollTop += speed;
+      }
+    }
+    updateTarget(active.from, target(active.clientX, active.clientY));
+    frame.current = requestAnimationFrame(tick);
+  };
+  const clear = () => {
+    const active = session.current;
+    session.current = null;
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+    if (active?.handle.hasPointerCapture(active.pointer)) active.handle.releasePointerCapture(active.pointer);
+    setDrag(null);
+  };
+  useEffect(() => () => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+    session.current = null;
+  }, []);
   const reorder = (from: number, to: number, focus = false) => {
     if (from === to || from < 0 || from >= items.length || to < 0 || to >= items.length) return;
     onMove(from, to);
@@ -230,25 +272,32 @@ export function SortableRows<T>({ id, label, items, itemKey, itemLabel, onMove, 
                 if (!e.isPrimary || e.button !== 0 || session.current) return;
                 e.currentTarget.focus({ preventScroll: true });
                 e.currentTarget.setPointerCapture(e.pointerId);
-                session.current = { from: i, pointer: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+                session.current = { from: i, pointer: e.pointerId, x: e.clientX, y: e.clientY, clientX: e.clientX, clientY: e.clientY,
+                  moved: false, handle: e.currentTarget, scroller: findScroller(e.currentTarget) };
               }}
               onPointerMove={(e) => {
                 const active = session.current;
                 if (!active || active.pointer !== e.pointerId) return;
                 if (!active.moved && Math.hypot(e.clientX - active.x, e.clientY - active.y) < 5) return;
                 active.moved = true;
-                setDrag({ from: active.from, to: target(e) });
+                active.clientX = e.clientX;
+                active.clientY = e.clientY;
+                updateTarget(active.from, target(e.clientX, e.clientY));
+                if (frame.current === null) frame.current = requestAnimationFrame(tick);
               }}
               onPointerUp={(e) => {
                 const active = session.current;
                 if (!active || active.pointer !== e.pointerId) return;
-                const to = target(e);
+                const to = target(e.clientX, e.clientY);
                 clear();
                 if (active.moved && to !== null) reorder(active.from, to);
               }}
               onPointerCancel={clear} onLostPointerCapture={clear}
               onKeyDown={(e) => {
-                if (e.key === 'Escape' && session.current) { clear(); return; }
+                if (session.current) {
+                  if (e.key === 'Escape') { e.preventDefault(); clear(); setAnnouncement('已取消排序'); }
+                  return;
+                }
                 const to = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : null;
                 if (to === null) return;
                 e.preventDefault();
