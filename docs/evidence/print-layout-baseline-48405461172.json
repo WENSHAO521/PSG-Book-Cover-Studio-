@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "runId": 48405461172,
+  "jobId": 148666369232,
+  "fixture": "synthetic-classic-flapped",
+  "status": "dom-diagnostic-only",
+  "summary": {
+    "screenRuns": 84,
+    "printRuns": 84,
+    "preRasterRuns": 84,
+    "screenPrint": {
+      "missing": 0,
+      "added": 0,
+      "fragments": 0,
+      "styles": 0,
+      "maxDeltaMm": 0.0018000000000002458
+    },
+    "nativeRaster": {
+      "missing": 0,
+      "added": 0,
+      "fragments": 0,
+      "styles": 0,
+      "maxDeltaMm": 0.0018000000000002458
+    }
+  },
+  "panels": [
+    {
+      "comparison": "screenPrint",
+      "sheetDeltaMm": 0,
+      "added": 0,
+      "panels": {
+        "backFlap": {
+          "runs": 14,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.0002999999999993008
+        },
+        "back": {
+          "runs": 16,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.00030000000000995897
+        },
+        "spine": {
+          "runs": 14,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.0003000000000383807
+        },
+        "front": {
+          "runs": 29,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.0018000000000002458
+        },
+        "frontFlap": {
+          "runs": 11,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.0003000000000383807
+        }
+      }
+    },
+    {
+      "comparison": "nativeRaster",
+      "sheetDeltaMm": 0,
+      "added": 0,
+      "panels": {
+        "backFlap": {
+          "runs": 14,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.0002999999999993008
+        },
+        "back": {
+          "runs": 16,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.00030000000000995897
+        },
+        "spine": {
+          "runs": 14,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.0003000000000383807
+        },
+        "front": {
+          "runs": 29,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.0018000000000002458
+        },
+        "frontFlap": {
+          "runs": 11,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.0003000000000383807
+        }
+      }
+    }
+  ],
+  "limitations": "Not serialized SVG, glyph baseline, actual PDF or press proof."
+}

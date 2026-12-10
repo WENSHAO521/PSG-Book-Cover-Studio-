@@ -1,0 +1,7 @@
+# Serialized layout diagnostic
+
+Baseline run 48405461172 (job 148666369232) succeeded: 84 text-node runs in screen print-root, print-media print-root and actual prepared offscreen raster source; no missing/added runs, fragment counts or computed-style differences. Maximum displacement 0.0018 mm, both flap panels 0.0003 mm. Evidence is in docs/evidence/print-layout-baseline-48405461172.json. This synthetic fixture does not prove actual PDF parity; it narrows the next investigation to serialization, image decoding and later steps, without excluding other fixtures.
+
+The optional inspectSerializedLayout callback exposes the exact fixedLayoutSvg URI to an explicitly enabled test. The diagnostic rehydrates this markup in an isolated sandbox iframe, with no parent application styles, no scripts, and CSP limiting resource loading to inline styles/data fonts/data or blob images. It measures the serialized foreignObject HTML in its own document after fonts.ready; it records declared face status, not actual glyph identity. The HTML parser and iframe context differ from the browser's actual SVG image context, so the result is a diagnostic proxy, not an exact image DOM measurement.
+
+Compare native screen -> print, native print -> pre-raster, pre-raster -> serialized proxy. Record run matching, styles, fragment counts and geometry per panel. No production caller opts into the hook; no template CSS, font size or output rendering change is proposed yet. Next: inspect actual native/raster PDF page renderings and use evidence to select a targeted repair.

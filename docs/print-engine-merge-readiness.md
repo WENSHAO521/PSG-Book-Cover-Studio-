@@ -1,0 +1,5 @@
+# Print Engine — merge-readiness checkpoint
+
+The production change in PR #166 is the bounded eight-reader font embedding pool and optional diagnostic hooks that are not invoked by normal production callers. No template, font registry, print geometry or ICC policy is changed. Four representative actual-output regressions at 300/400/600 DPI passed; the earlier full-sheet and transport proofs also passed. The first sample's owner content comparison had no differences, but low mask IoU in the image-led front panel is not evidence of pixel-perfect parity. Original user manuscript and all masters have not been independently visually approved.
+
+Before merging, verify the final revision with the full existing unit suite, TypeScript/Vite production build, and existing print, font-raster and native print entry browser regressions. No additional workflow is placed in main. A successful code merge would not certify PDF/X or authorize new ICC profiles. The independent compliance PR continues to report release blockers; merging diagnostic tooling is distinct from clearing distribution. No automatic deployment or merge is requested in this checkpoint.
