@@ -245,3 +245,77 @@ test('Chromium touch input sorts only from the handle and cancellation preserves
   await client.send('Emulation.setTouchEmulationEnabled', { enabled: false });
   await client.detach();
 });
+
+for (const theme of ['light', 'dark'] as const) {
+  test('contributor row remains transparent across interaction states with aligned columns: ' + theme, async ({ page }, info) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    const id = await newBook(page);
+    await page.goto(`/#/p/${id}/info/book`);
+    const panel = page.locator('.ctb');
+    const list = panel.getByRole('list', { name: '作者與貢獻者排序' });
+    const rows = list.locator('.ctb-row');
+    while (await list.locator('[data-contributor]').count() < 2) {
+      await panel.getByRole('button', { name: '新增個人', exact: true }).click();
+      await panel.getByRole('button', { name: '收合', exact: true }).click();
+    }
+    await expect(rows).toHaveCount(await list.locator('[data-contributor]').count());
+    await page.evaluate(() => document.fonts.ready);
+    const row = rows.nth(1);
+    const edit = row.locator('.ctb-row-main');
+    const grip = row.locator('.sort-grip');
+    const read = () => row.evaluate(el => {
+      const button = el.querySelector<HTMLElement>('.ctb-row-main')!;
+      const handle = el.querySelector<HTMLElement>('.sort-grip')!;
+      return [el, button, handle].map(node => getComputedStyle(node).backgroundColor);
+    });
+    const transparent = Array(3).fill('rgba(0, 0, 0, 0)');
+    await page.mouse.move(0, 0);
+    expect(await read()).toEqual(transparent);
+    await edit.hover();
+    expect(await read()).toEqual(transparent);
+    await expect(row.locator('.ctb-row-name')).toHaveCSS('text-decoration-line', 'underline');
+    await page.mouse.down();
+    expect(await read()).toEqual(transparent);
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+    await grip.hover();
+    expect(await read()).toEqual(transparent);
+    await edit.focus();
+    await expect(edit).toBeFocused();
+
+    for (const width of [900, 560, 320]) {
+      await list.evaluate((el, w) => { el.style.width = w + 'px'; el.style.maxWidth = '100%'; }, width);
+      await edit.hover();
+      const geometry = await list.evaluate(el => {
+        const all = Array.from(el.querySelectorAll<HTMLElement>('.ctb-row'));
+        return all.map(row => {
+          const box = row.getBoundingClientRect();
+          const handle = row.querySelector<HTMLElement>('.sort-grip')!.getBoundingClientRect();
+          const button = row.querySelector<HTMLElement>('.ctb-row-main')!.getBoundingClientRect();
+          const text = Array.from(row.querySelectorAll<HTMLElement>('.ctb-row-name, .ctb-row-role, .ctb-row-bio'));
+          return {
+            starts: text.map(node => node.getBoundingClientRect().left - box.left),
+            fits: handle.left >= box.left - 1 && handle.right <= button.left + 1 && button.right <= box.right + 1 &&
+              text.every(node => node.scrollWidth <= node.clientWidth + 1),
+          };
+        });
+      });
+      for (const row of geometry) {
+        expect(row.fits).toBe(true);
+        row.starts.forEach((start, i) => expect(Math.abs(start - geometry[0]!.starts[i]!)).toBeLessThanOrEqual(1));
+      }
+      await list.screenshot({ path: info.outputPath('ui-proof-contributor-row-' + theme + '-' + width + '.png'), animations: 'disabled' });
+    }
+    await list.evaluate(el => { el.style.width = ''; el.style.maxWidth = ''; });
+    await edit.click();
+    const expanded = list.locator('.ctb-card');
+    await expect(expanded).toBeVisible();
+    await expect(expanded).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(expanded).toHaveCSS('box-shadow', 'none');
+    await list.screenshot({ path: info.outputPath('ui-proof-contributor-expanded-' + theme + '.png'), animations: 'disabled' });
+    await expanded.getByRole('button', { name: '收合', exact: true }).click();
+    await expect(row.locator('.ctb-row-main')).toBeVisible();
+    expect(await read()).toEqual(transparent);
+  });
+}

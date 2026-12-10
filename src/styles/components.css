@@ -477,6 +477,12 @@ details.group > summary.group-title { float: none; }
 .btn-quiet:hover:not(:disabled):not([aria-disabled="true"]) { background: transparent; border-color: transparent; color: var(--ui-primary); }
 .btn-quiet:active:not(:disabled):not([aria-disabled="true"]) { background: var(--ui-hover); }
 .btn-quiet:is(:disabled, [aria-disabled="true"]) { background: transparent; }
+/* Bibliographic disclosure controls: text feedback, not a transient row-sized selection. */
+.ui-quiet-disclosure:is(:hover, :active):not(:disabled):not([aria-disabled="true"]) { background: transparent; border-color: transparent; box-shadow: none; color: var(--ui-primary); }
+.ui-quiet-disclosure:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: 2px; }
+@media (hover: hover) {
+  .ui-quiet-disclosure:hover .ui-disclosure-title { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+}
 .btn-sm { min-height: var(--ui-control-height-sm); padding: 4px 12px; font-size: 13px; }
 .btn.btn-danger-text { color: var(--ui-error); }
 .btn.btn-danger-text:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--ui-error); }
