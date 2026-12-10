@@ -27,6 +27,27 @@ Exact source files for the proposed parser review:
 
 These four files were independently authored for compatibility trials. No clean-room certification or legal originality determination is made. Review the contribution history, use of AI assistance, source/API exposure, relevant rights and jurisdiction before asserting copyright or relicensing.
 
+## Consolidated evidence and remaining decisions (2026-12-10)
+
+The following are verified engineering results, not approved legal dispositions:
+
+- [Joint functional trial 48448551533](https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48448551533): three private candidates, 1,290 tests, actual Worker and local HTTP notice proof. Candidate source and package bytes are still not installed on the feature branch.
+- [Legal center integration 48452137415](https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48452137415): application LICENSE and NOTICE delivery and targeted browser tests. Source delivery is not implemented.
+- [Little CMS notice 48452616904](https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48452616904): exact wrapper and core MIT notices. Toolchain and final linkage review remain incomplete.
+- [citeproc license archive 48453928991](https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48453928991): original 2.4.63 LICENSE and entrypoint grant AGPL v3 or later as an alternative to CPAL v1 or later, despite npm metadata. Propose selecting AGPL v3; preserve original metadata and notices. Election is not yet recorded.
+- [Notice selection 48454434145](https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48454434145): 8 selection and 12 collector tests passed; two packages, three candidate documents. This does not cover all installed dependencies.
+- [Joint notice integration 48454863450](https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48454863450) failed because overlaying files populated the Git index. The isolated correction `c068e52` uses worktree-only restoration and asserts a clean index before migration; the original strict migration check remains unchanged. [Corrected run 48455189564](https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48455189564) has not yet been accepted.
+
+### Required owner decisions, distinct from technical testing
+
+1. Confirm the authorized rights holder and scope of authority over the four pinned parser files; resolve any contributor/third-party rights. Approve or decline AGPL-3.0-only for each PSG parser.
+2. Confirm the proposed AGPL v3 election for citeproc 2.4.63. Preserve applicable original notices and meet the resulting obligations.
+3. Approve redistribution scope of the self-built Brotli package after its retained upstream, dictionary, generated-code, toolchain and linked-content review.
+4. Approve an actual release-specific corresponding-source set, hosting location and retention policy. Repository visibility alone is not sufficient evidence of source availability.
+5. Approve the precise final release revision only after actual dependency migration, full delivery manifest, asset rights, applicable notice/source delivery, and deployment verification.
+
+Do not infer these decisions from repeated instructions to continue engineering, successful tests or repository ownership. No further repeated core functional test can resolve a missing rights decision. Review-only work may proceed without making an election. The existing deployment hold remains.
+
 ## Owner decision — intentionally unset
 
 - Authorized legal entity/rights holder: UNCONFIRMED
