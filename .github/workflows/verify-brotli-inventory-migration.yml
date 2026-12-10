@@ -1,0 +1,75 @@
+name: Brotli local resource inventory migration
+on:
+  push:
+    branches:
+      - verify/brotli-inventory-migration-v1
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - name: Verify original installed package and resource inventory
+        run: |
+          node scripts/verify-wasm-dependency-notices.mjs > "$RUNNER_TEMP/original-evidence.json"
+          python3 scripts/audit-resource-inventory.py > "$RUNNER_TEMP/original-inventory.json"
+      - name: Reconstruct and install exact local candidate
+        env:
+          RUSTUP_TOOLCHAIN: '1.94.0'
+        run: |
+          set -euo pipefail
+          bash scripts/verify-brotli-self-build.sh
+          dictionary="$(find "${CARGO_HOME:-$HOME/.cargo}/registry/src" -type f -path '*/brotli-decompressor-5.0.0/src/dictionary/mod.rs' -print -quit)"
+          test -n "$dictionary"
+          stage="$RUNNER_TEMP/brotli-review-package"
+          python3 scripts/assemble-brotli-review-package.py "$RUNNER_TEMP/psg-wasm-self-build/a" "$stage" "$dictionary"
+          python3 scripts/stage-brotli-local-review-package.py "$stage"
+          npm pack "$stage" --ignore-scripts --pack-destination "$PWD/vendor" --json
+          npm pkg delete dependencies.brotli-dec-wasm
+          npm pkg set 'dependencies.@psg/brotli-wasm=file:vendor/psg-brotli-wasm-2.3.2-review.1.tgz'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci
+      - name: Audit migrated inventory and exact installed bytes
+        run: |
+          set -euo pipefail
+          python3 scripts/migrate-brotli-review-inventory.py > "$RUNNER_TEMP/inventory-migration.json"
+          python3 scripts/audit-resource-inventory.py > "$RUNNER_TEMP/migrated-inventory.json"
+          node scripts/verify-wasm-dependency-notices.mjs --local-review > "$RUNNER_TEMP/local-evidence.json"
+          if node scripts/verify-wasm-dependency-notices.mjs > "$RUNNER_TEMP/wrong-mode.out" 2> "$RUNNER_TEMP/wrong-mode.err"; then
+            echo "Baseline verifier incorrectly accepted local candidate"; exit 1
+          fi
+      - run: npm run build
+      - name: Review actual built distribution without releasing
+        run: |
+          set -euo pipefail
+          rc=0
+          python3 scripts/review-distribution.py --local-review > "$RUNNER_TEMP/distribution-review.json" || rc=$?
+          test "$rc" -le 1
+          python3 - <<'PY'
+          import os,json
+          from pathlib import Path
+          j=json.loads((Path(os.environ["RUNNER_TEMP"])/"distribution-review.json").read_bytes())
+          assert j["releaseReady"] is False and j["localReview"] is True
+          assert j["checks"]["resourceInventory"]["report"]["passed"] is True
+          assert j["checks"]["exactDependencyNotices"]["report"]["status"]=="exact-local-wasm-review-only"
+          print(json.dumps({"technicalChecksPassed":j["technicalChecksPassed"],"blockers":j["blockers"]},indent=2))
+          PY
+          node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brotli-inventory-migration-review-only
+          path: |
+            ${{ runner.temp }}/inventory-migration.json
+            ${{ runner.temp }}/migrated-inventory.json
+            ${{ runner.temp }}/local-evidence.json
+            ${{ runner.temp }}/distribution-review.json
+          retention-days: 7
