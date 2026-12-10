@@ -1,0 +1,41 @@
+name: PSG Wrangler Worker scope review
+on:
+  push:
+    branches:
+      - verify/psg-wrangler-worker-scope-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a87ee056e1c2d1f045e8010e57e1e3db63a98dcd
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - name: Inspect local dry-run bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset CLOUDFLARE_API_TOKEN CLOUDFLARE_API_KEY CLOUDFLARE_EMAIL CLOUDFLARE_ACCOUNT_ID CF_API_TOKEN CF_API_KEY CF_EMAIL
+          test ! -e dist
+          mkdir dist
+          printf '<!doctype html><title>Isolated Worker asset fixture</title>' > dist/index.html
+          node node_modules/wrangler/bin/wrangler.js deploy --dry-run --outdir "$RUNNER_TEMP/worker-dry-run" --config wrangler.jsonc
+          python3 scripts/audit-wrangler-dry-run.py "$RUNNER_TEMP/worker-dry-run" > "$RUNNER_TEMP/wrangler-worker-scope.json"
+          cat "$RUNNER_TEMP/wrangler-worker-scope.json"
+          node scripts/verify-production-release-hold.mjs
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-wrangler-worker-scope-metadata-only
+          path: ${{ runner.temp }}/wrangler-worker-scope.json
+          retention-days: 7
