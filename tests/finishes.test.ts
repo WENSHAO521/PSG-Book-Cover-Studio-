@@ -12,8 +12,9 @@ describe('special finishes', () => {
     expect(css).toContain('.psg-sheet[data-plate] .face .title');
     expect(css).toContain('.psg-sheet[data-plate] .spine .cm-s-title');
     expect(css).not.toContain('cover-img');
-    expect(css).toContain('brightness(0)');
-    expect(plateCss(p.style, 'dieline')).not.toContain('brightness');
+    // 分版用遮罩濾鏡把字形本身轉成實心黑，不是整層壓暗
+    expect(css).toContain('url(#psgfx-mask)');
+    expect(plateCss(p.style, 'dieline')).not.toContain('psgfx-mask');
   });
   it('文衡的書稿圖片由引擎畫在封面結構外，局部 UV 版改選 art.user', () => {
     const p = createProject('sample');
@@ -41,11 +42,13 @@ describe('Cover-09 新母版的工藝版', () => {
     p.style.finishes = { title: ['deboss'], ornament: ['gold'], watermark: ['uv'] };
     expect(usedProcesses(p.style)).toEqual(['gold', 'deboss']);
     const gold = plateCss(p.style, 'gold');
-    expect(gold).toContain('.cm-base:not([data-hidden])');
-    expect(gold).toContain('.cm-svg');
-    expect(gold).not.toContain('front.title');
+    // 裝飾改成逐元素：框線、細線、紋樣各自有加工鍵，不再整層選 .cm-base／.cm-svg
+    expect(gold).toContain('[data-fx^="base."]');
+    expect(gold).not.toContain('.cm-base');
+    expect(gold).not.toContain('.cm-svg');
+    expect(gold).not.toContain('[data-el="front.title"]');
     const deboss = plateCss(p.style, 'deboss');
-    expect(deboss).toContain('[data-el="front.title"]:not([data-hidden])');
+    expect(deboss).toContain('[data-el="front.title"]:not([data-hidden], [data-hidden] *)');
     expect(deboss).not.toContain('.cm-svg');
   });
 });

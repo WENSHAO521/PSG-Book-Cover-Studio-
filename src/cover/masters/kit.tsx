@@ -15,6 +15,7 @@ import { bookLanguage, isLatinLanguage } from '../../interior/language';
 import { cjkFamilies, latinFamily, latinOnlyFamily } from '../../interior/fontFaces';
 import { computeSpineLayout, type SpineInput, type SpineLayout, type SpineText } from '../engine/spineLayout';
 import { SPINE_BAND_MM, spineInputOfBook } from '../engine/spineInput';
+import { useCutMask } from '../../finish/cutMask';
 import { TITLE_FONTS, type TitleFontDef, type TypeFont } from '../engine/titleFonts';
 import { familyOf, isFontId, libraryFont, snapToWeights, variationSettings } from '../../core/fontLibrary';
 import { ensureFont, ensureStack, onOnlineFonts } from '../../core/fontLoader';
@@ -435,7 +436,7 @@ function useZ(e: ElemEdit | undefined, kind: 'svg' | 'html') {
  * HTML 圖版：以背景圖填滿毫米方框（cover 裁切，pos 為 CSS background-position）。
  * id 是永久的圖像元素 ID（art.<id>）。
  */
-export function Plate({ id, src: src0, x, y, w, h, pos = 'center', style, hide }: { id: string; src: Img; x: number; y: number; w: number; h: number; pos?: string; style?: CSSProperties; hide?: boolean }) {
+export function Plate({ id, src: src0, x, y, w, h, pos = 'center', style, hide, cut }: { id: string; src: Img; x: number; y: number; w: number; h: number; pos?: string; style?: CSSProperties; hide?: boolean; cut?: 'ink' | 'object' | 'none' }) {
   const src = useSrc(src0);
   const a = useArt(id, hide);
   const e = a?.e;
@@ -444,7 +445,16 @@ export function Plate({ id, src: src0, x, y, w, h, pos = 'center', style, hide }
   const bg: CSSProperties = g.custom
     ? { backgroundImage: `url(${g.im.url})`, backgroundSize: `${g.dw}mm ${g.dh}mm`, backgroundPosition: `${g.ox - g.bx}mm ${g.oy - g.by}mm`, backgroundRepeat: 'no-repeat' }
     : { backgroundImage: `url(${src.url})`, backgroundSize: style?.backgroundSize ?? 'cover', backgroundPosition: pos, backgroundRepeat: 'no-repeat' };
-  const node = <div {...attrs} className="cm-b cm-plate" style={{ ...boxStyle(g.bx, g.by, g.bw, g.bh), ...style, ...bg, ...es }} />;
+  // 特殊工藝的有效輪廓（art.<id>.cut）：同一張圖、同一位置，以算出的遮罩只留器物或筆觸；平時透明，只在工藝效果與分版時顯示
+  const cutMask = useCutMask(cut && cut !== 'none' && !a?.ghost ? (g.custom ? g.im.url : src.url) : undefined, cut === 'none' ? undefined : cut);
+  const cutNode = cutMask && a && !a.ghost ? (
+    <div aria-hidden="true" data-fx={`art.${id}.cut`} data-hidden={a.hidden ? '' : undefined} className="cm-b cm-plate cm-fx-cut" style={{
+      ...boxStyle(g.bx, g.by, g.bw, g.bh), ...style, ...bg, ...es, pointerEvents: 'none', opacity: 0,
+      maskImage: `url(${cutMask})`, WebkitMaskImage: `url(${cutMask})`, maskSize: bg.backgroundSize as string, WebkitMaskSize: bg.backgroundSize as string,
+      maskPosition: bg.backgroundPosition as string, WebkitMaskPosition: bg.backgroundPosition as string, maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat',
+    }} />
+  ) : null;
+  const node = <>{<div {...attrs} className="cm-b cm-plate" style={{ ...boxStyle(g.bx, g.by, g.bw, g.bh), ...style, ...bg, ...es }} />}{cutNode}</>;
   const slot = useZ(e, 'html');
   return slot ? createPortal(node, slot) : node;
 }

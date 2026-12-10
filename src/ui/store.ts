@@ -45,6 +45,9 @@ interface EditorState {
   /** 輸出特殊工藝版或刀模版；null 為彩色印刷版 */
   printPlate: Plate | null;
   setPrintPlate: (k: Plate | null) => void;
+  /** 列印工藝效果模擬校樣（螢幕模擬，非交印文件） */
+  printEffect: boolean;
+  setPrintEffect: (on: boolean) => void;
   open: (p: Project) => void;
   close: () => void;
   edit: (key: string, recipe: (draft: Project) => void, options?: { coalesce?: boolean }) => void;
@@ -105,7 +108,9 @@ export const useEditor = create<EditorState>((set, get) => ({
   printPart: 'jacket',
   setPrintPart: (printPart) => set({ printPart }),
   printPlate: null,
-  setPrintPlate: (printPlate) => set({ printPlate }),
+  setPrintPlate: (printPlate) => set({ printPlate, printEffect: false }),
+  printEffect: false,
+  setPrintEffect: (printEffect) => set(printEffect ? { printEffect, printPlate: null } : { printEffect }),
   volume: 0,
   printVolumes: [0],
   open: (project) => set({ project, past: [], future: [], lastKey: null, selected: null, element: null, saveState: 'saved', volume: 0, printVolumes: [0] }),

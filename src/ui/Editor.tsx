@@ -27,6 +27,7 @@ import { Fold } from './Fold';
 import { CmykExport } from './CmykExport';
 import { hardcoverOf } from '../core/hardcover';
 import { plateLabel, usedProcesses } from '../template/finishes';
+import { FinishExport } from './FinishExport';
 import { downloadProject } from './SaveStatus';
 import { useEditor } from './store';
 import { usePreflight, useVolumeSummaries } from './usePreflight';
@@ -218,6 +219,9 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
   const setPrintPlate = useEditor((s) => s.setPrintPlate);
   const processes = usedProcesses(project.style);
   const plate = mode !== 'digital' && printPlate && (printPlate === 'dieline' || processes.includes(printPlate)) ? printPlate : null;
+  const printEffect = useEditor((s) => s.printEffect);
+  const setPrintEffect = useEditor((s) => s.setPrintEffect);
+  const effect = !plate && printEffect && processes.length > 0;
   const pre = usePreflight(project, mode, volume);
   const summaries = useVolumeSummaries(project, mode);
   const multi = project.volumes.length > 1;
@@ -247,7 +251,7 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
     try{assertOnlineFontOutputAllowed(useEditor.getState().project??project);}catch(e){window.alert(e instanceof Error?e.message:'固定字體尚未驗收');return;}
     setPrintVolumes(targets);
     const title = document.title;
-    document.title = fileTitle(project, mode, targets, part, plate);
+    document.title = fileTitle(project, mode, targets, part, plate, effect);
     const restore = () => {
       document.title = title;
       window.removeEventListener('afterprint', restore);
@@ -288,7 +292,8 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
         )}
         {mode !== 'digital' && (
           <div className="segmented segmented-wrap" role="radiogroup" aria-label="印刷內容">
-            <button type="button" role="radio" aria-checked={!plate} className="segment" onClick={() => setPrintPlate(null)}>彩色印刷</button>
+            <button type="button" role="radio" aria-checked={!plate && !effect} className="segment" onClick={() => setPrintPlate(null)}>彩色印刷</button>
+            {processes.length > 0 && <button type="button" role="radio" aria-checked={effect} className="segment" onClick={() => setPrintEffect(true)}>工藝效果校樣</button>}
             {processes.map((p) => (
               <button key={p} type="button" role="radio" aria-checked={plate === p} className="segment" onClick={() => setPrintPlate(p)}>{plateLabel(p)}</button>
             ))}
@@ -296,7 +301,13 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
           </div>
         )}
         {plate && mode !== 'digital' && (
-          <p className="note">{plate === 'dieline' ? '刀模與加工參考版：只有裁切線、出血線、折線（精裝另有書槽），與封面同尺寸，給印廠核對。' : `${plateLabel(plate)}：要加工的元素印成 100% 黑，其餘留白，尺寸與位置和彩色版完全相同。CMYK 輸出時只用黑版。`}</p>
+          <p className="note">{plate === 'dieline' ? '刀模與加工參考版：只有裁切線、出血線、折線（精裝另有書槽），與封面同尺寸，給印廠核對。' : `${plateLabel(plate)}：要加工的元素依字形、線條與圖形輪廓印成 100% 黑，其餘留白，尺寸與位置和彩色版完全相同。CMYK 輸出時只用黑版；需要專色分版請用下方「特殊工藝分版與交付」。`}</p>
+        )}
+        {effect && mode !== 'digital' && (
+          <p className="note">工藝效果校樣：在彩色版上加入燙金、燙銀、局部 UV 與凹凸的螢幕模擬，頁面右下角標示「非交印文件」，只供確認效果，不能交印。</p>
+        )}
+        {!plate && !effect && processes.length > 0 && mode !== 'digital' && (
+          <p className="note">彩色印刷版是正式主印版，不含任何工藝模擬像素；加工處依「特殊工藝 › 印製設定」照印或鏤空。</p>
         )}
         {hardcover && !withJacket && <p className="note">精裝無護封：輸出的是書殼，四周出血為包邊寬，校樣版另標出書槽。</p>}
         {multi && (
@@ -328,7 +339,7 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
             {checking ? '檢查中' : '列印為 PDF'}
           </button>
         </div>
-        {mode !== 'digital' && (
+        {mode !== 'digital' && !effect && (
           <PdfFinish
             project={project}
             filename={`${fileTitle(project, mode, targets, part, plate)}_交印.pdf`}
@@ -341,9 +352,14 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
             }}
           />
         )}
+        {mode !== 'digital' && processes.length > 0 && (
+          <Fold id="export.finish" title="特殊工藝分版與交付（專色 PDF、效果校樣、工藝說明）">
+            <FinishExport project={project} volumes={targets} part={part} blocked={blocked || checking} />
+          </Fold>
+        )}
         {mode === 'print' && (
           <Fold id="export.cmyk" title="進階：點陣 CMYK 交印 PDF">
-            <CmykExport project={project} volumes={targets} part={part} plate={plate} blocked={blocked || checking} />
+            <CmykExport project={project} volumes={targets} part={part} plate={plate} blocked={blocked || checking || effect} />
           </Fold>
         )}
         <Fold id="export.more" title="其他檔案：預覽圖片、印製規格單、專案檔">
@@ -364,7 +380,7 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
 
 /** 列印時輸出選定分冊的印張，每冊一頁；螢幕上隱藏。 */
 // 保留原生列印與自動 PDF 取證路徑，不延遲真正的輸出資料。
-const PrintSheet = memo(Sheet, (a, b) => a.mode === b.mode && a.page === b.page && a.plate === b.plate && sameThumbBook(a.book, b.book));
+const PrintSheet = memo(Sheet, (a, b) => a.mode === b.mode && a.page === b.page && a.plate === b.plate && a.effect === b.effect && sameThumbBook(a.book, b.book));
 
 function PrintRoot({ project, mode }: { project: Project; mode: OutputMode }) {
   const host = document.getElementById('print-root');
@@ -375,6 +391,7 @@ function PrintRoot({ project, mode }: { project: Project; mode: OutputMode }) {
   const kind = useEditor((s) => s.printKind);
   const printPart = useEditor((s) => s.printPart);
   const printPlate = useEditor((s) => s.printPlate);
+  const printEffect = useEditor((s) => s.printEffect);
   useEffect(() => {
     const style = document.getElementById('page-rule');
     if (!style) return;
@@ -388,6 +405,6 @@ function PrintRoot({ project, mode }: { project: Project; mode: OutputMode }) {
   }, [project, mode, volumes, kind, volume, printPart]);
   if (!host) return null;
   if (kind === 'colophon') return createPortal(<ColophonSheets project={project} volume={volume} />, host);
-  return createPortal(volumes.map((i) => <PrintSheet key={i} book={bookOf(project, i, printPart)} mode={mode} page={`vol${i}`} plate={mode !== 'digital' && printPlate && (printPlate === 'dieline' || usedProcesses(project.style).includes(printPlate)) ? printPlate : undefined} />), host);
+  return createPortal(volumes.map((i) => <PrintSheet key={i} book={bookOf(project, i, printPart)} mode={mode} page={`vol${i}`} plate={mode !== 'digital' && printPlate && (printPlate === 'dieline' || usedProcesses(project.style).includes(printPlate)) ? printPlate : undefined} effect={mode !== 'digital' && !printPlate && printEffect && usedProcesses(project.style).length > 0} />), host);
 }
 

@@ -5,7 +5,8 @@ import { validateIsbn } from './isbn';
 import { checkInk, checkOverlap, checkSafety, type SafetyIssue } from '../cover/engine/safety';
 import { authorNames, bookOf, fontName, fullTitle, volumeName } from './project';
 import type { FinishTarget, OutputMode, Project, Spec } from './types';
-import { FINISH_TARGETS, finishTargets } from '../template/finishes';
+import { FINISH_TARGETS, finishTargets, isElTarget } from '../template/finishes';
+import { finishLabel } from '../finish/elements';
 import { isEngineTemplate } from '../template/coverTemplates';
 import { LAYOUT_MASTER_SPECS } from '../cover/layout/catalog';
 import { ARTWORKS } from '../cover/masters/artworks';
@@ -113,9 +114,15 @@ export function checkFinishes(p: Project): Finding[] {
   const f = p.style.finishes ?? {};
   const out: Finding[] = [];
   const targets = finishTargets(p.style.template);
-  const spinePress = (['spineTitle', 'spineAuthor', 'spinePress'] as const).filter((t) => f[t]?.some((x) => x === 'emboss' || x === 'deboss'));
-  if (spinePress.length) out.push({ id: 'finish-spine', severity: 'warning', title: '書脊設定了擊凸或壓凹', detail: `${spinePress.map((t) => targets.find((x) => x.id === t)?.label ?? t).join('、')}在書脊上；書脊會彎折，擊凸、壓凹容易破紙或走位，請和印廠確認。`, field: 'style.finishes' });
-  const orphan = (Object.keys(f) as FinishTarget[]).filter((t) => f[t]?.length && !targets.some((x) => x.id === t));
+  const relief = (t: FinishTarget) => f[t]?.some((x) => x === 'emboss' || x === 'deboss');
+  const spinePress = [
+    ...(['spineTitle', 'spineAuthor', 'spinePress'] as const).filter(relief),
+    ...(Object.keys(f) as FinishTarget[]).filter((t) => isElTarget(t) && t.startsWith('el:spine.') && relief(t)),
+  ];
+  const labelOf = (t: FinishTarget) => (isElTarget(t) ? finishLabel(t.slice(3)) : targets.find((x) => x.id === t)?.label ?? t);
+  if (spinePress.length) out.push({ id: 'finish-spine', severity: 'warning', title: '書脊設定了擊凸或壓凹', detail: `${spinePress.map(labelOf).join('、')}在書脊上；書脊會彎折，擊凸、壓凹容易破紙或走位，請和印廠確認。`, field: 'style.finishes' });
+  // 逐元素設定（el:）由畫面上的工藝預檢對照實際元素；這裡只管舊版分類
+  const orphan = (Object.keys(f) as FinishTarget[]).filter((t) => f[t]?.length && !isElTarget(t) && !targets.some((x) => x.id === t));
   if (orphan.length) out.push({ id: 'finish-orphan', severity: 'warning', title: '部分工藝設定在這款母版沒有對應元素', detail: `${orphan.map((t) => FINISH_TARGETS.find((x) => x.id === t)?.label ?? t).join('、')}是原母版的元素，目前的母版不會為它們出工藝版。請在「特殊工藝」重新勾選。`, field: 'style.finishes' });
   return out;
 }
