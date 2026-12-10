@@ -343,6 +343,8 @@ const HEAD_TYPE: Record<string, HeadType> = {
   'psg-de-bauhaus': T(10, 22, 800, 0, 1.3, 1.1),
   'psg-ch-swiss': T(10, 24, 800, -0.01, 1.3, 1.1),
   'psg-se-nordic': T(9, 22, 700, 0, 1.25, 1.08),
+  // 宋韻圖文：細宋章名、字距疏朗
+  'psg-cn-songya': T(10, 24, 400, 0.12, 1.22, 1.06),
 };
 
 /** 母版的標題字級設定 */

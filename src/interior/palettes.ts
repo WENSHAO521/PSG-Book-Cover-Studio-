@@ -86,6 +86,7 @@ const VARS: Record<string, { accent: string[]; tint?: string; tint2?: string }> 
   'psg-fr-gallimard': { accent: ['--rouge'] },
   'psg-ch-swiss': { accent: ['--rot'] },
   'psg-se-nordic': { accent: ['--salvia'], tint: '--mint', tint2: '--mint2' },
+  'psg-cn-songya': { accent: ['--song'], tint: '--qing', tint2: '--qing2' },
 };
 
 export const isHexColor = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);

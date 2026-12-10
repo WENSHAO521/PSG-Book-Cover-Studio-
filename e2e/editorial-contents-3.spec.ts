@@ -47,7 +47,7 @@ test('contents 3: part intros are optional independently and chapter titles are 
       return {options,masters};
     }finally{m.destroy();book.remove();}
   },{engineURL:'/src/interior/engine.ts',coreURL:'/src/core/interior.ts',composeURL:'/src/interior/compose.ts',projectURL:'/src/core/project.ts',catalogURL:'/src/interior/masters/catalog.ts'});
-  expect(result.masters).toHaveLength(10);
+  expect(result.masters).toHaveLength(11);
   for(const m of result.masters){expect(m.chapter,m.id).toBeGreaterThanOrEqual(600);expect(m.section,m.id).toBeLessThan(m.chapter);expect(m.folio,m.id).toBe(400);}
   for(const o of result.options){expect(o.localCount).toBe(o.local?1:0);expect(o.setCount).toBe(o.set?2:0);expect(o.unnum&&o.bold&&o.regular&&o.mapped&&o.retained).toBe(true);}
 });

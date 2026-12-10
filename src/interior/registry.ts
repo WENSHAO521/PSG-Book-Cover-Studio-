@@ -43,6 +43,7 @@ const KINDS: Record<string, string[]> = {
   'psg-fr-gallimard': ['文學', '哲學', '散文', '思想史'],
   'psg-ch-swiss': ['設計', '科技', '跨學科研究', '教材'],
   'psg-se-nordic': ['生態', '生活', '教育', '科普'],
+  'psg-cn-songya': ['生活史', '藝術普及', '圖文書', '名畫賞析'],
 };
 
 const zh = ['簡體中文', '繁體中文'];
