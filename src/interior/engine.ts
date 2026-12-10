@@ -36,7 +36,7 @@ import { blockHTML, blockNoteIds, blockUnits, circled, cnNumber, noteSymbol, esc
 import type { RenderCtx } from './render';
 import { ENGLISH_MASTERS, PILOT, isMasterId, masterBodyWeight, masterColumnGap, masterHeadSizes, masterVars, openingDecoHTML } from './masters';
 import { chapterStyleDeco, chapterStyleDedicated, chapterStyleForcesDedicated, chapterStyleHead } from './chapterStyle';
-import { genericOpening, usesMasterOpening } from './openingRule';
+import { genericOpening, openingImageOf, usesMasterOpening } from './openingRule';
 import { isRedesigned } from './design';
 import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance, spreadImageGeometry, resolveVerticalGrid } from './masters/gridGeometry';
 import { SPECS } from './masters/specs';
@@ -650,7 +650,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   const credits = rights?.chapter.get(ch.id);
   const creditText = [...(credits ?? []), ...blocks.flatMap((b) => b.type === 'figure' ? b.credits ?? [] : [])].join('');
   const es = chapterEs(layout, { chapterId: ch.id, pageType: pageTypeOf(ch.kind, specialRole === 'appendix'), ...(scope?.volumeId ? { volumeId: scope.volumeId } : {}) }, part, ch.kind !== 'body' || !!specialRole);
-  const openingImageId = es.verticalImage ? ch.opts?.art || es.verticalImage.imageId : undefined;
+  const openingImageId = openingImageOf(layout, { kind: ch.kind, part, specialRole, art: ch.opts?.art, verticalImage: es.verticalImage, chapterStyle: es.chapterStyle }, (id) => images.some((i) => i.id === id))?.id;
   if (openingImageId && !images.some(i => i.id === openingImageId)) warnings.push(`「${title}」的章首圖片已遺失`);
   const artCredits = openingImageId ? rights?.image.get(openingImageId) ?? [] : [];
   const allCredits = [...(credits ?? []), ...artCredits];

@@ -1,8 +1,7 @@
 import { chapterEs, pageTypeOf, renderLayout } from '../interior/styles';
 import { highRisk, rightsConflicts, rightsRecordsForPdf } from './rights';
 import { activeLegacyRights, legacyRightsState, legacyRightsStrings } from './legacyRights';
-import { usesMasterOpening } from '../interior/openingRule';
-import { hasOpeningArt } from '../interior/masters';
+import { openingImageOf } from '../interior/openingRule';
 import { chapterRole, rolesOf } from './structure';
 import { parseChapter } from '../interior/markdown';
 import { findImage, specialChapterRole, splitOwnNumber } from './interior';
@@ -195,20 +194,18 @@ export function linkedRightsErrors(col: Colophon, interior: Interior, medium: Pu
     if (target.kind === 'image' && !usedImages) {
       usedImages = new Set();
       const layout = renderLayout(interior);
-      const art = layout.art;
-      const openingImageId = medium === 'print' && art?.mode === 'custom'
-        && layout.chapterOpening !== 'inline' && usesMasterOpening(layout) && hasOpeningArt(layout.template) ? art.imageId : undefined;
+      const hasImage = (id: string) => interior.images.some((image) => image.id === id);
       for (const source of interior.chapters) {
         if (source.volume !== volume) continue;
         const parsed = parseChapter(source.md);
-        if (openingImageId && source.kind === 'body' && chapterRole(source, rolesOf(interior)) !== 'part' && (splitOwnNumber(parsed.titleText) || !specialChapterRole(parsed.titleText))) usedImages.add(openingImageId);
         const part = chapterRole(source, rolesOf(interior)) === 'part';
         const special = !splitOwnNumber(parsed.titleText) ? specialChapterRole(parsed.titleText) : undefined;
         const scopes = volumeId ? [volumeId] : [undefined, ...Object.keys(interior.styles?.volumes ?? {})];
         for (const scope of scopes) {
           const es = chapterEs(layout, { chapterId: source.id, pageType: pageTypeOf(source.kind, special === 'appendix'), volumeId: scope }, part, source.kind !== 'body' || !!special);
-          const id = es.verticalImage ? source.opts?.art || es.verticalImage.imageId : undefined;
-          if (id) usedImages.add(id);
+          // 紙本與電子書都會印出章首圖，兩種媒介都要確認權利
+          const opening = openingImageOf(layout, { kind: source.kind, part, specialRole: special, art: source.opts?.art, verticalImage: es.verticalImage, chapterStyle: es.chapterStyle }, hasImage);
+          if (opening) usedImages.add(opening.id);
         }
         for (const block of parsed.blocks) {
           if (block.type !== 'figure') continue;

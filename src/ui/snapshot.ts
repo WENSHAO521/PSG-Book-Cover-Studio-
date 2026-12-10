@@ -402,15 +402,11 @@ function usedFamilies(node: HTMLElement): Set<string> {
   return set;
 }
 
-async function fontCssFor(node: HTMLElement, strict = false): Promise<string> {
-  const families = usedFamilies(node);
-  const codes = new Set<number>();
-  for (const ch of node.textContent ?? '') codes.add(ch.codePointAt(0)!);
-  codes.add(0x20);
-  const list = [...codes];
-  const jobs: (() => Promise<string>)[] = [];
-  const onlineFamilies=new Set([...families].filter(f=>!!onlineIdFromFamily(f)));
-  const embeddedOnline=new Set<string>();
+/** 一條 @font-face 規則與它涵蓋的字元範圍。 */
+interface FaceRule { family: string; rule: CSSFontFaceRule; base: string; ranges: [number, number][]; explicit: boolean }
+
+function faceRules(strict: boolean): FaceRule[] {
+  const out: FaceRule[] = [];
   const sheets = [...document.styleSheets];
   const visited = new Set<CSSStyleSheet>();
   for (const sheet of sheets) {
@@ -428,25 +424,73 @@ async function fontCssFor(node: HTMLElement, strict = false): Promise<string> {
         continue;
       }
       if (!(rule instanceof CSSFontFaceRule)) continue;
-      const family = unquote(rule.style.getPropertyValue('font-family'));
-      if (!families.has(family)) continue;
-      const ranges = parseUnicodeRange(rule.style.getPropertyValue('unicode-range'));
-      if (!list.some((c) => ranges.some(([a, b]) => c >= a && c <= b))) continue;
-      const m = /url\(\s*["']?([^"')]+)["']?\s*\)/.exec(rule.style.getPropertyValue('src'));
-      if (!m) continue;
-      const url = new URL(m[1]!, sheet.href ?? location.href).href;
-      if(onlineFamilies.has(family)){
-        if(!url.startsWith('blob:'))throw Error('固定版本字體資源不是本機 Blob：'+family);
-        embeddedOnline.add(family);
-      }
-      const st = rule.style;
-      const head = `font-family:"${family}";font-style:${st.getPropertyValue('font-style') || 'normal'};font-weight:${st.getPropertyValue('font-weight') || '400'};`;
-      const range = st.getPropertyValue('unicode-range');
-      jobs.push(() => toDataUrl(url).then((data) => `@font-face{${head}src:url("${data}");${range ? `unicode-range:${range};` : ''}}`, (error: unknown) => {
-        if (strict||onlineFamilies.has(family)) throw new Error(`封面字型載入失敗：${family}`, { cause: error });
-        return '';
-      }));
+      const range = rule.style.getPropertyValue('unicode-range');
+      out.push({ family: unquote(rule.style.getPropertyValue('font-family')), rule, base: sheet.href ?? location.href, ranges: parseUnicodeRange(range), explicit: !!range.trim() });
     }
+  }
+  return out;
+}
+
+/**
+ * 每個字實際會用到哪些字族：依元素的字體堆疊順序，找第一個有切片涵蓋這個字的網路字型。
+ * 字體堆疊裡常列著十幾個多語言後備字族（思源黑體繁、簡、日、韓……），以前全部嵌入，
+ * 一張封面就塞進幾十 MB 字型，擷取時整個畫面卡住好幾秒。
+ * 沒有 unicode-range 的整套字型（自訂字型）不保證每個字都有，仍把後面的字族一起帶上；
+ * 系統字型與通用字族無法判斷，也繼續往後找，維持原本的保守做法。
+ */
+export function neededFaces(node: HTMLElement, faces: readonly FaceRule[]): Map<string, Set<number>> {
+  const byFamily = new Map<string, FaceRule[]>();
+  for (const face of faces) byFamily.set(face.family, [...(byFamily.get(face.family) ?? []), face]);
+  const needed = new Map<string, Set<number>>();
+  const stacks = new Map<string, string[]>();
+  const add = (el: Element, text: string) => {
+    const css = getComputedStyle(el).fontFamily;
+    let stack = stacks.get(css);
+    if (!stack) { stack = css.split(',').map(unquote).filter(Boolean); stacks.set(css, stack); }
+    for (const ch of text + ' ') {
+      const code = ch.codePointAt(0)!;
+      for (const family of stack) {
+        const covering = byFamily.get(family)?.filter((f) => f.ranges.some(([a, b]) => code >= a && code <= b));
+        if (!covering?.length) continue;
+        const set = needed.get(family) ?? new Set<number>();
+        set.add(code);
+        needed.set(family, set);
+        if (covering.some((f) => f.explicit)) break;
+      }
+    }
+  };
+  add(node, '');
+  const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+    const parent = t.parentElement;
+    if (parent && t.nodeValue) add(parent, t.nodeValue);
+  }
+  return needed;
+}
+
+async function fontCssFor(node: HTMLElement, strict = false): Promise<string> {
+  const faces = faceRules(strict);
+  const needed = neededFaces(node, faces);
+  const jobs: (() => Promise<string>)[] = [];
+  const onlineFamilies=new Set([...needed.keys()].filter(f=>!!onlineIdFromFamily(f)));
+  const embeddedOnline=new Set<string>();
+  for (const { family, rule, base, ranges } of faces) {
+    const codes = needed.get(family);
+    if (!codes || ![...codes].some((c) => ranges.some(([a, b]) => c >= a && c <= b))) continue;
+    const m = /url\(\s*["']?([^"')]+)["']?\s*\)/.exec(rule.style.getPropertyValue('src'));
+    if (!m) continue;
+    const url = new URL(m[1]!, base).href;
+    if(onlineFamilies.has(family)){
+      if(!url.startsWith('blob:'))throw Error('固定版本字體資源不是本機 Blob：'+family);
+      embeddedOnline.add(family);
+    }
+    const st = rule.style;
+    const head = `font-family:"${family}";font-style:${st.getPropertyValue('font-style') || 'normal'};font-weight:${st.getPropertyValue('font-weight') || '400'};`;
+    const range = st.getPropertyValue('unicode-range');
+    jobs.push(() => toDataUrl(url).then((data) => `@font-face{${head}src:url("${data}");${range ? `unicode-range:${range};` : ''}}`, (error: unknown) => {
+      if (strict||onlineFamilies.has(family)) throw new Error(`封面字型載入失敗：${family}`, { cause: error });
+      return '';
+    }));
   }
   // Limit simultaneous asset reads. Preserve stylesheet order and strict failure semantics.
   const result:string[]=new Array(jobs.length);

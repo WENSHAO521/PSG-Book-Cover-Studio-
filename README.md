@@ -100,12 +100,12 @@
 ## 05 / 出版交付
 <p>同一份出版專案可產生面向不同媒介及出版業務的交付成果。</p>
 
-<p align="center"><img src="docs/project-introduction/delivery.png" alt="多媒介出版交付：紙本 PDF、CMYK、工藝分版與規格單；電子 PDF、EPUB 3、試驗固定版式預覽；ONIX、CSV、封面及備份。" width="100%"></p>
-<p><sub>紙本：印刷版／校樣 PDF、點陣 CMYK、工藝分版、印製規格單。數位：電子 PDF、可重排 EPUB 3、正式套件預覽及試驗固定版式預覽。業務：ONIX 3.0、CSV、封面預覽圖及專案／書庫備份。</sub></p>
+<p align="center"><img src="docs/project-introduction/delivery.png" alt="多媒介出版交付：紙本 PDF、CMYK、工藝分版與規格單；電子 PDF、EPUB 3 可重排與固定版式；ONIX、CSV、封面及備份。" width="100%"></p>
+<p><sub>紙本：印刷版／校樣 PDF、點陣 CMYK、工藝分版、印製規格單。數位：電子 PDF、可重排 EPUB 3、固定版式 EPUB 3 及正式套件預覽。業務：ONIX 3.0、CSV、封面預覽圖及專案／書庫備份。</sub></p>
 
 <blockquote>
   <p><strong>專業輸出與責任邊界</strong></p>
-  <p>點陣 CMYK PDF 具備 OutputIntent、TrimBox、BleedBox 及 PDF/X-1a:2001 結構，未經獨立 PDF/X 合規預檢；一般正文瀏覽器 PDF 仍為 RGB。內建 ICC 僅供試印，正式量產須由印廠驗收。可重排 EPUB 依閱讀器呈現，不保證與紙本逐頁一致；固定版式目前為試驗預覽。自動檢查不取代編輯審定、資源授權、書號核發或實物印刷驗收。</p>
+  <p>點陣 CMYK PDF 具備 OutputIntent、TrimBox、BleedBox 及 PDF/X-1a:2001 結構，未經獨立 PDF/X 合規預檢；一般正文瀏覽器 PDF 仍為 RGB。內建 ICC 僅供試印，正式量產須由印廠驗收。可重排 EPUB 依閱讀器呈現，不保證與紙本逐頁一致；固定版式 EPUB 逐頁沿用紙本版面，閱讀器支援度仍需上架前實機驗收。自動檢查不取代編輯審定、資源授權、書號核發或實物印刷驗收。</p>
 </blockquote>
 
 ## 06 / 技術與開源

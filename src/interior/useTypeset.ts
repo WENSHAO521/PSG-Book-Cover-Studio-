@@ -19,6 +19,7 @@ import { loadColophonFonts } from '../core/colophonPage';
 import { assignNumbers, renderLayout } from './styles';
 import type { ComposedVolume, SetTocGroup } from './compose';
 import { applyCitations, BIB_PLACEHOLDER } from './cite';
+import { openingImageOf } from './openingRule';
 import { chapterLayout, collectAnchors, fillPageRefs, loadFonts, Measurer, paginateChapterAsync, prepareChapter, resolveChapterName, resolveRefs } from './engine';
 import { parseChapter } from './markdown';
 import type { ChapterLayout, PageSize, PreparedChapter } from './engine';
@@ -267,7 +268,7 @@ export async function runTypeset(project: Project, source: Interior, volume: num
         if (ch === chapters[0] && v === volume) pc.warnings.push(...cited.warnings);
         prepared.push(pc);
         if (v === volume) fixes += pc.fixes;
-        const openingId = pc.es?.verticalImage ? pc.artImage || pc.es.verticalImage.imageId : undefined;
+        const openingId = openingImageOf(layout, { kind: pc.kind, part: pc.part, specialRole: pc.specialRole, art: pc.artImage, verticalImage: pc.es?.verticalImage, chapterStyle: pc.es?.chapterStyle }, (id) => interior.images.some((i) => i.id === id))?.id;
         const imgSig = [...pc.blocks.flatMap((b) => (b.type === 'figure' ? [imageSig(findImage(interior.images, b.src)) ?? `missing:${b.src}`] : [])), ...(openingId ? [imageSig(interior.images.find(i => i.id === openingId)) ?? `missing:${openingId}`] : [])].join(',');
         const key = JSON.stringify([fontSig, layout, vsize, ch.id, pc.number, ch.kind, pc.part ?? false, md, ch.importTitle, imgSig, termsSig, pc.credits, pc.blocks.flatMap((block) => block.type === 'figure' ? [block.credits] : []), pc.artImage]);
         const own = chapterLayout(layout, vsize, ch.opts);
