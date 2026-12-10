@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 1,
+  "status": "review-only; classification not release approval",
+  "recordedDate": "2026-12-10",
+  "reviewedRevision": "b48042aad7b8e6c11e3bb99736642d65b0631ae9",
+  "inventoryBlob": "2027e915ab45f266bdc40d6fbc5860e3481c46c7",
+  "ownerDeclaration": "docs/third-party-notices/psg-owner-declaration-2026-12-10.json",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "technicalAcceptance": {
+    "run": 48515104955,
+    "verificationCommit": "b835cf5d30136155ffb911e95495b1a0153cc2d9",
+    "result": "success",
+    "woff2SignatureChecks": 7876,
+    "playwrightTestsPassed": 2,
+    "metadataArtifactId": 16388541047,
+    "reportedArtifactZipSha256": "81a24b8ef589a0897409cf2d47a2c70d4ae95a07b23b24e929f3612e93cb1e9f",
+    "artifactIndependentlyDownloaded": false,
+    "scope": "Exact candidate build, root legal HTTP delivery and browser checks; npm deployment hold only, not direct Wrangler/Cloudflare."
+  },
+  "counts": {
+    "total": 12,
+    "brand": 5,
+    "documentationDiagrams": 5,
+    "mixedPublicationSamples": 2
+  },
+  "records": [
+    {
+      "path": "docs/colophon-comparison.png",
+      "gitBlob": "a235e2c03b7e647d927f8d5a9f677b458337515c",
+      "bytes": 89822,
+      "classification": "mixed-publication-sample",
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group Ltd.",
+      "evidence": {
+        "observed": "Before/after colophon contains named authors, ISBN, pricing, work copyright and typographical arrangement claims.",
+        "proposedDisposition": "Replace public documentation example with synthetic, non-real-book sample after review; retain historical reference separately subject to rights and privacy review."
+      },
+      "license": null,
+      "distributionApproved": false,
+      "inventoryStatusUnchanged": "review-required"
+    },
+    {
+      "path": "docs/cover-masters/baseline/wenheng-classic-flapped.png",
+      "gitBlob": "692f9c77608e77ff442c18d11443c846ad42216f",
+      "bytes": 485649,
+      "classification": "mixed-publication-sample",
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group Ltd.",
+      "evidence": {
+        "observed": "Actual book spread contains named authors, biographies, book description, cover typography, ISBN/barcode and multiple brand marks.",
+        "proposedDisposition": "Replace public documentation example with synthetic, non-real-book sample after review; retain historical reference separately subject to rights and privacy review."
+      },
+      "license": null,
+      "distributionApproved": false,
+      "inventoryStatusUnchanged": "review-required"
+    },
+    {
+      "path": "docs/project-introduction/color.png",
+      "gitBlob": "0a83c20ad0d72076590eae836e15ce8543b7f608",
+      "bytes": 133324,
+      "classification": "psg-documentation-diagram",
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group Ltd.",
+      "evidence": {
+        "source": "docs/project-introduction/figures.html",
+        "sourceGitBlob": "f76231fd89968e2641e3f99110aca78b9882ec69",
+        "sectionId": "color",
+        "observed": "PNG visually matches section structure, text and design; source contains inline HTML/CSS and named system font fallbacks; no external asset or script reference observed",
+        "exactRenderReproduced": false
+      },
+      "license": null,
+      "distributionApproved": false,
+      "inventoryStatusUnchanged": "review-required"
+    },
+    {
+      "path": "docs/project-introduction/cover.png",
+      "gitBlob": "b5543f0671e19a59ddde576a3775e4c5bc4c099d",
+      "bytes": 102552,
+      "classification": "psg-documentation-diagram",
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group Ltd.",
+      "evidence": {
+        "source": "docs/project-introduction/figures.html",
+        "sourceGitBlob": "f76231fd89968e2641e3f99110aca78b9882ec69",
+        "sectionId": "cover",
+        "observed": "PNG visually matches section structure, text and design; source contains inline HTML/CSS and named system font fallbacks; no external asset or script reference observed",
+        "exactRenderReproduced": false
+      },
+      "license": null,
+      "distributionApproved": false,
+      "inventoryStatusUnchanged": "review-required"
+    },
+    {
+      "path": "docs/project-introduction/delivery.png",
+      "gitBlob": "6b89353b5fcd334c81d4500c162bc2a72243204a",
+      "bytes": 134088,
+      "classification": "psg-documentation-diagram",
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group Ltd.",
+      "evidence": {
+        "source": "docs/project-introduction/figures.html",
+        "sourceGitBlob": "f76231fd89968e2641e3f99110aca78b9882ec69",
+        "sectionId": "delivery",
+        "observed": "PNG visually matches section structure, text and design; source contains inline HTML/CSS and named system font fallbacks; no external asset or script reference observed",
+        "exactRenderReproduced": false
+      },
+      "license": null,
+      "distributionApproved": false,
+      "inventoryStatusUnchanged": "review-required"
+    },
+    {
+      "path": "docs/project-introduction/editorial.png",
+      "gitBlob": "49008319512d346f1635269507ecaee40b32c9bc",
+      "bytes": 127395,
+      "classification": "psg-documentation-diagram",
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group Ltd.",
+      "evidence": {
+        "source": "docs/project-introduction/figures.html",
+        "sourceGitBlob": "f76231fd89968e2641e3f99110aca78b9882ec69",
+        "sectionId": "editorial",
+        "observed": "PNG visually matches section structure, text and design; source contains inline HTML/CSS and named system font fallbacks; no external asset or script reference observed",
+        "exactRenderReproduced": false
+      },
+      "license": null,
+      "distributionApproved": false,
+      "inventoryStatusUnchanged": "review-required"
+    },
+    {
+      "path": "docs/project-introduction/workflow.png",
+      "gitBlob": "30a969e9a9694178842d7be83ca40b3c68ab031d",
+      "bytes": 151031,
+      "classification": "psg-documentation-diagram",
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group Ltd.",
+      "evidence": {
+        "source": "docs/project-introduction/figures.html",
+        "sourceGitBlob": "f76231fd89968e2641e3f99110aca78b9882ec69",
+        "sectionId": "workflow",
+        "observed": "PNG visually matches section structure, text and design; source contains inline HTML/CSS and named system font fallbacks; no external asset or script reference observed",
+        "exactRenderReproduced": false
+      },
+      "license": null,
+      "distributionApproved": false,
+      "inventoryStatusUnchanged": "review-required"
+    },
+    {
+      "path": "public/apple-touch-icon.png",
+      "gitBlob": "fa67928c893de8aff6975e0c1e5e303aec5cbd1d",
+      "bytes": 3773,
+      "classification": "psg-brand-asset",
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group Ltd.",
+      "evidence": {
+        "ownerDeclaration": "2026-12-10",
+        "observed": "PNG visually reviewed; product icon matches geometric motif; no exact generation lineage claimed"
+      },
+      "license": null,
+      "distributionApproved": false,
+      "inventoryStatusUnchanged": "review-required"
+    },
+    {
+      "path": "public/favicon-32.png",
+      "gitBlob": "aa150992bc1fd5612870f44c4c98bbd04ed36686",
+      "bytes": 799,
+      "classification": "psg-brand-asset",
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group Ltd.",
+      "evidence": {
+        "ownerDeclaration": "2026-12-10",
+        "observed": "PNG visually reviewed; product icon matches geometric motif; no exact generation lineage claimed"
+      },
+      "license": null,
+      "distributionApproved": false,
+      "inventoryStatusUnchanged": "review-required"
+    },
+    {
+      "path": "public/favicon.svg",
+      "gitBlob": "dff71e3c11ed60f66dd710d153d184a2f2b33653",
+      "bytes": 356,
+      "classification": "psg-brand-asset",
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group Ltd.",
+      "evidence": {
+        "ownerDeclaration": "2026-12-10",
+        "observed": "SVG source reviewed for brand geometry"
+      },
+      "license": null,
+      "distributionApproved": false,
+      "inventoryStatusUnchanged": "review-required"
+    },
+    {
+      "path": "public/icon-512.png",
+      "gitBlob": "212453d93498f66665788d7ccb0802b62e9e76fd",
+      "bytes": 13803,
+      "classification": "psg-brand-asset",
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group Ltd.",
+      "evidence": {
+        "ownerDeclaration": "2026-12-10",
+        "observed": "PNG visually reviewed; product icon matches geometric motif; no exact generation lineage claimed"
+      },
+      "license": null,
+      "distributionApproved": false,
+      "inventoryStatusUnchanged": "review-required"
+    },
+    {
+      "path": "src/template/psg-logo.svg",
+      "gitBlob": "588e555192531330fa5166ae1c4f2d88c8e8608b",
+      "bytes": 21790,
+      "classification": "psg-brand-asset",
+      "declaredRightsHolderForPSGOriginalElements": "Panorama Scholarly Group Ltd.",
+      "evidence": {
+        "ownerDeclaration": "2026-12-10",
+        "observed": "SVG source reviewed for brand geometry"
+      },
+      "license": null,
+      "distributionApproved": false,
+      "inventoryStatusUnchanged": "review-required"
+    }
+  ],
+  "limitations": [
+    "General PSG ownership declaration does not independently certify exact-file rights, trademark registration or new license elections.",
+    "No original PNG bytes changed or reproducible raster generation proven.",
+    "Named font fallback rendering and source font distribution are distinct; no font licensing determination inferred.",
+    "No public redistribution of mixed book samples approved; existing Git history unchanged.",
+    "Inventory review-required flags remain unchanged; no production release authorized."
+  ]
+}
