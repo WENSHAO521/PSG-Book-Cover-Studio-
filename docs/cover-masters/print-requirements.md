@@ -27,7 +27,7 @@
 ## 圖像
 
 - 新母版的館藏圖像為大都會藝術博物館 CC0 作品，來源登記在 `src/cover/masters/art/provenance.json`。
-- 全部標為 `visuallyReviewed: false`；部分放置位置未達 300 ppi（清單見 [samples.md](samples.md)）。正式印刷前須換用原圖並人工核對。
+- 全部標為 `visuallyReviewed: false`；部分放置位置未達 300 ppi（逐件有效解析度見 provenance.json 的 `uses`）。正式印刷前須換用原圖並人工核對。
 
 ## 尚未完成、不得視為已驗證
 

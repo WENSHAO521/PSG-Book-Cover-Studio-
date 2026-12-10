@@ -18,8 +18,8 @@
 
 <table width="100%">
   <tr>
-    <td align="center" width="25%"><h2>28</h2><strong>封面母版</strong><br><sub>Cover masters</sub></td>
-    <td align="center" width="25%"><h2>10</h2><strong>正文母版</strong><br><sub>Editorial masters</sub></td>
+    <td align="center" width="25%"><h2>34</h2><strong>封面母版</strong><br><sub>Cover masters</sub></td>
+    <td align="center" width="25%"><h2>11</h2><strong>正文母版</strong><br><sub>Editorial masters</sub></td>
     <td align="center" width="25%"><h2>74</h2><strong>局部樣式</strong><br><sub>Style presets</sub></td>
     <td align="center" width="25%"><h2>6</h2><strong>工作區</strong><br><sub>Workspaces</sub></td>
   </tr>
@@ -135,7 +135,7 @@
 <h3>延伸閱讀</h3>
 <p><a href="docs/project-introduction/figures.html">出版圖版 HTML/CSS 源碼</a>（結構示意，非應用程式截圖）。</p>
 <table width="100%">
-  <tr><td valign="top" width="50%"><strong>產品與架構</strong><br><a href="docs/architecture/workspaces.md">出版工作區</a><br><a href="docs/architecture/design-system-2-1.md">介面設計系統</a><br><a href="docs/architecture/font-registry.md">字體管理</a></td><td valign="top" width="50%"><strong>出版技術</strong><br><a href="docs/publishing-rules.md">出版規則</a><br><a href="docs/interior-design/README.md">正文排印</a><br><a href="src/icc/README.md">ICC 色彩管理</a><br><a href="packages/README.md">PSG 自主組件與構建配方</a></td></tr>
+  <tr><td valign="top" width="50%"><strong>產品與架構</strong><br><a href="docs/architecture/workspaces.md">出版工作區</a><br><a href="docs/architecture/font-registry.md">字體管理</a></td><td valign="top" width="50%"><strong>出版技術</strong><br><a href="docs/publishing-rules.md">出版規則</a><br><a href="docs/interior-design/README.md">正文排印</a><br><a href="src/icc/README.md">ICC 色彩管理</a><br><a href="packages/README.md">PSG 自主組件與構建配方</a></td></tr>
 </table>
 
 <h2>第三方元件與素材</h2>
