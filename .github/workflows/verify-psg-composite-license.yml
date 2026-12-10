@@ -11,6 +11,8 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 055b76134daccf3d1881202477ae24f2e98451da
       - name: Inspect original npm archives without executing package code
         shell: bash
         run: |
@@ -22,7 +24,9 @@ jobs:
           j=json.loads((Path(os.environ['RUNNER_TEMP'])/'composite-license-review.json').read_bytes())
           assert j['releaseReady'] is False and j['distributionApproved'] is False
           assert {p['name'] for p in j['packages']}=={'duck','jszip','opencc-js','pako'}
-          assert all(p['rootNoticeDigestsMatchHistorical'] is True and p['selectedLicense'] is None and p['deliveryApproved'] is False for p in j['packages'])
+          assert all(p['historicalRootNoticeDigestsVerified'] is True and p['selectedLicense'] is None and p['deliveryApproved'] is False for p in j['packages'])
+          pako=next(p for p in j['packages'] if p['name']=='pako')
+          assert pako['zlibSourceNoticeEvidence']
           print(json.dumps([{k:v for k,v in p.items() if k not in ('headerCandidates','entrypoints')} for p in j['packages']],indent=2))
           PY
       - uses: actions/upload-artifact@v4
