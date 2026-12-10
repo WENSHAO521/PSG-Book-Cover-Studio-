@@ -1,0 +1,42 @@
+name: PSG legal center integration review
+on:
+  push:
+    branches:
+      - verify/psg-legal-center-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - name: Prepare third-party review catalog without publishing documents
+        shell: bash
+        run: |
+          python3 scripts/prepare-third-party-notice-catalog.py > "$RUNNER_TEMP/third-party-notice-catalog.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads((Path(os.environ['RUNNER_TEMP'])/'third-party-notice-catalog.json').read_bytes())
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert j['packageCount']==len(j['packages'])
+          assert j['uniqueDocuments']==len(j['documents'])
+          print(json.dumps({k:j[k] for k in ['packageCount','documentReferences','uniqueDocuments','findings']},indent=2))
+          PY
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Check library and editor legal links in built product
+        run: npx playwright test --config=playwright.legal-review.config.ts
+      - run: node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: psg-legal-center-review-only
+          path: ${{ runner.temp }}/third-party-notice-catalog.json
+          retention-days: 7
