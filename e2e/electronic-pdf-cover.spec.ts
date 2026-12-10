@@ -11,7 +11,8 @@ test('電子版 PDF：正封面、書頁、封底同一列印工作', async ({ p
   await confirmIsbns(page,id);
   await page.goto('/#/');
   await page.reload();
-  const identifiers=await page.evaluate(async id=>{
+  const chironReview=process.env.PSG_CHIRON_PDF_PROOF==='1';
+  const identifiers=await page.evaluate(async ({id,chironReview})=>{
     const storageURL='/src/core/storage.ts', rulesURL='/src/core/publishingRules.ts', isbnURL='/src/core/isbn.ts';
     const {loadProject,saveProject}=await import(storageURL) as typeof import('../src/core/storage');
     const {emptySupplementalRight}=await import(rulesURL) as typeof import('../src/core/publishingRules');
@@ -24,12 +25,16 @@ test('電子版 PDF：正封面、書頁、封底同一列印工作', async ({ p
     p.content.colophon.isbnRecords=[...(p.content.colophon.isbnRecords??[]),{...emptyIsbnAssignment(pdf,'pdf',v.id),agency:'Test agency',registrant:'Test publisher',date:'2026-12-08',confirmed:true}];
     const chapter=p.interior.chapters.find(ch=>ch.kind==='body');
     if(!chapter) throw new Error('missing body');
+    if(chironReview){
+      Object.assign(p.interior.layout,{language:'zh-Hant',direction:'horizontal',bodyFont:'serif',headFont:'sans',latinFont:'cjk',fontFaces:{serif:'Chiron Sung HK Variable',sans:'Chiron Hei HK Variable'}});
+      chapter.md+='\n\n## 香港繁體中文出版研究\n\n學術著作與公共行政 Panorama Chiron 2026。';
+    }
     const rights=p.content.colophon.rights;
     rights.supplemental=[...(rights.supplemental??[]),{...emptySupplementalRight('pdf-digital-credit'),medium:'epub',subject:'Electronic attribution',holder:'Test holder',basis:'Test permission',publicText:'Digital-only chapter attribution XYZ',target:{kind:'chapter',id:chapter.id},confirmed:true}];
     p.interior.front.colophon=false; // PDF must still provide its own publication page.
     await saveProject(p);
     return {pdf,print:v.isbn};
-  },id);
+  },{id,chironReview});
   await page.goto('/#/p/'+id+'/deliver/all');
   await page.getByRole('button',{name:'開啟電子版輸出'}).click();
   const dialog=page.getByRole('dialog',{name:'輸出電子版 PDF'});
@@ -87,7 +92,7 @@ test('電子版 PDF：正封面、書頁、封底同一列印工作', async ({ p
   expect(finished.fonts.resources.length).toBeGreaterThan(0);
   expect(finished.fonts.unembedded).toBe(0);
   // Explicit opt-in: real Chromium PDF plus an independent Poppler reader.
-  if(process.env.PSG_PDF_TEXT_PROOF==='1'){
+  if(process.env.PSG_PDF_TEXT_PROOF==='1'||chironReview){
     const path=testInfo.outputPath('electronic-font-proof.pdf');writeFileSync(path,finished.bytes);
     const text=execFileSync('pdftotext',['-enc','UTF-8',path,'-'],{encoding:'utf8',timeout:60000}).replace(/\s+/g,' ');
     expect(text.replace(/\s/g,'')).toContain(identifiers.pdf);
@@ -97,6 +102,17 @@ test('電子版 PDF：正封面、書頁、封底同一列印工作', async ({ p
     const rows=report.split(/\r?\n/).slice(2).filter(line=>line.trim());
     expect(rows.length).toBeGreaterThan(0);
     for(const line of rows)expect(line).toMatch(/\s+yes\s+(?:yes|no)\s+(?:yes|no)\s+\d+\s+\d+\s*$/);
+    if(chironReview){
+      const compact=text.replace(/\s/g,'');
+      expect(compact).toContain('香港繁體中文出版研究');
+      expect(compact).toContain('學術著作與公共行政');
+      expect(compact).toContain('PanoramaChiron2026');
+      const chiron=rows.filter(line=>/chiron(?:hei|sung)hk/i.test(line.replace(/[^a-z0-9]/gi,'')));
+      for(const kind of ['hei','sung']){
+        expect(chiron.some(line=>new RegExp('chiron'+kind+'hk','i').test(line.replace(/[^a-z0-9]/gi,''))&&/\s+yes\s+(?:yes|no)\s+yes\s+\d+\s+\d+\s*$/.test(line))).toBe(true);
+      }
+      console.log(JSON.stringify({status:'chiron-electronic-pdf-review-only',releaseReady:false,distributionApproved:false,pages:count,embeddedChironRows:chiron,expectedTextExtracted:true,fontResources:finished.fonts.resources.length,unembedded:finished.fonts.unembedded}));
+    }
   }
   const out=await PDFDocument.load(finished.bytes);
   const outlines=out.catalog.lookup(PDFName.of('Outlines'),PDFDict);
