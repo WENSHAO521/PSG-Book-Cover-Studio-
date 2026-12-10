@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "status": "wrangler-local-dry-run-review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "wranglerVersion": "4.172.1",
+  "wranglerIntegrity": "sha512-SbuDOa55HmlQp1f4WhAMYeswaQUcpdonZ7k1QxduwtP6HV/pve56VqodAiPAkbHEVqV9/ZWZbJI1ZN8CEGdWaQ==",
+  "lockfile": {
+    "bytes": 265202,
+    "sha256": "21b59489f023a120c83b7609d7d240576aaba0562cb4c6f8dca1806c439e991c"
+  },
+  "config": {
+    "bytes": 342,
+    "sha256": "7478cbeeafd086714d4a36fe5f6830549eb059151fa14aba3dcd579835d8a0e8"
+  },
+  "entry": {
+    "path": "worker/fontsource.mjs",
+    "bytes": 2864,
+    "sha256": "4ae202f3d6b2ae120bc4d87e89abcdbf7fbac822a7ae682149fd58b2b2203f6d"
+  },
+  "assetsBinding": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/fontsource/*"
+    ]
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 122,
+      "sha256": "85371110758d46d511f8655408277f708c4f08605c697dde0a4b2871b4a2c10c"
+    },
+    {
+      "path": "fontsource.js",
+      "bytes": 3168,
+      "sha256": "a7f632cc3ce7308ba23d3c6d823ed56302a299c03a756f7a9392eb6b24d0b8c3"
+    },
+    {
+      "path": "fontsource.js.map",
+      "bytes": 5144,
+      "sha256": "b541e6773127dccfd727b0d819da4770a96a34eec53aa69bea72cd4c193f8f29"
+    }
+  ],
+  "sourceMapRecords": [
+    {
+      "map": "fontsource.js.map",
+      "source": "../../PSG-Book-Cover-Studio-/PSG-Book-Cover-Studio-/worker/fontsource.mjs",
+      "exactWorkerSource": true,
+      "contentFingerprint": {
+        "bytes": 2864,
+        "sha256": "4ae202f3d6b2ae120bc4d87e89abcdbf7fbac822a7ae682149fd58b2b2203f6d"
+      }
+    }
+  ],
+  "findings": [],
+  "limitations": [
+    "Actual Worker source and Wrangler configuration, but a placeholder dist directory; no website asset build or upload.",
+    "Source map matching does not prove complete generated code attribution, runtime dependencies, or license scope.",
+    "No Cloudflare API authentication, deployment, remote configuration or production attestation."
+  ]
+}
