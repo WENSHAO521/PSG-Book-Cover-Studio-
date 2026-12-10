@@ -1,0 +1,84 @@
+name: PSG consolidated copyright review
+on:
+  push:
+    branches:
+      - verify/psg-copyright-alignment-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b48042aad7b8e6c11e3bb99736642d65b0631ae9
+      - name: Scan active product copyright markers and verify immutable grants
+        run: |
+          set -euo pipefail
+          python3 scripts/audit-resource-inventory.py > "$RUNNER_TEMP/resource-review.json"
+          python3 - <<'PY'
+          import json,os,re,subprocess
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          def git(*args): return subprocess.check_output(['git',*args])
+          assert git('rev-parse','HEAD:LICENSE').decode().strip()=='0ad25db4bd1d86c452db3f9602ccdbe172438f52'
+          before=git('show','a8ec41cbcd5438a6ce7da986320c9acb937cf463:NOTICE').decode()
+          after=Path('NOTICE').read_text()
+          assert before.split('This program is free software:',1)[1]==after.split('This program is free software:',1)[1]
+          p=json.loads(Path('package.json').read_text());assert p['license']=='AGPL-3.0-only' and p['author']=='Panorama Scholarly Group Ltd.'
+          assert git('rev-parse','HEAD:package-lock.json').decode().strip()=='67f5a83cd348166457016d6134d4fdd87a51250d'
+          for path,blob in [('docs/third-party-notices/chiron-hei-hk-official-OFL-review.md','fa096e89aaf4e235144b936efbe9832e6dff2e6e'),('docs/third-party-notices/chiron-sung-hk-official-OFL-review.md','fe6aff9a01cea150d8ad9ade51c15852f2e59eb8')]:
+              assert git('rev-parse','HEAD:'+path).decode().strip()==blob
+          report=json.loads((root/'resource-review.json').read_bytes())
+          assert report['passed'] and report['assets']==200 and report['packages']==541
+          hits=[]
+          for raw in git('ls-files','-z').split(b'\0'):
+              path=raw.decode()
+              if not (path.startswith(('src/','public/','masters/','cover-masters/','design/')) or path in ('NOTICE','README.md','index.html','package.json','scripts/root-legal-assets.ts')):continue
+              if path not in ('NOTICE','README.md') and Path(path).suffix not in ('.tsx','.ts','.html','.json','.mjs','.css','.webmanifest','.svg'):continue
+              if path.startswith(('src/fonts/','src/interior/csl/','src/icc/')):continue
+              for i,line in enumerate(Path(path).read_text(encoding='utf-8').splitlines(),1):
+                  if re.search(r'©|Copyright.{0,80}全景印務|Panorama Scholarly Group Ltd\.',line,re.I):
+                      hits.append({'path':path,'line':i,'excerpt':line[:240]})
+          out={'status':'psg-copyright-alignment-review-only','releaseReady':False,'distributionApproved':False,'unchangedLicenseAndAdditionalTerms':True,'unchangedDependencyLock':True,'resourceAuditPassed':True,'markersForManualClassification':hits}
+          (root/'copyright-marker-review.json').write_text(json.dumps(out,ensure_ascii=False,indent=2))
+          print(json.dumps(out,ensure_ascii=False,indent=2))
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Confirm combined output and exact legal documents
+        run: |
+          set -euo pipefail
+          test ! -e dist/masters/concept
+          python3 - <<'PY'
+          from pathlib import Path
+          paths=list(Path('dist').rglob('*.woff2'))
+          assert paths and all(p.read_bytes()[:4]==b'wOF2' for p in paths)
+          for name in ('chiron-hei-hk','chiron-sung-hk'):
+              assert Path('dist/legal/fonts/'+name+'-OFL.txt').read_bytes()==Path('docs/third-party-notices/'+name+'-official-OFL-review.md').read_bytes()
+          print('Combined WOFF2 files with correct signature:',len(paths))
+          PY
+          npx --no-install vite preview --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/legal-preview.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:4173/legal/index.html >/dev/null; then break; fi; sleep 1; done
+          python3 scripts/verify-root-legal-delivery.py > "$RUNNER_TEMP/legal-http-review.json"
+          cat "$RUNNER_TEMP/legal-http-review.json"
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npx --no-install playwright test --config playwright.legal-review.config.ts
+      - run: node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: psg-copyright-alignment-metadata-only
+          path: |
+            ${{ runner.temp }}/resource-review.json
+            ${{ runner.temp }}/copyright-marker-review.json
+            ${{ runner.temp }}/legal-http-review.json
+          if-no-files-found: warn
+          retention-days: 7
