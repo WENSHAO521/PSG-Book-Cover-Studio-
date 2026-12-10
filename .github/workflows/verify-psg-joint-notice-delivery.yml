@@ -1,0 +1,120 @@
+name: PSG joint candidate notice delivery review
+on:
+  push:
+    branches:
+      - verify/psg-joint-notice-delivery-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 934612ef9a28cdec90f5b59e7a4e21be0db91016
+          fetch-depth: 0
+      - name: Overlay pinned latest notice tools and evidence only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin 8ae39361b0ee94e9ac7f6ab503575b84616c9505
+          test "$(git rev-parse FETCH_HEAD)" = 8ae39361b0ee94e9ac7f6ab503575b84616c9505
+          git checkout 8ae39361b0ee94e9ac7f6ab503575b84616c9505 -- scripts/collect-resource-notices.py scripts/prepare-third-party-notice-catalog.py scripts/validate-notice-delivery-selection.py scripts/test-validate-notice-delivery-selection.py scripts/test-collect-resource-notices.py docs/third-party-notices/little-cms-c2a5401-LICENSE.txt docs/third-party-notices/citeproc-2.4.63-LICENSE.txt docs/third-party-notices/psg-joint-review-48448551533
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in ['stage-brotli-local-review-package.py','stage-psg-named-citation-review.mjs','verify-psg-named-citation-review.mjs','verify-wasm-dependency-notices.mjs','migrate-brotli-review-inventory.py','migrate-psg-joint-review-inventory.py']:
+              p=Path('scripts')/name
+              s=p.read_text()
+              assert s.count('verify/psg-joint-dependency-v1')==1, name
+              p.write_text(s.replace('verify/psg-joint-dependency-v1','verify/psg-joint-notice-delivery-v1'))
+          PY
+          python3 scripts/test-collect-resource-notices.py
+          python3 scripts/test-validate-notice-delivery-selection.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - name: Recreate exact private candidate packages without product build
+        shell: bash
+        env:
+          RUSTUP_TOOLCHAIN: '1.94.0'
+        run: |
+          set -euo pipefail
+          node scripts/verify-wasm-dependency-notices.mjs > "$RUNNER_TEMP/original-evidence.json"
+          bash scripts/verify-brotli-self-build.sh
+          dictionary="$(find "${CARGO_HOME:-$HOME/.cargo}/registry/src" -type f -path '*/brotli-decompressor-5.0.0/src/dictionary/mod.rs' -print -quit)"
+          test -n "$dictionary"
+          stage="$RUNNER_TEMP/brotli-review-package"
+          python3 scripts/assemble-brotli-review-package.py "$RUNNER_TEMP/psg-wasm-self-build/a" "$stage" "$dictionary"
+          python3 scripts/stage-brotli-local-review-package.py "$stage"
+          npm pack "$stage" --ignore-scripts --pack-destination "$PWD/vendor" --json
+          npm pkg delete dependencies.brotli-dec-wasm
+          npm pkg set 'dependencies.@psg/brotli-wasm=file:vendor/psg-brotli-wasm-2.3.2-review.1.tgz'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci
+          python3 scripts/migrate-brotli-review-inventory.py > "$RUNNER_TEMP/brotli-inventory-stage.json"
+          node scripts/verify-wasm-dependency-notices.mjs --local-review > "$RUNNER_TEMP/brotli-local-evidence.json"
+          node scripts/stage-psg-named-citation-review.mjs
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/verify-psg-named-citation-review.mjs > "$RUNNER_TEMP/named-parser-install-review.json"
+          node scripts/verify-wasm-dependency-notices.mjs --joint-review > "$RUNNER_TEMP/joint-brotli-evidence.json"
+          cmp "$RUNNER_TEMP/named-parser-install-review.json" docs/third-party-notices/psg-joint-review-48448551533/named-parser-install-review.json
+          cmp "$RUNNER_TEMP/joint-brotli-evidence.json" docs/third-party-notices/psg-joint-review-48448551533/joint-brotli-evidence.json
+          python3 scripts/migrate-psg-joint-review-inventory.py > "$RUNNER_TEMP/joint-inventory-migration.json"
+          python3 scripts/audit-resource-inventory.py > "$RUNNER_TEMP/joint-inventory-audit.json"
+      - name: Review candidate selections with real installed identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare-third-party-notice-catalog.py > "$RUNNER_TEMP/joint-notice-catalog.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])
+          j=json.loads((p/'joint-notice-catalog.json').read_bytes())
+          rows={r['resolutionPath']:r for r in j['packages']}
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert rows['node_modules/@psg/brotli-wasm']['installedName']=='@psg/brotli-wasm'
+          assert len(rows['node_modules/@psg/brotli-wasm']['noticeDigests'])==19
+          assert len(set(rows['node_modules/@psg/brotli-wasm']['noticeDigests']))==16
+          assert rows['node_modules/citeproc']['licenseEvidence']['selectedLicense'] is None
+          assert len(rows['node_modules/lcms-wasm']['noticeDigests'])==2
+          excluded=[]
+          for short in ('date','name'):
+              r=rows['node_modules/@citation-js/'+short]
+              assert r['installedName']=='@psg/'+short+'-parser' and r['licenseDeclaration']=='UNLICENSED'
+              assert r['noticeDigests']==[]
+              assert any(f['path']==r['resolutionPath'] and f['code']=='no-root-notice-document' for f in j['findings'])
+              excluded.append({'resolutionPath':r['resolutionPath'],'installedName':r['installedName'],'reason':'unresolved ownership and release license','deliveryApproved':False})
+          selections=[]
+          for slot in ('node_modules/@psg/brotli-wasm','node_modules/citeproc','node_modules/lcms-wasm'):
+              r=rows[slot]
+              selections.append({'resolutionPath':slot,'version':r['version'],'noticeDigests':sorted(set(r['noticeDigests'])),'disposition':'candidate-only','selectedLicense':None})
+          plan={'schemaVersion':1,'mode':'review-only','releaseReady':False,'distributionApproved':False,'lockfileSha256':j['lockfileSha256'],'selections':selections}
+          (p/'joint-notice-selection.json').write_text(json.dumps(plan,indent=2))
+          (p/'joint-notice-exclusions.json').write_text(json.dumps({'releaseReady':False,'distributionApproved':False,'excludedParsers':excluded},indent=2))
+          PY
+          python3 scripts/validate-notice-delivery-selection.py "$RUNNER_TEMP/joint-notice-selection.json" > "$RUNNER_TEMP/joint-notice-selection-review.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])
+          j=json.loads((p/'joint-notice-selection-review.json').read_bytes())
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert len(j['selectedPackages'])==3
+          assert all(r['deliveryApproved'] is False and r['selectedLicense'] is None for r in j['selectedPackages'])
+          print(json.dumps(j,indent=2))
+          PY
+          node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-joint-notice-metadata-review-only
+          path: |
+            ${{ runner.temp }}/joint-notice-*.json
+            ${{ runner.temp }}/named-parser-install-review.json
+            ${{ runner.temp }}/joint-brotli-evidence.json
+            ${{ runner.temp }}/joint-inventory-audit.json
+          retention-days: 7
