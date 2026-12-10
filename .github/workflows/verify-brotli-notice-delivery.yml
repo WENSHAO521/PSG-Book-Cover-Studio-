@@ -1,0 +1,98 @@
+name: Brotli nested notices and local delivery
+on:
+  push:
+    branches:
+      - verify/brotli-notice-delivery-v1
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - name: Validate exact archived evidence
+        run: node scripts/verify-wasm-dependency-notices.mjs > "$RUNNER_TEMP/archived-evidence.json"
+      - name: Reconstruct and install exact local candidate
+        env:
+          RUSTUP_TOOLCHAIN: '1.94.0'
+        run: |
+          set -euo pipefail
+          bash scripts/verify-brotli-self-build.sh
+          dictionary="$(find "${CARGO_HOME:-$HOME/.cargo}/registry/src" -type f -path '*/brotli-decompressor-5.0.0/src/dictionary/mod.rs' -print -quit)"
+          test -n "$dictionary"
+          stage="$RUNNER_TEMP/brotli-review-package"
+          python3 scripts/assemble-brotli-review-package.py "$RUNNER_TEMP/psg-wasm-self-build/a" "$stage" "$dictionary"
+          python3 scripts/stage-brotli-local-review-package.py "$stage"
+          npm pack "$stage" --ignore-scripts --pack-destination "$PWD/vendor" --json
+          npm pkg delete dependencies.brotli-dec-wasm
+          npm pkg set 'dependencies.@psg/brotli-wasm=file:vendor/psg-brotli-wasm-2.3.2-review.1.tgz'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci
+      - name: Collect and verify all pinned nested notices
+        run: |
+          set -euo pipefail
+          python3 scripts/collect-resource-notices.py --output "$RUNNER_TEMP/collected" > "$RUNNER_TEMP/collection-summary.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ["RUNNER_TEMP"])/"collected/index.json").read_bytes())
+          p=next(p for p in r["packages"] if p["path"]=="node_modules/@psg/brotli-wasm")
+          assert p["status"]=="nested-notice-candidate-review-required",p
+          assert len(p["notices"])==19,p
+          assert not [f for f in r["findings"] if f["path"]==p["path"]],r["findings"]
+          print("19 nested notice references verified")
+          PY
+      - name: Reject changed or missing nested notice
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,sys
+          from pathlib import Path
+          sys.path.insert(0,"scripts")
+          from brotli_review_notices import PACKAGE,exact_notice_rows
+          root=Path.cwd()
+          lock=json.loads((root/"package-lock.json").read_bytes())["packages"][PACKAGE]
+          rows=exact_notice_rows(root,lock)
+          p=root/next(r["source"] for r in rows if r["relative"].startswith("LICENSES/crates/"))
+          original=p.read_bytes()
+          for mode in ("tampered","missing"):
+              try:
+                  if mode=="tampered":
+                      p.write_bytes(original+b"\n")
+                  else:
+                      p.unlink()
+                  try:
+                      exact_notice_rows(root,lock)
+                  except ValueError as e:
+                      print(mode+": rejected: "+str(e))
+                  else:
+                      raise AssertionError(mode+" accepted")
+              finally:
+                  p.write_bytes(original)
+          assert len(exact_notice_rows(root,lock))==19
+          PY
+      - run: npm run build
+      - name: Stage and verify actual HTTP-served notice bytes
+        run: |
+          set -euo pipefail
+          python3 scripts/stage-brotli-review-notice-delivery.py stage
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          python3 scripts/stage-brotli-review-notice-delivery.py verify-http http://127.0.0.1:4173 > "$RUNNER_TEMP/notice-delivery-review.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brotli-notice-delivery-review-only
+          path: |
+            ${{ runner.temp }}/notice-delivery-review.json
+            ${{ runner.temp }}/archived-evidence.json
+          retention-days: 7
