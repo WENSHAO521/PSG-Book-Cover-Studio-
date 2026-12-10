@@ -1,0 +1,102 @@
+name: PSG synthetic documentation sample review
+on:
+  push:
+    branches:
+      - verify/psg-synthetic-doc-samples-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 356480919278e325ff10bee2337a569097c61c51
+          fetch-depth: 2
+      - name: Verify original assets and scan tracked references
+        run: |
+          set -euo pipefail
+          python3 scripts/audit-resource-inventory.py > "$RUNNER_TEMP/inventory.json"
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          targets={'docs/colophon-comparison.png':'a235e2c03b7e647d927f8d5a9f677b458337515c','docs/cover-masters/baseline/wenheng-classic-flapped.png':'692f9c77608e77ff442c18d11443c846ad42216f'}
+          for p,b in targets.items():
+              assert subprocess.check_output(['git','rev-parse','HEAD:'+p],text=True).strip()==b
+          assert subprocess.check_output(['git','diff','--name-only','HEAD^','HEAD'],text=True).splitlines()==['docs/project-introduction/synthetic-publication-samples.html']
+          refs=[]
+          for p in subprocess.check_output(['git','ls-files','-z']).decode().split('\0'):
+              if not p or p in targets or not Path(p).is_file(): continue
+              raw=Path(p).read_bytes()
+              if b'\0' in raw: continue
+              try: txt=raw.decode('utf-8')
+              except UnicodeDecodeError: continue
+              for i,line in enumerate(txt.splitlines(),1):
+                  for target in targets:
+                      if Path(target).name in line:
+                          refs.append({'path':p,'line':i,'target':target})
+          source=Path('docs/project-introduction/synthetic-publication-samples.html').read_text()
+          assert not re.search(r'<(?:script|img|iframe|link|object|embed)\b|url\s*\(|@import|https?://',source,re.I)
+          assert not re.search(r'\b97[89][\d -]{10,}',source)
+          report={'status':'review-only','releaseReady':False,'distributionApproved':False,'originalAssetsUnchanged':targets,'trackedTextReferenceLeads':refs,'scope':'tracked UTF-8 text; literal basenames only, not dynamic references or history'}
+          Path(os.environ['RUNNER_TEMP'],'references.json').write_text(json.dumps(report,indent=2,ensure_ascii=False))
+          print(json.dumps(report,indent=2,ensure_ascii=False))
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Render and verify synthetic samples
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y fonts-noto-cjk
+          mkdir -p "$RUNNER_TEMP/synthetic-samples"
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          import { pathToFileURL } from 'node:url';
+          import { resolve,join } from 'node:path';
+          import { writeFile } from 'node:fs/promises';
+          import { createHash } from 'node:crypto';
+          import assert from 'node:assert/strict';
+          const browser=await chromium.launch({headless:true});
+          const page=await browser.newPage({viewport:{width:1280,height:1600},deviceScaleFactor:1});
+          const external=[];
+          await page.route('**/*',route=>{const url=route.request().url();if(!url.startsWith('file:')){external.push(url);return route.abort()}return route.continue()});
+          const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+          try {
+            await page.goto(pathToFileURL(resolve('docs/project-introduction/synthetic-publication-samples.html')).href);
+            await page.evaluate(()=>document.fonts.ready);
+            const records=[];
+            for(const id of ['colophon','wenheng']){
+              const element=page.locator('#'+id);
+              assert.equal(await element.count(),1);
+              const txt=await element.innerText();
+              assert(txt.includes('虛構資料')&&txt.includes('非正式出版物')&&txt.includes('示範作者甲'));
+              const bounds=await element.boundingBox();
+              assert(bounds&&bounds.width===1200&&bounds.height>400);
+              const overflow=await element.evaluate(e=>[e,...e.querySelectorAll('*')].filter(n=>n.clientWidth>0&&n.scrollWidth>n.clientWidth+2).map(n=>n.className));
+              assert.deepEqual(overflow,[]);
+              const first=await element.screenshot({animations:'disabled'});
+              const second=await element.screenshot({animations:'disabled'});
+              assert(first.equals(second),'Same-session screenshot mismatch');
+              await writeFile(join(process.env.RUNNER_TEMP,'synthetic-samples',id+'.png'),first);
+              records.push({id,bytes:first.length,sha256:createHash('sha256').update(first).digest('hex'),width:bounds.width,height:bounds.height,sameSessionRepeat:true});
+            }
+            assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+            await writeFile(join(process.env.RUNNER_TEMP,'synthetic-samples','render-review.json'),JSON.stringify({status:'review-only',releaseReady:false,distributionApproved:false,browser:browser.version(),records,externalRequests:external,errors,scope:'Same-session Chromium render, not cross-runner reproducibility or actual typesetting-engine output'},null,2));
+          } finally {await browser.close()}
+          JS
+      - run: node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: psg-synthetic-documentation-review-only
+          path: |
+            ${{ runner.temp }}/references.json
+            ${{ runner.temp }}/inventory.json
+            ${{ runner.temp }}/synthetic-samples/
+          retention-days: 7
+          if-no-files-found: warn
