@@ -1,0 +1,27 @@
+name: Direct CSL engine feasibility
+on:
+  push:
+    branches:
+      - verify/citation-direct-csl-v1
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Compare exact output for all styles and locales
+        run: npx vitest run tests/citation-direct-csl-review.test.ts --reporter=verbose --reporter=json --outputFile.json="$RUNNER_TEMP/direct-csl-review.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: direct-csl-review-only
+          path: ${{ runner.temp }}/direct-csl-review.json
+          retention-days: 7
