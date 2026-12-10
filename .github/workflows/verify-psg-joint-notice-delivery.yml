@@ -20,7 +20,9 @@ jobs:
           set -euo pipefail
           git fetch --no-tags origin 8ae39361b0ee94e9ac7f6ab503575b84616c9505
           test "$(git rev-parse FETCH_HEAD)" = 8ae39361b0ee94e9ac7f6ab503575b84616c9505
-          git checkout 8ae39361b0ee94e9ac7f6ab503575b84616c9505 -- scripts/collect-resource-notices.py scripts/prepare-third-party-notice-catalog.py scripts/validate-notice-delivery-selection.py scripts/test-validate-notice-delivery-selection.py scripts/test-collect-resource-notices.py docs/third-party-notices/little-cms-c2a5401-LICENSE.txt docs/third-party-notices/citeproc-2.4.63-LICENSE.txt docs/third-party-notices/psg-joint-review-48448551533
+          git restore --source=8ae39361b0ee94e9ac7f6ab503575b84616c9505 --worktree -- scripts/collect-resource-notices.py scripts/prepare-third-party-notice-catalog.py scripts/validate-notice-delivery-selection.py scripts/test-validate-notice-delivery-selection.py scripts/test-collect-resource-notices.py docs/third-party-notices/little-cms-c2a5401-LICENSE.txt docs/third-party-notices/citeproc-2.4.63-LICENSE.txt docs/third-party-notices/psg-joint-review-48448551533
+          git diff --cached --exit-code
+          test -z "$(git diff --cached --name-only)"
           python3 - <<'PY'
           from pathlib import Path
           for name in ['stage-brotli-local-review-package.py','stage-psg-named-citation-review.mjs','verify-psg-named-citation-review.mjs','verify-wasm-dependency-notices.mjs','migrate-brotli-review-inventory.py','migrate-psg-joint-review-inventory.py']:
