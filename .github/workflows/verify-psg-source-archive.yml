@@ -1,0 +1,37 @@
+name: PSG private tracked-source archive rehearsal
+on:
+  push:
+    branches:
+      - verify/psg-source-archive-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8981dad28261c835ac2db25e11b6b082ffcd1358
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7efb13db35bae73381fc1abe7f2049061888124f
+          path: review-tools
+          sparse-checkout: scripts/review-psg-private-source-archive.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Rebuild and verify exact tracked source archive
+        run: |
+          cp review-tools/scripts/review-psg-private-source-archive.py scripts/review-psg-private-source-archive.py
+          python3 scripts/review-psg-private-source-archive.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+      - run: node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-source-archive-review-metadata-only
+          path: ${{ runner.temp }}/psg-source-archive-review.json
+          if-no-files-found: error
+          retention-days: 7
