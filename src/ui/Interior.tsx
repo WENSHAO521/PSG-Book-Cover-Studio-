@@ -2783,8 +2783,8 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   const [go, setGo] = useState(false);
   // 校樣：加「校樣・日期・第幾校」標記，可只印部分頁碼
   const [proof, setProof] = useState(false);
-  const [paperOutput, setPaperOutput] = useState<boolean | null>(null);
-  const includePaper = paperOutput ?? proof;
+  // Preserve the selected paper color in PDF by default; physical-stock printing may opt out.
+  const [includePaper, setPaperOutput] = useState(true);
   const selectedPaper = paperColorOf(layout);
   const [round, setRound] = useState('一校');
   const [range, setRange] = useState('');
@@ -2886,7 +2886,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
           </label>
           <label className="toggle">
             <input type="checkbox" name="interiorPaperColor" checked={includePaper} onChange={e => setPaperOutput(e.target.checked)} />
-            <span>PDF 保留紙張底色（電子版／彩色校樣）</span>
+            <span>PDF 保留紙張底色</span>
           </label>
           <p className="field-hint"><span className="ip-paper-swatch" style={{ backgroundColor: paperOutputColor(layout, includePaper) }} aria-hidden="true" />{includePaper ? `輸出紙色 ${selectedPaper}；如有出血，紙色延伸至出血線。` : '不印紙色，保留實際紙張的自然顏色；章首、圖表及其他設計色彩不受影響。'}{includePaper && selectedPaper !== '#ffffff' && !proof ? ' 全頁底色可能增加印製成本，正式交印請與印廠確認。' : ''}</p>
           <p className="note field-hint">有滿版圖、章首色帶或頁面底圖時打開：貼齊成品邊的圖與色塊會延伸到出血線，裁切後不留白邊。{crop ? '' : `頁面尺寸變成 ${size.width + 6} × ${size.height + 6} mm。`}</p>
