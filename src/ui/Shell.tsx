@@ -1,3 +1,4 @@
+import { LegalNoticeLink } from './LegalNoticeLink';
 import { useTypesetPages } from './usePreflight';
 import { DialogHeader } from './DialogHeader';
 import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -203,6 +204,7 @@ export function ProjectHeader({ project, title, children }: { project: Project; 
         <button type="button" className="icon-btn" aria-label="版本與校次" title="版本快照與校次對紅" onClick={() => setVersions(true)}>
           <Icon name="history" />
         </button>
+        <LegalNoticeLink compact />
         {children}
       </div>
       {versions && <VersionsDialog project={project} onClose={() => setVersions(false)} />}
