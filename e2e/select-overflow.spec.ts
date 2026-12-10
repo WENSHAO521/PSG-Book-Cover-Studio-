@@ -174,11 +174,11 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 
-  test('real cover trim picker hides inactive placeholder and stays aligned: ' + theme, async ({ page }, info) => {
+  test('real publication trim picker hides inactive placeholder and stays aligned: ' + theme, async ({ page }, info) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
     const id = await newBook(page);
-    await page.goto('/#/p/' + id + '/cover/spec');
+    await page.goto('/#/p/' + encodeURIComponent(id) + '/info/spec');
     const select = page.locator('select[name="trimAll"]');
     await expect(select).toBeVisible();
     const first = await select.locator('optgroup option').first().getAttribute('value');
