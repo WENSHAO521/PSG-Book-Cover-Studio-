@@ -22,7 +22,10 @@
     "e2e": "playwright test --trace off",
     "qc:interior": "node scripts/interior-qc.mjs",
     "build:psg-packages": "python3 scripts/psg-packages/build-release-packages.py",
-    "e2e:legal": "npm run build && playwright test --config=playwright.legal.config.ts --trace off"
+    "audit:resources": "python3 scripts/audit-resource-inventory.py > /dev/null && python3 scripts/audit-icc-resources.py source > /dev/null && python3 scripts/audit-icc-resources.py dist > /dev/null && echo resource audit passed",
+    "e2e:legal": "npm run build && playwright test --config=playwright.legal.config.ts --trace off",
+    "icc:build": "python3 -I scripts/icc-build/build.py --out .icc-build/out",
+    "icc:verify": "python3 -I scripts/icc-build/test_icc_build.py"
   },
   "dependencies": {
     "@citation-js/core": "^0.9.0",

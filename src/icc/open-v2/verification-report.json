@@ -1,0 +1,326 @@
+{
+  "schemaVersion": 1,
+  "draft": false,
+  "date": "2026-12-10",
+  "toolchain": {
+    "package": "argyll",
+    "version": "3.1.0+repack-1build4",
+    "platform": "ubuntu-24.04 (noble), amd64",
+    "install": "sudo apt-get update && sudo apt-get install -y argyll",
+    "tools": {
+      "txt2ti3": "8ce74ea0ec4881de3ec2ea9084cd6417808ab1806c6befbf2a4e74d8da76b647",
+      "colprof": "d61e70930de37bc112130baa16d99ca451e4c1542acefd0b6d322ff0f8caade6",
+      "profcheck": "857176a6026dd48cd60cca7fe4ce29ce21d342f06ed86e7fe315dda6dda25563",
+      "xicclu": "80fc1771167f7f8113810bd60ef5bb44dcabbe050dc9a44e380c21471c62caa2"
+    }
+  },
+  "deltaE00MeanMax": 1.0,
+  "tacQuantisation": 0.5,
+  "recipesSha256": "b470442a3497ee3ba5ba699b0c9008febca257d02f2ec5eceb17a392fde13ce8",
+  "sourcesSha256": "2353560bb61446bc8d192b53e266883b87ba3cfbea9a311fb457e3b76d8c409e",
+  "profiles": {
+    "psg-v2-eu-coated": {
+      "fit": {
+        "count": 1617,
+        "mean": 0.0377,
+        "p95": 0.1091,
+        "max": 0.3321,
+        "worstSample": 1473
+      },
+      "ink": {
+        "perceptual": {
+          "maxTac": 290.045,
+          "maxK": 97.962
+        },
+        "relative": {
+          "maxTac": 290.032,
+          "maxK": 98.016
+        },
+        "saturation": {
+          "maxTac": 290.056,
+          "maxK": 98.016
+        }
+      },
+      "tacLimit": 300,
+      "maxKLimit": 98,
+      "fitPass": true,
+      "inkPass": true,
+      "pass": true
+    },
+    "psg-v2-eu-coated-classic": {
+      "fit": {
+        "count": 1617,
+        "mean": 0.0339,
+        "p95": 0.0817,
+        "max": 0.3519,
+        "worstSample": 1468
+      },
+      "ink": {
+        "perceptual": {
+          "maxTac": 290.005,
+          "maxK": 98.026
+        },
+        "relative": {
+          "maxTac": 290.037,
+          "maxK": 98.027
+        },
+        "saturation": {
+          "maxTac": 290.048,
+          "maxK": 98.026
+        }
+      },
+      "tacLimit": 300,
+      "maxKLimit": 98,
+      "fitPass": true,
+      "inkPass": true,
+      "pass": true
+    },
+    "psg-v2-eu-uncoated": {
+      "fit": {
+        "count": 1617,
+        "mean": 0.035,
+        "p95": 0.0915,
+        "max": 0.2077,
+        "worstSample": 1492
+      },
+      "ink": {
+        "perceptual": {
+          "maxTac": 259.975,
+          "maxK": 94.99
+        },
+        "relative": {
+          "maxTac": 260.079,
+          "maxK": 94.99
+        },
+        "saturation": {
+          "maxTac": 259.949,
+          "maxK": 94.902
+        }
+      },
+      "tacLimit": 270,
+      "maxKLimit": 95,
+      "fitPass": true,
+      "inkPass": true,
+      "pass": true
+    },
+    "psg-v2-na-coated": {
+      "fit": {
+        "count": 1617,
+        "mean": 0.0375,
+        "p95": 0.0965,
+        "max": 0.2727,
+        "worstSample": 1223
+      },
+      "ink": {
+        "perceptual": {
+          "maxTac": 289.97,
+          "maxK": 97.787
+        },
+        "relative": {
+          "maxTac": 289.994,
+          "maxK": 97.995
+        },
+        "saturation": {
+          "maxTac": 289.968,
+          "maxK": 97.787
+        }
+      },
+      "tacLimit": 300,
+      "maxKLimit": 98,
+      "fitPass": true,
+      "inkPass": true,
+      "aimCheck": {
+        "paper": 0.006,
+        "C": 0.001,
+        "M": 0.004,
+        "Y": 0.002,
+        "K": 0.014,
+        "R": 0.009,
+        "G": 0.004,
+        "B": 0.004
+      },
+      "pass": true
+    },
+    "psg-v2-na-publication": {
+      "fit": {
+        "count": 1617,
+        "mean": 0.0406,
+        "p95": 0.0961,
+        "max": 0.249,
+        "worstSample": 1378
+      },
+      "ink": {
+        "perceptual": {
+          "maxTac": 270.027,
+          "maxK": 95.988
+        },
+        "relative": {
+          "maxTac": 270.014,
+          "maxK": 95.988
+        },
+        "saturation": {
+          "maxTac": 270.019,
+          "maxK": 95.988
+        }
+      },
+      "tacLimit": 280,
+      "maxKLimit": 96,
+      "fitPass": true,
+      "inkPass": true,
+      "aimCheck": {
+        "paper": 0.011,
+        "C": 0.002,
+        "M": 0.002,
+        "Y": 0.003,
+        "K": 0.005,
+        "R": 0.007,
+        "G": 0.006,
+        "B": 0.005
+      },
+      "pass": true
+    },
+    "psg-v2-na-uncoated": {
+      "fit": {
+        "count": 1617,
+        "mean": 0.0271,
+        "p95": 0.0637,
+        "max": 0.1529,
+        "worstSample": 1431
+      },
+      "ink": {
+        "perceptual": {
+          "maxTac": 250.021,
+          "maxK": 94.993
+        },
+        "relative": {
+          "maxTac": 250.052,
+          "maxK": 94.993
+        },
+        "saturation": {
+          "maxTac": 250.017,
+          "maxK": 94.954
+        }
+      },
+      "tacLimit": 260,
+      "maxKLimit": 95,
+      "fitPass": true,
+      "inkPass": true,
+      "aimCheck": {
+        "paper": 0.004,
+        "C": 0.001,
+        "M": 0.001,
+        "Y": 0.002,
+        "K": 0.002,
+        "R": 0.008,
+        "G": 0.003,
+        "B": 0.004
+      },
+      "pass": true
+    },
+    "psg-v2-jp-coated": {
+      "fit": {
+        "count": 1617,
+        "mean": 0.0316,
+        "p95": 0.078,
+        "max": 0.2272,
+        "worstSample": 1382
+      },
+      "ink": {
+        "perceptual": {
+          "maxTac": 290.033,
+          "maxK": 98.045
+        },
+        "relative": {
+          "maxTac": 290.043,
+          "maxK": 98.045
+        },
+        "saturation": {
+          "maxTac": 290.018,
+          "maxK": 98.045
+        }
+      },
+      "tacLimit": 300,
+      "maxKLimit": 98,
+      "fitPass": true,
+      "inkPass": true,
+      "aimCheck": {
+        "paper": 0.017,
+        "C": 0.002,
+        "M": 0.002,
+        "Y": 0.003,
+        "K": 0.005,
+        "R": 0.006,
+        "G": 0.009,
+        "B": 0.01
+      },
+      "pass": true
+    },
+    "psg-v2-jp-uncoated": {
+      "fit": {
+        "count": 1617,
+        "mean": 0.0341,
+        "p95": 0.0964,
+        "max": 0.2555,
+        "worstSample": 1516
+      },
+      "ink": {
+        "perceptual": {
+          "maxTac": 250.074,
+          "maxK": 94.783
+        },
+        "relative": {
+          "maxTac": 250.07,
+          "maxK": 94.985
+        },
+        "saturation": {
+          "maxTac": 250.008,
+          "maxK": 94.081
+        }
+      },
+      "tacLimit": 260,
+      "maxKLimit": 95,
+      "fitPass": true,
+      "inkPass": true,
+      "aimCheck": {
+        "paper": 0.018,
+        "C": 0.003,
+        "M": 0.003,
+        "Y": 0.001,
+        "K": 0.001,
+        "R": 0.01,
+        "G": 0.005,
+        "B": 0.005
+      },
+      "pass": true
+    },
+    "psg-v2-micro": {
+      "fit": {
+        "count": 1617,
+        "mean": 0.4222,
+        "p95": 0.7985,
+        "max": 1.4915,
+        "worstSample": 719
+      },
+      "ink": {
+        "perceptual": {
+          "maxTac": 272.806,
+          "maxK": 94.782
+        },
+        "relative": {
+          "maxTac": 272.806,
+          "maxK": 94.782
+        },
+        "saturation": {
+          "maxTac": 272.806,
+          "maxK": 94.782
+        }
+      },
+      "tacLimit": 300,
+      "maxKLimit": 98,
+      "fitPass": true,
+      "inkPass": true,
+      "pass": true,
+      "evaluator": "scripts/icc-build/iccbin.py Lut (multilinear), single B2A0 table for all intents"
+    }
+  }
+}

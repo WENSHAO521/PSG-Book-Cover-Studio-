@@ -14,3 +14,7 @@ design/interior/_local/
 interior-qc.json
 src/fonts/chuanming/source/
 interior-audit.json
+
+# ICC 構建暫存與未批准產物
+.icc-build/
+__pycache__/

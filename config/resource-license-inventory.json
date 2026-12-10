@@ -5,11 +5,11 @@
   "assetCounts": {
     "documentation-art": 7,
     "publication-art": 5,
-    "met-art": 42,
+    "met-art": 52,
     "brush-font": 52,
     "chuanming-font": 76,
     "csl": 17,
-    "vendor": 1
+    "vendor": 4
   },
   "assets": [
     {
@@ -202,6 +202,36 @@
       "sha256": "3f68165509deeb945ef034494551dd79153f31187d1915599bdb5bc7deed9269"
     },
     {
+      "path": "src/cover/masters/art/met-40004.jpg",
+      "gitBlob": "f8fa4926495e33f07b397669c9d574e8e8b0c00a",
+      "size": 270310,
+      "group": "met-art",
+      "license": "CC0-1.0",
+      "evidence": "src/cover/masters/art/provenance.json",
+      "status": "declared-rights",
+      "sha256": "ad178ab97f92e5519b713dd9977ee5ee9ad30e3822e3b82a73b420c7dada109d"
+    },
+    {
+      "path": "src/cover/masters/art/met-40063.jpg",
+      "gitBlob": "fc384e3a3b3fd0deef2c4e76f8ad448fb342dc16",
+      "size": 383444,
+      "group": "met-art",
+      "license": "CC0-1.0",
+      "evidence": "src/cover/masters/art/provenance.json",
+      "status": "declared-rights",
+      "sha256": "117a9c8c1f0d7a89d49c8f2535e5eed5f77622f994266075a11eb0f74eb906f3"
+    },
+    {
+      "path": "src/cover/masters/art/met-40433.jpg",
+      "gitBlob": "2e5ce27a31df69e16f398b748336dd79a38ca11f",
+      "size": 643951,
+      "group": "met-art",
+      "license": "CC0-1.0",
+      "evidence": "src/cover/masters/art/provenance.json",
+      "status": "declared-rights",
+      "sha256": "80039db4f54cb218002aa43d323e73c40c60ad8f26f6c581d8913c3bad562ef2"
+    },
+    {
       "path": "src/cover/masters/art/met-423841.jpg",
       "gitBlob": "b45290ced5a83884499134f18e2e0a2e8809d65d",
       "size": 575574,
@@ -282,6 +312,16 @@
       "sha256": "9099b15c339228254525b334e2958ca9ede60de49d3096b9698936c4f785b4f2"
     },
     {
+      "path": "src/cover/masters/art/met-55417.jpg",
+      "gitBlob": "47d143c677550a631a09dd2b36ebe16dcfa6a889",
+      "size": 952230,
+      "group": "met-art",
+      "license": "CC0-1.0",
+      "evidence": "src/cover/masters/art/provenance.json",
+      "status": "declared-rights",
+      "sha256": "87a5801f6dbece864c9b2f662c0e369e18a824eabb5a94192713e37774675b1c"
+    },
+    {
       "path": "src/cover/masters/art/met-61239.jpg",
       "gitBlob": "b53d54aa7720fcd644efd1a50004204e1656555f",
       "size": 191282,
@@ -320,6 +360,16 @@
       "evidence": "src/cover/masters/art/provenance.json",
       "status": "declared-rights",
       "sha256": "86d740ff4784c08ada6983ca26c9181132b18e552d9bd720dfda3b3d715604ef"
+    },
+    {
+      "path": "src/cover/masters/art/met-749407.jpg",
+      "gitBlob": "c3bf7d6733bab6b4f531f3b0173fe022c3119bf7",
+      "size": 458044,
+      "group": "met-art",
+      "license": "CC0-1.0",
+      "evidence": "src/cover/masters/art/provenance.json",
+      "status": "declared-rights",
+      "sha256": "0854e3250d6e0f22a8768611d63a0a381f50a90f142a812d8e468c51e5c7924c"
     },
     {
       "path": "src/cover/masters/art/thumb/met-288555.jpg",
@@ -403,6 +453,33 @@
       "status": "declared-rights"
     },
     {
+      "path": "src/cover/masters/art/thumb/met-40004.jpg",
+      "gitBlob": "2b598bbd4e01f8b2a554e6ad5e351b35aba7a8e7",
+      "size": 45641,
+      "group": "met-art",
+      "license": "CC0-1.0",
+      "evidence": "src/cover/masters/art/provenance.json",
+      "status": "declared-rights"
+    },
+    {
+      "path": "src/cover/masters/art/thumb/met-40063.jpg",
+      "gitBlob": "b04021a952a352ef08e0d291c1944a121a0fbca1",
+      "size": 91913,
+      "group": "met-art",
+      "license": "CC0-1.0",
+      "evidence": "src/cover/masters/art/provenance.json",
+      "status": "declared-rights"
+    },
+    {
+      "path": "src/cover/masters/art/thumb/met-40433.jpg",
+      "gitBlob": "4cd35ad5dcc7d6fca8a63fd2e6364570ebaab160",
+      "size": 35379,
+      "group": "met-art",
+      "license": "CC0-1.0",
+      "evidence": "src/cover/masters/art/provenance.json",
+      "status": "declared-rights"
+    },
+    {
       "path": "src/cover/masters/art/thumb/met-423841.jpg",
       "gitBlob": "efac89e26521760b1a6d3a96fcf6abc20337c087",
       "size": 249099,
@@ -475,6 +552,15 @@
       "status": "declared-rights"
     },
     {
+      "path": "src/cover/masters/art/thumb/met-55417.jpg",
+      "gitBlob": "b57a373333abe6f70287b218c6f8db54aeaf6639",
+      "size": 124929,
+      "group": "met-art",
+      "license": "CC0-1.0",
+      "evidence": "src/cover/masters/art/provenance.json",
+      "status": "declared-rights"
+    },
+    {
       "path": "src/cover/masters/art/thumb/met-61239.jpg",
       "gitBlob": "1463831dafdfaa87489eaf6b36057bc35d966b2e",
       "size": 68147,
@@ -505,6 +591,15 @@
       "path": "src/cover/masters/art/thumb/met-716834.jpg",
       "gitBlob": "bda13cd8e588e3900c3cf56a95ce15f4ecab1746",
       "size": 118871,
+      "group": "met-art",
+      "license": "CC0-1.0",
+      "evidence": "src/cover/masters/art/provenance.json",
+      "status": "declared-rights"
+    },
+    {
+      "path": "src/cover/masters/art/thumb/met-749407.jpg",
+      "gitBlob": "d7b38b392c5159bfd1b1022406d50095a08d9d6f",
+      "size": 113776,
       "group": "met-art",
       "license": "CC0-1.0",
       "evidence": "src/cover/masters/art/provenance.json",
@@ -1825,14 +1920,44 @@
       "status": "review-required"
     },
     {
-      "path": "vendor/lcms-wasm-1.0.5-psg.tgz",
-      "gitBlob": "816e1a770b79110456a6dc4160392e1bf92e6b2e",
-      "size": 187224,
+      "path": "vendor/psg-brotli-wasm-1.0.0.tgz",
+      "gitBlob": "d03929dd57961e7f1966aa6cfbf4c8c1413e0069",
+      "size": 544257,
+      "group": "vendor",
+      "license": "(MIT OR Apache-2.0) AND BSD-3-Clause AND Unicode-3.0",
+      "evidence": "docs/licensing-decisions.md",
+      "status": "declared-rights",
+      "sha256": "7f60c724f6852b8e05a491dd7d8905f20132ff4d247e8003c0e0a1bfd41beac3"
+    },
+    {
+      "path": "vendor/psg-date-parser-1.0.0.tgz",
+      "gitBlob": "d121ad32e7d46c240c2f7ab381a71cc9dc963408",
+      "size": 15730,
+      "group": "vendor",
+      "license": "AGPL-3.0-only",
+      "evidence": "docs/licensing-decisions.md",
+      "status": "declared-rights",
+      "sha256": "48b7e92bbad5997a12ff7c31e484e88c6fea55fd7f194b3e523cc5acda5efa22"
+    },
+    {
+      "path": "vendor/psg-lcms-wasm-1.0.0.tgz",
+      "gitBlob": "61f1de4213a63bab109993b15b36f037c3eef44f",
+      "size": 188193,
       "group": "vendor",
       "license": "MIT",
-      "evidence": "vendor/lcms-wasm-1.0.5-provenance.json",
-      "status": "conditional-review",
-      "sha256": "e1a238aa0e2ed82001896faaef655e686c148ab12a8c4e568e8a2c0bb484206a"
+      "evidence": "docs/licensing-decisions.md",
+      "status": "declared-rights",
+      "sha256": "5239eba0d3a1e2dd5322ffff85fe38bac242d84b01e16620b8bf17034d30b1ae"
+    },
+    {
+      "path": "vendor/psg-name-parser-1.0.0.tgz",
+      "gitBlob": "00b1b7e2f521378fb44d45424dac9647e1563157",
+      "size": 14859,
+      "group": "vendor",
+      "license": "AGPL-3.0-only",
+      "evidence": "docs/licensing-decisions.md",
+      "status": "declared-rights",
+      "sha256": "2915ad210cd4a7379d0fb2a67e979b1b0f27981abdccb18f7f81e034b71a1d4f"
     }
   ],
   "packages": [
@@ -1985,17 +2110,17 @@
     },
     {
       "path": "node_modules/@citation-js/date",
-      "version": "0.5.1",
-      "license": "MIT",
+      "version": "1.0.0",
+      "license": "AGPL-3.0-only",
       "scope": "production-or-optional",
-      "integrity": "sha512-1iDKAZ4ie48PVhovsOXQ+C6o55dWJloXqtznnnKy6CltJBQLIuLLuUqa8zlIvma0ZigjVjgDUhnVaNU1MErtZw=="
+      "integrity": "sha512-69QVDUw+Kn141l25dNk55IN9+qo5u9Hms3nJHnRITSqLkLjmdiXm7K1MwgogALlOxZlXSbKA6pi1zY9khpr7GA=="
     },
     {
       "path": "node_modules/@citation-js/name",
-      "version": "0.4.2",
-      "license": "MIT",
+      "version": "1.0.0",
+      "license": "AGPL-3.0-only",
       "scope": "production-or-optional",
-      "integrity": "sha512-brSPsjs2fOVzSnARLKu0qncn6suWjHVQtrqSUrnqyaRH95r/Ad4wPF5EsoWr+Dx8HzkCGb/ogmoAzfCsqlTwTQ=="
+      "integrity": "sha512-ICHhq3gNUezpTnDdQ7UA0Tpbn9bRM0OGj+OS+1q+1+CIb1bEfgfZtfMo1ii4ed06QoU0vutiHRV0FkpNPxPZ+w=="
     },
     {
       "path": "node_modules/@citation-js/plugin-bibtex",
@@ -3188,6 +3313,20 @@
       "integrity": "sha512-dCED+QRChTVatE9ibtoaxc+WkdzOSjYTKi/+uacHWIsfodVfpsueo3+DKpgU5Px8qXjgmXkSvhXvSCz3fnP9lw=="
     },
     {
+      "path": "node_modules/@psg/brotli-wasm",
+      "version": "1.0.0",
+      "license": "(MIT OR Apache-2.0) AND BSD-3-Clause AND Unicode-3.0",
+      "scope": "production-or-optional",
+      "integrity": "sha512-HngIVBtrvHEfzOTi7BBl/OrNdHSgbARC31vKexN8VudXiFyr5d7V5wZnBR/6v1S9zOV5H19qMIzWRGclVVK9Ow=="
+    },
+    {
+      "path": "node_modules/@psg/lcms-wasm",
+      "version": "1.0.0",
+      "license": "MIT",
+      "scope": "production-or-optional",
+      "integrity": "sha512-kQebSto6AZLjR+DdEAH6lMGKm1rWmb5SZO5iIsM8TyCCFgequ/cX0uZdy7ApE+NFTJjpG8xq7k31wOxtXOSnfw=="
+    },
+    {
       "path": "node_modules/@rolldown/pluginutils",
       "version": "1.0.0-beta.27",
       "license": "MIT",
@@ -3774,13 +3913,6 @@
       "license": "MIT",
       "scope": "dev",
       "integrity": "sha512-CKLDTuSsN0+r1ThM0WkzzBI7dnPI6xEGfa/JnVYIK9JNBA1N1NyPwXVHor//NKD/y3sDxp764sZdLhFK7pH8XQ=="
-    },
-    {
-      "path": "node_modules/brotli-dec-wasm",
-      "version": "2.3.2",
-      "license": "MIT OR Apache-2.0",
-      "scope": "production-or-optional",
-      "integrity": "sha512-5H+k8eVLIJY6B4olN2HP9QzJAxcplf0jV7mWnkpxvOSeUE9Npg3dQ2pgLn30a9MUFHNro1iSmtdu6VNdlb+TIw=="
     },
     {
       "path": "node_modules/browserslist",
@@ -4593,13 +4725,6 @@
       "license": "MIT",
       "scope": "dev",
       "integrity": "sha512-o+NO+8WrRiQEE4/7nwRJhN1HWpVmJm511pBHUxPLtp0BUISzlBplORYSmTclCnJvQq2tKu/sgl3xVpkc7ZWuQQ=="
-    },
-    {
-      "path": "node_modules/lcms-wasm",
-      "version": "1.0.5",
-      "license": "MIT",
-      "scope": "production-or-optional",
-      "integrity": "sha512-7Zl0TivhTVJMf2aU8aAoIvzH4E+MO5aAh/cBeQettFAm4UEFrQVKcAlXbK2U3dFDvWw19V0Fu8iFVDdbUstT9w=="
     },
     {
       "path": "node_modules/levn",

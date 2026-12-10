@@ -12,6 +12,7 @@ import { useTypesetPages } from './usePreflight';
 import { useEditor } from './store';
 import { writeVolumePages } from './pageSync';
 import { PrintPackage } from './PrintPackage';
+import { IccRecommend } from './IccRecommend';
 import { BookPreview } from './BookPreview';
 import { useState } from 'react';
 import { FrontThumb } from './Thumbs';
@@ -111,6 +112,11 @@ export function DeliverWorkspace({ project }: { project: Project }) {
               </ul>
             </section>
           ))}
+
+          <section id="dl-icc" className="dl-card dl-group" aria-labelledby="dl-icc-h">
+            <div className="dl-group-head"><h2 id="dl-icc-h" className="group-title">印刷色彩條件</h2><span className="note">依印刷地區與紙種推薦 PSG 自建 ICC（CC0），正文與封面交印時可一併交給印廠</span></div>
+            <IccRecommend usage="interior" />
+          </section>
 
           <section id="dl-package" className="dl-card dl-group" aria-labelledby="dl-package-h">
             <div className="dl-group-head"><h2 id="dl-package-h" className="group-title">交印包</h2><span className="note">把輸出的 PDF 加框並打包成一個 ZIP，附印製規格單</span></div>

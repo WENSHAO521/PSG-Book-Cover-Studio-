@@ -203,6 +203,8 @@
 .psg-jacket .line1 { color: var(--psg-ink); font-weight: 900; letter-spacing: 0.005em; }
 .psg-jacket .line2 { color: var(--psg-accent); font-weight: 600; letter-spacing: 0.015em; }
 .psg-jacket .title .line2 { font-size: 46px; }
+/* classicFit 縮到下限仍超寬時折行，不裁字 */
+.psg-jacket .face [data-fit][data-fit-wrap] { white-space: normal; overflow-wrap: anywhere; overflow: visible; }
 .psg-jacket .circ {
   display: inline-block; width: 38px; height: 38px; border: 1.4px solid var(--psg-accent);
   border-radius: 50%; position: relative; vertical-align: -2px; margin-right: 9px;

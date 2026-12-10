@@ -1,0 +1,848 @@
+{
+  "schemaVersion": 2,
+  "engine": "lcms-wasm",
+  "status": "digital-diagnostic-only",
+  "method": "sRGB to CMYK with application BPC; source and predicted Lab D50 relative without BPC; includes out-of-gamut colors; neutralKMetrics uses actual application pure-K postprocessing",
+  "profiles": [
+    {
+      "id": "psg-v2-eu-coated",
+      "condition": "PSG EU Coated 2026 (FOGRA51 data, ISO 12647-2)",
+      "sha256": "4dfc6091fde7fc9d9b975655bcbd160cf77b5eff078420b61585c773ac42c44c",
+      "intents": [
+        {
+          "intent": "relative",
+          "metrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 288.2352941176471,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 97.6470588235294,
+              "violations": 0
+            },
+            "deltaE00": {
+              "mean": 5.312296436503374,
+              "p95": 14.77389263296,
+              "max": 17.492427646597687
+            }
+          },
+          "neutralKMetrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 288.2352941176471,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 100,
+              "violations": 6
+            },
+            "deltaE00": {
+              "mean": 5.703818136709775,
+              "p95": 15.036803780892676,
+              "max": 17.492427646597687
+            }
+          }
+        },
+        {
+          "intent": "perceptual",
+          "metrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 288.62745098039215,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 98.03921568627452,
+              "violations": 0
+            },
+            "deltaE00": {
+              "mean": 6.063177358510349,
+              "p95": 14.733671208309193,
+              "max": 18.304467243566172
+            }
+          },
+          "neutralKMetrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 288.62745098039215,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 100,
+              "violations": 6
+            },
+            "deltaE00": {
+              "mean": 6.430594423776914,
+              "p95": 15.021707837491052,
+              "max": 18.304467243566172
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "psg-v2-eu-coated-classic",
+      "condition": "PSG EU Coated Classic 2026 (FOGRA39 data, ISO 12647-2)",
+      "sha256": "5511d07e9947e2b6fd49c004360a35dc7c400605fa82355760dfeee9d63e2420",
+      "intents": [
+        {
+          "intent": "relative",
+          "metrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 289.80392156862746,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 97.6470588235294,
+              "violations": 0
+            },
+            "deltaE00": {
+              "mean": 5.1954836773090465,
+              "p95": 14.786624666434404,
+              "max": 17.868183857251868
+            }
+          },
+          "neutralKMetrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 289.80392156862746,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 100,
+              "violations": 6
+            },
+            "deltaE00": {
+              "mean": 5.57137903923867,
+              "p95": 14.786624666434404,
+              "max": 17.868183857251868
+            }
+          }
+        },
+        {
+          "intent": "perceptual",
+          "metrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 287.45098039215685,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 98.03921568627452,
+              "violations": 0
+            },
+            "deltaE00": {
+              "mean": 5.992908970518621,
+              "p95": 14.78308630662135,
+              "max": 18.685851029598748
+            }
+          },
+          "neutralKMetrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 287.45098039215685,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 100,
+              "violations": 6
+            },
+            "deltaE00": {
+              "mean": 6.33840582955095,
+              "p95": 14.78308630662135,
+              "max": 18.685851029598748
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "psg-v2-eu-uncoated",
+      "condition": "PSG EU Uncoated 2026 (FOGRA52 data, ISO 12647-2)",
+      "sha256": "c0994f3ee053b902f74af0d9f5cd8c9ccde5d393146a7965e587bd3a63b7c367",
+      "intents": [
+        {
+          "intent": "relative",
+          "metrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 270,
+              "peak": 249.01960784313727,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 95,
+              "peak": 90.19607843137256,
+              "violations": 0
+            },
+            "deltaE00": {
+              "mean": 10.251146532256042,
+              "p95": 20.616965899045635,
+              "max": 26.515706237710447
+            }
+          },
+          "neutralKMetrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 270,
+              "peak": 249.01960784313727,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 95,
+              "peak": 100,
+              "violations": 14
+            },
+            "deltaE00": {
+              "mean": 10.473778516118426,
+              "p95": 20.956489898347577,
+              "max": 26.515706237710447
+            }
+          }
+        },
+        {
+          "intent": "perceptual",
+          "metrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 270,
+              "peak": 253.72549019607843,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 95,
+              "peak": 92.15686274509804,
+              "violations": 0
+            },
+            "deltaE00": {
+              "mean": 10.829831798470654,
+              "p95": 20.753689658750332,
+              "max": 26.242308965978545
+            }
+          },
+          "neutralKMetrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 270,
+              "peak": 253.72549019607843,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 95,
+              "peak": 100,
+              "violations": 14
+            },
+            "deltaE00": {
+              "mean": 11.021643496911093,
+              "p95": 21.079789885472223,
+              "max": 26.242308965978545
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "psg-v2-na-coated",
+      "condition": "PSG NA Coated 2026 (PSG condition, ISO 15339 aims)",
+      "sha256": "2fe13ec7943aba6fd57129e164fb99d7687faa7571f83ff4ce4b21f66c7ec277",
+      "intents": [
+        {
+          "intent": "relative",
+          "metrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 285.0980392156863,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 97.6470588235294,
+              "violations": 0
+            },
+            "deltaE00": {
+              "mean": 5.2698797914834445,
+              "p95": 14.667402323591737,
+              "max": 17.306433478347934
+            }
+          },
+          "neutralKMetrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 285.0980392156863,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 100,
+              "violations": 6
+            },
+            "deltaE00": {
+              "mean": 5.571242773745611,
+              "p95": 14.667402323591737,
+              "max": 17.306433478347934
+            }
+          }
+        },
+        {
+          "intent": "perceptual",
+          "metrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 279.2156862745098,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 97.6470588235294,
+              "violations": 0
+            },
+            "deltaE00": {
+              "mean": 6.04501766593803,
+              "p95": 14.74104395264931,
+              "max": 18.28877025096528
+            }
+          },
+          "neutralKMetrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 279.2156862745098,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 100,
+              "violations": 6
+            },
+            "deltaE00": {
+              "mean": 6.319280563234914,
+              "p95": 14.74104395264931,
+              "max": 18.28877025096528
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "psg-v2-na-publication",
+      "condition": "PSG NA Publication 2026 (PSG condition, ISO 15339 aims)",
+      "sha256": "8f14d7a8b292bdd5ad853f581d0bd683701b2d1fee5cebc0418bf3904a025037",
+      "intents": [
+        {
+          "intent": "relative",
+          "metrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 280,
+              "peak": 270.19607843137254,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 96,
+              "peak": 93.72549019607843,
+              "violations": 0
+            },
+            "deltaE00": {
+              "mean": 5.580645016219185,
+              "p95": 14.278037743276656,
+              "max": 16.99421149610924
+            }
+          },
+          "neutralKMetrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 280,
+              "peak": 270.19607843137254,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 96,
+              "peak": 100,
+              "violations": 11
+            },
+            "deltaE00": {
+              "mean": 5.9407360876128354,
+              "p95": 14.697680589349467,
+              "max": 16.99421149610924
+            }
+          }
+        },
+        {
+          "intent": "perceptual",
+          "metrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 280,
+              "peak": 270.5882352941176,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 96,
+              "peak": 95.29411764705883,
+              "violations": 0
+            },
+            "deltaE00": {
+              "mean": 6.1775517769065615,
+              "p95": 14.635584530351688,
+              "max": 19.24105621696575
+            }
+          },
+          "neutralKMetrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 280,
+              "peak": 270.5882352941176,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 96,
+              "peak": 100,
+              "violations": 11
+            },
+            "deltaE00": {
+              "mean": 6.520790847453997,
+              "p95": 14.842840326297429,
+              "max": 19.24105621696575
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "psg-v2-na-uncoated",
+      "condition": "PSG NA Uncoated 2026 (PSG condition, ISO 15339 aims)",
+      "sha256": "4a7e1f443d80a66ebe53692cc603c079a2244246623fb6c42fcfcf2a226f98a9",
+      "intents": [
+        {
+          "intent": "relative",
+          "metrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 260,
+              "peak": 249.80392156862746,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 95,
+              "peak": 94.50980392156863,
+              "violations": 0
+            },
+            "deltaE00": {
+              "mean": 9.727219708245263,
+              "p95": 19.43311099777831,
+              "max": 24.953210651869952
+            }
+          },
+          "neutralKMetrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 260,
+              "peak": 249.80392156862746,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 95,
+              "peak": 100,
+              "violations": 14
+            },
+            "deltaE00": {
+              "mean": 9.941737865932478,
+              "p95": 19.68765188127272,
+              "max": 24.953210651869952
+            }
+          }
+        },
+        {
+          "intent": "perceptual",
+          "metrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 260,
+              "peak": 249.41176470588235,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 95,
+              "peak": 94.50980392156863,
+              "violations": 0
+            },
+            "deltaE00": {
+              "mean": 10.134473385145366,
+              "p95": 19.363291162047915,
+              "max": 24.830049763071944
+            }
+          },
+          "neutralKMetrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 260,
+              "peak": 249.41176470588235,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 95,
+              "peak": 100,
+              "violations": 14
+            },
+            "deltaE00": {
+              "mean": 10.324931312216735,
+              "p95": 19.645989855608708,
+              "max": 24.830049763071944
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "psg-v2-jp-coated",
+      "condition": "PSG JP Coated 2026 (PSG condition, published Japanese aims)",
+      "sha256": "08ae7b508eddabc5dcba35377f306863de07af6349f60226930ad5c71c220dcf",
+      "intents": [
+        {
+          "intent": "relative",
+          "metrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 285.88235294117646,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 97.6470588235294,
+              "violations": 0
+            },
+            "deltaE00": {
+              "mean": 4.485254868855101,
+              "p95": 13.726055307891189,
+              "max": 16.270392269894447
+            }
+          },
+          "neutralKMetrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 285.88235294117646,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 100,
+              "violations": 6
+            },
+            "deltaE00": {
+              "mean": 4.8914739774133915,
+              "p95": 14.113874614766305,
+              "max": 16.270392269894447
+            }
+          }
+        },
+        {
+          "intent": "perceptual",
+          "metrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 288.2352941176471,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 98.03921568627452,
+              "violations": 0
+            },
+            "deltaE00": {
+              "mean": 5.522658842011461,
+              "p95": 14.028106575243804,
+              "max": 18.926672069136124
+            }
+          },
+          "neutralKMetrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 288.2352941176471,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 100,
+              "violations": 6
+            },
+            "deltaE00": {
+              "mean": 5.877474809788669,
+              "p95": 14.240591418995768,
+              "max": 18.926672069136124
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "psg-v2-jp-uncoated",
+      "condition": "PSG JP Uncoated 2026 (PSG condition, published Japanese aims)",
+      "sha256": "253c5b5908baab2307fb89663cd852c12f2794d8c1302a78e8552a6155f80011",
+      "intents": [
+        {
+          "intent": "relative",
+          "metrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 260,
+              "peak": 236.07843137254903,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 95,
+              "peak": 89.41176470588235,
+              "violations": 0
+            },
+            "deltaE00": {
+              "mean": 11.694513287873393,
+              "p95": 22.51927877297719,
+              "max": 29.67200810655149
+            }
+          },
+          "neutralKMetrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 260,
+              "peak": 236.07843137254903,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 95,
+              "peak": 100,
+              "violations": 14
+            },
+            "deltaE00": {
+              "mean": 11.880916674016053,
+              "p95": 22.702922129077226,
+              "max": 30.470209460045076
+            }
+          }
+        },
+        {
+          "intent": "perceptual",
+          "metrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 260,
+              "peak": 252.15686274509804,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 95,
+              "peak": 92.15686274509804,
+              "violations": 0
+            },
+            "deltaE00": {
+              "mean": 12.167884189903539,
+              "p95": 23.09557222687163,
+              "max": 27.729939675132094
+            }
+          },
+          "neutralKMetrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 260,
+              "peak": 252.15686274509804,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 95,
+              "peak": 100,
+              "violations": 14
+            },
+            "deltaE00": {
+              "mean": 12.318306635821655,
+              "p95": 23.299189374035844,
+              "max": 30.470209460045076
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "psg-v2-micro",
+      "condition": "PSG Micro CMYK 2026 (FOGRA39 data, screen and e-book)",
+      "sha256": "0fdc4a1f8810f44c13a10bc62f04fac59b2bf3bca4a4293730b7acb3f275c9f5",
+      "intents": [
+        {
+          "intent": "relative",
+          "metrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 249.01960784313727,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 72.94117647058823,
+              "violations": 0
+            },
+            "deltaE00": {
+              "mean": 7.81697903319818,
+              "p95": 15.691790340783632,
+              "max": 18.414828702290688
+            }
+          },
+          "neutralKMetrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 249.01960784313727,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 100,
+              "violations": 6
+            },
+            "deltaE00": {
+              "mean": 7.9949016708102585,
+              "p95": 15.691790340783632,
+              "max": 18.414828702290688
+            }
+          }
+        },
+        {
+          "intent": "perceptual",
+          "metrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 278.4313725490196,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 88.62745098039215,
+              "violations": 0
+            },
+            "deltaE00": {
+              "mean": 6.661912779636065,
+              "p95": 14.940052863514495,
+              "max": 18.074905817657147
+            }
+          },
+          "neutralKMetrics": {
+            "sampleCount": 5169,
+            "gridCount": 4913,
+            "neutralCount": 256,
+            "tac": {
+              "limit": 300,
+              "peak": 278.4313725490196,
+              "violations": 0
+            },
+            "maxK": {
+              "limit": 98,
+              "peak": 100,
+              "violations": 6
+            },
+            "deltaE00": {
+              "mean": 6.937955423495682,
+              "p95": 14.940052863514495,
+              "max": 18.074905817657147
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "date": "2026-12-10",
+  "command": "PSG_CMYK_QUALITY=1 PSG_CMYK_QUALITY_SET=v2 PSG_CMYK_QUALITY_REPORT=<file> npx playwright test e2e/icc-color-quality.spec.ts --project=desktop",
+  "note": "deltaE00 here is sRGB source vs CMYK prediction (includes out-of-gamut colours), not the profile fit; the fit is in src/icc/open-v2/verification-report.json."
+}

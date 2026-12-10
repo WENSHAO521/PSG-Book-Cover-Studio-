@@ -143,6 +143,96 @@
       "license": "CC0-1.0",
       "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/JapanColor2011coated_350_mth.icc",
       "disposition": "trial"
+    },
+    {
+      "path": "src/icc/open-v2/psg-eu-coated-2026.icc",
+      "condition": "PSG-EU-Coated-2026",
+      "sha256": "4dfc6091fde7fc9d9b975655bcbd160cf77b5eff078420b61585c773ac42c44c",
+      "gitBlob": "0ef74d841e7bbf9113894710008dae41a10b86f2",
+      "size": 1553176,
+      "license": "CC0-1.0",
+      "source": "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/tree/main/scripts/icc-build",
+      "disposition": "trial"
+    },
+    {
+      "path": "src/icc/open-v2/psg-eu-coated-classic-2026.icc",
+      "condition": "PSG-EU-Coated-Classic-2026",
+      "sha256": "5511d07e9947e2b6fd49c004360a35dc7c400605fa82355760dfeee9d63e2420",
+      "gitBlob": "3b33e7e5247dcd5c2b7f6b2ef58ab5cfc4ff85a4",
+      "size": 1553184,
+      "license": "CC0-1.0",
+      "source": "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/tree/main/scripts/icc-build",
+      "disposition": "trial"
+    },
+    {
+      "path": "src/icc/open-v2/psg-eu-uncoated-2026.icc",
+      "condition": "PSG-EU-Uncoated-2026",
+      "sha256": "c0994f3ee053b902f74af0d9f5cd8c9ccde5d393146a7965e587bd3a63b7c367",
+      "gitBlob": "41f979d44e1fb435fa64c32af27b1835a0538b6e",
+      "size": 1553176,
+      "license": "CC0-1.0",
+      "source": "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/tree/main/scripts/icc-build",
+      "disposition": "trial"
+    },
+    {
+      "path": "src/icc/open-v2/psg-na-coated-2026.icc",
+      "condition": "PSG-NA-Coated-2026",
+      "sha256": "2fe13ec7943aba6fd57129e164fb99d7687faa7571f83ff4ce4b21f66c7ec277",
+      "gitBlob": "ead15d441c2edab99aec8ca97905cbec1cd70748",
+      "size": 1553208,
+      "license": "CC0-1.0",
+      "source": "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/tree/main/scripts/icc-build",
+      "disposition": "trial"
+    },
+    {
+      "path": "src/icc/open-v2/psg-na-publication-2026.icc",
+      "condition": "PSG-NA-Publication-2026",
+      "sha256": "8f14d7a8b292bdd5ad853f581d0bd683701b2d1fee5cebc0418bf3904a025037",
+      "gitBlob": "856c54c7b0b925c756db961a1b9483e2fbaf8d73",
+      "size": 1553212,
+      "license": "CC0-1.0",
+      "source": "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/tree/main/scripts/icc-build",
+      "disposition": "trial"
+    },
+    {
+      "path": "src/icc/open-v2/psg-na-uncoated-2026.icc",
+      "condition": "PSG-NA-Uncoated-2026",
+      "sha256": "4a7e1f443d80a66ebe53692cc603c079a2244246623fb6c42fcfcf2a226f98a9",
+      "gitBlob": "58f44ed12689bfa07af0512a4aabdfb3a0a745c8",
+      "size": 1553208,
+      "license": "CC0-1.0",
+      "source": "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/tree/main/scripts/icc-build",
+      "disposition": "trial"
+    },
+    {
+      "path": "src/icc/open-v2/psg-jp-coated-2026.icc",
+      "condition": "PSG-JP-Coated-2026",
+      "sha256": "08ae7b508eddabc5dcba35377f306863de07af6349f60226930ad5c71c220dcf",
+      "gitBlob": "dd578f12adcf278288372aaa052d25d55d5dbe0b",
+      "size": 1553224,
+      "license": "CC0-1.0",
+      "source": "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/tree/main/scripts/icc-build",
+      "disposition": "trial"
+    },
+    {
+      "path": "src/icc/open-v2/psg-jp-uncoated-2026.icc",
+      "condition": "PSG-JP-Uncoated-2026",
+      "sha256": "253c5b5908baab2307fb89663cd852c12f2794d8c1302a78e8552a6155f80011",
+      "gitBlob": "014d6131d9f4a0768b9c182f69e5cdcd70e3991c",
+      "size": 1553224,
+      "license": "CC0-1.0",
+      "source": "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/tree/main/scripts/icc-build",
+      "disposition": "trial"
+    },
+    {
+      "path": "src/icc/open-v2/psg-micro-cmyk-2026.icc",
+      "condition": "PSG-Micro-CMYK-2026",
+      "sha256": "0fdc4a1f8810f44c13a10bc62f04fac59b2bf3bca4a4293730b7acb3f275c9f5",
+      "gitBlob": "d1c5577094657251c796205d47a8a887671c1688",
+      "size": 19472,
+      "license": "CC0-1.0",
+      "source": "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/tree/main/scripts/icc-build",
+      "disposition": "trial"
     }
   ],
   "retired": [
