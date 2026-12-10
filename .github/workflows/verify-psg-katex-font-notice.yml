@@ -1,0 +1,43 @@
+name: PSG KaTeX font notice review
+on:
+  push:
+    branches:
+      - verify/psg-katex-font-notice-v1
+permissions:
+  contents: write
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0c0dd7ffbf44a50d4374d64ab21a4befe50c4e44
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48458163950
+          name: psg-font-name-evidence-review-only
+          path: ${{ runner.temp }}/font-names
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify exact upstream fonts and compile candidate OFL notice
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth=1 --branch v0.19.1 https://github.com/KaTeX/KaTeX.git "$RUNNER_TEMP/katex"
+          python3 scripts/prepare-katex-font-notice.py "$RUNNER_TEMP/font-names/font-name-evidence.json" "$RUNNER_TEMP/katex" "$RUNNER_TEMP/katex-notice"
+          node scripts/verify-production-release-hold.mjs
+          for name in katex-0.19.1-font-OFL-review.txt katex-0.19.1-font-provenance.json; do
+            test ! -e "docs/third-party-notices/$name"
+            cp "$RUNNER_TEMP/katex-notice/$name" "docs/third-party-notices/$name"
+            git add -- "docs/third-party-notices/$name"
+          done
+          test "$(git diff --cached --name-only | wc -l)" -eq 2
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'docs(compliance): retain verified KaTeX font-specific notice candidate'
+          test "$(git rev-parse HEAD^)" = 0c0dd7ffbf44a50d4374d64ab21a4befe50c4e44
+          git push origin HEAD:refs/heads/feat/licensed-dependency-migration
