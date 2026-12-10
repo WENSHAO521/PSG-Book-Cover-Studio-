@@ -16,14 +16,44 @@ concurrency:
   group: studio-checks-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # Prefer the PR merge-ref validation when a push already has an open PR to main.
+  # API lookup failure falls back to running checks, never to silently skipping them.
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      run_checks: ${{ steps.scope.outputs.run_checks }}
+    steps:
+      - id: scope
+        name: Resolve validation scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          run_checks=true
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            if count=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f base=main -f head="$GITHUB_REPOSITORY_OWNER:$GITHUB_REF_NAME" --jq 'length'); then
+              if [[ "$count" =~ ^[0-9]+$ ]] && [ "$count" -gt 0 ]; then
+                run_checks=false
+                echo "Open PR to main found; full validation runs on the pull_request event."
+              fi
+            else
+              echo "::warning::PR lookup unavailable; running full branch validation."
+            fi
+          fi
+          echo "run_checks=$run_checks" >> "$GITHUB_OUTPUT"
   # Registry branches run both candidate integrity and application integration checks.
   font-registry:
-    if: startsWith(github.head_ref || github.ref_name, 'feat/font-registry-')
+    needs: scope
+    if: needs.scope.outputs.run_checks == 'true' && startsWith(github.head_ref || github.ref_name, 'feat/font-registry-')
     permissions:
       contents: read
     uses: ./.github/workflows/font-registry-verify.yml
   studio:
-    if: ${{ !startsWith(github.head_ref || github.ref_name, 'feat/font-registry-') }}
+    needs: scope
+    if: ${{ needs.scope.outputs.run_checks == 'true' && !startsWith(github.head_ref || github.ref_name, 'feat/font-registry-') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +69,8 @@ jobs:
       - run: npm test
       - run: npm run build
   e2e:
-    if: ${{ !startsWith(github.head_ref || github.ref_name, 'feat/font-registry-') }}
+    needs: scope
+    if: ${{ needs.scope.outputs.run_checks == 'true' && !startsWith(github.head_ref || github.ref_name, 'feat/font-registry-') }}
     runs-on: ubuntu-24.04  # ubuntu-latest（26.04）缺 Playwright 依賴的字型套件，install --with-deps 會失敗
     steps:
       - uses: actions/checkout@v4
