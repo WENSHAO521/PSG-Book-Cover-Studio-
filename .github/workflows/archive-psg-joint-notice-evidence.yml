@@ -1,0 +1,67 @@
+name: Archive exact joint notice evidence
+on:
+  push:
+    branches:
+      - verify/psg-joint-notice-evidence-archive-v1
+permissions:
+  contents: write
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0371c094190f543232a375d6374d6b2313edeadf
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48455189564
+          name: psg-joint-notice-metadata-review-only
+          path: ${{ runner.temp }}/joint-notices
+      - name: Verify all original reports and archive four new evidence files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          src=Path(os.environ['RUNNER_TEMP'])/'joint-notices'
+          old=Path('docs/third-party-notices/psg-joint-review-48448551533')
+          dest=Path('docs/third-party-notices/psg-joint-notice-review-48455189564')
+          hashes={
+            'joint-inventory-audit.json':'7567312cf1e975092c5842102f2dc6a59a2eb4b6f781564d8098fae94f6086b7',
+            'joint-notice-catalog.json':'94e30dbe8d74085ac4dafc9e1ff77271aff4c4b88af7adfdaf85933c7f827810',
+            'joint-notice-exclusions.json':'eaf045ee928a1ed2d38a572020d5526c43ef08cce5816c61aec10745f5af9563',
+            'joint-brotli-evidence.json':'d03d4d7b5eed4766a81271eb5c6962c24f4ab2a4db45d30eb159a32507d6717b',
+            'joint-notice-selection-review.json':'3667a3bf66e3899dee5c6b904343d9b5f6d7056d297679a53c582d248f3bdd68',
+            'joint-notice-selection.json':'87cec4f93d29a2def520cac258012a1d10e5572ea7b8cfbd6409ef567d788294',
+            'named-parser-install-review.json':'dd06ed3ce90cbba0e0e43ea1a104f4177fabbf5f916cf4e8090930f84f02dee6'}
+          assert {p.name for p in src.iterdir()}==set(hashes)
+          for n,d in hashes.items():
+              p=src/n
+              assert p.is_file() and not p.is_symlink()
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==d,n
+              json.loads(p.read_bytes())
+          prior={'joint-inventory-audit.json','joint-brotli-evidence.json','named-parser-install-review.json'}
+          for n in prior:
+              assert (src/n).read_bytes()==(old/n).read_bytes(),n
+          catalog=json.loads((src/'joint-notice-catalog.json').read_bytes())
+          selection=json.loads((src/'joint-notice-selection-review.json').read_bytes())
+          exclusion=json.loads((src/'joint-notice-exclusions.json').read_bytes())
+          assert catalog['packageCount']==132 and catalog['documentReferences']==158 and catalog['uniqueDocuments']==132
+          assert selection['selectedUniqueDocuments']==19 and selection['unselectedPackages']==129
+          assert len(exclusion['excludedParsers'])==2
+          assert all(x['releaseReady'] is False and x['distributionApproved'] is False for x in (catalog,selection,exclusion))
+          assert all(r['deliveryApproved'] is False and r['selectedLicense'] is None for r in selection['selectedPackages'])
+          dest.mkdir(exist_ok=False)
+          for n in sorted(set(hashes)-prior):
+              (dest/n).write_bytes((src/n).read_bytes())
+          print('Seven exact reports verified; three already archived; four new reports retained.')
+          PY
+          git add -- docs/third-party-notices/psg-joint-notice-review-48455189564
+          test "$(git diff --cached --name-only | wc -l)" -eq 4
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'docs(compliance): retain exact joint notice selection evidence'
+          test "$(git rev-parse HEAD^)" = 0371c094190f543232a375d6374d6b2313edeadf
+          git push origin HEAD:refs/heads/feat/licensed-dependency-migration
