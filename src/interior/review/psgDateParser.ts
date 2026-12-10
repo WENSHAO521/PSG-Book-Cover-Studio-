@@ -32,7 +32,11 @@ function one(input: string | number): DateParts | undefined {
     const dt=new Date(input);
     return parts(dt.getUTCFullYear(),dt.getUTCMonth()+1,dt.getUTCDate());
   }
-  const s=input.trim();
+  let s=input.trim();
+  // Accept a complete ISO datetime only; retain its stated calendar date,
+  // not the date after converting the timezone offset to UTC.
+  const timestamp=/^([+-]?\d{4,}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?$/i.exec(s);
+  if(timestamp) s=timestamp[1]!;
   // ISO-style date and reduced precision; do not guess missing components.
   const iso=/^([+-]?\d{4,})(?:[-/](\d{1,2})(?:[-/](\d{1,2}))?)?$/.exec(s);
   if(iso) return parts(Number(iso[1]),iso[2]===undefined?undefined:Number(iso[2]),iso[3]===undefined?undefined:Number(iso[3]));
@@ -54,6 +58,12 @@ function one(input: string | number): DateParts | undefined {
   return;
 }
 export function parse(input:string|number,end?:string|number): BibliographicDate {
+  // A slash range is accepted only when both endpoints are explicitly ISO
+  // precision dates (not an ambiguous numeric month/day string).
+  if(end===undefined && typeof input==='string'){
+    const range=/^([+-]?\d{4,}(?:-\d{1,2}(?:-\d{1,2})?)?)\/([+-]?\d{4,}(?:-\d{1,2}(?:-\d{1,2})?)?)$/.exec(input.trim());
+    if(range) return parse(range[1]!,range[2]!);
+  }
   const first=one(input);
   const last=end===undefined?undefined:one(end);
   if(!first||(end!==undefined&&!last))return {raw:end===undefined?String(input):String(input)+' / '+String(end)};
