@@ -47,7 +47,19 @@ jobs:
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --ignore-scripts --no-audit --no-fund
           node scripts/verify-psg-named-citation-review.mjs > "$RUNNER_TEMP/named-parser-install-review.json"
-          node scripts/verify-wasm-dependency-notices.mjs --local-review > "$RUNNER_TEMP/joint-brotli-evidence.json"
+          node scripts/verify-wasm-dependency-notices.mjs --joint-review > "$RUNNER_TEMP/joint-brotli-evidence.json"
+          if node scripts/verify-wasm-dependency-notices.mjs --local-review > "$RUNNER_TEMP/wrong-mode.log" 2>&1; then
+            echo 'Legacy mode unexpectedly accepted named PSG parsers'; exit 1
+          fi
+          grep -F '@citation-js/date' "$RUNNER_TEMP/wrong-mode.log"
+          f=node_modules/@citation-js/date/psgDateAdapter.js
+          cp "$f" "$RUNNER_TEMP/psg-date-adapter-original.js"
+          printf '\n' >> "$f"
+          if node scripts/verify-wasm-dependency-notices.mjs --joint-review > "$RUNNER_TEMP/tampered-parser.log" 2>&1; then
+            echo 'Modified parser unexpectedly accepted'; exit 1
+          fi
+          cp "$RUNNER_TEMP/psg-date-adapter-original.js" "$f"
+          node scripts/verify-wasm-dependency-notices.mjs --joint-review > "$RUNNER_TEMP/joint-brotli-evidence.json"
       - name: Verify joint inventory and citation output
         run: |
           python3 scripts/migrate-psg-joint-review-inventory.py > "$RUNNER_TEMP/joint-inventory-migration.json"
@@ -59,14 +71,15 @@ jobs:
       - name: Review distribution without granting permission
         run: |
           rc=0
-          python3 scripts/review-distribution.py --local-review > "$RUNNER_TEMP/joint-distribution-review.json" || rc=$?
+          python3 scripts/review-distribution.py --joint-review > "$RUNNER_TEMP/joint-distribution-review.json" || rc=$?
           test "$rc" -le 1
           python3 - <<'PY'
           import json,os
           from pathlib import Path
           root=Path(os.environ['RUNNER_TEMP'])
           report=json.loads((root/'joint-distribution-review.json').read_bytes())
-          assert report['releaseReady'] is False
+          assert report['releaseReady'] is False and report['jointReview'] is True
+          assert 'distribution:psg-parser-ownership-and-release-license-unreviewed' in report['blockers']
           assert report['checks']['resourceInventory']['report']['passed'] is True
           assert report['checks']['exactDependencyNotices']['report']['status']=='exact-local-wasm-review-only'
           print(json.dumps({'releaseReady':False,'blockers':report['blockers'],'noticeFindings':report['checks']['notices']['report']['findings']},indent=2))
