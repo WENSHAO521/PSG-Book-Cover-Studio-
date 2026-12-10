@@ -40,7 +40,7 @@ for (const theme of ['light', 'dark'] as const) {
     const names = ['titleLine1', 'titleConnector', 'titleLine2', 'subtitle', 'pinyin', 'seriesName', 'seriesNo'];
     await expect(group).toBeVisible();
     const form = page.locator('.info-form');
-    for (const width of [960, 480, 240]) {
+    for (const width of [960, 480, 320, 240]) {
       await form.evaluate((el, w) => {
         el.style.width = w + 'px';
         el.style.paddingInline = '12px';
@@ -61,7 +61,7 @@ for (const theme of ['light', 'dark'] as const) {
       same(first.x, subtitle.x);
       expect(pinyin.y).toBeGreaterThan(subtitle.y + subtitle.height);
       expect(series.y).toBeGreaterThan(pinyin.y + pinyin.height);
-      if (width > 240) {
+      if (width >= 480) {
         same(first.y, connector.y);
         same(first.y, second.y);
         same(first.width, connector.width);
@@ -84,3 +84,46 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(pinyin).toHaveValue('ZHONG GUO\nGUAN LIAO');
   });
 }
+
+test('shared grid reflows at container widths and fills a conditional single field', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/#/');
+  await page.evaluate(() => {
+    const host = document.createElement('section');
+    host.id = 'grid-width-fixture';
+    host.className = 'panel-scroll';
+    host.style.cssText = 'position:fixed;inset:8px auto auto 8px;padding:12px;z-index:10000;background:var(--ui-surface)';
+    const field = (label: string, control = '<input class="input">') =>
+      '<label class="field"><span class="field-label">' + label + '</span>' + control + '</label>';
+    host.innerHTML =
+      '<div id="grid-single" class="field-pair">' + field('責任編輯') + '</div>' +
+      '<div id="grid-pair" class="field-pair">' + field('版權頁語言', '<select class="input"><option>繁體中文</option></select>') + field('編目機構') + '</div>' +
+      '<div id="grid-trio" class="field-trio">' + field('出版者') + field('出版地') + field('出版年月') + '</div>' +
+      '<div id="grid-stack" class="field-stack">' + field('叢書') + field('本冊編號') + '</div>';
+    document.body.append(host);
+  });
+  const host = page.locator('#grid-width-fixture');
+  for (const width of [640, 480, 420, 320, 240]) {
+    await host.evaluate((el, w) => { el.style.width = w + 'px'; }, width);
+    const full = await host.locator('#grid-single').evaluate(el => ({
+      row: el.getBoundingClientRect().width,
+      control: el.querySelector('.input')!.getBoundingClientRect().width,
+    }));
+    expect(Math.abs(full.row - full.control)).toBeLessThanOrEqual(1);
+    const layout = (selector: string) => host.locator(selector).evaluate(el => {
+      const controls = Array.from(el.querySelectorAll('.input')).map(control => control.getBoundingClientRect());
+      const bounds = el.getBoundingClientRect();
+      return {
+        sameRow: controls.every(control => Math.abs(control.top - controls[0].top) <= 1),
+        fullWidth: controls.every(control => Math.abs(control.width - bounds.width) <= 1),
+        contained: controls.every(control => control.left >= bounds.left - 1 && control.right <= bounds.right + 1),
+      };
+    });
+    for (const [selector, wide] of [['#grid-pair', width >= 420], ['#grid-trio', width >= 480], ['#grid-stack', width >= 420]] as const) {
+      const result = await layout(selector);
+      expect(result.contained, selector + ' @ ' + width).toBe(true);
+      expect(result.sameRow, selector + ' @ ' + width).toBe(wide);
+      expect(result.fullWidth, selector + ' @ ' + width).toBe(!wide);
+    }
+  }
+});
