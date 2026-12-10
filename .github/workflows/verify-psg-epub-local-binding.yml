@@ -8,11 +8,11 @@ permissions:
 jobs:
   review:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 3ead76f1e6768cfd32f37fad4ede4d6d6c6e16e2
+          ref: cb3d32a9cd45251e2eaccfb27e50499c9e5183be
       - uses: actions/setup-node@v4
         with:
           node-version: '22.22.2'
@@ -27,7 +27,14 @@ jobs:
           node scripts/inventory-epub-local-fonts.mjs > "$RUNNER_TEMP/installed-fontsource-review.json"
           node scripts/verify-production-release-hold.mjs
           git diff --exit-code
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Match real browser collected bytes to original locked sources
+        run: |
+          set -euo pipefail
+          export PSG_INSTALLED_FONT_CATALOG="$RUNNER_TEMP/installed-fontsource-review.json"
+          npx --no-install playwright test e2e/epub-font-provenance-browser.spec.ts --project=desktop --retries=0
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: psg-installed-fontsource-review-metadata-only
           path: ${{ runner.temp }}/installed-fontsource-review.json
