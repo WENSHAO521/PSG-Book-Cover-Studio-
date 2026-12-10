@@ -118,7 +118,7 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(profile).toHaveValue('psg-open-v1-fogra51');
       await grid.screenshot({ path: info.outputPath('cmyk-select-' + theme + '-' + width + '.png'), animations: 'disabled' });
     }
-    await profile.selectOption('eci-PSOuncoated_v3_FOGRA52');
-    await expect(profile).toHaveValue('eci-PSOuncoated_v3_FOGRA52');
+    await profile.selectOption('psg-open-v1-fogra52');
+    await expect(profile).toHaveValue('psg-open-v1-fogra52');
   });
 }

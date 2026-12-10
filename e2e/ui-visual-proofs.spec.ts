@@ -16,7 +16,7 @@ for (const theme of ['light', 'dark'] as const) {
       await p.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
       const id = await newBook(p);
       await p.goto('/#/');
-      await expect(p.locator('.library-card, .book-table tbody tr')).toHaveCount(1);
+      await expect(p.locator('.lib-card, .library-card, .book-table tbody tr')).toHaveCount(1);
       const shot = async (name: string) => {
         await p.evaluate(() => document.fonts.ready.then(() => undefined));
         await p.screenshot({ path: info.outputPath(`ui-proof-${theme}-${version}-${name}.png`), animations: 'disabled' });

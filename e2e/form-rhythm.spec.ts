@@ -40,11 +40,26 @@ for (const theme of ['light', 'dark'] as const) {
     const names = ['titleLine1', 'titleConnector', 'titleLine2', 'subtitle', 'pinyin', 'seriesName', 'seriesNo'];
     await expect(group).toBeVisible();
     const form = page.locator('.info-form');
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     for (const width of [960, 480, 320, 240]) {
       await form.evaluate((el, w) => {
         el.style.width = w + 'px';
+        el.style.maxWidth = w + 'px';
         el.style.paddingInline = '12px';
       }, width);
+      // Container-query styles can settle after a resize. Assert the actual
+      // container width and column count before comparing control geometry.
+      await expect.poll(() => form.evaluate(el => Math.round(el.getBoundingClientRect().width)), {
+        message: 'actual editor width ' + width,
+      }).toBe(width);
+      const wide = width >= 480;
+      await expect.poll(() => group.evaluate(el => {
+        const trio = el.querySelector('.field-trio');
+        const pair = el.querySelector('.field-stack');
+        if (!trio || !pair) throw new Error('Missing title form grids');
+        const columns = (grid: Element) => getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length;
+        return [columns(trio), columns(pair)];
+      }), { message: 'title grid column counts at ' + width }).toEqual(wide ? [3, 2] : [1, 1]);
       const boxes = await group.evaluate((el, fields) => {
         return fields.map(name => {
           const control = el.querySelector<HTMLInputElement | HTMLTextAreaElement>('[name="' + name + '"]');
@@ -57,7 +72,7 @@ for (const theme of ['light', 'dark'] as const) {
       if (!first || !connector || !second || !subtitle || !pinyin || !series || !number) {
         throw new Error('Expected all seven book title controls');
       }
-      const same = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(1);
+      const same = (a: number, b: number) => expect(Math.abs(a - b), 'control alignment at editor width ' + width).toBeLessThanOrEqual(1);
       for (const box of [connector, second, series, number]) same(box.height, first.height);
       same(subtitle.x, pinyin.x);
       same(subtitle.width, pinyin.width);
@@ -65,7 +80,7 @@ for (const theme of ['light', 'dark'] as const) {
       same(first.x, subtitle.x);
       expect(pinyin.y).toBeGreaterThan(subtitle.y + subtitle.height);
       expect(series.y).toBeGreaterThan(pinyin.y + pinyin.height);
-      if (width >= 480) {
+      if (wide) {
         same(first.y, connector.y);
         same(first.y, second.y);
         same(first.width, connector.width);
