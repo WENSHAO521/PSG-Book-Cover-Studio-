@@ -1,0 +1,66 @@
+name: Archive corrected PSG joint technical evidence
+on:
+  push:
+    branches:
+      - verify/psg-joint-final-evidence-archive-v1
+permissions:
+  contents: write
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 37ea1e82fb1d3a3d1ff36fbf697b908074d4e99f
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48448551533
+          name: psg-three-package-joint-review-only
+          path: ${{ runner.temp }}/joint
+      - name: Verify and preserve exact corrected reports
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/joint"
+          echo "d03d4d7b5eed4766a81271eb5c6962c24f4ab2a4db45d30eb159a32507d6717b  $d/joint-brotli-evidence.json" | sha256sum -c -
+          echo "43e11dce4e83bb3f758bf6aeefe1b7664621c45734a41f13f2a79dcbe44b663a  $d/joint-distribution-review.json" | sha256sum -c -
+          echo "6be830acd5f6a7cc31f65cca830cba9b1045149dd0a4123a4bac8f5ac09ff407  $d/joint-candidate-product.json" | sha256sum -c -
+          echo "3bb3679d43cef9cfec29db45f3f1d4c94e5bac70a6e6dd0b5f5f8a801cca4c4b  $d/joint-http-notice-review.json" | sha256sum -c -
+          echo "7567312cf1e975092c5842102f2dc6a59a2eb4b6f781564d8098fae94f6086b7  $d/joint-inventory-audit.json" | sha256sum -c -
+          echo "29811d16f7590631eff26cb6cd6af9dc814255b76449e8bbae070fe4f6ee530d  $d/joint-inventory-migration.json" | sha256sum -c -
+          echo "6be830acd5f6a7cc31f65cca830cba9b1045149dd0a4123a4bac8f5ac09ff407  $d/joint-original-product.json" | sha256sum -c -
+          echo "201f46e212366ac90a5ceb1b94bf60e8da3b52d7133604d20e17174ebefbbf89  $d/joint-worker-review.json" | sha256sum -c -
+          echo "dd06ed3ce90cbba0e0e43ea1a104f4177fabbf5f916cf4e8090930f84f02dee6  $d/named-parser-install-review.json" | sha256sum -c -
+          cmp "$d/joint-original-product.json" "$d/joint-candidate-product.json"
+          python3 - "$d" <<'PY'
+          import json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          w=json.loads((p/'joint-worker-review.json').read_bytes())
+          assert w['status']=='self-built-production-worker-proof' and w['releaseReady'] is False
+          assert [w['result'][k]['ok'] for k in ('first','repeat','missing','invalid')]==[True,True,False,False]
+          assert any(r['status']==200 and r['sha256']=='b05d9cb2ad059042d3f371597732124a498a8523ffc18d26e8add249d0fe8c93' and 'application/wasm' in r['mime'] for r in w['wasmResponses'])
+          j=json.loads((p/'joint-distribution-review.json').read_bytes())
+          assert j['technicalChecksPassed'] is False and j['releaseReady'] is False
+          assert len(j['blockers'])==6
+          PY
+          target=docs/third-party-notices/psg-joint-review-48448551533
+          test ! -e "$target"
+          mkdir "$target"
+          cp "$d/joint-brotli-evidence.json" "$target/"
+          cp "$d/joint-distribution-review.json" "$target/"
+          cp "$d/joint-candidate-product.json" "$target/"
+          cp "$d/joint-http-notice-review.json" "$target/"
+          cp "$d/joint-inventory-audit.json" "$target/"
+          cp "$d/joint-inventory-migration.json" "$target/"
+          cp "$d/joint-original-product.json" "$target/"
+          cp "$d/joint-worker-review.json" "$target/"
+          cp "$d/named-parser-install-review.json" "$target/"
+          git add -- "$target"
+          test "$(git diff --cached --name-only | wc -l)" -eq 9
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'docs(compliance): retain corrected three-package joint technical evidence'
+          test "$(git rev-parse HEAD^)" = 37ea1e82fb1d3a3d1ff36fbf697b908074d4e99f
+          git push origin HEAD:refs/heads/feat/licensed-dependency-migration
