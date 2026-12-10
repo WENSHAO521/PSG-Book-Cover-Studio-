@@ -22,6 +22,16 @@ async function fixture(){
   return prepareEpubFontReview(b);
 }
 describe('independent installed Fontsource binding',()=>{
+  it('keeps invalid source candidates in findings, outside eligible source files',()=>{
+    expect(catalog.rejectedFiles.length).toBeGreaterThan(0);
+    expect(catalog.rejectedFiles.some(r=>r.path==='files/chiron-hei-hk-0-wght-italic.woff2')).toBe(true);
+    for(const r of catalog.rejectedFiles){
+      expect(r.deliveryApproved).toBe(false);
+      expect(r.headerHex).not.toBe('774f4632');
+      expect(catalog.packages.find(p=>p.name===r.packageName)?.files.some(f=>f.path===r.path)).toBe(false);
+    }
+    console.log(JSON.stringify({rejected:catalog.rejectedFiles.length,groups:[...new Set(catalog.rejectedFiles.map(r=>r.packageName))],sample:catalog.rejectedFiles.slice(0,2)}));
+  });
   it('matches an actual installed font and original license against the locked package',async()=>{
     const r=bindLocalFontSources(await fixture(),catalog,lock);
     expect(r.rows).toHaveLength(1);
