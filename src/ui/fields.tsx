@@ -1,6 +1,6 @@
 import { QjywMark } from '../template/QjywMark';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, PointerEvent as ReactPointerEvent } from 'react';
 import { useEditor } from './store';
 import { useFrameInput } from './useFrameInput';
 import type { CoverPreviewKey } from './coverPreview';
@@ -193,30 +193,100 @@ export function ColorInput({ label, value, onChange, coverPreview }: { label: st
   );
 }
 
+/** 共用可排序清單：僅手柄啟動拖曳，滑鼠、觸控、鍵盤共用同一移動入口。 */
+export function SortableRows<T>({ id, label, items, itemKey, itemLabel, onMove, onRemove, renderItem, children }: {
+  id: string; label: string; items: readonly T[]; itemKey: (item: T, index: number) => string | number;
+  itemLabel?: (index: number) => string; onMove: (from: number, to: number) => void; onRemove: (index: number) => void;
+  renderItem: (item: T, index: number) => ReactNode; children?: ReactNode;
+}) {
+  const root = useRef<HTMLDivElement>(null);
+  const session = useRef<{ from: number; pointer: number; x: number; y: number; moved: boolean } | null>(null);
+  const [drag, setDrag] = useState<{ from: number; to: number | null } | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const target = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const row = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-sort-row]');
+    if (!row || row.parentElement !== root.current) return null;
+    const index = Number(row.dataset.sortRow);
+    return Number.isInteger(index) && index >= 0 && index < items.length ? index : null;
+  };
+  const clear = () => { session.current = null; setDrag(null); };
+  const reorder = (from: number, to: number, focus = false) => {
+    if (from === to || from < 0 || from >= items.length || to < 0 || to >= items.length) return;
+    onMove(from, to);
+    setAnnouncement(`${itemLabel?.(from) ?? label + ' ' + (from + 1)} 已移至第 ${to + 1} 項`);
+    if (focus) requestAnimationFrame(() => root.current?.querySelector<HTMLButtonElement>(`[data-sort-row="${to}"] > .sort-grip`)?.focus({ preventScroll: true }));
+  };
+  return (
+    <div className="list sortable-list" id={id} ref={root} role="group" aria-label={label}>
+      {items.map((item, i) => {
+        const name = itemLabel?.(i) ?? `${label} ${i + 1}`;
+        const over = drag && drag.to === i && drag.from !== i ? (i < drag.from ? 'before' : 'after') : undefined;
+        return (
+          <div className="list-row sortable-row" key={itemKey(item, i)} data-sort-row={i}
+            data-sort-source={drag?.from === i || undefined} data-sort-over={over}>
+            <button type="button" className="icon-btn sort-grip" disabled={items.length < 2}
+              aria-label={`排序 ${name}`} aria-describedby={`${id}-sort-help`} title="拖曳排序；方向鍵上移／下移"
+              onPointerDown={(e) => {
+                if (!e.isPrimary || e.button !== 0 || session.current) return;
+                e.currentTarget.focus({ preventScroll: true });
+                e.currentTarget.setPointerCapture(e.pointerId);
+                session.current = { from: i, pointer: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+              }}
+              onPointerMove={(e) => {
+                const active = session.current;
+                if (!active || active.pointer !== e.pointerId) return;
+                if (!active.moved && Math.hypot(e.clientX - active.x, e.clientY - active.y) < 5) return;
+                active.moved = true;
+                setDrag({ from: active.from, to: target(e) });
+              }}
+              onPointerUp={(e) => {
+                const active = session.current;
+                if (!active || active.pointer !== e.pointerId) return;
+                const to = target(e);
+                clear();
+                if (active.moved && to !== null) reorder(active.from, to);
+              }}
+              onPointerCancel={clear} onLostPointerCapture={clear}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && session.current) { clear(); return; }
+                const to = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : null;
+                if (to === null) return;
+                e.preventDefault();
+                reorder(i, to, true);
+              }}>
+              <Icon name="grip" />
+            </button>
+            {renderItem(item, i)}
+            <button type="button" className="icon-btn" aria-label={`刪除${name}`} onClick={() => onRemove(i)}><Icon name="remove" /></button>
+          </div>
+        );
+      })}
+      {children}
+      <span className="sort-a11y" id={`${id}-sort-help`}>拖曳手柄調整順序，或聚焦手柄後按方向鍵、Home、End。</span>
+      <span className="sort-a11y" role="status">{announcement}</span>
+    </div>
+  );
+}
+
 /** 可增刪、排序的文字清單（段落、關鍵詞、資訊行）。 */
-export function ListInput({ name, label, items, onChange, addLabel, rows = 3, single, hint }: {
-  name: string; label: string; items: string[]; onChange: (items: string[]) => void; addLabel: string; rows?: number; single?: boolean; hint?: ReactNode;
+export function ListInput({ name, label, items, onChange, onReorder, addLabel, rows = 3, single, hint }: {
+  name: string; label: string; items: string[]; onChange: (items: string[]) => void; onReorder?: (items: string[]) => void; addLabel: string; rows?: number; single?: boolean; hint?: ReactNode;
 }) {
   const onFocus = useFocusSelect(name);
   const update = (i: number, v: string) => onChange(items.map((x, j) => (j === i ? v : x)));
   return (
     <Field name={name} label={label} hint={hint}>
       {(id) => (
-        <div className="list" id={id} role="group" aria-label={label}>
-          {items.map((item, i) => (
-            <div className="list-row" key={i}>
-              {single ? (
-                <input className="input" name={`${name}-${i}`} aria-label={`${label} ${i + 1}`} value={item} onFocus={onFocus} onChange={(e) => update(i, e.target.value)} />
-              ) : (
-                <textarea className="input" name={`${name}-${i}`} aria-label={`${label} ${i + 1}`} rows={rows} value={item} onFocus={onFocus} onChange={(e) => update(i, e.target.value)} />
-              )}
-              <RowActions index={i} count={items.length} label={`${label} ${i + 1}`} onMove={(to) => onChange(move(items, i, to))} onRemove={() => onChange(items.filter((_, j) => j !== i))} />
-            </div>
-          ))}
-          <button type="button" className="btn btn-quiet" onClick={() => onChange([...items, ''])}>
-            {addLabel}
-          </button>
-        </div>
+        <SortableRows id={id} label={label} items={items} itemKey={(_, i) => i}
+          onMove={(from, to) => (onReorder ?? onChange)(move(items, from, to))}
+          onRemove={(i) => onChange(items.filter((_, j) => j !== i))}
+          renderItem={(item, i) => single ? (
+            <input className="input" name={`${name}-${i}`} aria-label={`${label} ${i + 1}`} value={item} onFocus={onFocus} onChange={(e) => update(i, e.target.value)} />
+          ) : (
+            <textarea className="input" name={`${name}-${i}`} aria-label={`${label} ${i + 1}`} rows={rows} value={item} onFocus={onFocus} onChange={(e) => update(i, e.target.value)} />
+          )}>
+          <button type="button" className="btn btn-quiet" onClick={() => onChange([...items, ''])}>{addLabel}</button>
+        </SortableRows>
       )}
     </Field>
   );
