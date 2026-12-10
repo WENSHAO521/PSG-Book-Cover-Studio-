@@ -1758,7 +1758,7 @@ function DesignPanel({ project, interior, volume, ts, part }: { project: Project
           <div className="ui-color-section-head"><span>自訂紙色</span><button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('layout.paperColor', it => { delete it.layout.paperColor; })}>恢復預設</button></div>
           <ColorControl label="自訂紙張底色" value={paperColorOf(l)} onChange={v => set('paperColor', v)} />
         </div>
-        <p className="field-hint">全書各冊共用紙色，與正文主色分開設定。預覽顯示選定紙色；正式交印預設不印紙色，電子版或校樣可在輸出時保留。EPUB 由閱讀器控制底色。</p>
+        <p className="field-hint">全書各冊共用紙色，與正文主色分開設定。預覽顯示選定紙色；PDF 預設保留紙色，可在輸出時取消。EPUB 由閱讀器控制底色。</p>
       </fieldset>
       </>)}
       {part === 'type' && (<>
