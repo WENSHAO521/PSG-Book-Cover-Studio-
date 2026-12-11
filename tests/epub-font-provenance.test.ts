@@ -3,7 +3,6 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {beforeAll,describe,expect,it,vi} from 'vitest';
 import JSZip from 'jszip';
 import {prepareEpubFontReview,auditEpubFontReview} from '../src/interior/epubFontProvenance';
-import {buildFixedEpub,fixedFontResources} from '../src/interior/epubFixed';
 import {buildEpub} from '../src/interior/epub';
 import {createProject} from '../src/core/project';
 import {createChapter,defaultInterior} from '../src/core/interior';
@@ -32,21 +31,17 @@ function bundle():EpubFontBundle{
 }
 // The pin is synthetic test data; bytes and notices are actual installed local resources.
 // Neither fixture certifies actual remote npm version or publication rights.
-async function fixed(b:EpubFontBundle){
-  const r=fixedFontResources(b);
-  return buildFixedEpub({title:'Font audit fixture',identifier:'urn:uuid:00000000-0000-4000-8000-000000000000',language:'zh-Hant',direction:'ltr',width:600,height:800,pages:[{folio:'1',html:'<p>測試</p>'}],toc:[],...r});
-}
 async function reflow(b:EpubFontBundle){
   const p=createProject('sample'),interior=defaultInterior('tc');
   interior.chapters=[createChapter('# 測試\n\n文字。',0)];p.interior=interior;
   return (await buildEpub({project:p,interior,volume:0,collectFonts:async()=>b})).bytes;
 }
 describe('review-only font provenance',()=>{
-  it('matches actual fixed and reflow ZIP font bytes, notices, OPF and CSS',async()=>{
+  it('matches actual reflow ZIP font bytes, notices, OPF and CSS',async()=>{
     const b=bundle(),r=await prepareEpubFontReview(b);
     expect(r.assets).toHaveLength(2);expect(r.notices).toHaveLength(2);
     expect(r.releaseReady).toBe(false);expect(r.distributionApproved).toBe(false);
-    for(const bytes of [await fixed(b),await reflow(b)])expect(await auditEpubFontReview(bytes,r)).toEqual([]);
+    expect(await auditEpubFontReview(await reflow(b),r)).toEqual([]);
   });
   it('rejects a missing association, missing notice and changed pinned source hash',async()=>{
     let b=bundle();delete b.assets[0]!.sources;
@@ -65,13 +60,13 @@ describe('review-only font provenance',()=>{
     await expect(prepareEpubFontReview(b)).rejects.toThrow('duplicate notice');
   });
   it('detects post-packaging missing/swapped notices, substituted fonts, extra fonts and changed CSS/OPF',async()=>{
-    const b=bundle(),r=await prepareEpubFontReview(b),original=await fixed(b);
+    const b=bundle(),r=await prepareEpubFontReview(b),original=await reflow(b);
     const cases:[(z:JSZip)=>void|Promise<void>,RegExp][]=[
       [z=>{z.remove(r.notices[0]!.path)},/notice bytes mismatch/],
       [z=>{z.file(r.notices[0]!.path,b.licenses[1]!.text+'changed')},/notice bytes mismatch/],
       [z=>{z.file(r.assets[0]!.path,b.assets[1]!.bytes)},/Font or notice bytes mismatch/],
       [z=>{z.file('OEBPS/fonts/extra.woff2',b.assets[0]!.bytes)},/Unexpected font/],
-      [async z=>{const p='OEBPS/fixed.css';z.file(p,(await z.file(p)!.async('string')).replace('Noto Serif TC','Other family'))},/Font-face associations changed/],
+      [async z=>{const p='OEBPS/style.css';z.file(p,(await z.file(p)!.async('string')).replace('@font-face{font-family:"Noto Serif TC"','@font-face{font-family:"Other family"'))},/Font-face associations changed/],
       [async z=>{const p='OEBPS/content.opf';z.file(p,(await z.file(p)!.async('string')).replace('media-type="font/woff2"','media-type="application/octet-stream"'))},/Missing or duplicate font manifest/],
     ];
     for(const [change,message] of cases){

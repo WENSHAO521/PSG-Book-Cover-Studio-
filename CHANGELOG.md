@@ -3,6 +3,14 @@
 全景印務 PSG Book Cover Studio. Copyright © 2026 Panorama Scholarly Group Limited.
 Versions follow [Semantic Versioning](https://semver.org/). Dates are UTC.
 
+## Unreleased
+
+### Fixed
+- Reflowable EPUB images: SVG and WebP figures and chapter-opening images are now packaged as high-resolution PNG on a white background (SVG at least 1600 px wide, long edge at most 3200 px). Several reading systems, including web-based readers, showed SVG in `<img>` as a broken image because they serve archive entries without the `image/svg+xml` type; WebP is not a core media type before EPUB 3.3. PNG and JPEG images are packaged as before. A figure that cannot be converted now stops the export with its file name instead of producing a broken image.
+
+### Removed
+- Fixed-layout EPUB (固定版式 EPUB): the 預覽固定版式 and 下載固定版式 EPUB buttons, the page-by-page preview, the packager and its audit, math, CSS and rights modules (`src/interior/epubFixed*.ts`), and the fixed-page font role in the EPUB font collector. The reflowable EPUB, the electronic PDF, print and CMYK output are unchanged. Projects never stored a fixed-layout setting, so saved projects open as before. Use the electronic PDF where the printed page layout must be kept.
+
 ## 2.0.0 — 2026-12-10
 
 First formal release under Panorama Scholarly Group Limited.
