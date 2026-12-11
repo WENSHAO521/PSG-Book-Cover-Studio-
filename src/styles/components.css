@@ -206,7 +206,7 @@ label.field { display: block; }
 /* 情境調整（deliver），須排在下方元件規則之前 */
 .print-package-list .is-warn { color: var(--ui-warning); }
 .dialog-book { width: min(96vw, 90rem); max-width: none; height: min(94vh, 60rem); }
-.cover-browser .tpl-view-switch .chip { min-height: 30px; display: inline-flex; align-items: center; gap: 4px; white-space: normal; }
+.cover-browser .tpl-view-switch .chip { min-height: max(30px, var(--ui-hit-min)); display: inline-flex; align-items: center; gap: 4px; white-space: normal; }
 /* 情境調整（cover），須排在下方元件規則之前 */
 .es-saveas .input { flex: 1; min-width: 0; }
 /* 情境調整（cover），須排在下方元件規則之前 */
@@ -487,7 +487,7 @@ select:is(.input, .vol-select, .ms-role, .select, .chip):disabled { cursor: not-
 :is(.seg > button, .segmented .segment, .seg-item):active:not(:disabled):not([aria-disabled="true"]) { background: var(--ui-selection-pressed); color: var(--ui-on-selected); box-shadow: none; }
 :is(.seg > button, .segmented .segment, .seg-item):focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: 1px; }
 :is(.seg > button, .segmented .segment, .seg-item):is(:disabled, [aria-disabled="true"]) { opacity: .45; cursor: not-allowed; }
-.seg.pv-view > button { min-height: 28px; }
+.seg.pv-view > button { min-height: max(28px, var(--ui-hit-min)); }
 .dialog-body > .segmented .segment { min-height: var(--ui-control-height); }
 .mode[aria-checked="true"] { box-shadow: none; background: var(--ui-selected); color: var(--ui-on-selected); border-color: var(--ui-selected-border); font-weight: 500; }
 .chip { min-height: 30px; padding: 0 12px; border: 1px solid transparent; border-radius: 999px; background: var(--ui-track); color: var(--color-ink-2); font: 400 var(--text-xs)/1 var(--font-body); cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }

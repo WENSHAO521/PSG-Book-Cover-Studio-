@@ -291,7 +291,7 @@
   .tpl-filter .input, .tpl-filters > .input { min-height: var(--ui-touch-target); min-width: 0; width: 100%; }
 }
 .cover-browser .dialog-body { gap: var(--space-sm); height: min(60rem, calc(100dvh - 48px)); max-height: none; align-content: start; overflow-y: auto; scrollbar-gutter: stable; }
-.cover-browser .tpl-cats .chip { min-height: 30px; display: inline-flex; align-items: center; gap: 4px; white-space: normal; }
+.cover-browser .tpl-cats .chip { min-height: max(30px, var(--ui-hit-min)); display: inline-flex; align-items: center; gap: 4px; white-space: normal; }
 .tpl-current-info .note { margin: 0; }
 .tpl-browser .tpl-cell-meta { overflow-wrap: anywhere; }
 .cover-browser .tpl-cell-meta { min-height: 0; margin: 0; padding: 2px 12px 0; font-size: var(--ui-text-xs); line-height: 1.5; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
