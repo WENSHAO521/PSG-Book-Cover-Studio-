@@ -16,11 +16,9 @@ export interface MockupOptions {
   scene: MockupScene;
   paper: MockupPaper;
   backdrop: MockupBackdrop;
-  /** 光源方向（同特殊工藝的光源）：0 = 正上、90 = 右、270 = 左 */
-  lightAngle: number;
 }
 
-export const DEFAULT_MOCKUP: MockupOptions = { scene: 'standing', paper: 'matte', backdrop: 'light', lightAngle: 315 };
+export const DEFAULT_MOCKUP: MockupOptions = { scene: 'standing', paper: 'matte', backdrop: 'light' };
 
 export const MOCKUP_SCENES: { id: MockupScene; label: string }[] = [
   { id: 'standing', label: '立放' },
@@ -116,39 +114,79 @@ export interface Camera {
   rotate: ((p: Vec3) => Vec3)[];
   /** 相機到場景中心的距離（毫米）；越遠透視越弱 */
   distance: number;
-  /** 地面高度（場景座標 y，毫米），畫陰影用 */
-  floor: number;
+}
+
+/** 攝影棚燈光（相機座標，毫米）：主燈在封面一側的右上前方，補光在左側較弱。 */
+export interface Lights {
+  key: Vec3;
+  fill: Vec3;
+  /** 反光（柔光箱在封面上的倒影）最亮的反射方向（相機座標，單位向量） */
+  sheen: Vec3;
 }
 
 export interface ScenePlan {
   books: Placement[];
   camera: Camera;
+  /** 地面高度（場景座標 y，毫米）：最低那本書的最低點 */
+  floorY: number;
+  lights: Lights;
 }
 
 const apply = (fns: ((p: Vec3) => Vec3)[], p: Vec3) => fns.reduce((q, f) => f(q), p);
 
-/** 場景配置。疊放的三本書稍微錯開，看起來像實際堆起來的書。 */
+/** 書本自身座標 → 場景座標（尚未套相機）。 */
+export const toWorld = (p: Vec3, place: Placement): Vec3 => add(apply(place.rotate, p), place.offset);
+
+/** 書本的八個角（書本自身座標）。 */
+export const bookCorners = (b: BookBox): Vec3[] => {
+  const x = b.w / 2, y = b.h / 2, z = b.t / 2;
+  return [[-x, -y, -z], [x, -y, -z], [x, -y, z], [-x, -y, z], [-x, y, -z], [x, y, -z], [x, y, z], [-x, y, z]];
+};
+
+/**
+ * 場景配置。
+ * 立放：書稍微向後倚、斜轉約 40°，同時看到封面與書脊；疊放：三本錯位與角度各不相同；正面：略側。
+ * 主燈都在封面那一側，所以書脊會比封面暗一點，像實拍時的側光。
+ */
 export function planScene(scene: MockupScene, b: BookBox): ScenePlan {
   const big = Math.max(b.w, b.h);
+  let books: Placement[];
+  let camera: Camera;
   if (scene === 'stack') {
-    // 平放：封面朝上、書脊朝向觀看者、書頭朝左；由下往上三本
-    const lay = (dx: number, yaw: number, i: number): Placement => ({
+    // 平放：封面朝上、書脊朝向觀看者、書頭朝左；由下往上三本，錯位與轉角都不一樣
+    const lay = (dx: number, dz: number, yaw: number, i: number): Placement => ({
       rotate: [rotX(-90), rotY(90 + yaw)],
-      offset: [dx, -b.t * 1.5 + b.t * (i + 0.5), 0],
+      offset: [dx, b.t * (i + 0.5), dz],
     });
-    const books = [lay(-0.04 * b.h, -1.2, 0), lay(0.03 * b.h, 1.6, 1), lay(-0.01 * b.h, -0.6, 2)];
-    return { books, camera: { rotate: [rotY(-24), rotX(24)], distance: big * 4.2, floor: -b.t * 1.5 } };
+    books = [lay(-0.045 * b.h, 0.01 * b.w, -2.4, 0), lay(0.03 * b.h, -0.035 * b.w, 3.6, 1), lay(-0.012 * b.h, 0.03 * b.w, -7.5, 2)];
+    camera = { rotate: [rotY(-24), rotX(24)], distance: big * 4.2 };
+  } else if (scene === 'front') {
+    books = [{ rotate: [rotY(12)], offset: [0, 0, 0] }];
+    camera = { rotate: [rotX(4)], distance: big * 7 };
+  } else {
+    // 立放：向後倚 5°、轉 40°；相機從稍高處往下看，看得到書頭的書口
+    books = [{ rotate: [rotX(-5), rotY(40)], offset: [0, 0, 0] }];
+    camera = { rotate: [rotX(16)], distance: big * 3.6 };
   }
-  if (scene === 'front') {
-    return { books: [{ rotate: [rotY(9)], offset: [0, 0, 0] }], camera: { rotate: [rotX(3)], distance: big * 7, floor: -b.h / 2 } };
-  }
-  // 立放：書脊轉向觀看者，相機稍高，看得到書頭
-  return { books: [{ rotate: [rotY(32)], offset: [0, 0, 0] }], camera: { rotate: [rotX(9)], distance: big * 3.6, floor: -b.h / 2 } };
+  const floorY = Math.min(...books.flatMap((p) => bookCorners(b).map((c) => toWorld(c, p)[1])));
+  // 倒影最亮處落在最上面那本書封面的左上方
+  const top = books[books.length - 1]!;
+  const p = toCamera([-b.w * 0.18, b.h * 0.22, b.t / 2], top, camera);
+  const n = norm(rotateOnly(camera.rotate, rotateOnly(top.rotate, [0, 0, 1])));
+  const lights: Lights = { key: [big * 1.0, big * 2.1, big * 1.3], fill: [-big * 1.6, big * 0.35, big * 0.9], sheen: reflectView(p, n, camera) };
+  return { books, camera, floorY, lights };
+}
+
+/** 視線在表面上的反射方向（相機座標）：從點 p 看向相機的方向，對法線 n 鏡射。 */
+export function reflectView(p: Vec3, n: Vec3, cam: Camera): Vec3 {
+  const v = norm(sub([0, 0, cam.distance], p));
+  const k = 2 * dot(n, v);
+  return norm([k * n[0] - v[0], k * n[1] - v[1], k * n[2] - v[2]]);
 }
 
 /** 書本自身座標 → 相機座標（尚未透視）。 */
 export function toCamera(p: Vec3, place: Placement, cam: Camera): Vec3 {
-  return apply(cam.rotate, add(apply(place.rotate, p), place.offset));
+  return apply(cam.rotate, toWorld(p, place));
 }
 
 /** 透視投影到畫面（毫米，y 向下）。 */
@@ -168,15 +206,80 @@ export function placeFace(f: Face, place: Placement, cam: Camera) {
   return { id: f.id, corners, normal, center, visible };
 }
 
-/** 光源方向（相機座標）：沿用特殊工藝的光源角度，再從前上方照來。 */
-export function lightVector(angle: number): Vec3 {
-  const a = rad(angle);
-  return norm([Math.sin(a) * 0.45, Math.cos(a) * 0.45 + 0.3, 1]);
+/** 地面在相機座標的平面：法線 n，n·p = d。 */
+export const floorPlane = (plan: ScenePlan) => ({ n: norm(rotateOnly(plan.camera.rotate, [0, 1, 0])), d: plan.floorY });
+
+/** 表面質感：反光強度與集中程度。亮面覆膜反光強而集中，霧面寬而淡，書口幾乎不反光。 */
+export interface Finish {
+  /** 反光最強時加多少亮度 */
+  ks: number;
+  /** 反射方向與主燈方向的餘弦：低於 lo 不反光，高於 hi 反光最強；範圍越窄光帶越銳利 */
+  lo: number;
+  hi: number;
+}
+export const PAPER_FINISH: Record<MockupPaper, Finish> = {
+  gloss: { ks: 0.24, lo: 0.975, hi: 0.9995 },
+  matte: { ks: 0.09, lo: 0.9, hi: 1 },
+  linen: { ks: 0.04, lo: 0.88, hi: 1 },
+  kraft: { ks: 0.03, lo: 0.88, hi: 1 },
+};
+export const EDGE_FINISH: Finish = { ks: 0, lo: 0, hi: 1 };
+
+/**
+ * 某一點的受光（相機座標）：環境光＋主燈（點光源，距離越遠越暗）＋補光，再加反光。
+ * 回傳 1 約為正常亮度，小於 1 變暗，大於 1 為高光。floorH 是此點離地面的高度（毫米），貼近地面時略暗（接觸處的環境遮蔽）。
+ */
+export function lightAt(p: Vec3, n: Vec3, plan: ScenePlan, finish: Finish, floorH = Infinity, aoMm = 10): number {
+  const { key, fill } = plan.lights;
+  const toKey = sub(key, p);
+  const l = norm(toKey);
+  const att = Math.min(1.25, (Math.hypot(...key) / Math.hypot(...toKey)) ** 2);
+  const nl = dot(n, l);
+  const diff = Math.max(0, nl) * att;
+  const df = Math.max(0, dot(n, norm(sub(fill, p))));
+  // 反光：視線經表面反射的方向越接近柔光箱的倒影方向越亮；透視下平面各點的反射方向不同，形成一片柔和的亮區
+  const facing = dot(n, sub([0, 0, plan.camera.distance], p)) > 0;
+  const t = Math.min(1, Math.max(0, (dot(reflectView(p, n, plan.camera), plan.lights.sheen) - finish.lo) / (finish.hi - finish.lo)));
+  const spec = facing ? finish.ks * t * t * (3 - 2 * t) : 0;
+  const ao = Number.isFinite(floorH) ? 0.22 * Math.exp(-Math.max(0, floorH) / aoMm) : 0;
+  return 0.56 + 0.5 * diff + 0.12 * df + spec - ao;
 }
 
-/** 面的明暗：0.66（背光）到 1（正對光源）。 */
-export function shade(normal: Vec3, light: Vec3): number {
-  return 0.66 + 0.34 * Math.max(0, dot(normal, light));
+/** 受光值轉成疊在面上的顏色與不透明度：暗處疊半透明黑，高光疊半透明白。 */
+export function lightOverlay(I: number): [number, number] {
+  return I < 1 ? [0, Math.min(0.6, (1 - I) * 0.85)] : [255, Math.min(0.32, (I - 1) * 0.8)];
+}
+
+/** 投到地面（或另一個平面）的影子：沿主燈方向把每個點投到平面上（相機座標）。主燈不在該點上方時略過。 */
+export function castShadow(points: Vec3[], plan: ScenePlan, plane = floorPlane(plan)): Vec3[] {
+  const { n, d } = plane;
+  const L = plan.lights.key;
+  const out: Vec3[] = [];
+  for (const p of points) {
+    const dir = sub(p, L);
+    const den = dot(n, dir);
+    if (den >= -1e-9) continue;
+    const t = (d - dot(n, L)) / den;
+    out.push(add(L, [dir[0] * t, dir[1] * t, dir[2] * t]));
+  }
+  return out;
+}
+
+/** 二維凸包（單調鏈）。 */
+export function hull(pts: Vec2[]): Vec2[] {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (p.length < 3) return p;
+  const cross = (o: Vec2, a: Vec2, b: Vec2) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const chain = (src: Vec2[]) => {
+    const out: Vec2[] = [];
+    for (const q of src) {
+      while (out.length >= 2 && cross(out[out.length - 2]!, out[out.length - 1]!, q) <= 0) out.pop();
+      out.push(q);
+    }
+    return out;
+  };
+  const lower = chain(p), upper = chain([...p].reverse());
+  return lower.slice(0, -1).concat(upper.slice(0, -1));
 }
 
 /**
@@ -201,42 +304,44 @@ const lerp3 = (a: Vec3, b: Vec3, t: number): Vec3 => [a[0] + (b[0] - a[0]) * t, 
 type Ctx = CanvasRenderingContext2D;
 
 /**
- * 把一張貼圖依透視貼到一個四邊形面上：在面上切成格子，每格兩個三角形各自做仿射對應，
- * 格子越密越接近真實透視。相鄰三角形外擴半個像素，避免接縫透出底色。
+ * 把一張貼圖依透視貼到一個四邊形面上：在面上切成格子，每格以仿射對應近似透視，格子越密越接近真實透視。
+ * 格數依面在畫面上的大小決定（約每 28 像素一格），很窄的面（書脊、書口）不會切出細於一像素的格子；
+ * 每格往外擴半個像素，相鄰格子重疊，接縫不會透出底色或留下細線。
  */
-export function drawTexturedFace(ctx: Ctx, img: CanvasImageSource & { width: number; height: number }, corners: [Vec3, Vec3, Vec3, Vec3], toScreen: (p: Vec3) => Vec2, n = 16) {
+export function drawTexturedFace(ctx: Ctx, img: CanvasImageSource & { width: number; height: number }, corners: [Vec3, Vec3, Vec3, Vec3], toScreen: (p: Vec3) => Vec2, maxCells = 16) {
   const [tl, tr, br, bl] = corners;
   const W = img.width, H = img.height;
+  const len = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const [s0, s1, s2, s3] = [tl, tr, br, bl].map(toScreen) as [Vec2, Vec2, Vec2, Vec2];
+  const nu = Math.max(1, Math.min(maxCells, Math.ceil(Math.max(len(s0, s1), len(s3, s2)) / 28)));
+  const nv = Math.max(1, Math.min(maxCells, Math.ceil(Math.max(len(s0, s3), len(s1, s2)) / 28)));
   const grid: Vec2[][] = [];
-  for (let j = 0; j <= n; j++) {
+  for (let j = 0; j <= nv; j++) {
     const row: Vec2[] = [];
-    const L = lerp3(tl, bl, j / n), R = lerp3(tr, br, j / n);
-    for (let i = 0; i <= n; i++) row.push(toScreen(lerp3(L, R, i / n)));
+    const L = lerp3(tl, bl, j / nv), R = lerp3(tr, br, j / nv);
+    for (let i = 0; i <= nu; i++) row.push(toScreen(lerp3(L, R, i / nu)));
     grid.push(row);
   }
-  const tri = (s: [Vec2, Vec2, Vec2], d: [Vec2, Vec2, Vec2]) => {
-    const m = affine(s, d);
-    if (!m) return;
-    const cx = (d[0][0] + d[1][0] + d[2][0]) / 3, cy = (d[0][1] + d[1][1] + d[2][1]) / 3;
-    const grow = (p: Vec2): Vec2 => { const dx = p[0] - cx, dy = p[1] - cy, l = Math.hypot(dx, dy) || 1; return [p[0] + (dx / l) * 0.6, p[1] + (dy / l) * 0.6]; };
-    ctx.save();
-    ctx.beginPath();
-    const g = d.map(grow);
-    ctx.moveTo(g[0]![0], g[0]![1]);
-    ctx.lineTo(g[1]![0], g[1]![1]);
-    ctx.lineTo(g[2]![0], g[2]![1]);
-    ctx.closePath();
-    ctx.clip();
-    ctx.transform(...m);
-    ctx.drawImage(img, 0, 0);
-    ctx.restore();
-  };
-  for (let j = 0; j < n; j++) {
-    for (let i = 0; i < n; i++) {
-      const u0 = (i / n) * W, u1 = ((i + 1) / n) * W, v0 = (j / n) * H, v1 = ((j + 1) / n) * H;
-      const p00 = grid[j]![i]!, p10 = grid[j]![i + 1]!, p11 = grid[j + 1]![i + 1]!, p01 = grid[j + 1]![i]!;
-      tri([[u0, v0], [u1, v0], [u1, v1]], [p00, p10, p11]);
-      tri([[u0, v0], [u1, v1], [u0, v1]], [p00, p11, p01]);
+  for (let j = 0; j < nv; j++) {
+    for (let i = 0; i < nu; i++) {
+      const u0 = (i / nu) * W, u1 = ((i + 1) / nu) * W, v0 = (j / nv) * H, v1 = ((j + 1) / nv) * H;
+      const q: Vec2[] = [grid[j]![i]!, grid[j]![i + 1]!, grid[j + 1]![i + 1]!, grid[j + 1]![i]!];
+      // 仿射由三個角決定；第四個角的透視誤差在小格子裡不到一像素
+      const m = affine([[u0, v0], [u1, v0], [u0, v1]], [q[0]!, q[1]!, q[3]!]);
+      if (!m) continue;
+      const cx = q.reduce((a2, p) => a2 + p[0], 0) / 4, cy = q.reduce((a2, p) => a2 + p[1], 0) / 4;
+      ctx.save();
+      ctx.beginPath();
+      q.forEach((p, k) => {
+        const dx = p[0] - cx, dy = p[1] - cy, l = Math.hypot(dx, dy) || 1;
+        const x = p[0] + Math.sign(dx) * 0.5 + (dx / l) * 0.2, y = p[1] + Math.sign(dy) * 0.5 + (dy / l) * 0.2;
+        if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      });
+      ctx.closePath();
+      ctx.clip();
+      ctx.transform(...m);
+      ctx.drawImage(img, 0, 0);
+      ctx.restore();
     }
   }
 }
@@ -262,38 +367,58 @@ export function rng(seed: number) {
 type MakeCanvas = (w: number, h: number) => HTMLCanvasElement;
 const defaultCanvas: MakeCanvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
-/** 紙張質感的拼貼圖（灰階，以「色彩增值」疊在封面上）。全部以程式產生。 */
+/** 可無縫拼接的平滑雜訊（cells × cells 個格點，雙線性插值），值在 0 到 1。 */
+function tileNoise(size: number, cells: number, r: () => number): Float32Array {
+  const g = Array.from({ length: cells * cells }, () => r());
+  const at = (i: number, j: number) => g[((j + cells) % cells) * cells + ((i + cells) % cells)]!;
+  const out = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    const fy = (y / size) * cells, j = Math.floor(fy), ty = fy - j, sy = ty * ty * (3 - 2 * ty);
+    for (let x = 0; x < size; x++) {
+      const fx = (x / size) * cells, i = Math.floor(fx), tx = fx - i, sx = tx * tx * (3 - 2 * tx);
+      const a = at(i, j) + (at(i + 1, j) - at(i, j)) * sx;
+      const b = at(i, j + 1) + (at(i + 1, j + 1) - at(i, j + 1)) * sx;
+      out[y * size + x] = a + (b - a) * sy;
+    }
+  }
+  return out;
+}
+
+/**
+ * 紙張質感的拼貼圖（灰階，以「色彩增值」疊在封面上），可無縫拼接。全部以程式產生。
+ * 大塊的淡斑（紙漿雲紋）＋細紋理＋極細的顆粒；布紋加經緯紗線，牛皮紋加纖維。
+ */
 export function paperTile(paper: MockupPaper, make: MakeCanvas = defaultCanvas): HTMLCanvasElement {
   const S = 256;
   const c = make(S, S);
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, S, S);
-  const r = rng(paper === 'linen' ? 11 : paper === 'kraft' ? 23 : 5);
-  const img = ctx.getImageData(0, 0, S, S);
-  const amp = paper === 'gloss' ? 6 : paper === 'matte' ? 12 : paper === 'linen' ? 16 : 22;
-  for (let i = 0; i < img.data.length; i += 4) {
-    const v = 255 - r() * amp;
-    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+  const r = rng(paper === 'linen' ? 11 : paper === 'kraft' ? 23 : paper === 'gloss' ? 3 : 5);
+  const cloud = tileNoise(S, 4, r), mid = tileNoise(S, 24, r), fine = tileNoise(S, 96, r);
+  const [a1, a2, a3] = paper === 'gloss' ? [3, 1.5, 2] : paper === 'matte' ? [4, 2.5, 4] : paper === 'linen' ? [6, 6, 6] : [12, 9, 8];
+  const img = ctx.createImageData(S, S);
+  for (let i = 0; i < S * S; i++) {
+    const v = 255 - cloud[i]! * a1 - mid[i]! * a2 - fine[i]! * a3;
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v;
+    img.data[i * 4 + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
   if (paper === 'linen') {
     // 經緯交織：細的水平與垂直紗線，粗細與深淺不一
     for (let k = 0; k < 2; k++) {
       for (let p = 0; p < S; p += 2) {
-        ctx.globalAlpha = 0.05 + r() * 0.09;
+        ctx.globalAlpha = 0.04 + r() * 0.07;
         ctx.fillStyle = '#5a5a5a';
         if (k === 0) ctx.fillRect(0, p + r(), S, 0.8 + r() * 0.6);
         else ctx.fillRect(p + r(), 0, 0.8 + r() * 0.6, S);
       }
     }
   } else if (paper === 'kraft') {
-    // 纖維：短而彎的細線
+    // 纖維：短而彎的細線（畫在拼貼範圍內，避免拼接處斷開）
     ctx.strokeStyle = '#4a4a4a';
     for (let k = 0; k < 520; k++) {
-      ctx.globalAlpha = 0.04 + r() * 0.1;
+      ctx.globalAlpha = 0.04 + r() * 0.09;
       ctx.lineWidth = 0.4 + r() * 0.7;
-      const x = r() * S, y = r() * S, a = r() * Math.PI, l = 3 + r() * 12;
+      const l = 3 + r() * 12, x = l + r() * (S - 2 * l), y = l + r() * (S - 2 * l), a = r() * Math.PI;
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + (r() - 0.5) * 3, y + Math.sin(a) * l * 0.5 + (r() - 0.5) * 3, x + Math.cos(a) * l, y + Math.sin(a) * l);
@@ -304,9 +429,11 @@ export function paperTile(paper: MockupPaper, make: MakeCanvas = defaultCanvas):
   return c;
 }
 
-/** 書口（書頁的側面）：書芯的紙層細線，外圍是封面或書殼的厚度。 */
-export function edgeTexture(lenMm: number, thickMm: number, b: BookBox, coverColor: string, pxPerMm: number, linesAlongLength: boolean, make: MakeCanvas = defaultCanvas): HTMLCanvasElement {
-  // linesAlongLength：紙層沿著長邊（u 方向）延伸；畫布 u = 長、v = 厚
+/**
+ * 書口（書頁的側面）：一張張紙疊出的細線，深淺不一；靠近封面處略暗（紙頁之間的陰影），
+ * 外圍是封面或書殼的厚度（封面材料的顏色）。貼圖 u = 長邊、v = 厚度。
+ */
+export function edgeTexture(lenMm: number, thickMm: number, b: BookBox, coverColor: string, pxPerMm: number, make: MakeCanvas = defaultCanvas): HTMLCanvasElement {
   const w = Math.max(2, Math.round(lenMm * pxPerMm)), h = Math.max(2, Math.round(thickMm * pxPerMm));
   const c = make(w, h);
   const ctx = c.getContext('2d')!;
@@ -315,22 +442,33 @@ export function edgeTexture(lenMm: number, thickMm: number, b: BookBox, coverCol
   const bd = Math.max(1, b.board * pxPerMm), sq = b.square * pxPerMm;
   const x0 = sq, x1 = w - sq, y0 = bd, y1 = h - bd;
   if (x1 > x0 && y1 > y0) {
-    const g = ctx.createLinearGradient(0, y0, 0, y1);
-    g.addColorStop(0, '#ece7dc');
-    g.addColorStop(0.5, '#f7f4ee');
-    g.addColorStop(1, '#e8e2d6');
-    ctx.fillStyle = g;
+    ctx.fillStyle = '#f3efe6';
     ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
     const r = rng(7);
-    ctx.fillStyle = '#9b9384';
-    const step = Math.max(1.2, pxPerMm * 0.18);
-    for (let y = y0 + step; y < y1; y += step * (0.7 + r() * 0.6)) {
-      ctx.globalAlpha = 0.06 + r() * 0.1;
-      ctx.fillRect(x0, y, x1 - x0, 0.6);
+    // 紙層：約每 0.12 mm 一張，深淺隨機；偶爾一條稍亮的紙邊
+    const step = Math.max(0.9, pxPerMm * 0.12);
+    for (let y = y0; y < y1; y += step * (0.75 + r() * 0.5)) {
+      const k = r();
+      ctx.globalAlpha = k < 0.12 ? 0.35 : 0.05 + r() * 0.13;
+      ctx.fillStyle = k < 0.12 ? '#ffffff' : '#7d7465';
+      ctx.fillRect(x0, y, x1 - x0, Math.max(0.5, step * 0.45));
+    }
+    // 沿長邊的細微起伏（紙張裁切的不平整）
+    for (let x = x0; x < x1; x += 2 + r() * 6) {
+      ctx.globalAlpha = 0.015 + r() * 0.025;
+      ctx.fillStyle = r() < 0.5 ? '#000000' : '#ffffff';
+      ctx.fillRect(x, y0, 1 + r() * 2, y1 - y0);
     }
     ctx.globalAlpha = 1;
+    // 靠近封面的兩側稍暗
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, 'rgba(60,50,35,0.22)');
+    g.addColorStop(0.12, 'rgba(60,50,35,0)');
+    g.addColorStop(0.88, 'rgba(60,50,35,0)');
+    g.addColorStop(1, 'rgba(60,50,35,0.22)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
   }
-  void linesAlongLength;
   return c;
 }
 
@@ -359,27 +497,88 @@ export function texturedFace(src: HTMLCanvasElement, paper: MockupPaper, pxPerMm
   const c = make(src.width, src.height);
   const ctx = c.getContext('2d')!;
   ctx.drawImage(src, 0, 0);
+  // 拼貼的實際大小：布紋與牛皮紋約 14 mm 一格，霧面與光面約 18 mm（大塊雲紋不至於重複得太明顯）。
+  // 先把拼貼縮放成整數像素再逐格畫上，不依賴瀏覽器的圖樣縮放，接縫處不會出現細線。
+  const T = Math.max(8, Math.round((paper === 'linen' || paper === 'kraft' ? 14 : 18) * pxPerMm));
   const tile = paperTile(paper, make);
-  const pat = ctx.createPattern(tile, 'repeat');
-  if (pat) {
-    // 拼貼的實際大小：布紋與牛皮紋約 14 mm 一格，霧面與光面更細
-    const mm = paper === 'linen' || paper === 'kraft' ? 14 : 9;
-    pat.setTransform(new DOMMatrix().scale((mm * pxPerMm) / 256));
-    ctx.globalCompositeOperation = 'multiply';
-    ctx.globalAlpha = paper === 'gloss' ? 0.5 : 0.85;
-    ctx.fillStyle = pat;
-    ctx.fillRect(0, 0, c.width, c.height);
-  }
-  ctx.globalAlpha = 1;
+  const scaled = make(T, T);
+  const sctx = scaled.getContext('2d')!;
+  sctx.imageSmoothingEnabled = true;
+  sctx.imageSmoothingQuality = 'high';
+  sctx.drawImage(tile, 0, 0, T, T);
+  ctx.globalCompositeOperation = 'multiply';
+  for (let y = 0; y < c.height; y += T) for (let x = 0; x < c.width; x += T) ctx.drawImage(scaled, x, y);
   ctx.globalCompositeOperation = 'source-over';
   return c;
 }
 
-const BACKDROPS: Record<MockupBackdrop, { top: string; bottom: string; floor: number; shadow: number; label: string }> = {
-  light: { top: '#f2f2f2', bottom: '#b9b9b9', floor: 0.62, shadow: 0.5, label: 'rgba(60,60,60,.7)' },
-  dark: { top: '#3d3d3d', bottom: '#141414', floor: 0.6, shadow: 0.75, label: 'rgba(230,230,230,.7)' },
-  white: { top: '#ffffff', bottom: '#ffffff', floor: 0.6, shadow: 0.28, label: 'rgba(60,60,60,.7)' },
+const BACKDROPS: Record<MockupBackdrop, { top: string; bottom: string; glow: string; shadow: number; label: string }> = {
+  light: { top: '#ededeb', bottom: '#c4c3c0', glow: 'rgba(255,255,255,0.6)', shadow: 0.55, label: 'rgba(60,60,60,.7)' },
+  dark: { top: '#3a3a3a', bottom: '#151515', glow: 'rgba(255,255,255,0.12)', shadow: 0.8, label: 'rgba(230,230,230,.7)' },
+  white: { top: '#ffffff', bottom: '#f4f4f4', glow: 'rgba(255,255,255,0)', shadow: 0.35, label: 'rgba(60,60,60,.7)' },
 };
+
+/** 畫一個模糊的多邊形（用陰影的模糊，各瀏覽器都支援）：形狀本身畫在畫面外，只留下它的影子。 */
+function blurredPolygon(ctx: Ctx, pts: Vec2[], color: string, blur: number) {
+  if (pts.length < 3) return;
+  const off = 100000;
+  ctx.save();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = Math.max(0, blur);
+  ctx.shadowOffsetX = off;
+  ctx.fillStyle = '#000';
+  polygon(ctx, pts.map((p) => [p[0] - off, p[1]]));
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * 貼圖比面在畫面上的大小大很多時（例如很窄的書脊、平放時被壓扁的封面），先逐次減半縮小再貼，
+ * 避免直接大幅縮小造成的摩爾紋與鋸齒線。
+ */
+export function fitTexture(img: HTMLCanvasElement, quad: [Vec2, Vec2, Vec2, Vec2], make: MakeCanvas = defaultCanvas): HTMLCanvasElement {
+  const len = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const [tl, tr, br, bl] = quad;
+  const needW = Math.max(2, Math.ceil(Math.max(len(tl, tr), len(bl, br)) * 1.5));
+  const needH = Math.max(2, Math.ceil(Math.max(len(tl, bl), len(tr, br)) * 1.5));
+  let cur = img;
+  while (cur.width > needW * 2 || cur.height > needH * 2) {
+    const w = cur.width > needW * 2 ? Math.ceil(cur.width / 2) : cur.width;
+    const h = cur.height > needH * 2 ? Math.ceil(cur.height / 2) : cur.height;
+    const next = make(w, h);
+    const nctx = next.getContext('2d')!;
+    nctx.imageSmoothingEnabled = true;
+    nctx.imageSmoothingQuality = 'high';
+    nctx.drawImage(cur, 0, 0, w, h);
+    if (cur !== img) cur.width = cur.height = 0;
+    cur = next;
+  }
+  return cur;
+}
+
+/**
+ * 一個面的光影貼圖：在面上取 G × G 個點算受光，暗處黑、亮處白，以半透明疊上去；
+ * 貼圖縮放時平滑內插，看起來就是連續的明暗變化。
+ */
+function lightTexture(corners: [Vec3, Vec3, Vec3, Vec3], normal: Vec3, plan: ScenePlan, finish: Finish, aoMm: number, make: MakeCanvas, G = 24): HTMLCanvasElement {
+  const c = make(G, G);
+  const ctx = c.getContext('2d')!;
+  const img = ctx.createImageData(G, G);
+  const [tl, tr, br, bl] = corners;
+  const { n: fn, d } = floorPlane(plan);
+  for (let j = 0; j < G; j++) {
+    const L = lerp3(tl, bl, (j + 0.5) / G), R = lerp3(tr, br, (j + 0.5) / G);
+    for (let i = 0; i < G; i++) {
+      const p = lerp3(L, R, (i + 0.5) / G);
+      const [v, a] = lightOverlay(lightAt(p, normal, plan, finish, dot(fn, p) - d, aoMm));
+      const k = (j * G + i) * 4;
+      img.data[k] = img.data[k + 1] = img.data[k + 2] = v;
+      img.data[k + 3] = Math.round(a * 255);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
 
 /**
  * 畫出整張成品樣張。width × height 為輸出像素。回傳每本書在畫面上的外框（測試與除錯用）。
@@ -387,114 +586,110 @@ const BACKDROPS: Record<MockupBackdrop, { top: string; bottom: string; floor: nu
 export function drawMockup(ctx: Ctx, width: number, height: number, faces: MockupFaces, box: BookBox, opt: MockupOptions, make: MakeCanvas = defaultCanvas) {
   const plan = planScene(opt.scene, box);
   const cam = plan.camera;
-  const light = lightVector(opt.lightAngle);
-  // 先求所有角點的投影範圍，再把整個場景縮放置中
-  const all: Vec2[] = [];
-  for (const place of plan.books) for (const f of bookFaces(box)) for (const c of f.corners) all.push(project(toCamera(c, place, cam), cam));
-  const minX = Math.min(...all.map((p) => p[0])), maxX = Math.max(...all.map((p) => p[0]));
-  const minY = Math.min(...all.map((p) => p[1])), maxY = Math.max(...all.map((p) => p[1]));
-  const margin = opt.scene === 'front' ? 0.16 : 0.13;
+  const corners = plan.books.map((place) => bookCorners(box).map((c) => toCamera(c, place, cam)));
+  const shadowPts = castShadow(corners.flat(), plan);
+  // 求書本與影子的投影範圍，把整個場景縮放置中，四周留白（影子邊緣很淡，只算一部分）
+  const bookPts = corners.flat().map((p) => project(p, cam));
+  const shadowCenter = (() => { const all = corners.flat(); const c = all.reduce((a, p) => add(a, p), [0, 0, 0] as Vec3); return project([c[0] / all.length, c[1] / all.length, c[2] / all.length], cam); })();
+  const shadowFit = shadowPts.map((p) => project(p, cam)).map((q): Vec2 => [shadowCenter[0] + (q[0] - shadowCenter[0]) * 0.6, shadowCenter[1] + (q[1] - shadowCenter[1]) * 0.6]);
+  const fit = [...bookPts, ...shadowFit];
+  const minX = Math.min(...fit.map((p) => p[0])), maxX = Math.max(...fit.map((p) => p[0]));
+  const minY = Math.min(...fit.map((p) => p[1])), maxY = Math.max(...fit.map((p) => p[1]));
+  const margin = opt.scene === 'front' ? 0.13 : 0.12;
   const s = Math.min((width * (1 - 2 * margin)) / (maxX - minX), (height * (1 - 2 * margin)) / (maxY - minY));
   const ox = width / 2 - ((minX + maxX) / 2) * s;
-  const oy = height / 2 - ((minY + maxY) / 2) * s + height * 0.02;
+  const oy = height / 2 - ((minY + maxY) / 2) * s;
   const screen = (p: Vec3): Vec2 => { const q = project(p, cam); return [ox + q[0] * s, oy + q[1] * s]; };
+  const bookPx = box.h * s;
 
-  // 背景：上亮下暗的攝影棚漸層，地面一帶稍亮
+  // 背景：上亮下暗的攝影棚，書本落地處一帶最亮
   const bd = BACKDROPS[opt.backdrop];
   const bg = ctx.createLinearGradient(0, 0, 0, height);
   bg.addColorStop(0, bd.top);
   bg.addColorStop(1, bd.bottom);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
-  const glow = ctx.createRadialGradient(width / 2, height * bd.floor, 0, width / 2, height * bd.floor, width * 0.6);
-  glow.addColorStop(0, opt.backdrop === 'dark' ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.55)');
+  const base = screen(corners[0]!.reduce((a, p) => add(a, [p[0] / 8, 0, p[2] / 8]), [0, plan.floorY, 0] as Vec3));
+  const glow = ctx.createRadialGradient(base[0], base[1], 0, base[0], base[1], Math.max(width, height) * 0.7);
+  glow.addColorStop(0, bd.glow);
   glow.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, width, height);
 
-  // 地面陰影：最下面那本的底面投到地面，往背光方向推一點，再模糊
-  const floorBook = plan.books[0]!;
-  const footprint = (b: Placement) => {
-    const x = box.w / 2, y = box.h / 2, z = box.t / 2;
-    const pts: Vec3[] = [[-x, -y, -z], [x, -y, -z], [x, -y, z], [-x, -y, z], [-x, y, -z], [x, y, -z], [x, y, z], [-x, y, z]];
-    const cs = pts.map((p) => toCamera(p, b, cam));
-    const low = [...cs].sort((a, c) => a[1] - c[1]).slice(0, 4);
-    const cx = low.reduce((a, p) => a + p[0], 0) / 4, cz = low.reduce((a, p) => a + p[2], 0) / 4;
-    // 依角度排成凸四邊形
-    return low.map((p) => [p[0], cam.floor, p[2]] as Vec3).sort((a, c) => Math.atan2(a[2] - cz, a[0] - cx) - Math.atan2(c[2] - cz, c[0] - cx));
-  };
-  const fp = footprint(floorBook);
-  const push: Vec3 = [-light[0] * box.h * 0.05, 0, -box.h * 0.02];
-  ctx.save();
-  ctx.filter = `blur(${Math.max(2, s * box.h * 0.035)}px)`;
-  ctx.fillStyle = `rgba(0,0,0,${bd.shadow * 0.55})`;
-  polygon(ctx, fp.map((p) => screen(add(p, push))));
-  ctx.fill();
-  ctx.filter = `blur(${Math.max(1, s * box.h * 0.006)}px)`;
-  ctx.fillStyle = `rgba(0,0,0,${bd.shadow})`;
-  polygon(ctx, fp.map((p) => screen(p)));
-  ctx.fill();
-  ctx.restore();
+  // 地面陰影：主燈投下的柔和影子＋書本落地處的接觸陰影
+  const a = bd.shadow;
+  const cast = hull(shadowPts.map(screen));
+  blurredPolygon(ctx, cast, `rgba(0,0,0,${0.3 * a})`, bookPx * 0.06);
+  blurredPolygon(ctx, cast, `rgba(0,0,0,${0.18 * a})`, bookPx * 0.02);
+  const { n: fn, d: fd } = floorPlane(plan);
+  const onFloor = corners[0]!.filter((p) => Math.abs(dot(fn, p) - fd) < Math.max(0.5, box.t * 0.02));
+  const footprint = hull((onFloor.length >= 2 ? onFloor : corners[0]!).map(screen));
+  blurredPolygon(ctx, footprint, `rgba(0,0,0,${0.55 * a})`, bookPx * 0.012);
+  blurredPolygon(ctx, footprint, `rgba(0,0,0,${0.7 * a})`, bookPx * 0.003);
 
   const color = edgeColor(faces.front);
+  const paperFinish = PAPER_FINISH[opt.paper];
   const tex: Partial<Record<FaceId, HTMLCanvasElement>> = {
     front: texturedFace(faces.front, opt.paper, faces.pxPerMm, make),
     spine: texturedFace(faces.spine, opt.paper, faces.pxPerMm, make),
     back: texturedFace(faces.back, opt.paper, faces.pxPerMm, make),
   };
-  const edgePx = Math.min(faces.pxPerMm, 8);
+  const edgePx = Math.min(faces.pxPerMm, 10);
   const edgeTex = (id: FaceId) => {
     if (tex[id]) return tex[id]!;
-    tex[id] = id === 'fore' ? edgeTexture(box.h, box.t, box, color, edgePx, true, make) : edgeTexture(box.w, box.t, box, color, edgePx, true, make);
+    tex[id] = id === 'fore' ? edgeTexture(box.h, box.t, box, color, edgePx, make) : edgeTexture(box.w, box.t, box, color, edgePx, make);
     return tex[id]!;
   };
   // 書口面：貼圖 u = 長邊、v = 厚度；四角順序對應 bookFaces 的定義
   const edgeCorners = (f: ReturnType<typeof placeFace>): [Vec3, Vec3, Vec3, Vec3] => {
-    const [a, b2, c, d] = f.corners;
+    const [p0, p1, p2, p3] = f.corners;
     // fore：bookFaces 的 u = 厚、v = 長，轉成 u = 長、v = 厚
-    return f.id === 'fore' ? [b2, c, d, a] : [a, b2, c, d];
+    return f.id === 'fore' ? [p1, p2, p3, p0] : [p0, p1, p2, p3];
   };
+  const aoMm = Math.max(4, box.h * 0.045);
 
   const boxes: { minX: number; maxX: number; minY: number; maxY: number }[] = [];
-  for (const place of plan.books) {
+  plan.books.forEach((place, bi) => {
+    // 疊放：這本書的影子落在下面那本的封面上（只畫在那本封面的範圍內）
+    if (bi > 0) {
+      const lower = placeFace(bookFaces(box).find((f) => f.id === 'front')!, plan.books[bi - 1]!, cam);
+      const plane = { n: lower.normal, d: dot(lower.normal, lower.center) };
+      const onLower = hull(castShadow(corners[bi]!, plan, plane).map(screen));
+      ctx.save();
+      polygon(ctx, lower.corners.map(screen));
+      ctx.clip();
+      blurredPolygon(ctx, onLower, `rgba(0,0,0,${0.32 * a})`, bookPx * 0.018);
+      blurredPolygon(ctx, hull(corners[bi]!.filter((p) => Math.abs(dot(plane.n, p) - plane.d) < box.t * 0.05).map(screen)), `rgba(0,0,0,${0.45 * a})`, bookPx * 0.004);
+      ctx.restore();
+    }
     const placed = bookFaces(box).map((f) => placeFace(f, place, cam)).filter((f) => f.visible);
     // 同一本書（凸多面體）的可見面不會互相遮擋；面的中心越遠越先畫，避免數值誤差
-    placed.sort((a, b2) => a.center[2] - b2.center[2]);
+    placed.sort((p, q) => p.center[2] - q.center[2]);
     for (const f of placed) {
       const isCover = f.id === 'front' || f.id === 'back' || f.id === 'spine';
       const img = isCover ? tex[f.id]! : edgeTex(f.id);
-      const corners = isCover ? f.corners : edgeCorners(f);
-      drawTexturedFace(ctx, img, corners, screen, isCover ? 18 : 4);
-      const pts = f.corners.map(screen);
-      // 明暗
-      const k = shade(f.normal, light);
-      if (k < 1) {
-        ctx.fillStyle = `rgba(0,0,0,${(1 - k) * 0.9})`;
-        polygon(ctx, pts);
-        ctx.fill();
-      }
-      // 亮面覆膜的反光帶；霧面只留很淡的漫射
-      if (isCover && f.id !== 'spine') {
-        const [p0, p1, p2, p3] = pts as [Vec2, Vec2, Vec2, Vec2];
-        const g = ctx.createLinearGradient(p0[0], p0[1], (p2[0] + p1[0]) / 2, (p2[1] + p1[1]) / 2);
-        const sheen = opt.paper === 'gloss' ? 0.22 : opt.paper === 'matte' ? 0.07 : 0.04;
-        g.addColorStop(0, `rgba(255,255,255,${sheen})`);
-        g.addColorStop(0.45, 'rgba(255,255,255,0)');
-        g.addColorStop(0.62, `rgba(255,255,255,${sheen * 0.6})`);
-        g.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = g;
-        polygon(ctx, [p0, p1, p2, p3]);
-        ctx.fill();
-      }
+      const fc = isCover ? f.corners : edgeCorners(f);
+      // 光影（連續的明暗、反光與貼地處的暗角）先疊進貼圖，再整張貼到面上，三角形接縫就不會重複疊色
+      const lit = make(img.width, img.height);
+      const lctx = lit.getContext('2d')!;
+      lctx.drawImage(img, 0, 0);
+      lctx.imageSmoothingEnabled = true;
+      lctx.imageSmoothingQuality = 'high';
+      lctx.drawImage(lightTexture(fc, f.normal, plan, isCover ? paperFinish : EDGE_FINISH, aoMm, make), 0, 0, img.width, img.height);
+      const fitted = fitTexture(lit, fc.map(screen) as [Vec2, Vec2, Vec2, Vec2], make);
+      drawTexturedFace(ctx, fitted, fc, screen, isCover ? 18 : 6);
+      if (fitted !== lit) fitted.width = fitted.height = 0;
+      lit.width = lit.height = 0;
       // 稜線的細微高光，讓書角不至於糊在一起
-      ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+      const pts = f.corners.map(screen);
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
       ctx.lineWidth = Math.max(0.5, width / 2400);
       polygon(ctx, pts);
       ctx.stroke();
     }
-    const pts = bookFaces(box).flatMap((f) => f.corners.map((c) => screen(toCamera(c, place, cam))));
+    const pts = corners[bi]!.map(screen);
     boxes.push({ minX: Math.min(...pts.map((p) => p[0])), maxX: Math.max(...pts.map((p) => p[0])), minY: Math.min(...pts.map((p) => p[1])), maxY: Math.max(...pts.map((p) => p[1])) });
-  }
+  });
 
   // 標示：螢幕示意，非印刷打樣
   const fs = Math.max(11, Math.round(width / 90));
