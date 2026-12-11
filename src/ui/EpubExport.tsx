@@ -111,8 +111,8 @@ export function EpubExport({ project, volume, colophonOnly = false }: { project:
         const [{ buildEpub }, { checkEpub }, { readEpubColophonPreview }] = await Promise.all([
           import('../interior/epub'), import('../interior/epubCheck'), import('../interior/epubColophonPreview'),
         ]);
-        const { collectEpubFonts } = await import('../interior/epubFonts');
-        const result = await buildEpub({ project, interior, volume, cover: cover.bytes, collectFonts: collectEpubFonts });
+        const [{ collectEpubFonts }, { epubImageToPng }] = await Promise.all([import('../interior/epubFonts'), import('../interior/epubRaster')]);
+        const result = await buildEpub({ project, interior, volume, cover: cover.bytes, collectFonts: collectEpubFonts, toPng: epubImageToPng });
         const check = await checkEpub(result.bytes,true,result.audit);
         if (check.errors.length) throw new Error(check.errors.join('；'));
         if (job !== epoch.current) return;
@@ -145,7 +145,7 @@ export function EpubExport({ project, volume, colophonOnly = false }: { project:
   return (
     <section className="cmyk-export epub-colophon-export" aria-label={colophonOnly ? "EPUB 正式版權頁" : "EPUB 電子書"}>
       <h3 className="group-title">{colophonOnly ? "EPUB 正式版權頁" : "EPUB 電子書"}</h3>
-      <p className="note">封面以正式封面正面產生。「下載 EPUB」為可重排版本，章末附注釋與目錄。閱讀方向依書籍語言設定。</p>
+      <p className="note">封面以正式封面正面產生。「下載 EPUB」為可重排版本，章末附注釋與目錄；SVG 與 WebP 圖片轉成高解析度 PNG，各種閱讀器都能顯示。閱讀方向依書籍語言設定。</p>
       <div className="dialog-actions">
         {!colophonOnly && <button type="button" className="btn btn-outline" disabled={state.kind === 'busy'} onClick={() => void run('cover')}>預覽 EPUB 封面</button>}
         <button type="button" className="btn btn-outline" disabled={state.kind === 'busy' || errors.length > 0} onClick={() => void run('colophon')}>預覽 EPUB 正式版權頁</button>

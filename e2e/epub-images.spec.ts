@@ -4,8 +4,8 @@ import { copyFileSync, readFileSync } from 'node:fs';
 import { confirmIsbns, newBook } from './helpers';
 
 /**
- * 電子書圖片：正文引用的點陣圖與 SVG 都要打包進可重排 EPUB，
- * 預覽裡實際顯示（不是破圖）。固定版式 EPUB 已移除，介面不再提供。
+ * 電子書圖片：正文引用的點陣圖與 SVG 都要打包進可重排 EPUB，預覽裡實際顯示（不是破圖）。
+ * SVG 轉成高解析度 PNG，因為不少閱讀器以 <img> 載入 SVG 會顯示破圖。固定版式 EPUB 已移除。
  */
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200" viewBox="0 0 400 200"><rect x="4" y="4" width="392" height="192" fill="#cde" stroke="#123" stroke-width="3"/></svg>';
 
@@ -14,7 +14,7 @@ const loadedImages = async (page: Page, title: string) => page.frameLocator(`ifr
   return { complete: el.complete, width: el.naturalWidth, src: el.src.slice(0, 22) };
 }));
 
-test('EPUB 圖片：正文點陣圖與 SVG 進可重排套件，預覽可見，不再提供固定版式', async ({ page }) => {
+test('EPUB 圖片：正文點陣圖與 SVG 以 PNG 進可重排套件，預覽可見，不再提供固定版式', async ({ page }) => {
   test.setTimeout(300_000);
   const id = await newBook(page);
   await confirmIsbns(page, id);
@@ -46,8 +46,16 @@ test('EPUB 圖片：正文點陣圖與 SVG 進可重排套件，預覽可見，�
   const [reflow] = await Promise.all([page.waitForEvent('download'), epub.getByRole('button', { name: '下載 EPUB', exact: true }).click()]);
   const reflowZip = await JSZip.loadAsync(readFileSync(await reflow.path()));
   const opf = await reflowZip.file('OEBPS/content.opf')!.async('string');
-  expect(opf).toMatch(/href="images\/img-\d+\.svg" media-type="image\/svg\+xml"/);
-  expect(opf).toMatch(/href="images\/img-\d+\.(?:png|jpg)" media-type="image\/(?:png|jpeg)"/);
+  // 兩張圖都是 PNG，套件裡不留 SVG 圖片
+  expect(opf.match(/href="images\/img-\d+\.png" media-type="image\/png"/g)).toHaveLength(2);
+  expect(opf).not.toContain('image/svg+xml');
+  // 400×200 的 SVG 轉成至少 1600 px 寬、比例不變的 PNG
+  const sizes = await Promise.all(Object.keys(reflowZip.files).filter((n) => /^OEBPS\/images\/img-\d+\.png$/.test(n)).map(async (n) => {
+    const b = await reflowZip.file(n)!.async('uint8array');
+    const v = new DataView(b.buffer, b.byteOffset);
+    return { w: v.getUint32(16), h: v.getUint32(20) };
+  }));
+  expect(sizes).toContainEqual({ w: 1600, h: 800 });
   expect(opf).not.toContain('<meta property="rendition:layout">pre-paginated</meta>');
   await expect(epub.getByRole('button', { name: /固定版式/ })).toHaveCount(0);
 

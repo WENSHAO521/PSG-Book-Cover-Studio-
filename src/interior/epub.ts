@@ -47,6 +47,14 @@ export interface EpubOptions {
   cover?: Uint8Array;
   /** Browser font resources and license notices; optional for non-browser callers. */
   collectFonts?: EpubFontCollector;
+  /**
+   * Browser rasterizer for SVG and WebP images. Many reading systems show SVG
+   * or WebP in <img> as a broken image (web readers serve archive entries
+   * without a type, and Chromium sniffs PNG/JPEG but never SVG; WebP is not
+   * core in EPUB 3.2). With it, those images are packaged as PNG. Without it
+   * (headless tests), they are packaged as they are.
+   */
+  toPng?: (dataUrl: string) => Promise<Uint8Array>;
   /** 測試用：固定修改時間與識別碼 */
   now?: Date;
   uuid?: string;
@@ -117,6 +125,8 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
 
   // ---------- 圖片 ----------
   const files = new Map<string, { name: string; type: string; bytes: Uint8Array }>();
+  /** SVG/WebP images whose PNG is made after all chapters are rendered. */
+  const toRaster: { id: string; src: string }[] = [];
   const missingImages = new Set<string>();
   const imageFile = (src: string, byId = false): string | null => {
     const img = byId ? interior.images.find(i => i.id === src) : findImage(interior.images, src);
@@ -125,9 +135,11 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     if (hit) return hit.name;
     const m = /^data:(image\/(png|jpeg|jpg|gif|webp|svg\+xml));base64,(.*)$/s.exec(img.src);
     if (!m) { missingImages.add(src); return null; }
-    const ext = m[2] === 'jpeg' || m[2] === 'jpg' ? 'jpg' : m[2] === 'svg+xml' ? 'svg' : m[2]!;
+    const raster = !!opt.toPng && (m[2] === 'svg+xml' || m[2] === 'webp');
+    const ext = raster ? 'png' : m[2] === 'jpeg' || m[2] === 'jpg' ? 'jpg' : m[2] === 'svg+xml' ? 'svg' : m[2]!;
     const name = `images/img-${String(files.size + 1).padStart(3, '0')}.${ext}`;
-    files.set(img.id, { name, type: m[1]!.replace('jpg', 'jpeg'), bytes: base64(m[3]!) });
+    files.set(img.id, raster ? { name, type: 'image/png', bytes: new Uint8Array() } : { name, type: m[1]!.replace('jpg', 'jpeg'), bytes: base64(m[3]!) });
+    if (raster) toRaster.push({ id: img.id, src: img.src });
     return name;
   };
 
@@ -212,6 +224,11 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     docs.push({ file, id: `ch${k + 1}`, title: c.title || c.label, region, html: xhtmlFix(mathToMathML(html), rtl, layout.origPages === true), toc });
   });
   if (missingImages.size) throw new Error('EPUB 圖片遺失或格式無法識別：' + [...missingImages].join('、'));
+  for (const { id, src } of toRaster) {
+    const file = files.get(id)!;
+    try { file.bytes = await opt.toPng!(src); }
+    catch (error) { throw new Error('EPUB 圖片轉換 PNG 失敗：' + (interior.images.find((i) => i.id === id)?.name ?? id), { cause: error }); }
+  }
 
   // ---------- 書名頁與版權頁 ----------
   const title = fullTitle(p.content) || p.name;

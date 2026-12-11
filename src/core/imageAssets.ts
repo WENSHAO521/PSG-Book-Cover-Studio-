@@ -217,6 +217,6 @@ export function isSafeSvgDataUrl(src: string): boolean {
 /** 輸出路徑對向量圖的處理：給圖片面板與輸出對話框提示。 */
 export const OUTPUT_PATHS: { id: string; label: string; vector: boolean; note: string }[] = [
   { id: 'pdf', label: '正文 PDF（列印另存）', vector: true, note: 'SVG 以向量寫入；含濾鏡效果的部分可能被瀏覽器點陣化。' },
-  { id: 'epub', label: 'EPUB 電子書', vector: true, note: 'SVG 原樣放進電子書；少數舊閱讀器不顯示 SVG。' },
+  { id: 'epub', label: 'EPUB 電子書', vector: false, note: 'SVG 與 WebP 轉成高解析度 PNG（白底），各種閱讀器都能顯示；PNG、JPEG 原樣放入。' },
   { id: 'cmyk', label: '點陣 CMYK 交印 PDF（封面）', vector: false, note: '整頁點陣化，不含正文向量圖。' },
 ];
