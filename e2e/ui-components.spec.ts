@@ -153,9 +153,9 @@ async function states(browser: Browser, baseURL: string | undefined, theme: 'lig
 }
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`共用組件各狀態樣張：${theme}`, async ({ browser }, info) => {
+  test(`共用組件各狀態樣張：${theme}`, async ({ browser, baseURL }, info) => {
     test.setTimeout(240_000);
-    const after = await states(browser, undefined, theme, info.outputPath(`ui-proof-components-after-${theme}.png`));
+    const after = await states(browser, baseURL, theme, info.outputPath(`ui-proof-components-after-${theme}.png`));
     // 基本契約：鍵盤焦點都看得見；停用不呈現懸停；主要按鈕用主色。
     for (const [k, v] of Object.entries(after)) {
       if (!k.endsWith('focus-visible')) continue;

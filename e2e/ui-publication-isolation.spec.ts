@@ -53,9 +53,9 @@ async function capture(browser: Browser, baseURL: string | undefined, theme: 'li
 }
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`介面主題與樣式不影響出版物樣式：${theme}`, async ({ browser }) => {
+  test(`介面主題與樣式不影響出版物樣式：${theme}`, async ({ browser, baseURL }) => {
     test.setTimeout(300_000);
-    const after = await capture(browser, undefined, theme);
+    const after = await capture(browser, baseURL, theme);
     for (const [k, v] of Object.entries(after)) expect(v.length, `${k} 取得元素樣式`).toBeGreaterThan(0);
     const baseline = process.env.PSG_COLOPHON_BASELINE;
     test.skip(!baseline, '只在 PR 的基準伺服器可用時比對修改前後');

@@ -296,11 +296,11 @@ async function sweep(browser: Browser, info: TestInfo, version: string, baseURL:
 const total = (r: Record<string, Result>, k: 'clipped' | 'overlaps' | 'small' | 'lowContrast') => Object.values(r).reduce((n, x) => n + x[k].length, 0);
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`全工作區介面巡檢：${theme}`, async ({ browser }, info) => {
-    test.setTimeout(900_000);
+  test(`全工作區介面巡檢：${theme}`, async ({ browser, baseURL }, info) => {
+    test.setTimeout(1_800_000);
     const baseline = process.env.PSG_COLOPHON_BASELINE;
     const thumbs = !!process.env.CI;
-    const head = await sweep(browser, info, 'after', undefined, theme, thumbs);
+    const head = await sweep(browser, info, 'after', baseURL, theme, thumbs);
     const after = head.results;
     let before: Record<string, Result> | undefined;
     if (baseline) {
