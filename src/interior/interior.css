@@ -157,7 +157,7 @@
 .ip-rh { position: absolute; top: max(3mm, calc(var(--mt) - 9mm)); height: 6mm; display: flex; align-items: flex-end; padding-bottom: 1.2mm; border-bottom: var(--hair) solid var(--ink); font-size: 7.5pt; line-height: 1.2; letter-spacing: 0.08em; color: var(--ink); white-space: nowrap; overflow: hidden; }
 .is-recto > .ip-rh { left: var(--mi); right: var(--mo); justify-content: flex-end; }
 .is-verso > .ip-rh { left: var(--mo); right: var(--mi); justify-content: flex-start; }
-.ip-rh-t { overflow: hidden; text-overflow: ellipsis; }
+.ip-rh-t { min-inline-size: 0; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; }
 .ip-folio { position: absolute; bottom: max(4mm, calc(var(--mb) - 12mm)); font-size: 8.5pt; line-height: 1; font-variant-numeric: tabular-nums; }
 .folio-bottom-center .ip-folio { left: 0; right: 0; text-align: center; }
 .folio-bottom-outer .is-recto > .ip-folio { right: var(--mo); }
@@ -473,9 +473,17 @@
 .folio-top-inner .is-verso > .ip-folio { right: var(--mi); }
 .folio-top-inner .ip-rh { justify-content: center !important; }
 .folio-top-inner .kind-opening > .ip-folio, .folio-top-inner .kind-toc-first > .ip-folio { display: none; }
+/* 頂部頁碼與書眉在同一水平帶：保留對稱的頁碼安全區，不截斷書眉飾線。
+   只在真正有頁碼的橫排頁面生效，底部頁碼與獨立章首頁維持原版。 */
+.ip-book:not(.is-vertical):is(.folio-top-inner, .folio-top-outer) .ip-page:not(.kind-opening, .kind-toc-first):has(> .ip-folio) > .ip-rh {
+  padding-inline: min(14mm, 18%);
+}
 .ip-book.is-vertical.folio-bottom-inner .is-recto > .ip-folio, .ip-book.is-vertical.folio-top-inner .is-recto > .ip-folio { right: var(--mi); left: auto; }
 .ip-book.is-vertical.folio-bottom-inner .is-verso > .ip-folio, .ip-book.is-vertical.folio-top-inner .is-verso > .ip-folio { left: var(--mi); right: auto; }
 .ip-book.is-vertical.folio-top-inner .is-recto > .ip-rh, .ip-book.is-vertical.folio-top-inner .is-verso > .ip-rh { top: calc(var(--mt) + 2mm); }
+/* 直排書眉的文字須是可裁切的區塊；inline span 不會可靠顯示省略號。 */
+.ip-book.is-vertical .ip-rh-t { display: block; max-inline-size: calc(var(--ph) - var(--mt) - var(--mb)); }
+.ip-book.is-vertical:is(.folio-top-inner, .folio-top-outer) .ip-rh-t { max-inline-size: max(0mm, calc(var(--ph) - var(--mt) - var(--mb) - 2mm)); }
 
 /* ============ 學術區塊（TS-4） ============
    每段各自畫框線與底色：區塊跨頁時，兩頁的部分都完整，不靠外層容器。 */

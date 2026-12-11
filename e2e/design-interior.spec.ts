@@ -88,3 +88,47 @@ test('宋韻圖文：叢書頁與分冊頁不套用正式扉頁構圖', async ({
   expect(result.volume.writingMode).toBe('horizontal-tb');
   expect(result.volume.scale).toBeCloseTo(2, 2);
 });
+
+/** The running head is deliberately shortened in its reserved area; body
+ * content is not clipped or modified. Exercise both mirrored page positions. */
+test('running head keeps a clear folio area on narrow horizontal and vertical leaves', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const load = (path: string) => import(/* @vite-ignore */ path);
+    const [{layoutFor},{bookClass,bookVars},{CATALOG}] = await Promise.all([
+      load('/src/core/interior.ts'), load('/src/interior/engine.ts'), load('/src/interior/masters/index.ts'),
+    ]);
+    await load('/src/interior/interior.css');
+    await load('/src/interior/design/styles.ts');
+    await document.fonts.ready;
+    const out: {label: string; collision: boolean; bounded: boolean; ellipsis: string; overflow: string}[] = [];
+    for (const item of CATALOG) for (const direction of ['horizontal','vertical']) for (const folio of ['top-inner','top-outer']) {
+      const layout = {...layoutFor(item.id,'tc'), language:'zh-Hant', direction, folio};
+      const root = document.createElement('div');
+      root.className = bookClass(layout);
+      root.style.cssText = 'position:absolute;left:-3000px;top:0';
+      Object.entries(bookVars(layout,{width:120,height:180})).forEach(([k,v])=>root.style.setProperty(k,String(v)));
+      document.body.append(root);
+      try {
+        for (const side of ['is-recto','is-verso']) {
+          root.innerHTML = '<div class="ip-page kind-body '+side+'"><div class="ip-rh"><span class="ip-rh-t">'+('非常長的學術專著書名與章節標題'.repeat(12))+'</span></div><div class="ip-folio"><span>1234</span></div><div class="ip-body"></div></div>';
+          const leaf = root.querySelector<HTMLElement>('.ip-page')!, head = root.querySelector<HTMLElement>('.ip-rh-t')!, num = root.querySelector<HTMLElement>('.ip-folio')!;
+          const h=head.getBoundingClientRect(), f=num.getBoundingClientRect(), b=leaf.getBoundingClientRect();
+          out.push({label:item.id+' '+direction+' '+folio+' '+side,
+            collision:Math.min(h.right,f.right)-Math.max(h.left,f.left)>1 && Math.min(h.bottom,f.bottom)-Math.max(h.top,f.top)>1,
+            bounded:h.left>=b.left-1 && h.right<=b.right+1 && h.top>=b.top-1 && h.bottom<=b.bottom+1,
+            ellipsis:getComputedStyle(head).textOverflow,overflow:getComputedStyle(head).overflow,
+          });
+        }
+      } finally {root.remove();}
+    }
+    return out;
+  });
+  expect(result.length).toBeGreaterThan(0);
+  for (const r of result) {
+    expect(r.collision,r.label).toBe(false);
+    expect(r.bounded,r.label).toBe(true);
+    expect(r.ellipsis,r.label).toBe('ellipsis');
+    expect(r.overflow,r.label).toBe('hidden');
+  }
+});

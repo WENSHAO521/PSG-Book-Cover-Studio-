@@ -254,7 +254,7 @@
 
 /* TOC-05 章冠：章號放大成重點色 */
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-05.l1 { margin-top: 0.8em; font-weight: 600; }
-.ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-05.l1:not(.is-part) .ip-toc-n { font-size: 1.3em; font-weight: 800; line-height: 1; color: var(--accent); min-width: 4.2em; }
+.ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-05.l1:not(.is-part) .ip-toc-n { font-size: 1.3em; font-weight: 800; line-height: 1; color: var(--accent); min-inline-size: min(4.2em, 40%); }
 
 /* TOC-06 中軸：置中 */
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-06 { justify-content: center; text-align: center; padding-left: 0; }
