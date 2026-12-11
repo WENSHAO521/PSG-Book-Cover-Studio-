@@ -140,6 +140,9 @@ export function Canvas({ book, onPick, onPickElement, lead }: { book: Book; onPi
   };
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!pro || !element) return;
+    // 成品樣張時畫布不在畫面上；成品樣張的選單、按鈕用方向鍵時不可移動封面元素
+    if (fxView === 'mockup') return;
+    if ((e.target as HTMLElement).closest?.('input, select, textarea, button, .mockup-view')) return;
     const step = e.shiftKey ? 5 : 0.5;
     const v = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (e.key === 'Escape') { setElement(null); return; }

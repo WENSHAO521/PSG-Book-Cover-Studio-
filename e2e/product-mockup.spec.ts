@@ -52,6 +52,13 @@ test('成品樣張：立體書本示意的場景、紙張、背景與圖片輸�
   await page.goto(`/#/p/${id}/cover/style`);
   await expect(page.locator('#canvas-jacket [data-panel="front"]').first()).toBeVisible();
 
+  // 專業編輯選取封面上的一個元素：之後在成品樣張的選單用方向鍵，不可移動它
+  await page.getByRole('group', { name: '專業編輯' }).getByRole('checkbox', { name: /在畫布上點選、拖曳個別文字/ }).check();
+  const title = page.locator('#canvas-jacket [data-el^="front."]').first();
+  await title.click();
+  await expect(page.locator('.pro-inspector')).toBeVisible();
+  const titleStyle = await title.getAttribute('style');
+
   const view = page.getByRole('radiogroup', { name: '工藝預覽' });
   // 沒有工藝也能看成品樣張（紙張與覆膜質感）
   await expect(view.getByRole('radio', { name: '成品樣張' })).toBeEnabled();
@@ -95,10 +102,18 @@ test('成品樣張：立體書本示意的場景、紙張、背景與圖片輸�
     await page.locator('.mockup-stage').screenshot({ path: `${DIR}/backdrop-${b}.png` });
   }
 
-  // 切回設計原稿：畫布回到平面封面
+  // 選單用方向鍵換紙張：只換紙張，不動封面元素
+  await paper.selectOption(papers[0]!);
+  await ready(page);
+  await paper.focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
+
+  // 切回設計原稿：畫布回到平面封面，主書名位置沒有被方向鍵改動
   await view.getByRole('radio', { name: '設計原稿' }).click();
   await expect(page.locator('.mockup-view')).toHaveCount(0);
   await expect(page.locator('#canvas-jacket [data-panel="front"]').first()).toBeVisible();
+  expect(await title.getAttribute('style')).toBe(titleStyle);
 
   // 輸出 › 預覽圖片 › 成品樣張（立放為正方形）
   await page.getByRole('button', { name: '輸出', exact: true }).click();
