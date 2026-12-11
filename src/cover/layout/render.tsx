@@ -509,7 +509,7 @@ function SeriesMark({ c, L }: { c: Ctx; L: LayoutSpec }) {
       ...(label ? { display: 'flex', alignItems: 'center', justifyContent: 'flex-start', padding: vert ? '2mm 0' : '0 2mm', boxSizing: 'border-box', overflow: 'hidden' } : {}),
     }} data-shape="">
       {label && (
-        <span data-el="front.series" style={{ font: `500 ${size}mm/1 ${FONT.serif}`, letterSpacing: '0.12em', whiteSpace: 'nowrap', color: isDark(bg) ? c.p.paper : c.p.ink, writingMode: vert ? 'vertical-rl' : undefined, margin: vert ? '0 auto' : undefined }}>
+        <span data-el="front.series" style={{ font: `500 ${size}mm/1 ${FONT.serif}`, letterSpacing: '0.12em', whiteSpace: 'nowrap', color: mk.text ? mapper(c).tone(mk.text) : isDark(bg) ? c.p.paper : c.p.ink, writingMode: vert ? 'vertical-rl' : undefined, margin: vert ? '0 auto' : undefined }}>
           {c.t.series}
           {c.t.seriesNo && <>{c.t.series && '　'}<span style={vert && c.t.seriesNo.length <= 3 ? { textCombineUpright: 'all' } : undefined}>{c.t.seriesNo}</span></>}
         </span>

@@ -90,6 +90,17 @@ export const FINISH_PRESETS: FinishPreset[] = [
   P('pcm-h-mobian', ['gold', 'deboss'], [it('gold', [...TITLE, ...SPINE_TITLE], '色帶上的書名燙金'), it('deboss', ['base.pattern1'], '回紋壓凹')]),
   P('pcm-h-jijin', ['antiqueGold', 'deboss'], [it('gold', [...TITLE, 'deco:cartouche', ...SPINE_TITLE], '書名與題框古銅金'), it('deboss', ['deco:pattern'], '雲雷紋壓凹')], { material: { gold: 'antique' }, sample: 'combo' }),
   P('pcm-h-yunlei', ['emboss', 'uv'], [it('emboss', TITLE, '書名擊凸'), it('uv', ['deco:pattern'], '雲雷紋局部 UV')]),
+  // I
+  P('pcm-i-cangcui', ['gold', 'deboss'], [it('gold', [...TITLE, ...SPINE_TITLE], '毛筆書名燙金'), it('deboss', ['deco:print'], '版畫山壓凹')]),
+  P('pcm-i-dianqing', ['gold', 'deboss'], [it('gold', [...TITLE, ...SPINE_TITLE], '毛筆書名燙金'), it('deboss', ['deco:print'], '版畫山壓凹')]),
+  P('pcm-i-danzhe', ['matteGold', 'deboss'], [it('gold', [...TITLE, ...SPINE_TITLE], '毛筆書名啞金'), it('deboss', ['deco:print'], '版畫山壓凹')], { material: { gold: 'matte' } }),
+  P('pcm-i-shuangbi', ['silver', 'emboss'], [it('silver', [...TITLE, ...SPINE_TITLE], '中文書名燙銀'), it('emboss', ['deco:hills'], '層山擊凸')]),
+  P('pcm-i-dancai', ['emboss', 'uv'], [it('emboss', TITLE, '書名擊凸'), it('uv', ['front.shape1'], '色印局部 UV')]),
+  P('pcm-i-xuanhu', ['gold', 'deboss'], [it('gold', [...TITLE, ...SPINE_TITLE], '反白書名燙金'), it('deboss', ['deco:shadow'], '書影格線壓凹')]),
+  P('pcm-i-chicheng', ['uv', 'deboss'], [it('uv', TITLE, '巨字書名局部 UV'), it('deboss', ['deco:skyline'], '網點城影壓凹')]),
+  P('pcm-i-yundai', ['gold', 'uv'], [it('gold', [...TITLE, ...SPINE_TITLE], '宋體書名燙金'), it('uv', ['deco:ribbon'], '綢帶局部 UV')]),
+  P('pcm-i-mingwen', ['antiqueGold', 'deboss'], [it('gold', [...TITLE, 'deco:bronze', ...SPINE_TITLE], '書名與銘文帶古銅金'), it('deboss', ['front.big'], '影字壓凹')], { material: { gold: 'antique' } }),
+  P('pcm-i-shenlin', ['gold', 'deboss'], [it('gold', [...TITLE, ...SPINE_TITLE], '宋體書名燙金'), it('deboss', ['deco:quote'], '引文框壓凹')]),
 ];
 
 export const LOOK_LABEL: Record<FinishLook, string> = { gold: '燙金', silver: '燙銀', uv: '局部 UV', emboss: '擊凸', deboss: '壓凹', matteGold: '啞金', antiqueGold: '古銅金', oldGold: '古金' };

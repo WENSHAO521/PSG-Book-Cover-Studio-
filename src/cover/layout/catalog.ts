@@ -7,6 +7,7 @@ import { eBars, eCircles, eLetter, eNumber, ePhoto } from './styles/geometric';
 import { fAlbum, fDisc, fGhost, fMark, fMoonGate, fScroll, fStagger, fColophon } from './styles/glyph';
 import { gCeladon, gFan, gFlame, gNight, gSnow, gSong } from './styles/literary';
 import { hBishan, hCongshu, hShanju, hWenyang } from './styles/classic';
+import { iJingdian, iMingwen, iShuangbi, iSujian, iSumian, iXuanhu, iYundai, iZhiluo } from './styles/academic';
 
 /**
  * 新母版：版式＋館藏圖＋四色＋樣式表預設。編號 101 起（01 文衡保留）。
@@ -127,6 +128,28 @@ export const LAYOUT_MASTER_SPECS: MasterSpec[] = [
     pal: { paper: '#2a2521', ink: '#e4d6b4', accent: '#b48d4c', mute: '#5c5145' } },
   { id: 'pcm-h-yunlei', no: 177, zh: '雲雷', en: 'Cloud and Thunder', series: 'classic', layout: hWenyang,
     pal: { paper: '#ece5d5', ink: '#2a241e', accent: '#8a3324', mute: '#c3b69c' } },
+
+  /* I 全景經典學術（2026-12-12 使用者要的學術專用系列；參考一組人文叢書與一本中醫古方書，只取構圖，底圖與書影格線由程式畫成） */
+  { id: 'pcm-i-cangcui', no: 181, zh: '蒼翠', en: 'Verdant Classics', series: 'academic', layout: iJingdian,
+    pal: { paper: '#3f6b52', ink: '#f3eadb', accent: '#efc08e', mute: '#a9c3ad' } },
+  { id: 'pcm-i-dianqing', no: 182, zh: '靛青', en: 'Indigo Classics', series: 'academic', layout: iJingdian,
+    pal: { paper: '#1f3a66', ink: '#f1e8d6', accent: '#efc08e', mute: '#93a6c6' } },
+  { id: 'pcm-i-danzhe', no: 183, zh: '丹赭', en: 'Ochre Classics', series: 'academic', layout: iJingdian,
+    pal: { paper: '#a4503e', ink: '#f6ebdd', accent: '#f4c99d', mute: '#dba898' } },
+  { id: 'pcm-i-shuangbi', no: 184, zh: '雙璧', en: 'Twin Titles', series: 'academic', layout: iShuangbi,
+    pal: { paper: '#5b7fb5', ink: '#f5f2ea', accent: '#2c4a7c', mute: '#1d3460' } },
+  { id: 'pcm-i-dancai', no: 185, zh: '淡彩', en: 'Pale Wash', series: 'academic', layout: iSujian,
+    pal: { paper: '#ecebe2', ink: '#1d1d1b', accent: '#2f8a4a', mute: '#8e9c8c' } },
+  { id: 'pcm-i-xuanhu', no: 186, zh: '懸壺', en: 'Healer\'s Gourd', series: 'academic', layout: iXuanhu,
+    pal: { paper: '#efe9d6', ink: '#1f2a22', accent: '#2e6b4c', mute: '#6f7c6c' } },
+  { id: 'pcm-i-chicheng', no: 187, zh: '赤城', en: 'Crimson Ramparts', series: 'academic', layout: iZhiluo,
+    pal: { paper: '#e8e5de', ink: '#232323', accent: '#b4282c', mute: '#9a9890' } },
+  { id: 'pcm-i-yundai', no: 188, zh: '雲帶', en: 'Silk Ribbon', series: 'academic', layout: iYundai,
+    pal: { paper: '#fbfaf6', ink: '#1c2433', accent: '#2f6f8f', mute: '#b7c3c8' } },
+  { id: 'pcm-i-mingwen', no: 189, zh: '銘文', en: 'Bronze Script', series: 'academic', layout: iMingwen,
+    pal: { paper: '#e6d6b8', ink: '#3a2a1c', accent: '#8a5a2b', mute: '#b89c74' } },
+  { id: 'pcm-i-shenlin', no: 190, zh: '深林', en: 'Deep Grove', series: 'academic', layout: iSumian,
+    pal: { paper: '#22382e', ink: '#efe6d2', accent: '#e0823c', mute: '#5d7568' } },
 ];
 
 /** 方向（書系欄）說明，樣張庫與選擇器分組用。 */
@@ -139,4 +162,5 @@ export const LAYOUT_SERIES = [
   { id: 'glyph', zh: 'F 書名造型', en: 'F · Title Glyphs' },
   { id: 'literary', zh: 'G 文學書衣', en: 'G · Literary Jackets' },
   { id: 'classic', zh: 'H 古典書衣', en: 'H · Classical Jackets' },
+  { id: 'academic', zh: 'I 全景經典學術', en: 'I · PSG Academic Classics' },
 ] as const;
