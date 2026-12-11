@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Ctx } from '../../masters/types';
 import type { Box, LayoutSpec, Mapper } from '../spec';
-import { FONT } from '../../masters/kit';
 import { ridge } from './classic';
 
 /**
@@ -117,6 +116,10 @@ function diagonalSplit(_c: Ctx, m: Mapper, b: Box): ReactNode[] {
     ), { el: 'deco:panel', bleed: { r: true, t: true, b: true } }),
   ];
 }
+
+/** 字族（同 kit 的 FONT 寫法；不 import kit，免得版式檔與母版登記互相引用） */
+const SERIF = "var(--cm-serif, 'Noto Serif TC', 'Noto Serif SC', serif)";
+const KAI = "var(--cm-kai, 'LXGW WenKai TC', 'Noto Serif TC', 'Noto Serif SC', serif)";
 
 /**
  * 直排書名字列：書名逐字擺成一欄（字多時兩欄，由右往左），字級依框自動算。
@@ -345,7 +348,7 @@ export const iYundai: LayoutSpec = {
   type: { ...BASE, titleFont: 'chironsung', titleWeight: 600, titleSize: 44, pinyinUpper: false, pinyinSize: 12, pinyinTracking: 0, gapTitle: 3, gapSub: 4, subSize: 10, subTracking: 0.1, authorSize: 9, authorTracking: 0.2 },
   decor: (c, m) => [
     ribbon(c, m, { x: 0, y: 46, w: 176, h: 120 }, m.tone('accent')),
-    titleColumn(c, m, { x: 16, y: 150, w: 8, h: 70 }, 'slip', { tone: m.tone('ink'), opacity: 0.85, font: FONT.serif, weight: 500, el: 'deco:slip', maxPer: 12 }),
+    titleColumn(c, m, { x: 16, y: 150, w: 8, h: 70 }, 'slip', { tone: m.tone('ink'), opacity: 0.85, font: SERIF, weight: 500, el: 'deco:slip', maxPer: 12 }),
   ],
   spineBand: 'accent',
 };
@@ -363,7 +366,7 @@ export const iMingwen: LayoutSpec = {
   type: { ...BASE, titleFont: 'kai', titleWeight: 600, titleSize: 72, pinyinUpper: false, pinyinSize: 16, pinyinTracking: 0, gapTitle: 4, gapSub: 4, subSize: 10, subTracking: 0.12, authorSize: 9, authorTracking: 0.2 },
   decor: (c, m) => [
     paperGrain(m, { x: 0, y: 0, w: 176, h: 250 }, m.tone('ink'), 5),
-    titleColumn(c, m, { x: 10, y: 14, w: 92, h: 222 }, 'ghost', { tone: m.tone('mute'), opacity: 0.32, font: FONT.kai, weight: 600, el: 'deco:ghost', maxPer: 4 }),
+    titleColumn(c, m, { x: 10, y: 14, w: 92, h: 222 }, 'ghost', { tone: m.tone('mute'), opacity: 0.32, font: KAI, weight: 600, el: 'deco:ghost', maxPer: 4 }),
     bronzeBand(m, { x: 0, y: 156, w: 176, h: 20 }, m.tone('accent')),
   ],
   spineBand: 'accent',
