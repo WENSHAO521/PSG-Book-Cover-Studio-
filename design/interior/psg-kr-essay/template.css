@@ -82,6 +82,6 @@
 .psg-v3.tpl-psg-kr-essay .ip-notes::before { inline-size: 18%; border-block-start: .6pt solid var(--ink); }
 
 /* ── 書眉、頁碼：黑體細小、無線、淡灰 ── */
-.psg-v3.tpl-psg-kr-essay .ip-rh { border: 0; font-family: var(--f-sans); font-size: 7pt; letter-spacing: .1em; color: #9ca3af; }
+.psg-v3.tpl-psg-kr-essay .ip-rh { border: 0; font-family: var(--f-sans); font-size: 7pt; letter-spacing: .1em; color: #64748b; }
 .psg-v3.tpl-psg-kr-essay .ip-folio { font-family: var(--f-sans); font-size: 8pt; color: #6b7280; }
 .psg-v3.tpl-psg-kr-essay .ip-page:is(.kind-body, .kind-opening) .ip-li .ip-mk { color: var(--slate); }
