@@ -83,7 +83,7 @@ import { chapterStyleDedicated } from '../interior/chapterStyle';
 import { PageOverlayPanel } from './PageOverlays';
 import { ChapterStyleSettings } from './ChapterStyleSettings';
 import { GujiPanel } from './GujiPanel';
-import { GUJI_TEMPLATE, DEFAULT_GUJI, gujiLayoutPatch } from '../interior/guji';
+import { GUJI_TEMPLATE, GUJI_MAX_FONT, DEFAULT_GUJI, gujiLayoutPatch } from '../interior/guji';
 import { EditorialStylePicker, NumberingFold, StyleLibraryFold } from './EditorialStylePicker';
 import { startOverlayDrag, useEditingOverlay } from './overlayEdit';
 
@@ -1788,7 +1788,7 @@ function DesignPanel({ project, interior, volume, ts, part }: { project: Project
         })()}
         {!bookLanguage(l).startsWith('zh') && <Segmented label="正文漢字字形" value={l.script} options={[['sc', '簡體'], ['tc', '繁體']]} onChange={(v) => editInterior('script', (it) => { it.layout.script = v; })} />}
         <div className="field-pair">
-          <NumberInput name="layout.fontSize" label="字號" unit="pt" value={l.fontSize} step={0.5} min={LAYOUT_RANGE.fontSize.min} max={LAYOUT_RANGE.fontSize.max} onChange={(v) => set('fontSize', v)} />
+          <NumberInput name="layout.fontSize" label="字號" unit="pt" value={l.fontSize} step={0.5} min={LAYOUT_RANGE.fontSize.min} max={l.template === GUJI_TEMPLATE ? GUJI_MAX_FONT : LAYOUT_RANGE.fontSize.max} onChange={(v) => set('fontSize', v)} />
           <NumberInput name="layout.leading" label="行距" unit="倍" value={l.leading} step={0.05} min={LAYOUT_RANGE.leading.min} max={LAYOUT_RANGE.leading.max} onChange={(v) => set('leading', Math.round(v * 100) / 100)} />
         </div>
         <Toggle label="兩端對齊" checked={l.justify} onChange={(v) => set('justify', v)} />

@@ -3,7 +3,7 @@ import { layoutFor, parseInterior } from '../src/core/interior';
 import { bookVars } from '../src/interior/engine';
 import { DEFAULT_GUJI, GUJI_PRESETS, GUJI_TEMPLATE, gujiFit, gujiLayoutPatch, gujiLeafSVG, gujiLeafSize, gujiPage, gujiPageFrameSize, sanitizeGuji } from '../src/interior/guji';
 import { parseChapter } from '../src/interior/markdown';
-import { herbItems } from '../src/interior/render';
+import { herbItems, herbSegments } from '../src/interior/render';
 import { interiorTemplate } from '../src/interior/templates';
 
 const rects = (svg: string) => (svg.match(/<rect /g) ?? []).length;
@@ -125,6 +125,12 @@ describe('處方框', () => {
     expect(herbItems([{ t: '水煎服，日一劑。' }])).toBeNull();
     expect(herbItems([{ t: '柴胡 12g' }])).toBeNull();
     expect(herbItems([{ t: '柴胡 12g 黃芩 10g', fn: '1' }])).toBeNull();
+    // 藥物格保留原文的空格與分隔符號：片段接回去等於原文
+    for (const t of ['柴胡 12g　黃芩 10g　半夏9g 大棗 3枚', '柴胡12g、黃芩10g，甘草 6g']) {
+      const seg = herbSegments(t);
+      expect(seg.map((g) => g.s).join('')).toBe(t);
+      expect(seg.filter((g) => g.herb)).toHaveLength(herbItems([{ t }])!.length);
+    }
     // 帶格式的行（粗體、顏色）不轉成藥物格，照一般段落排，格式不丟
     expect(herbItems([{ t: '柴胡 12g', b: true }, { t: '　黃芩 10g' }])).toBeNull();
     expect(herbItems([{ t: '柴胡 12g　黃芩 10g', i: false }])).toEqual(['柴胡12g', '黃芩10g']);

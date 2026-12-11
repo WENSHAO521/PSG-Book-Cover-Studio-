@@ -525,7 +525,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       const style = b.depth ? ` style="--depth:${b.depth}"` : '';
       const marker = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>` : '';
       const mk = b.box?.first && !cont && b.box.label ? `<span class="ip-box-l${b.box.authoredGap ? ' has-authored-gap' : ''}">${textHTML(b.box.label, ctx.vertical)}</span>${b.box.title?.length ? `<span class="ip-box-t">${runsHTML(b.box.title, ctx.label, ctx.vertical, ctx.deco)}</span>` : ''}` : '';
-      if (herbs) return `<p class="${cls.join(' ')}"${style}${b.id ? ` id="${esc(b.id)}"` : ''}>${mk}${herbs.map((h) => `<span class="ip-herb">${textHTML(h, ctx.vertical)}</span>`).join('')}</p>`;
+      if (herbs) return `<p class="${cls.join(' ')}"${style}${b.id ? ` id="${esc(b.id)}"` : ''}>${mk}${herbSegments(b.runs.map((r) => r.t).join('')).map((g) => g.herb ? `<span class="ip-herb">${textHTML(g.s, ctx.vertical)}</span>` : textHTML(g.s, ctx.vertical)).join('')}</p>`;
       return `<p class="${cls.join(' ')}"${style}${b.id && !cont ? ` id="${esc(b.id)}"` : ''}${b.noteSource && !cont ? ` data-note-source="${esc(b.noteSource)}"` : ''}>${mk}${marker}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical, ctx.deco, ctx.deco?.paren && from > 0 ? parenDepth(sliceRuns(b.runs, 0, from)) : 0)}</p>`;
     }
     case 'figure': {
@@ -599,6 +599,19 @@ export const noteHTML = (label: string, runs: Run[], ctx: RenderCtx, sourceId?: 
 
 /** 處方框的藥物行：純文字、至少兩味、每味是「藥名＋劑量」（12g、10 克、3 錢、2 枚…）。其他行照一般段落排。 */
 const HERB = /^[\p{Script=Han}（）()]{1,8}\s*\d+(?:\.\d+)?\s*(?:g|G|克|錢|钱|兩|两|枚|片|個|个|ml|mL|毫升)$/u;
+const HERB_TOKEN = /[\p{Script=Han}（）()]{1,8}[ \t\u3000]*\d+(?:\.\d+)?[ \t\u3000]*(?:g|G|克|錢|钱|兩|两|枚|片|個|个|ml|mL|毫升)(?![\p{L}\d])/gu;
+/** 把藥物行切成「藥味」與「間隔」兩種片段，片段接起來就是原文（空格、頓號一個不少，EPUB 文字核對才對得上）。 */
+export function herbSegments(text: string): { herb: boolean; s: string }[] {
+  const out: { herb: boolean; s: string }[] = [];
+  let at = 0;
+  for (const m of text.matchAll(HERB_TOKEN)) {
+    if (m.index! > at) out.push({ herb: false, s: text.slice(at, m.index) });
+    out.push({ herb: true, s: m[0] });
+    at = m.index! + m[0].length;
+  }
+  if (at < text.length) out.push({ herb: false, s: text.slice(at) });
+  return out;
+}
 export function herbItems(runs: readonly Run[]): string[] | null {
   // 只收不帶任何格式的純文字：粗體、斜體、顏色、字體、注釋、公式等一律照一般段落排，格式不丟
   if (runs.some((r) => typeof r.t !== 'string' || Object.entries(r).some(([k, v]) => k !== 't' && v !== undefined && v !== false && v !== ''))) return null;

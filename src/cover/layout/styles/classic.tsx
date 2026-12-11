@@ -133,10 +133,10 @@ function bronzeField(c: Ctx, m: Mapper, b: Box, frame: Box) {
         <line x1="0" y1={b.h - 0.6} x2={b.w} y2={b.h - 0.6} stroke={acc} strokeWidth={0.6} />
       </>
     ), { el: 'deco:pattern', bleed: { l: true, r: true, t: true } }),
-    // 題框：紙色底、強調色雙線
+    // 題框：紙色底（不屬於加工鍵，免得燙金版把整塊底連書名一起填滿）、強調色雙線（deco:cartouche，只有線）
+    svgBox(m, frame, 'cartouche-bg', <rect x="0" y="0" width={fr.w} height={fr.h} fill={paper} />),
     svgBox(m, frame, 'cartouche', (
       <>
-        <rect x="0" y="0" width={fr.w} height={fr.h} fill={paper} />
         <rect x="0.6" y="0.6" width={fr.w - 1.2} height={fr.h - 1.2} fill="none" stroke={acc} strokeWidth={0.9} />
         <rect x="2.2" y="2.2" width={fr.w - 4.4} height={fr.h - 4.4} fill="none" stroke={acc} strokeWidth={0.3} />
       </>
