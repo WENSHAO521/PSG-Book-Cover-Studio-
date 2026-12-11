@@ -438,7 +438,8 @@ export function tableColumnWidths(b: Extract<Block, { type: 'table' }>, measure 
   }
   // 長欄平分短欄用剩的寬度當最小寬（最多 8 字），免得被短欄擠成兩三字一行
   const long = target.filter((t) => t == null).length;
-  const rest = measure - target.reduce<number>((sum, t) => sum + CELL_PAD + (t ?? 0), 0) - long * CELL_PAD;
+  // CELL_PAD is already included for every column, including long columns.
+  const rest = measure - target.reduce<number>((sum, t) => sum + CELL_PAD + (t ?? 0), 0);
   const share = long && Number.isFinite(rest) ? Math.min(LONG_COL_MAX, rest / long - 0.3) : 0;
   return { short: target, longMin: share >= 2 ? share : 0 };
 }

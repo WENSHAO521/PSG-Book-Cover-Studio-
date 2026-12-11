@@ -78,7 +78,7 @@
 .ip-p.ip-endnote { position: relative; padding-left: 2.2em; text-indent: 0; font-size: 0.86em; line-height: 1.65; }
 .ip-endnote .ip-mk { left: 0; width: 1.6em; text-align: right; }
 .ip-endnote + .ip-endnote { margin-top: 0.15em; }
-.ip-p.ip-ref { padding-left: 2em; text-indent: -2em; }
+.ip-p.ip-ref { padding-inline-start: 2em; text-indent: -2em; overflow-wrap: anywhere; }
 .ip-p.ip-ref.ip-cont { text-indent: 0; }
 .ip-ref + .ip-ref { margin-top: 0.2em; }
 .ip-book em { font-style: normal; font-family: var(--f-kai); }
@@ -104,7 +104,7 @@
 /* 圖 */
 .ip-fig { margin: 0.9em 0; text-align: center; }
 .ip-fig img { display: block; margin: 0 auto; height: auto; max-width: 100%; }
-.ip-fig figcaption { margin-top: 0.5em; font-size: max(0.88em, 8pt); line-height: 1.5; text-indent: 0; text-align: center; }
+.ip-fig figcaption { margin-top: 0.5em; font-size: max(0.88em, 8pt); line-height: 1.5; text-indent: 0; text-align: center; overflow-wrap: anywhere; }
 .ip-cl { font-weight: 700; margin-inline-end: 0.8em; overflow-wrap: anywhere; }
 /* 圖文繞排：圖靠一側，段落從圖旁排起；標題、表格、方框、其他圖另起在圖下方 */
 .ip-book:not(.is-vertical) .ip-fig.is-wrap { margin-block: .25em .6em; }
@@ -136,7 +136,7 @@
 .ip-tbl .ip-cm { display: block; inline-size: fit-content; max-inline-size: 100%; margin-inline: auto; text-align: center; text-wrap: pretty; }
 /* 表注：表下靠左、與表格同號 */
 .ip-tnote { margin-block-start: 0.4em; padding-inline: 0.25em; text-align: justify; text-align-last: start; }
-.ip-tnote p { margin: 0; text-indent: 0; }
+.ip-tnote p { margin: 0; text-indent: 0; overflow-wrap: anywhere; }
 /* 寬表放不進單欄時跨欄排在頁首 */
 .ip-span .ip-tbl:first-child { margin-block-start: 0; }
 
@@ -857,7 +857,7 @@
 .pv-stage.show-guides .ip-rh, .pv-stage.show-guides .ip-folio { outline: 0.5px dashed rgb(230 130 0 / 0.85); background: rgb(230 130 0 / 0.06); }
 .pv-stage.show-guides figure, .pv-stage.show-guides .ip-tbl { outline: 0.5px dotted rgb(40 150 60 / 0.8); }
 /* {place=page} 單獨成頁的圖：在版心裡垂直置中 */
-.ip-fig-page { height: 100%; display: flex; flex-direction: column; justify-content: center; }
+.ip-fig-page { block-size: 100%; display: flex; flex-direction: column; justify-content: center; }
 .ip-fig-page > .ip-fig { margin-top: 0; margin-bottom: 0; }
 
 /* 頁面圖片：獨立於文字排版的一層，以中心點定位；下層在書眉、版心之下，上層在最上面。 */
@@ -961,8 +961,8 @@
 /* 參考文獻保持懸掛縮排：條目首段 -2em，續排片段 0（比上面兩條通用規則更具體） */
 .ip-book.is-latin.is-indent .ip-p.ip-ref:not(.ip-cont) { text-indent: -2em; }
 /* 拉丁、西里爾、希臘字母：章首與標題、圖表、引文之後的第一段齊頭（西文書慣例），段中續排照常縮排 */
-.ip-book.script-fam-western.is-indent .ip-frame > :is(.ip-h, .ip-tbl, .ip-fig, .ip-math, .ip-quote, .ip-epigraph, .ip-box, .ip-rule) + .ip-p:not(.ip-cont, .ip-box, .ip-li, .ip-quote),
-.ip-book.script-fam-western.is-indent .kind-opening .ip-frame:first-child > .ip-p:first-child:not(.ip-cont) { text-indent: 0; }
+.ip-book.script-fam-western.is-indent .ip-frame > :is(.ip-h, .ip-tbl, .ip-fig, .ip-math, .ip-quote, .ip-epigraph, .ip-box, .ip-rule) + .ip-p:not(.ip-cont, .ip-box, .ip-li, .ip-quote, .ip-ref),
+.ip-book.script-fam-western.is-indent .kind-opening .ip-frame:first-child > .ip-p:first-child:not(.ip-cont, .ip-ref) { text-indent: 0; }
 .ip-book.is-latin .ip-h4 { padding-left: 0; }
 
 /* 字距不可調的文字（阿拉伯文連寫、天城文連字、泰緬高棉藏文的疊字）：任何字距都會拆開字形，一律歸零；

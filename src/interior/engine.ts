@@ -1291,7 +1291,17 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       updateTableMeasure();
       warnings.push(`「${c.title}」第 ${pages.length} 頁旁註空間不足，改用頁下注。`);
     }
-    if (force || m.fits(fi)) {
+    // The block-axis fit alone does not detect a wide table clipped by
+    // the frame's overflow:hidden. Keep the source and mark forced placement.
+    const inlineFits = () => {
+      const frame = m.frames[fi]!;
+      const rect = frame.getBoundingClientRect();
+      return !el || Array.from(el.querySelectorAll('table')).every(table => {
+        const t = table.getBoundingClientRect();
+        return vertical ? t.top >= rect.top - 1 && t.bottom <= rect.bottom + 1 : t.left >= rect.left - 1 && t.right <= rect.right + 1;
+      });
+    };
+    if (force || (m.fits(fi) && inlineFits())) {
       page.frames[fi]!.push(el?.dataset.baselineAdvance ? el.outerHTML : s.html);
       if(s.balanceRange){const ranges=balanceRanges.get(page)??[];ranges.push(s.balanceRange);balanceRanges.set(page,ranges);}
       page.notes.push(...notes);
@@ -1300,7 +1310,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       if (s.html.includes('--mw:') && el && mathOverflow(el, m.frames[fi]!)) {
         warnings.push(`「${c.title}」第 ${pages.length} 頁有公式縮到一半仍比欄寬寬，超出部分會被裁切；請用 aligned 等環境拆成多行${cols > 1 ? '，或改為單欄' : ''}`);
       }
-      if (force && !m.fits(fi)) {
+      if (force && (!m.fits(fi) || !inlineFits())) {
         page.overflow = true;
         warnings.push(`「${c.title}」有內容超出版心（第 ${pages.length} 頁），請縮小圖片或拆開表格`);
       }
@@ -1437,6 +1447,17 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     if (b.place === 'page') {
       while (deferred.length) nextFrame();
       if (page.kind !== 'body' || !pageEmpty() || page.span) startPage(false);
+      // A dedicated image leaf uses the whole text area, even in a
+      // two-column chapter. The next normal leaf restores the chapter grid.
+      if (page.frames.length !== 1 || page.marginNotes || page.caseRail) {
+        page.frames = [[]];
+        delete page.marginNotes;
+        delete page.caseRail;
+        delete page.aside;
+        fi = 0;
+        m.reset(page.kind, 1, undefined, false, false, partCls());
+        updateTableMeasure();
+      }
       const raw = sliceOf(b, 0, Infinity, false, false);
       const s = { ...raw, html: `<div class="ip-fig-page">${raw.html}</div>` };
       if (!tryPlace(s)) tryPlace(s, true);

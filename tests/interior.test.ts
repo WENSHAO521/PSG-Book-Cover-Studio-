@@ -304,6 +304,11 @@ describe('body tables', () => {
     expect(html).toContain('min-inline-size:8.05em');
   });
 
+  it('counts cell padding once when allocating the remaining table width', () => {
+    const b = table(md);
+    expect(tableColumnWidths(b, 17).longMin).toBeCloseTo(7.2);
+  });
+
   it('halves the widest Chinese short column when the table is too wide, but keeps two characters a line', () => {
     const b = table(md);
     const { short, longMin } = tableColumnWidths(b, 9);
