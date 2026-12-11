@@ -49,8 +49,11 @@
 .ip-notes { flex: none; position: relative; margin-top: 0.7em; padding-top: 0.5em; font-size: 0.78em; line-height: 1.55; }
 .ip-notes:empty { display: none; }
 .ip-notes::before { content: ""; position: absolute; top: 0; left: 0; width: 28%; border-top: var(--hair) solid var(--ink); }
-.ip-note { margin: 0; padding-left: 1.8em; text-indent: -1.8em; text-align: justify; }
-.ip-nl { display: inline-block; width: 1.8em; text-indent: 0; }
+/* A real label track prevents long note numbers and master-specific brackets
+ * from overlapping the text, including in vertical and marginal settings. */
+.ip-note { margin: 0; padding: 0; text-indent: 0; text-align: justify; display: grid; grid-template-columns: fit-content(35%) minmax(0,1fr); column-gap: .35em; align-items: start; }
+.ip-nl { display: inline-block; inline-size: auto; min-inline-size: 1.45em; text-indent: 0; text-align: start; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ip-note-text { min-inline-size: 0; overflow-wrap: anywhere; text-indent: 0; }
 .ip-fnref { position: relative; top: -0.55em; font-size: 0.62em; line-height: 0; vertical-align: baseline; margin: 0 0.05em; font-family: var(--f-body); }
 
 /* 段落 */
@@ -353,8 +356,8 @@
 /* 頁下注：在頁面左端，以短直線隔開 */
 .ip-book.is-vertical .ip-notes { margin: 0; margin-block-start: 1em; padding: 0; padding-block-start: 0.7em; }
 .ip-book.is-vertical .ip-notes::before { top: 0; left: auto; right: 0; width: 0; height: 28%; border-top: 0; border-right: var(--hair) solid var(--ink); }
-.ip-book.is-vertical .ip-note { padding: 0; padding-inline-start: 1.8em; text-indent: -1.8em; }
-.ip-book.is-vertical .ip-nl { width: auto; inline-size: 1.8em; }
+.ip-book.is-vertical .ip-note { padding: 0; text-indent: 0; }
+.ip-book.is-vertical .ip-nl { inline-size: auto; }
 .ip-book.is-vertical .ip-fnref { position: static; top: auto; margin: 0; font-size: 0.6em; line-height: 1; vertical-align: super; text-combine-upright: all; }
 
 /* 圖：圖片不旋轉，圖說直排在左 */
@@ -585,7 +588,10 @@
 .ip-book.psg-v3 .is-verso .is-margin-notes > .ip-cols { grid-column: 2; }
 .ip-book.psg-v3 .is-verso .is-margin-notes > .ip-notes { grid-column: 1; }
 .ip-book.psg-v3 .is-margin-notes > .ip-notes::before { content: none; }
-.ip-book.psg-v3 .is-margin-notes .ip-note + .ip-note { margin-top: 0.5em; }
+.ip-book.psg-v3 .is-margin-notes .ip-note + .ip-note { margin-block-start: 0.5em; }
+/* Narrow note rails use stacked labels, leaving the full rail for the text. */
+.ip-book.psg-v3 :is(.is-margin-notes, .is-note-rail) .ip-note { grid-template-columns: minmax(0,1fr); row-gap: .15em; }
+.ip-book.psg-v3 :is(.is-margin-notes, .is-note-rail) .ip-note .ip-nl { justify-self: start; }
 
 /* R4 case rail: measured separately from main text and ordinary footnotes.
  * Only chapters with eligible real manuscript boxes reserve this grid. */
@@ -648,9 +654,9 @@
 
 /* Dedicated continuation leaves reproduce the note probe's typography. */
 .ip-note-cont-title { margin: 0 0 .65em; font-weight: 600; text-indent: 0; }
-.ip-note-next { font-size: .9em; font-weight: 500; white-space: nowrap; }
+.ip-note-next { font-size: .9em; font-weight: 500; white-space: normal; overflow-wrap: anywhere; }
 .ip-note-continuation { overflow-wrap: anywhere; }
-.ip-span > .ip-note-cont-page { width: 100%; box-sizing: border-box; }
+.ip-span > .ip-note-cont-page { inline-size: 100%; box-sizing: border-box; }
 
 /* Semantic editorial components: restrained grayscale-readable structures. */
 .ip-box-policy-brief { border-inline-start: 1.2pt solid var(--accent); background: var(--box-bg); }
@@ -984,7 +990,7 @@
 .ip-book.is-rtl:is(.folio-bottom-inner, .folio-top-inner) .is-recto > .ip-folio { right: var(--mi); left: auto; }
 .ip-book.is-rtl:is(.folio-bottom-inner, .folio-top-inner) .is-verso > .ip-folio { left: var(--mi); right: auto; }
 .ip-book.is-rtl .ip-notes::before { left: auto; right: 0; }
-.ip-book.is-rtl .ip-note { padding-left: 0; padding-inline-start: 1.8em; }
+.ip-book.is-rtl .ip-note { padding: 0; text-indent: 0; }
 .ip-book.is-rtl .ip-li { padding-left: 0; padding-inline-start: calc(2em + var(--depth, 0) * 1.6em); }
 .ip-book.is-rtl .ip-mk { left: auto; inset-inline-start: calc(var(--depth, 0) * 1.6em); }
 .ip-book.is-rtl .ip-p.ip-endnote { padding-left: 0; padding-inline-start: 2.2em; }

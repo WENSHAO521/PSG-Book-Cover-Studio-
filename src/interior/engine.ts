@@ -1138,8 +1138,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const body = m.span.parentElement!.getBoundingClientRect();
     const width = rail ?? body.width / PX_PER_MM;
     const limit = m.bodySize * (rail ? .70 : .28);
-    const measure = (html: string, mm: number) => {
-      const node = m.append(m.span,'<div class="ip-notes ip-note-probe" style="width:'+mm+'mm;box-sizing:border-box">'+html+'</div>');
+    const measure = (html: string, mm: number, inRail = false) => {
+      const node = m.append(m.span,'<div class="ip-notes ip-note-probe'+(inRail?' is-note-rail':'')+'" style="width:'+mm+'mm;box-sizing:border-box">'+html+'</div>');
       const style = node ? getComputedStyle(node) : undefined;
       const h = (node?.getBoundingClientRect().height ?? 0) + (parseFloat(style?.marginTop ?? '0') || 0) + (parseFloat(style?.marginBottom ?? '0') || 0);
       const wide = !!node && (node.scrollWidth > node.clientWidth + 1 || mathOverflow(node,node));
@@ -1147,17 +1147,17 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       return wide ? Infinity : h;
     };
     const store = (plan: NotePlan) => { notePlans.set(key,plan); return plan; };
-    if (measure(original,width) <= limit) return store(ordinary);
+    if (measure(original,width,!!rail) <= limit) return store(ordinary);
     const total = unitCount(runs);
     const block: Block = { type:'para',runs };
-    const firstHTML = (n: number) => noteHTML(label,sliceRuns(runs,0,n),ctx,id).replace(/<\/p>$/, '<span class="ip-note-next">'+esc(nextLabel)+'</span></p>');
+    const firstHTML = (n: number) => noteHTML(label,sliceRuns(runs,0,n),ctx,id).replace(/<\/span><\/p>$/, '<span class="ip-note-next">'+esc(nextLabel)+'</span></span></p>');
     const maximum = (from: number, fit: (n:number)=>boolean) => {
       let lo=0,hi=total-from;
       while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(fit(mid))lo=mid;else hi=mid-1;}
       return lo ? adjustBreak(block,from,lo) : 0;
     };
-    const firstCount = maximum(0,n=>measure(firstHTML(n),width)<=limit);
-    if (!firstCount || firstCount>=total || measure(firstHTML(firstCount),width)>limit) return store({...ordinary,failed:true});
+    const firstCount = maximum(0,n=>measure(firstHTML(n),width,!!rail)<=limit);
+    if (!firstCount || firstCount>=total || measure(firstHTML(firstCount),width,!!rail)>limit) return store({...ordinary,failed:true});
     const continuations:string[] = [];
     const fullWidth = body.width/PX_PER_MM;
     let from=firstCount;

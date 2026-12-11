@@ -591,4 +591,4 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
   }
 }
 
-export const noteHTML = (label: string, runs: Run[], ctx: RenderCtx, sourceId?: string) => `<p class="ip-note"${sourceId ? ` data-note-source="${esc(sourceId)}"` : ''}><span class="ip-nl">${esc(label)}</span>${runsHTML(runs, ctx.label, ctx.vertical, ctx.deco)}</p>`;
+export const noteHTML = (label: string, runs: Run[], ctx: RenderCtx, sourceId?: string) => `<p class="ip-note"${sourceId ? ` data-note-source="${esc(sourceId)}"` : ''}><span class="ip-nl">${esc(label)}</span><span class="ip-note-text">${runsHTML(runs, ctx.label, ctx.vertical, ctx.deco)}</span></p>`;
