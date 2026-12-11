@@ -26,7 +26,7 @@
 
 載入順序由 `src/main.tsx` 與 `src/styles/ui.css` 決定：設計變數 → 基礎 → 出版物樣式 → 共用元件 → 外框 → 各頁。後面的檔案只能在前面的基礎上做局部排列；需要不同外觀時，在共用元件加修飾類（例如 `.btn-primary`、`.select-sm`），不要在頁面檔改寫。
 
-`components.css` 裡標著「情境調整（某頁）」的規則是歷史遺留的頁面微調，正逐步移回各頁檔。守門測試限制數量只降不升。
+`components.css` 裡標著「情境調整（某頁）」的規則是歷史遺留的頁面微調，正逐步移回各頁檔（本輪已搬回 48 條，剩 53 條）。只有用實際畫面 DOM 驗證過「搬到頁面檔後沒有元素換了勝出的宣告」的規則才搬。守門測試限制數量只降不升。
 
 ## 設計變數
 
@@ -34,14 +34,15 @@
 
 | 變數 | 值 | 用途 |
 |---|---|---|
-| `--ui-text-2xs` | 11px | 計數、步驟編號、極短標註 |
+| `--ui-text-3xs` | 10px | 只給等寬數字標記（步驟編號、分頁計數） |
+| `--ui-text-2xs` | 11px | 計數、極短標註、縮圖說明 |
 | `--ui-text-xs` | 12px | 說明文字、欄位提示、表格次要欄 |
 | `--ui-text-sm` | 13px | 緊湊控制項、清單項目、欄位標籤 |
 | `--ui-text-md` | 14px | 介面預設文字、按鈕、輸入框 |
 | `--ui-text-lg` | 15px | 面板區段標題（`--ui-section-title`） |
 | `--text-lg`、`--text-xl` | 1.2rem、1.44rem | 頁面標題（`--ui-page-title`） |
 
-介面文字不寫 11–15px 的字面值，一律用變數。字重只用 400 與 500。數字、尺寸與縮放用 `--font-outlier`（IBM Plex Mono）並開 `tabular-nums`。
+介面文字不寫 9–15px 的字面值（含小數），一律用變數。中文字不低於 11px。尺規刻度與條碼數字模擬紙上印刷，列為例外。字重只用 400 與 500。數字、尺寸與縮放用 `--font-outlier`（IBM Plex Mono）並開 `tabular-nums`。
 
 ### 圓角
 
@@ -56,6 +57,8 @@
 | `--radius-xl` = `--ui-dialog-radius` | 16px | 對話框 |
 | `--radius-pill` | 999px | 膠囊、計數徽章 |
 
+介面圓角只用上表變數；字面值只允許膠囊形 999px。容器用 `--radius-lg`，清單列與控制項用 `--radius-md`，縮圖與小標籤用 `--radius-xs`。
+
 ### 間距
 
 `--space-3xs` 2px、`--space-2xs` 4px、`--space-xs` 8px、`--space-sm` 12px、`--space-md` 16px、`--space-lg` 24px、`--space-xl` 40px。面板內欄位之間用 `--space-sm`，區段之間用 `--space-lg`，控制項內左右留白 10–14px。
@@ -67,9 +70,16 @@
 | `--ui-control-height` | 36px（預設按鈕、輸入框、下拉） |
 | `--ui-control-height-sm` | 30px（工具列與緊湊列） |
 | `--ui-option-height` | 34px（下拉選項） |
-| `--ui-touch-target` | 44px（觸控與窄螢幕的最小點擊範圍） |
+| `--ui-touch-target` | 44px（觸控的最小點擊範圍） |
+| `--ui-hit-min` | 桌面 0；觸控 44px |
 | `--ui-icon-size`、`--ui-icon-size-lg` | 16px、20px |
 | `--ui-focus-width` | 2px |
+
+觸控裝置（`pointer: coarse`）由 `tokens.css` 把 `--ui-control-height`、`--ui-control-height-sm` 一起放大到 44px，用這兩個變數的元件自動跟著放大；高度不是標準值的元件寫 `min-height: max(原高度, var(--ui-hit-min))`。頁面不再各自寫一份觸控尺寸。拖曳分隔線維持細線，鍵盤方向鍵是等效的全尺寸操作。
+
+### 頂列高度
+
+`--bar` 是頂列一列的高度（56px）。`--bar-top` 是工作區頂列實際佔的高度：961–1200px 時六個工作區步驟放不進一列，改排第二列，`--bar-top` 變成 `--bar` 加 44px；其他寬度等於 `--bar`。工作區格線的第一列一律寫 `var(--bar-top)`。
 
 ## 互動狀態
 
@@ -93,8 +103,13 @@
 - 下拉框關閉時保留箭頭空間，只截斷目前值。
 - 數字欄位的單位與輸入框同一列，面板變窄時成對換到下一列，不讓單位被擠出。
 - 面板寬度 280–640px 之間，任何寬度都不出現橫向捲軸。
+- 工具列在欄寬不夠時整組換到下一列，不把按鈕擠成一字一行；稿件寫作欄用容器查詢 `psg-manuscript-work` 判斷。
+- 上下堆疊的面板各自限高捲動，長清單不能把相鄰的預覽壓成零高度。
 
 ## 主題
+
+淺色主題的 `--color-muted` 在所有底色（白、面板、工作區、紙色二、畫布）上對比都達 4.5：1。
+
 
 `tokens.css` 有兩組相同的深色變數：一組跟隨系統（`prefers-color-scheme: dark` 且未手動選亮色），一組給手動選深色（`[data-theme="dark"]`）。兩組必須完全一致，守門測試會比對。主題偏好存在本機，改版不影響既有設定。
 
