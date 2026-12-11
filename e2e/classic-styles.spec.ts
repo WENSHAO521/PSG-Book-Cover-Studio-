@@ -2,7 +2,7 @@ import { expect, test, type Locator, type TestInfo } from '@playwright/test';
 import { newBook } from './helpers';
 
 /**
- * 2026-12-11 新加的書籍樣式：古籍版式（參數化版框）、杏林醫案正文、H 古典書衣 7 款封面。
+ * 2026-12-11 新加的書籍樣式：古籍版式（參數化版框）、杏林醫案正文、H 古典書衣 7 款封面；2026-12-12 加 I 全景經典學術 10 款封面。
  * 每項都截圖附在測試報告裡，方便核對版面。
  */
 
@@ -23,6 +23,20 @@ test('H 古典書衣：7 款封面在樣張庫裡排得下，山水、山月、�
   }
   await expect(page.locator('[data-over]')).toHaveCount(0);
   await shot(info, 'H 古典書衣 7 款', page.locator('main').first());
+});
+
+test('I 全景經典學術：10 款封面在樣張庫裡排得下，城影、綢帶、銘文帶都畫出來', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1500, height: 1100 });
+  await page.goto('/cover-masters/');
+  await page.getByRole('button', { name: 'I 全景經典學術' }).click();
+  await expect(page.locator('.card')).toHaveCount(10);
+  await page.evaluate(() => document.fonts.ready);
+  for (const key of ['deco:print', 'deco:hills', 'deco:landscape', 'deco:panel', 'deco:skyline', 'deco:ribbon', 'deco:bronze', 'deco:quote']) {
+    await expect(page.locator(`[data-el="${key}"]`).first()).toBeVisible();
+  }
+  await expect(page.locator('[data-over]')).toHaveCount(0);
+  await shot(info, 'I 全景經典學術 10 款', page.locator('main').first());
 });
 
 test('古籍版式：套用古籍刻本後出現版式面板，換預設會重排版框與字級', async ({ page }, info) => {
