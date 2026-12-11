@@ -70,7 +70,7 @@
 
 /* ── 方框：學術方框淺米底；規劃原文專欄上下紅色雙線；重點強調紅色左豎線 ── */
 .psg-v3.tpl-psg-cn-gb .ip-box { --box-bg: var(--rice); background: var(--box-bg); }
-.psg-v3.tpl-psg-cn-gb .ip-box-l { color: var(--red); font-family: var(--f-sans); white-space: nowrap; }
+.psg-v3.tpl-psg-cn-gb .ip-box-l { color: var(--red); font-family: var(--f-sans); white-space: normal; overflow-wrap: anywhere; }
 .psg-v3.tpl-psg-cn-gb .ip-box-t { font-family: var(--f-sans); }
 .psg-v3.tpl-psg-cn-gb .ip-box-plan-text { --box-bg: var(--rice); padding-inline: 1.1em; border-inline: 0; font-family: var(--f-body); }
 .psg-v3.tpl-psg-cn-gb .ip-box-plan-text.is-box-first { border-block-start: 2.2pt double var(--red); padding-block-start: .7em; }
