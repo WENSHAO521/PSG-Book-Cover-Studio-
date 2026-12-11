@@ -65,3 +65,6 @@
 /* ── 橫排時（古籍版式只畫直排）：照一般宋體書排，書眉細線 ── */
 .psg-v3.tpl-psg-cn-guji:not(.is-vertical) .ip-rh { border-color: var(--zhu); font-family: var(--f-head); }
 .psg-v3.tpl-psg-cn-guji:not(.is-vertical) .ip-h { font-size: 1.1em; }
+/* 橫排目錄：正文跟著界行寬放大到 20 pt 以上，目錄條目另外封頂；點線本來就不畫，不必留最小寬度 */
+.psg-v3.tpl-psg-cn-guji:not(.is-vertical) .ip-toc { font-size: min(1em, 12pt); }
+.psg-v3.tpl-psg-cn-guji:not(.is-vertical) .ip-toc-d { min-width: .5em; }
