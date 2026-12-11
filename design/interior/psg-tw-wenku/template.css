@@ -81,7 +81,7 @@
 .psg-v3.tpl-psg-tw-wenku .ip-note .ip-nl::after { content: "〕"; }
 .psg-v3.tpl-psg-tw-wenku .ip-notes { color: #4a4038; }
 .psg-v3.tpl-psg-tw-wenku .ip-notes::before { inline-size: 20%; border-block-start: .4pt solid var(--zhu); }
-.psg-v3.tpl-psg-tw-wenku .is-margin-notes > .ip-notes { font-size: .74em; line-height: 1.6; }
+.psg-v3.tpl-psg-tw-wenku .is-margin-notes > .ip-notes, .psg-v3.tpl-psg-tw-wenku .ip-note-probe.is-note-rail { font-size: .74em; line-height: 1.6; }
 .psg-v3.tpl-psg-tw-wenku .is-margin-notes > .ip-notes .ip-nl { display: block; margin-block-end: .15em; }
 
 /* ── 書眉：小字、無線、淡；頁碼在切口，旁附書眉同色 ── */

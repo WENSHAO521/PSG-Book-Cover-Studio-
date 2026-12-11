@@ -68,7 +68,7 @@
 
 .psg-v3.tpl-psg-ch-swiss .ip-cl { color: var(--rot); font-weight: 800; }
 .psg-v3.tpl-psg-ch-swiss .ip-tbl table { border-block-start: 2pt solid var(--ink); border-block-end: .6pt solid var(--ink); }
-.psg-v3.tpl-psg-ch-swiss .ip-fig figcaption { text-align: start; font-size: .85em; }
+.psg-v3.tpl-psg-ch-swiss .ip-fig figcaption { text-align: start; font-size: max(.85em, 8pt); }
 
 /* ── 注：[01] 紅色；旁註欄小字、上一條紅色短線 ── */
 .psg-v3.tpl-psg-ch-swiss .ip-fnref { color: var(--rot); font-weight: 700; }
@@ -79,7 +79,7 @@
 .psg-v3.tpl-psg-ch-swiss .ip-note .ip-nl::after { content: "]"; }
 .psg-v3.tpl-psg-ch-swiss .ip-notes { color: #3f3f46; }
 .psg-v3.tpl-psg-ch-swiss .ip-notes::before { inline-size: 8mm; border-block-start: 2pt solid var(--rot); }
-.psg-v3.tpl-psg-ch-swiss .is-margin-notes > .ip-notes { font-size: .72em; line-height: 1.5; }
+.psg-v3.tpl-psg-ch-swiss .is-margin-notes > .ip-notes, .psg-v3.tpl-psg-ch-swiss .ip-note-probe.is-note-rail { font-size: .72em; line-height: 1.5; }
 .psg-v3.tpl-psg-ch-swiss .is-margin-notes > .ip-notes .ip-nl { display: block; }
 
 /* ── 書眉、頁碼：小號黑體、下 .5pt 黑線；頁碼粗 ── */

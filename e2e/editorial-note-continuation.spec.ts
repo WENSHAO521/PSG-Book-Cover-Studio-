@@ -67,3 +67,42 @@ test('long notes retain complete text and reference numbering in dedicated conti
     expect(row.overflow).toBe(false);
   }
 });
+
+
+test('note labels and content do not overlap in horizontal, vertical and marginal layouts',async({page})=>{
+  test.setTimeout(120000);
+  await page.goto('/masters/?master=psg-tw-wenku');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-tw-wenku',{timeout:60000});
+  const rows=await page.evaluate(async()=>{
+    const load=(path:string)=>import(/* @vite-ignore */ path);
+    const [{layoutFor},{bookClass,bookVars},{noteHTML},{CATALOG}]=await Promise.all([
+      load('/src/core/interior.ts'),load('/src/interior/engine.ts'),load('/src/interior/render.ts'),load('/src/interior/masters/index.ts')
+    ]);
+    await load('/src/interior/interior.css');
+    await load('/src/interior/design/styles.ts');
+    await document.fonts.ready;
+    const out: {label:string; separated:boolean; complete:boolean; bounded:boolean}[]=[];
+    const text='注釋正文完整保留。'+('參考資料與文獻證據。'.repeat(3));
+    for(const master of CATALOG) for(const mode of ['horizontal','vertical','rail']){
+      const vertical=mode==='vertical',rail=mode==='rail';
+      const layout={...layoutFor(master.id,'tc'),language:'zh-Hant',direction:vertical?'vertical':'horizontal'};
+      const book=document.createElement('div');
+      book.className=bookClass(layout);book.style.cssText='position:absolute;left:-10000px;top:0';
+      for(const [k,v] of Object.entries(bookVars(layout,{width:148,height:210})))book.style.setProperty(k,String(v));
+      document.body.append(book);
+      try{
+        const h=noteHTML('123456',[{t:text}],{images:[],script:'tc',en:false,label:()=>'',vertical},'audit');
+        book.innerHTML='<div class="ip-page kind-body is-recto"><div class="ip-body"><div class="ip-notes '+(rail?'ip-note-probe is-note-rail':'')+'" style="'+(rail?'width:25mm':'')+'">'+h+'</div></div></div>';
+        const note=book.querySelector<HTMLElement>('.ip-note')!;
+        const label=note.querySelector<HTMLElement>('.ip-nl')!,body=note.querySelector<HTMLElement>('.ip-note-text')!;
+        const a=label.getBoundingClientRect(),b=body.getBoundingClientRect(),r=note.getBoundingClientRect();
+        const separated=Math.min(a.right,b.right)-Math.max(a.left,b.left)<=.5||Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)<=.5;
+        const bounded=[a,b].every(x=>x.left>=r.left-1&&x.right<=r.right+1&&x.top>=r.top-1&&x.bottom<=r.bottom+1);
+        out.push({label:master.id+' '+mode,separated,complete:body.textContent===text&&label.textContent==='123456',bounded});
+      }finally{book.remove();}
+    }
+    return out;
+  });
+  expect(rows).toHaveLength(33);
+  for(const row of rows) expect(row.separated&&row.complete&&row.bounded,row.label).toBe(true);
+});

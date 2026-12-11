@@ -78,7 +78,7 @@
 .psg-v3.tpl-psg-us-chicago .ip-notes { font-family: var(--f-sans); color: #374151; }
 .psg-v3.tpl-psg-us-chicago .ip-note .ip-nl { color: var(--navy); font-weight: 700; }
 .psg-v3.tpl-psg-us-chicago .ip-note .ip-nl::after { content: "."; }
-.psg-v3.tpl-psg-us-chicago .is-margin-notes > .ip-notes { font-size: .72em; line-height: 1.5; padding-block-start: 1.5mm; border-block-start: 1.6pt solid var(--ink); align-self: start; }
+.psg-v3.tpl-psg-us-chicago .is-margin-notes > .ip-notes, .psg-v3.tpl-psg-us-chicago .ip-note-probe.is-note-rail { font-size: .72em; line-height: 1.5; padding-block-start: 1.5mm; border-block-start: 1.6pt solid var(--ink); align-self: start; }
 .psg-v3.tpl-psg-us-chicago .ip-notes::before { inline-size: 25%; border-block-start: .5pt solid var(--ink); }
 
 /* ── 書眉、頁碼：小號黑體疏排，下襯細線 ── */
