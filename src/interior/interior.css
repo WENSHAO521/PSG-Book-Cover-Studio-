@@ -758,9 +758,11 @@
  * leaders on both scopes and every continuation leaf. */
 
 /* R6.3 print title leaves: series typography and logical spacing. */
-.ip-book:not(.is-vertical) .ip-title { min-height: 0; padding-top: 0; padding-block-start: 12%; }
-.ip-book:not(.is-vertical) .ip-title :is(.ip-t-main,.ip-t-sub,.ip-t-vol,.ip-t-authors,.ip-t-pub) { max-inline-size: 100%; overflow-wrap: anywhere; }
-.ip-book:not(.is-vertical) .ip-title .ip-t-main { font-size: 2.2em; letter-spacing: .035em; }
+/* Main-title composition defaults must not override the selected master.
+ * Keep preliminary leaves and explicit editorial styles independent. */
+:where(.ip-book:not(.is-vertical)) .ip-title { min-height: 0; padding-block-start: 12%; }
+:where(.ip-book:not(.is-vertical)) .ip-title :is(.ip-t-main,.ip-t-sub,.ip-t-vol,.ip-t-authors,.ip-t-pub) { max-inline-size: 100%; overflow-wrap: anywhere; }
+:where(.ip-book:not(.is-vertical)) .ip-title .ip-t-main { font-size: 2.2em; letter-spacing: .035em; }
 .ip-book:not(.is-vertical) .ip-title .ip-t-authors { line-height: 1.65; }
 .ip-book:not(.is-vertical) .ip-title.ip-title-preliminary { padding-block-start: 26%; }
 .ip-book:not(.is-vertical) .ip-title-preliminary .ip-t-main { font-size: 1.65em; border: 0; padding: 0; }
