@@ -33,10 +33,14 @@ for (const master of masters) test('native interior PDF proof: '+master, async (
   // compare that earlier result with the final print tree.
   const exportButton=page.getByRole('button',{name:'輸出正文',exact:true});
   await expect.poll(async()=>{
-    const ready=await preview.evaluateAll(nodes=>{
+    const ready=await preview.evaluateAll(async nodes=>{
+      const url='/src/ui/pageSync.ts';
+      const {printPages}=await import(url) as typeof import('../src/ui/pageSync');
       const rows=nodes.flatMap(el=>Array.from(el.querySelectorAll('.kind-colophon .cp-rows > div')));
       const field=(label:RegExp)=>rows.find(row=>label.test(row.querySelector('dt')?.textContent?.trim()??''))?.querySelector('dd')?.textContent?.trim()??'';
-      return nodes.length>3&&field(/^(頁數|页数)$/)===String(nodes.length)&&!!field(/^(印張|印张)$/);
+      // The colophon records physical printing pages, rounded up to an
+      // even count. The native PDF may contain an odd number of leaves.
+      return nodes.length>3&&field(/^(頁數|页数)$/)===String(printPages(nodes.length))&&!!field(/^(印張|印张)$/);
     });
     return ready&&await exportButton.isEnabled();
   },{timeout:120_000,message:master+' settled colophon page count and print readiness'}).toBe(true);
@@ -67,6 +71,14 @@ for (const master of masters) test('native interior PDF proof: '+master, async (
     expect(target,master+' print index '+s.index).toBeDefined();
     expect(target?.text,master+' preview/print text parity '+s.index).toBe(s.text);
   }
+  // Chromium's PDF export may dispatch afterprint and unmount the
+  // production print DOM. Capture the two representative leaves first.
+  // Actual PDF is the visual evidence; these screenshots are convenience
+  // views of the same production print DOM, not separate recreated samples.
+  const firstOpening=pages.filter({has:page.locator('.ip-ctitle')}).first();
+  if(await firstOpening.count())await firstOpening.screenshot({path:info.outputPath(master+'-opening.png')});
+  const firstBody=pages.filter({has:page.locator('.ip-frame .ip-p')}).first();
+  if(await firstBody.count())await firstBody.screenshot({path:info.outputPath(master+'-body.png')});
   const bytes=await page.pdf({path:info.outputPath(master+'.pdf'),printBackground:true,preferCSSPageSize:true,margin:{top:0,right:0,bottom:0,left:0}});
   const pdf=await PDFDocument.load(bytes);
   expect(pdf.getPageCount(),master+' physical page count').toBe(print.length);
@@ -77,12 +89,6 @@ for (const master of masters) test('native interior PDF proof: '+master, async (
     expect(Math.abs(p.getHeight()-expected.height*72/96),master+' PDF height '+i).toBeLessThan(2);
   }
   await writeFile(info.outputPath(master+'.json'),JSON.stringify({master,previewCompared:sample.length,pdfPages:pdf.getPageCount(),pages:print.map(({text,...p})=>({...p,textLength:text.length}))},null,2));
-  // Actual PDF is the visual evidence; these screenshots are convenience
-  // views of the same production print DOM, not separate recreated samples.
-  const firstOpening=pages.filter({has:page.locator('.ip-ctitle')}).first();
-  if(await firstOpening.count())await firstOpening.screenshot({path:info.outputPath(master+'-opening.png')});
-  const firstBody=pages.filter({has:page.locator('.ip-frame .ip-p')}).first();
-  if(await firstBody.count())await firstBody.screenshot({path:info.outputPath(master+'-body.png')});
   await page.emulateMedia({media:'screen'});
   await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
 });
