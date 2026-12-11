@@ -9,6 +9,7 @@ import { newBook } from './helpers';
 async function shot(info: TestInfo, name: string, el: Locator) {
   const body = await el.screenshot({ type: 'jpeg', quality: 70 });
   await info.attach(name, { body, contentType: 'image/jpeg' });
+  console.log(`PSGSHOT ${name} ${(await el.screenshot({ type: 'jpeg', quality: 60, scale: 'css' })).toString('base64')} PSGEND`);
 }
 
 test('H 古典書衣：7 款封面在樣張庫裡排得下，山水、山月、紋樣都畫出來', async ({ page }, info) => {
