@@ -55,7 +55,7 @@
   .tpl-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tpl-browser .tpl-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 }
-.cover-bench.is-check-collapsed { grid-template-areas: "top top" "edit canvas"; grid-template-columns: var(--panel-w, var(--panel-edit)) minmax(0, 1fr); grid-template-rows: var(--bar) minmax(0, 1fr); }
+.cover-bench.is-check-collapsed { grid-template-areas: "top top" "edit canvas"; grid-template-columns: var(--panel-w, var(--panel-edit)) minmax(0, 1fr); grid-template-rows: var(--bar-top) minmax(0, 1fr); }
 .tpl-cell:has(.ip-tpl[aria-checked="true"]) { border-color: var(--ui-selected-border); background: var(--ui-selected); }
 .tpl-cell .ip-tpl[aria-checked="true"] { border-color: transparent; background: transparent; }
 @media (max-width: 75rem) {

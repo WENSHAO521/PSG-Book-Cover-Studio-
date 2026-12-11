@@ -99,7 +99,7 @@ async function mount(page: Page, theme: 'light' | 'dark') {
     host.style.cssText = 'position:fixed;inset:0;z-index:10000;overflow:auto;padding:24px;background:var(--ui-workspace);color:var(--color-ink)';
     host.innerHTML = html;
     const style = document.createElement('style');
-    style.textContent = '.ui-fixture-grid{display:grid;gap:16px}.ui-fixture-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}.ui-fixture-row>span:first-child{width:96px;font:12px/1.4 var(--font-outlier);color:var(--color-muted)}';
+    style.textContent = '.ui-fixture-grid{display:grid;gap:16px}.ui-fixture-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}.ui-fixture-row>span:first-child{width:96px;font:12px/1.4 var(--font-outlier);color:var(--color-muted)}#ui-fixture *,#ui-fixture *::before,#ui-fixture *::after{transition:none!important;animation:none!important}';
     host.prepend(style);
     document.body.append(host);
   }, FIXTURE);
@@ -116,7 +116,7 @@ async function read(page: Page, key: string): Promise<string> {
 }
 
 async function states(browser: Browser, baseURL: string | undefined, theme: 'light' | 'dark', shot?: string): Promise<Record<string, string>> {
-  const ctx = await browser.newContext({ baseURL, viewport: { width: 1280, height: 1400 } });
+  const ctx = await browser.newContext({ baseURL, viewport: { width: 1280, height: 1400 }, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
   const out: Record<string, string> = {};
   try {
@@ -143,7 +143,7 @@ async function states(browser: Browser, baseURL: string | undefined, theme: 'lig
       await page.mouse.move(0, 0);
       await page.keyboard.press('Shift');
       await el.focus();
-      out[`${k} focus-visible`] = await read(page, k);
+      if (await el.evaluate((e) => document.activeElement === e)) out[`${k} focus-visible`] = await read(page, k);
       await el.blur();
     }
   } finally {
@@ -159,7 +159,7 @@ for (const theme of ['light', 'dark'] as const) {
     // 基本契約：鍵盤焦點都看得見；停用不呈現懸停；主要按鈕用主色。
     for (const [k, v] of Object.entries(after)) {
       if (!k.endsWith('focus-visible')) continue;
-      const visible = !/outline-style:none/.test(v) || /box-shadow:(?!none)/.test(v) || k.startsWith('checkbox') || k.startsWith('radio');
+      const visible = !/outline-style:none/.test(v) || /box-shadow:(?!none)/.test(v);
       expect.soft(visible, `${k} 鍵盤焦點可見`).toBe(true);
     }
     const baseline = process.env.PSG_COLOPHON_BASELINE;

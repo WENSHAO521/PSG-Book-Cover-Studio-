@@ -58,6 +58,8 @@ async function measure(page: Page, touch: boolean) {
       if (r.width < 1 || r.height < 1) return false;
       const s = getComputedStyle(el);
       if (s.visibility === 'hidden' || Number(s.opacity) === 0) return false;
+      // Screen-reader-only text (clipped to nothing on purpose) is not visible UI.
+      if (s.clipPath.startsWith('inset(50%')) return false;
       // Fully outside the viewport or clipped by a scrolling ancestor counts as "not seen".
       if (r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth) return false;
       return true;
@@ -145,6 +147,8 @@ async function measure(page: Page, touch: boolean) {
       if (!own) continue;
       const s = getComputedStyle(el);
       if (Number(s.opacity) < 1 || el.closest('[disabled], [aria-disabled="true"], :disabled')) continue;
+      // Book-cover thumbnails are publication artwork, not UI text.
+      if (el.closest('.psg-cover-engine')) continue;
       const fg = parse(s.color); const bg = bgOf(el);
       if (!fg || bg.r < 0) continue;
       const blended = { r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a) };

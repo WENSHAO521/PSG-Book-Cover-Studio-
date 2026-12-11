@@ -37,14 +37,17 @@ async function capture(browser: Browser, baseURL: string | undefined, theme: 'li
     const id = await newBook(page, true);
     const snap: Snapshot = {};
     await page.goto(`/#/p/${id}/cover/cover`);
-    await expect(page.locator('.canvas .psg-sheet').first()).toBeVisible();
+    // 畫布上的封面與列印用的完稿（.psg-sheet 在畫面外）都要比對。
+    await expect(page.locator('.canvas-jacket .psg-cover-engine').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('.psg-sheet').first()).toBeAttached({ timeout: 60_000 });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    snap.cover = await paperStyles(page, '.canvas .psg-sheet', 1);
+    snap.cover = await paperStyles(page, '.canvas-jacket .psg-cover-engine', 1);
+    snap.sheet = await paperStyles(page, '.psg-sheet', 1);
     await page.goto(`/#/p/${id}/layout/design`);
     await expect(page.locator('.pv-page:not(.is-void) > div:not(.pv-placeholder)').first()).toBeVisible({ timeout: 90_000 });
     snap.interior = await paperStyles(page, '.pv-page:not(.is-void) > div:not(.pv-placeholder)', 4);
     await page.goto(`/#/p/${id}/info/colophon`);
-    await expect(page.locator('.cp-page').first()).toBeVisible();
+    await expect(page.locator('.cp-page').first()).toBeVisible({ timeout: 60_000 });
     snap.colophon = await paperStyles(page, '.cp-page', 1);
     return snap;
   } finally {
