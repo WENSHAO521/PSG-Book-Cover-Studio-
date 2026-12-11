@@ -55,7 +55,10 @@ test('成品樣張實景：錯落版式的學術書，三種場景完整入鏡',
     console.log(`[mockup-real] ${name} ${JSON.stringify(fit)}`);
     expect(fit.top, name).toBeGreaterThanOrEqual(0);
     expect(fit.bottom, name).toBeGreaterThanOrEqual(0);
-    expect(fit.w, name).toBeGreaterThan(400);
+    expect(fit.left, name).toBeGreaterThanOrEqual(0);
+    expect(fit.right, name).toBeGreaterThanOrEqual(0);
+    // 畫布撐滿可用的寬或高其中一邊：正面是直式，以高度為準（桌面約 409×327）
+    expect(fit.w > 400 || fit.h > 350, `${name} ${fit.w}×${fit.h}`).toBe(true);
     await page.locator('canvas.mockup-canvas').screenshot({ path: `${DIR}/real-${name}.png` });
     await page.screenshot({ path: `${DIR}/page-${name}.png` });
   }
