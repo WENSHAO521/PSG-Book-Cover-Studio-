@@ -85,9 +85,14 @@ for (const theme of ['light', 'dark'] as const) {
     compareSnapshots(after,opposite,theme+' same-build theme isolation');
     const baseline = process.env.PSG_COLOPHON_BASELINE;
     if(!baseline)return;
-    const before=await capture(browser,baseline,theme);
+    // The legacy base inherits the UI's dark color scheme and caret tint.
+    // Compare authored publication styles against its canonical light-paper
+    // output; the strict same-build comparison above independently checks
+    // every captured property in both UI themes without exclusions.
+    const before=await capture(browser,baseline,'light');
+    const canonical=theme==='light'?after:opposite;
     const interiorRefinement=process.env.PSG_INTERIOR_REFINEMENT==='1';
-    compareSnapshots(after,before,theme+' base comparison',interiorRefinement?['cover','sheet','colophon']:Object.keys(after));
+    compareSnapshots(canonical,before,theme+' canonical light-paper base comparison',interiorRefinement?['cover','sheet','colophon']:Object.keys(canonical));
     if(interiorRefinement)console.log('[ui-isolation] Intentional interior changes: validated by 44-mode QC, native PDFs and same-build theme comparison.');
   });
 }
