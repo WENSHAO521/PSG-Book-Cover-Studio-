@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createChapter, defaultInterior } from '../src/core/interior';
 import { createProject } from '../src/core/project';
 import { buildEpub } from '../src/interior/epub';
-import { svgRasterSize } from '../src/interior/epubRaster';
+import { sizedSvg, svgRasterSize } from '../src/interior/epubRaster';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const SVG = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200"><rect width="400" height="200" fill="#cde"/></svg>').toString('base64');
@@ -52,5 +52,14 @@ describe('EPUB images for every reading system', () => {
     expect(svgRasterSize(400, 200)).toEqual({ width: 1600, height: 800 });
     expect(svgRasterSize(2400, 1200)).toEqual({ width: 2400, height: 1200 });
     expect(svgRasterSize(800, 4000)).toEqual({ width: 640, height: 3200 });
+  });
+
+  it('infers a missing SVG dimension from the other one and the viewBox ratio', () => {
+    const ns = 'xmlns="http://www.w3.org/2000/svg"';
+    const size = (svg: string) => { const r = sizedSvg(svg); return { width: r.width, height: r.height }; };
+    expect(size(`<svg ${ns} height="100" viewBox="0 0 400 200"/>`)).toEqual({ width: 1600, height: 800 });
+    expect(size(`<svg ${ns} width="100" viewBox="0 0 400 200"/>`)).toEqual({ width: 1600, height: 800 });
+    expect(size(`<svg ${ns} height="400" viewBox="0 0 100 200"/>`)).toEqual({ width: 1600, height: 3200 });
+    expect(size(`<svg ${ns} width="300" height="100" viewBox="0 0 400 200"/>`)).toEqual({ width: 1600, height: 533 });
   });
 });

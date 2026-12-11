@@ -29,15 +29,19 @@ export function svgRasterSize(width: number, height: number): { width: number; h
 }
 
 /** Give the SVG an explicit pixel size so every browser decodes it at a known size. */
-function sizedSvg(text: string): { svg: string; width: number; height: number } {
+export function sizedSvg(text: string): { svg: string; width: number; height: number } {
   const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
   const root = doc.documentElement;
   if (!root || root.localName !== 'svg' || doc.getElementsByTagName('parsererror').length) throw new Error('SVG 格式錯誤');
   const vb = (root.getAttribute('viewBox') ?? '').trim().split(/[\s,]+/).map(Number);
   const vbW = vb.length === 4 && vb[2]! > 0 ? vb[2]! : null;
   const vbH = vb.length === 4 && vb[3]! > 0 ? vb[3]! : null;
-  const w0 = px(root.getAttribute('width')) ?? vbW ?? 1200;
-  const h0 = px(root.getAttribute('height')) ?? (vbW && vbH ? (w0 * vbH) / vbW : vbH ?? 900);
+  const ratio = vbW && vbH ? vbW / vbH : null;
+  const w1 = px(root.getAttribute('width'));
+  const h1 = px(root.getAttribute('height'));
+  // A missing dimension follows the other one through the viewBox ratio, as browsers size it.
+  const w0 = w1 ?? (h1 && ratio ? h1 * ratio : vbW ?? 1200);
+  const h0 = h1 ?? (ratio ? w0 / ratio : vbH ?? 900);
   if (!root.hasAttribute('viewBox')) root.setAttribute('viewBox', `0 0 ${w0} ${h0}`);
   const { width, height } = svgRasterSize(w0, h0);
   root.setAttribute('width', String(width));
