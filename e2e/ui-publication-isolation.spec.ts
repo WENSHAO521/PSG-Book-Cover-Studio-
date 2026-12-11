@@ -12,7 +12,11 @@ type Snapshot = Record<string, string[]>;
 async function paperStyles(page: Page, selector: string, limit: number): Promise<string[]> {
   return page.locator(selector).evaluateAll((roots, limit) => {
     const out: string[] = [];
-    const norm = (v: string) => v.replace(/url\("?blob:[^)"]*"?\)/g, 'url(blob)').replace(/url\("?data:[^)"]{80,}"?\)/g, 'url(data)');
+    // 縮放造成的小數第六位浮動不算差異：長度一律取到小數兩位。
+    const norm = (v: string) => v.replace(/url\("?blob:[^)"]*"?\)/g, 'url(blob)').replace(/url\("?data:[^)"]{80,}"?\)/g, 'url(data)')
+      .replace(/-?\d+\.\d+px/g, (m) => `${Math.round(parseFloat(m) * 100) / 100}px`);
+    // 捲軸顏色與寬度只屬於瀏覽器外框，從不出現在 PDF、EPUB 或印刷品上。
+    const SKIP = /^(--|scrollbar-)/;
     for (const root of roots.slice(0, limit)) {
       // 根元素本身的縮放與位置屬於預覽外框（隨面板寬度變），只比它的子孫。
       const walk = (el: Element, path: string) => {
@@ -21,7 +25,7 @@ async function paperStyles(page: Page, selector: string, limit: number): Promise
           const props: string[] = [];
           // 只比實際生效的標準屬性。繼承下來的自訂屬性（例如新增的介面變數）本身不畫任何東西；
           // 出版物若引用了某個變數，它的值變了會反映在標準屬性上，一樣比得到。
-          for (let i = 0; i < s.length; i++) { const p = s[i]!; if (!p.startsWith('--')) props.push(`${p}:${norm(s.getPropertyValue(p))}`); }
+          for (let i = 0; i < s.length; i++) { const p = s[i]!; if (!SKIP.test(p)) props.push(`${p}:${norm(s.getPropertyValue(p))}`); }
           out.push(`${path} ${el.tagName} ${props.join(';')}`);
         }
         [...el.children].forEach((c, i) => walk(c, `${path}/${i}`));
@@ -30,6 +34,18 @@ async function paperStyles(page: Page, selector: string, limit: number): Promise
     }
     return out;
   }, limit);
+}
+
+/** 版面還在分頁或載字型時元素數會變；連續兩次讀到相同結果才算穩定。 */
+async function stableStyles(page: Page, selector: string, limit: number): Promise<string[]> {
+  let prev = await paperStyles(page, selector, limit);
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(500);
+    const next = await paperStyles(page, selector, limit);
+    if (next.length === prev.length && next.every((x, j) => x === prev[j])) return next;
+    prev = next;
+  }
+  return prev;
 }
 
 async function capture(browser: Browser, baseURL: string | undefined, theme: 'light' | 'dark'): Promise<Snapshot> {
@@ -43,14 +59,14 @@ async function capture(browser: Browser, baseURL: string | undefined, theme: 'li
     await expect(page.locator('.canvas-jacket .psg-cover-engine').first()).toBeVisible({ timeout: 60_000 });
     await expect(page.locator('.psg-sheet').first()).toBeAttached({ timeout: 60_000 });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    snap.cover = await paperStyles(page, '.canvas-jacket .psg-cover-engine', 1);
-    snap.sheet = await paperStyles(page, '.psg-sheet', 1);
+    snap.cover = await stableStyles(page, '.canvas-jacket .psg-cover-engine', 1);
+    snap.sheet = await stableStyles(page, '.psg-sheet', 1);
     await page.goto(`/#/p/${id}/layout/design`);
     await expect(page.locator('.pv-page:not(.is-void) > div:not(.pv-placeholder)').first()).toBeVisible({ timeout: 90_000 });
-    snap.interior = await paperStyles(page, '.pv-page:not(.is-void) > div:not(.pv-placeholder)', 4);
+    snap.interior = await stableStyles(page, '.pv-page:not(.is-void) > div:not(.pv-placeholder)', 4);
     await page.goto(`/#/p/${id}/info/colophon`);
     await expect(page.locator('.cp-page').first()).toBeVisible({ timeout: 60_000 });
-    snap.colophon = await paperStyles(page, '.cp-page', 1);
+    snap.colophon = await stableStyles(page, '.cp-page', 1);
     return snap;
   } finally {
     await ctx.close();

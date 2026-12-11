@@ -152,7 +152,7 @@ label.field { display: block; }
 .set-switch { margin-bottom: var(--space-sm); font-weight: 500; }
 /* 情境調整（info），須排在下方元件規則之前 */
 .set-table .input { width: 100%; min-width: 9rem; }
-.drop-zone { width: 100%; cursor: pointer; text-align: center; font: inherit; font-size: var(--ui-text-sm); display: grid; place-items: center; gap: 6px; min-height: 88px; padding: var(--space-md); border: 1px dashed var(--ui-control-border-hover); border-radius: var(--radius-md); background: var(--ui-panel); color: var(--color-ink-2); }
+.drop-zone { width: 100%; cursor: pointer; text-align: center; font: inherit; font-size: var(--ui-text-sm); display: grid; place-items: center; gap: 6px; min-height: 88px; padding: var(--space-md); border: 1px dashed var(--ui-control-border-hover); border-radius: var(--radius-lg); background: var(--ui-panel); color: var(--color-ink-2); }
 .toast-update { bottom: calc(var(--space-lg) + 3.5rem); }
 /* 情境調整（cover），須排在下方元件規則之前 */
 .cmyk-grid .field { margin-inline: 0; }
