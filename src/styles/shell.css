@@ -198,7 +198,7 @@
 /* 中寬螢幕（961–1200px）：六個工作區步驟放不進頂列，改排第二列，避免最後幾步被捲出畫面。 */
 @media (min-width: 60.01rem) and (max-width: 75rem) {
   :root { --bar-top: calc(var(--bar) + 44px); }
-  .topbar:has(> .gnav.steps) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: var(--bar-top) 44px; grid-template-areas: "brand doc actions" "nav nav nav"; height: var(--bar-top); row-gap: 0; }
+  .topbar:has(> .gnav.steps) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: var(--bar) 44px; grid-template-areas: "brand doc actions" "nav nav nav"; height: var(--bar-top); row-gap: 0; }
   .topbar:has(> .gnav.steps) > .wordmark { grid-area: brand; }
   .topbar:has(> .gnav.steps) > .topbar-doc { grid-area: doc; min-width: 0; }
   .topbar:has(> .gnav.steps) > .topbar-actions { grid-area: actions; }

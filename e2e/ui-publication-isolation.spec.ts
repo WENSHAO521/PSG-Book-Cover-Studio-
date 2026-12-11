@@ -19,7 +19,9 @@ async function paperStyles(page: Page, selector: string, limit: number): Promise
         if (el !== root) {
           const s = getComputedStyle(el);
           const props: string[] = [];
-          for (let i = 0; i < s.length; i++) { const p = s[i]!; props.push(`${p}:${norm(s.getPropertyValue(p))}`); }
+          // 只比實際生效的標準屬性。繼承下來的自訂屬性（例如新增的介面變數）本身不畫任何東西；
+          // 出版物若引用了某個變數，它的值變了會反映在標準屬性上，一樣比得到。
+          for (let i = 0; i < s.length; i++) { const p = s[i]!; if (!p.startsWith('--')) props.push(`${p}:${norm(s.getPropertyValue(p))}`); }
           out.push(`${path} ${el.tagName} ${props.join(';')}`);
         }
         [...el.children].forEach((c, i) => walk(c, `${path}/${i}`));
