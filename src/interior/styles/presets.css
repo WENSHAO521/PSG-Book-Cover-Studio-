@@ -216,9 +216,9 @@
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.toc-leader-line .ip-toc-d { visibility: visible; display: block; height: 0; align-self: center; border: 0; border-bottom: 0.4pt solid currentColor; background: none; opacity: 0.4; }
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.toc-leader-none .ip-toc-d { visibility: hidden; }
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.toc-folio-after .ip-toc-d { flex: 0 0 0.9em; min-width: 0.9em; visibility: hidden; }
-.ip-book:not(.is-vertical) .ip-frame > .ip-toc.toc-folio-after .ip-toc-p { min-width: 0; text-align: start; }
+.ip-book:not(.is-vertical) .ip-frame > .ip-toc.toc-folio-after .ip-toc-p { min-inline-size: 0; text-align: start; }
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.toc-folio-left .ip-toc-d { display: none; }
-.ip-book:not(.is-vertical) .ip-frame > .ip-toc.toc-folio-left .ip-toc-p { order: -1; min-width: 2.4em; margin-right: 0.9em; text-align: start; }
+.ip-book:not(.is-vertical) .ip-frame > .ip-toc.toc-folio-left .ip-toc-p { order: -1; min-inline-size: 2.4em; margin-inline-end: 0.9em; text-align: start; }
 /* 頁碼在左：頁碼欄對齊，層級縮排改加在頁碼欄之後 */
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.toc-folio-left:is(.l2, .l3, .in-part) { padding-left: 0; }
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.toc-folio-left.l2 .ip-toc-p, .ip-book:not(.is-vertical) .ip-frame > .ip-toc.toc-folio-left.in-part.l1 .ip-toc-p { margin-right: 2.4em; }
@@ -229,6 +229,12 @@
 .ip-chead.kind-toc .ip-toc-title2 { margin: 0.35em 0 0; font-family: var(--f-head); font-size: 0.95em; font-weight: 400; letter-spacing: 0.12em; color: var(--soft); }
 
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-toc { background: none; }
+
+/* 明確選擇目錄樣式時，標題裝飾不再繼承母版的頁首圖形。
+   保留母版的標題字體／尺寸作為未覆寫屬性的預設。 */
+.ip-book.psg-v3:not(.is-vertical) .ip-page .ip-chead.kind-toc.es-toc-head::after { content: none; }
+.ip-book.psg-v3:not(.is-vertical) .ip-page .ip-chead.kind-toc.es-toc-head .ip-corn::before { content: none; }
+.ip-book.psg-v3:not(.is-vertical) .ip-page .ip-chead.kind-toc.es-toc-head .ip-corn { display: none; }
 
 /* TOC-01 典錄 */
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-01.l1 { font-family: var(--f-head); font-weight: 600; margin-top: 0.5em; }
@@ -257,7 +263,7 @@
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-06 .ip-toc-p { color: var(--soft); }
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-06.l1 { margin-top: 0.7em; letter-spacing: 0.08em; }
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-06.l2 { font-size: 0.9em; }
-.ip-chead.kind-toc.es-TOC-06 .ip-corn { display: block !important; width: 10mm; margin: 4mm auto 0; border-top: 0.6pt solid var(--accent); }
+.ip-book.psg-v3:not(.is-vertical) .ip-page .ip-chead.kind-toc.es-TOC-06 .ip-corn { display: block !important; width: 10mm; margin: 4mm auto 0; border-top: 0.6pt solid var(--accent); }
 
 /* TOC-07 雙欄 */
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-07 { font-size: 0.92em; line-height: 1.75; }
@@ -276,13 +282,13 @@
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-09 .ip-toc-t { font-family: var(--f-kai); }
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-09 .ip-toc-n { color: var(--es-seal); font-family: var(--f-kai); }
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-09.l1 { font-weight: 400; margin-top: 0.55em; font-size: 1.05em; letter-spacing: 0.06em; }
-.ip-chead.kind-toc.es-TOC-09 .ip-ctitle { font-family: var(--f-kai); font-weight: 400; letter-spacing: 0.5em; }
+.ip-book.psg-v3:not(.is-vertical) .ip-page .ip-chead.kind-toc.es-TOC-09 .ip-ctitle { font-family: var(--f-kai); font-weight: 400; letter-spacing: 0.5em; }
 
 /* TOC-10 素錄：細體寬行距 */
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-10 { line-height: 2.3; font-weight: 300; }
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-10.l1 { font-weight: 400; margin-top: 0.3em; }
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-10 .ip-toc-p { color: var(--soft); font-variant-numeric: tabular-nums; }
-.ip-chead.kind-toc.es-TOC-10 .ip-ctitle { font-weight: 300; letter-spacing: 0.3em; }
+.ip-book.psg-v3:not(.is-vertical) .ip-page .ip-chead.kind-toc.es-TOC-10 .ip-ctitle { font-weight: 300; letter-spacing: 0.3em; }
 
 /* TOC-11 格錄：每章之間細線 */
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-11.l1 { margin-top: 0.4em; padding-top: 0.35em; border-top: var(--hair) solid color-mix(in srgb, var(--ink) 45%, transparent); font-weight: 600; }
