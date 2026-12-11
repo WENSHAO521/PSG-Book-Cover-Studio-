@@ -190,7 +190,7 @@ function ribbon(c: Ctx, m: Mapper, b: Box, tone: string): ReactNode {
       <path d={top} fill="none" stroke={tone} strokeWidth={0.4} transform="translate(0 -2)" />
       <path d={bot} fill="none" stroke={tone} strokeWidth={0.4} transform="translate(0 2)" />
     </>
-  ), { el: 'deco:ribbon', bleed: { l: true, r: true, t: true, b: true } });
+  ), { el: 'deco:ribbon', bleed: { l: true, r: true } });
 }
 
 /** 紙紋：細碎纖維點與短絲，暖紙底的肌理。 */
