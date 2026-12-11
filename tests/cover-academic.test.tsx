@@ -44,8 +44,8 @@ describe('I 全景經典學術', () => {
     const keys: Record<string, string[]> = {
       'pcm-i-cangcui': ['deco:print', 'deco:shadow'], 'pcm-i-shuangbi': ['deco:hills'],
       'pcm-i-dancai': ['deco:landscape'], 'pcm-i-xuanhu': ['deco:panel', 'deco:shadow'],
-      'pcm-i-chicheng': ['deco:skyline'], 'pcm-i-yundai': ['deco:ribbon'],
-      'pcm-i-mingwen': ['deco:grain', 'deco:bronze', 'front.big'], 'pcm-i-shenlin': ['deco:quote'],
+      'pcm-i-chicheng': ['deco:skyline'], 'pcm-i-yundai': ['deco:ribbon', 'deco:slip'],
+      'pcm-i-mingwen': ['deco:grain', 'deco:bronze', 'deco:ghost'], 'pcm-i-shenlin': ['deco:quote'],
     };
     for (const [id, ks] of Object.entries(keys)) {
       const html = render(id);

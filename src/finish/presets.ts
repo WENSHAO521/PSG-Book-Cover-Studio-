@@ -99,7 +99,7 @@ export const FINISH_PRESETS: FinishPreset[] = [
   P('pcm-i-xuanhu', ['gold', 'deboss'], [it('gold', [...TITLE, ...SPINE_TITLE], '反白書名燙金'), it('deboss', ['deco:shadow'], '書影格線壓凹')]),
   P('pcm-i-chicheng', ['uv', 'deboss'], [it('uv', TITLE, '巨字書名局部 UV'), it('deboss', ['deco:skyline'], '網點城影壓凹')]),
   P('pcm-i-yundai', ['gold', 'uv'], [it('gold', [...TITLE, ...SPINE_TITLE], '宋體書名燙金'), it('uv', ['deco:ribbon'], '綢帶局部 UV')]),
-  P('pcm-i-mingwen', ['antiqueGold', 'deboss'], [it('gold', [...TITLE, 'deco:bronze', ...SPINE_TITLE], '書名與銘文帶古銅金'), it('deboss', ['front.big'], '影字壓凹')], { material: { gold: 'antique' } }),
+  P('pcm-i-mingwen', ['antiqueGold', 'deboss'], [it('gold', [...TITLE, 'deco:bronze', ...SPINE_TITLE], '書名與銘文帶古銅金'), it('deboss', ['deco:ghost'], '影字壓凹')], { material: { gold: 'antique' } }),
   P('pcm-i-shenlin', ['gold', 'deboss'], [it('gold', [...TITLE, ...SPINE_TITLE], '宋體書名燙金'), it('deboss', ['deco:quote'], '引文框壓凹')]),
 ];
 

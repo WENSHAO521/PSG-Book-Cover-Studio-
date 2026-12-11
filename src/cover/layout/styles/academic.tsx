@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Ctx } from '../../masters/types';
 import type { Box, LayoutSpec, Mapper } from '../spec';
+import { FONT } from '../../masters/kit';
 import { ridge } from './classic';
 
 /**
@@ -13,11 +14,11 @@ import { ridge } from './classic';
 const BASE = { titleTracking: 0, titleAccent2: false, pinyinUpper: true, pinyinSize: 6.5, pinyinTracking: 0.5 } as const;
 
 /** 放一張 SVG 在展開面座標的方框裡（viewBox 用 B5 毫米，跟著開本伸縮）。 */
-function svgBox(m: Mapper, b: Box, key: string, children: ReactNode, extra?: { el?: string; bleed?: Parameters<Mapper['box']>[1] }) {
+function svgBox(m: Mapper, b: Box, key: string, children: ReactNode, extra?: { el?: string; bleed?: Parameters<Mapper['box']>[1]; keep?: string }) {
   const r = m.box(b, extra?.bleed);
   return (
     <div key={key} className="cm-b cm-l-svg" data-el={extra?.el} style={{ left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm' }}>
-      <svg viewBox={`0 0 ${b.w} ${b.h}`} preserveAspectRatio="none" width="100%" height="100%" style={{ display: 'block', overflow: 'visible' }}>{children}</svg>
+      <svg viewBox={`0 0 ${b.w} ${b.h}`} preserveAspectRatio={extra?.keep ?? 'none'} width="100%" height="100%" style={{ display: 'block', overflow: 'visible' }}>{children}</svg>
     </div>
   );
 }
@@ -117,6 +118,26 @@ function diagonalSplit(_c: Ctx, m: Mapper, b: Box): ReactNode[] {
   ];
 }
 
+/**
+ * 直排書名字列：書名逐字擺成一欄（字多時兩欄，由右往左），字級依框自動算。
+ * 每個字單獨定位，不靠瀏覽器的直排排版，換字型也不會疊字。用於淡色影字與小題簽。
+ */
+function titleColumn(c: Ctx, m: Mapper, b: Box, key: string, o: { tone: string; opacity: number; font: string; weight: number; el: string; maxPer?: number }): ReactNode {
+  const chars = [...c.t.title.replace(/\s+/g, '')];
+  if (!chars.length) return null;
+  const per = Math.min(chars.length, o.maxPer ?? chars.length);
+  const cols = Math.ceil(chars.length / per);
+  const size = Math.min(b.w / cols, b.h / per);
+  return svgBox(m, b, key, (
+    <g fill={o.tone} opacity={o.opacity} fontFamily={o.font} fontWeight={o.weight} fontSize={size} textAnchor="middle" dominantBaseline="central">
+      {chars.map((ch, i) => {
+        const col = Math.floor(i / per);
+        return <text key={i} x={b.w - size * (col + 0.5)} y={size * ((i % per) + 0.5)}>{ch}</text>;
+      })}
+    </g>
+  ), { el: o.el, keep: 'xMaxYMin meet' });
+}
+
 /** 網點城影：一排高低不一的方塊（樓、闕、塔的剪影），塊內填網點，淡灰壓在巨字後面。 */
 function dotSkyline(c: Ctx, m: Mapper, b: Box, tone: string): ReactNode {
   const id = `${c.uid}-isky`;
@@ -149,14 +170,14 @@ function ribbon(c: Ctx, m: Mapper, b: Box, tone: string): ReactNode {
   const { w, h } = b;
   const edge = (d: number) => `M${-4} ${h * 0.12 + d}C${w * 0.45} ${h * 0.02 + d},${w * 1.05} ${h * 0.2 + d},${w * 0.62} ${h * 0.42 + d}S${w * 0.05} ${h * 0.62 + d},${w * 0.4} ${h * 0.74 + d}S${w * 0.95} ${h * 0.8 + d},${w + 4} ${h * 0.68 + d}`;
   const top = edge(0);
-  const bot = edge(26);
+  const bot = edge(20);
   const stripes: ReactNode[] = [];
   for (let k = -h; k < w + h; k += 2.2) stripes.push(<line key={k} x1={k} y1={0} x2={k + h} y2={h} />);
   return svgBox(m, b, 'ribbon', (
     <>
       <defs>
         <mask id={id} maskUnits="userSpaceOnUse" x={-10} y={-10} width={w + 20} height={h + 20}>
-          <path d={top} fill="none" stroke="#fff" strokeWidth={26} strokeLinecap="butt" transform="translate(0 13)" />
+          <path d={top} fill="none" stroke="#fff" strokeWidth={20} strokeLinecap="butt" transform="translate(0 10)" />
         </mask>
       </defs>
       <g mask={`url(#${id})`}>
@@ -314,16 +335,18 @@ export const iZhiluo: LayoutSpec = {
 
 /**
  * I8 雲帶：白紙上一條寬綢帶由左上繞成 S 形流到右下；宋體書名與英文書名橫排在右下，
- * 左上直排一行小書名當題簽。版面乾淨，適合思想史、科技史一類的叢書。
+ * 左下直排一行小書名當題簽。版面乾淨，適合思想史、科技史一類的叢書。
  */
 export const iYundai: LayoutSpec = {
   id: 'i-yundai', zh: '綢帶曲線', note: '白紙寬綢帶 S 形穿過版面，宋體書名與英文書名在右下',
-  big: [{ box: { x: 18, y: 18, w: 8, h: 70 }, source: 'title', tone: 'ink', font: 'title', weight: 400, v: true, opacity: 0.85 }],
   text: { box: { x: 62, y: 176, w: 98, h: 54 }, align: 'right', valign: 'bottom', order: ['title', 'subtitle', 'pinyin', 'rule', 'authors'], titleLines: 2 },
   press: { x: 18, y: 232, w: 60, align: 'left', s: 5.5, pt: 7 },
   spine: { font: 'serif' },
   type: { ...BASE, titleFont: 'chironsung', titleWeight: 600, titleSize: 44, pinyinUpper: false, pinyinSize: 12, pinyinTracking: 0, gapTitle: 3, gapSub: 4, subSize: 10, subTracking: 0.1, authorSize: 9, authorTracking: 0.2 },
-  decor: (c, m) => ribbon(c, m, { x: 0, y: 40, w: 176, h: 150 }, m.tone('accent')),
+  decor: (c, m) => [
+    ribbon(c, m, { x: 0, y: 46, w: 176, h: 120 }, m.tone('accent')),
+    titleColumn(c, m, { x: 16, y: 150, w: 8, h: 70 }, 'slip', { tone: m.tone('ink'), opacity: 0.85, font: FONT.serif, weight: 500, el: 'deco:slip', maxPer: 12 }),
+  ],
   spineBand: 'accent',
 };
 
@@ -333,14 +356,14 @@ export const iYundai: LayoutSpec = {
  */
 export const iMingwen: LayoutSpec = {
   id: 'i-mingwen', zh: '影字銘文', note: '暖紙紋底，書名淡影字鋪底，一條雷紋圓銘文帶',
-  big: [{ box: { x: 10, y: 14, w: 92, h: 222 }, source: 'title', tone: 'mute', font: 'title', weight: 400, v: true, opacity: 0.28 }],
   glyph: { mode: 'cols', box: { x: 120, y: 26, w: 40, h: 120 }, scale: 1, maxLines: 2, min: 9, gap: 0.1, align: 'right', valign: 'top', fallback: { x: 104, y: 26, w: 56, h: 120 } },
   text: { box: { x: 70, y: 186, w: 90, h: 40 }, align: 'right', valign: 'top', order: ['pinyin', 'subtitle', 'authors'] },
   press: { x: 18, y: 232, w: 60, align: 'left', s: 5.5, pt: 7 },
   spine: { font: 'kai' },
   type: { ...BASE, titleFont: 'kai', titleWeight: 600, titleSize: 72, pinyinUpper: false, pinyinSize: 16, pinyinTracking: 0, gapTitle: 4, gapSub: 4, subSize: 10, subTracking: 0.12, authorSize: 9, authorTracking: 0.2 },
-  decor: (_c, m) => [
+  decor: (c, m) => [
     paperGrain(m, { x: 0, y: 0, w: 176, h: 250 }, m.tone('ink'), 5),
+    titleColumn(c, m, { x: 10, y: 14, w: 92, h: 222 }, 'ghost', { tone: m.tone('mute'), opacity: 0.32, font: FONT.kai, weight: 600, el: 'deco:ghost', maxPer: 4 }),
     bronzeBand(m, { x: 0, y: 156, w: 176, h: 20 }, m.tone('accent')),
   ],
   spineBand: 'accent',
