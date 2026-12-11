@@ -163,6 +163,42 @@ async function measure(page: Page, touch: boolean) {
 
 type Result = Awaited<ReturnType<typeof measure>>;
 
+const STYLE_PROPS = ['display', 'width', 'height', 'margin-top', 'margin-left', 'padding-top', 'padding-left', 'padding-right', 'border-top-width', 'border-top-color', 'border-left-color',
+  'border-top-left-radius', 'background-color', 'color', 'font-size', 'font-weight', 'font-family', 'line-height', 'letter-spacing', 'box-shadow', 'gap', 'opacity', 'white-space', 'text-align'];
+
+/** 介面元素的計算樣式（路徑 → 樣式），用來和修改前逐項比對，找出布局跳動與意外改變。 */
+async function styleMap(page: Page): Promise<Record<string, string>> {
+  return page.evaluate((props) => {
+    const PAPER = '.psg-sheet, .psg-jacket, .pv-page, .cp-page, .cp, canvas, .mockup-stage, .ip-tpl-thumb, .gallery-item .thumb, .lib-card .thumb, .cs-thumb, .bp-page';
+    const out: Record<string, string> = {};
+    const root = document.querySelector('dialog[open]') ?? document.body;
+    const walk = (el: Element, path: string) => {
+      if (el.matches(PAPER) || el.matches('script, style, #ui-fixture')) return;
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && r.top < innerHeight && r.bottom > 0) {
+        const s = getComputedStyle(el);
+        out[path] = props.map((p) => { const v = s.getPropertyValue(p); return /^(width|height)$/.test(p) ? String(Math.round(parseFloat(v))) : v; }).join(';');
+      }
+      [...el.children].forEach((c, i) => walk(c, `${path}/${c.tagName.toLowerCase()}${i}${typeof c.className === 'string' && c.className ? '.' + c.className.trim().split(/\s+/)[0] : ''}`));
+    };
+    walk(root, root.tagName.toLowerCase());
+    return out;
+  }, STYLE_PROPS);
+}
+
+function styleDiff(after: Record<string, string>, before: Record<string, string>): string[] {
+  const out: string[] = [];
+  for (const k of Object.keys(after)) {
+    const b = before[k];
+    if (b === undefined) { out.push(`+ ${k}`); continue; }
+    if (b === after[k]) continue;
+    const av = after[k]!.split(';'), bv = b.split(';');
+    out.push(`${k}: ${STYLE_PROPS.map((p, i) => av[i] !== bv[i] ? `${p} ${bv[i]} → ${av[i]}` : '').filter(Boolean).join(' | ')}`);
+  }
+  for (const k of Object.keys(before)) if (!(k in after)) out.push(`- ${k}`);
+  return out;
+}
+
 /** 縮成小圖寫進 CI 記錄，供審閱者直接看（成品截圖另存 test-results）。 */
 async function logThumb(page: Page, png: Buffer, tag: string) {
   const data = await page.evaluate(async (src) => {
@@ -182,6 +218,7 @@ async function settle(page: Page) {
 
 async function sweep(browser: Browser, info: TestInfo, version: string, baseURL: string | undefined, theme: 'light' | 'dark', thumbs: boolean) {
   const results: Record<string, Result> = {};
+  const styles: Record<string, Record<string, string>> = {};
   for (const vp of VIEWPORTS) {
     const ctx = await browser.newContext({ ...vp.options, baseURL, colorScheme: theme, reducedMotion: 'reduce' });
     const page = await ctx.newPage();
@@ -203,6 +240,7 @@ async function sweep(browser: Browser, info: TestInfo, version: string, baseURL:
         await settle(page);
         const key = `${vp.name}/${s.name}`;
         results[key] = await measure(page, vp.name === '390');
+        styles[key] = await styleMap(page);
         const png = await page.screenshot({ path: info.outputPath(`ui-proof-sweep-${version}-${theme}-${vp.name}-${s.name}.png`), animations: 'disabled' });
         if (thumbs && (version === 'after' || vp.name === '1440')) await logThumb(page, png, `${version} ${theme} ${key}`);
         if (s.close) await s.close(page);
@@ -219,6 +257,7 @@ async function sweep(browser: Browser, info: TestInfo, version: string, baseURL:
             await settle(page);
             const key = `${vp.name}/panel-${k}-${route.replace('/', '-')}`;
             results[key] = await measure(page, false);
+            styles[key] = await styleMap(page);
             const png = await page.screenshot({ path: info.outputPath(`ui-proof-sweep-${version}-${theme}-${vp.name}-panel-${k}-${route.replace('/', '-')}.png`), animations: 'disabled' });
             if (thumbs && (version === 'after' || vp.name === '1440')) await logThumb(page, png, `${version} ${theme} ${key}`);
           }
@@ -229,7 +268,7 @@ async function sweep(browser: Browser, info: TestInfo, version: string, baseURL:
       await ctx.close();
     }
   }
-  return results;
+  return { results, styles };
 }
 
 const total = (r: Record<string, Result>, k: 'clipped' | 'overlaps' | 'small' | 'lowContrast') => Object.values(r).reduce((n, x) => n + x[k].length, 0);
@@ -239,10 +278,20 @@ for (const theme of ['light', 'dark'] as const) {
     test.setTimeout(900_000);
     const baseline = process.env.PSG_COLOPHON_BASELINE;
     const thumbs = !!process.env.CI;
-    const after = await sweep(browser, info, 'after', undefined, theme, thumbs);
+    const head = await sweep(browser, info, 'after', undefined, theme, thumbs);
+    const after = head.results;
     let before: Record<string, Result> | undefined;
     if (baseline) {
-      try { before = await sweep(browser, info, 'before', baseline, theme, thumbs); } catch (e) { console.log(`[ui-sweep] baseline sweep failed: ${String(e).slice(0, 300)}`); }
+      try {
+        const base = await sweep(browser, info, 'before', baseline, theme, thumbs);
+        before = base.results;
+        for (const key of Object.keys(head.styles)) {
+          if (!base.styles[key]) continue;
+          const d = styleDiff(head.styles[key]!, base.styles[key]!);
+          console.log(`[ui-sweep-style] ${theme} ${key} changed=${d.length}`);
+          for (const line of d.slice(0, 25)) console.log(`[ui-sweep-style]   ${line}`);
+        }
+      } catch (e) { console.log(`[ui-sweep] baseline sweep failed: ${String(e).slice(0, 300)}`); }
     }
     for (const [key, r] of Object.entries(after)) {
       const b = before?.[key];
