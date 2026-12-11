@@ -46,9 +46,11 @@ test('EPUB 圖片：正文點陣圖與 SVG 以 PNG 進可重排套件，預覽�
   const [reflow] = await Promise.all([page.waitForEvent('download'), epub.getByRole('button', { name: '下載 EPUB', exact: true }).click()]);
   const reflowZip = await JSZip.loadAsync(readFileSync(await reflow.path()));
   const opf = await reflowZip.file('OEBPS/content.opf')!.async('string');
-  // 兩張圖都是 PNG，套件裡不留 SVG 圖片
-  expect(opf.match(/href="images\/img-\d+\.png" media-type="image\/png"/g)).toHaveLength(2);
+  // SVG 轉成 PNG，照片保持點陣（匯入時可能已轉為 JPEG），套件裡不留 SVG 圖片
+  expect(opf.match(/href="images\/img-\d+\.(?:png|jpg)" media-type="image\/(?:png|jpeg)"/g)).toHaveLength(2);
+  expect(opf).toMatch(/href="images\/img-\d+\.png" media-type="image\/png"/);
   expect(opf).not.toContain('image/svg+xml');
+  expect(opf).not.toMatch(/\.svg"/);
   // 400×200 的 SVG 轉成至少 1600 px 寬、比例不變的 PNG
   const sizes = await Promise.all(Object.keys(reflowZip.files).filter((n) => /^OEBPS\/images\/img-\d+\.png$/.test(n)).map(async (n) => {
     const b = await reflowZip.file(n)!.async('uint8array');
