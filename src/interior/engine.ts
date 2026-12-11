@@ -844,12 +844,14 @@ export class Measurer {
       if (outside(head.getBoundingClientRect())) return true;
       const range = document.createRange();
       return textElements.some(el=>{
-        if(!el.getClientRects().length || getComputedStyle(el).visibility==='hidden')return false;
+        // The off-screen measurement host itself uses visibility:hidden.
+        // Its geometry remains valid; display:none produces no layout rects.
+        if(!el.getClientRects().length)return false;
         if(outside(el.getBoundingClientRect()))return true;
         const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
         for(let node=walker.nextNode();node;node=walker.nextNode()){
           const parent=node.parentElement;
-          if(!parent||!parent.getClientRects().length||getComputedStyle(parent).visibility==='hidden')continue;
+          if(!parent||!parent.getClientRects().length)continue;
           range.selectNodeContents(node);
           if(Array.from(range.getClientRects()).some(r=>r.width>0&&r.height>0&&outside(r)))return true;
         }
