@@ -46,25 +46,24 @@
 }
 .cp-inspector .cpf-fields > summary { font: 500 var(--text-sm) var(--font-body); }
 .cp-rules .cmp-markets { min-width: 0; border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.cp-rules .cmp-markets legend { flex: 0 0 100%; padding: 0; margin-bottom: 6px; font-size: 12px; color: var(--color-muted); }
-.cp-rules .cmp-markets .toggle { display: inline-flex; align-items: center; padding: 4px 12px; border: 1px solid var(--ui-control-border); border-radius: 999px; background: var(--ui-surface); font-size: 13px; cursor: pointer; position: relative; }
+.cp-rules .cmp-markets legend { flex: 0 0 100%; padding: 0; margin-bottom: 6px; font-size: var(--ui-text-xs); color: var(--color-muted); }
+.cp-rules .cmp-markets .toggle { display: inline-flex; align-items: center; padding: 4px 12px; border: 1px solid var(--ui-control-border); border-radius: 999px; background: var(--ui-surface); font-size: var(--ui-text-sm); cursor: pointer; position: relative; }
 .cp-rules .cmp-markets .toggle input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .cp-rules .cmp-markets .toggle:has(input:checked) { background: var(--ui-selected); border-color: var(--ui-selected-border); color: var(--ui-on-selected); }
 .cp-rules .cmp-markets .toggle:has(input:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 @media (max-width: 60rem) {
   .cp-rules { border-right: 0; }
 }
-.cpf-own { margin-left: 6px; color: var(--ui-focus); font-size: 11px; }
+.cpf-own { margin-left: 6px; color: var(--ui-focus); font-size: var(--ui-text-2xs); }
 .cpf-switch { appearance: none; position: relative; flex: none; width: 36px; height: 20px; margin: 0; border-radius: 999px; cursor: pointer; transition: background var(--dur-micro); background: var(--ui-control-border); }
 .cpf-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--ui-thumb); transition: transform var(--dur-micro) var(--ease-out); }
-.cpf-switch:checked::after { transform: translateX(16px); }
 .cpf-switch:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 /* 情境調整（typeset），須排在下方元件規則之前 */
 .lo-panel > .panel-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-md) var(--space-lg) var(--space-lg); }
-.cmp-empty { color: var(--color-muted); font-size: 13px; text-align: center; padding: var(--space-lg) var(--space-md); border: 1px dashed var(--ui-control-border); border-radius: 12px; }
-.image-empty { color: var(--color-muted); text-align: center; padding: var(--space-lg) var(--space-md); border: 1px dashed var(--ui-control-border); border-radius: 12px; font-size: 13px; line-height: 1.4; display: grid; place-items: center; aspect-ratio: 3 / 4; }
-.ms-side-empty { color: var(--color-muted); font-size: 13px; text-align: center; padding: var(--space-lg) var(--space-md); border: 1px dashed var(--ui-control-border); border-radius: 12px; }
-.tpl-empty { color: var(--color-muted); font-size: 13px; text-align: center; padding: var(--space-lg) var(--space-md); border: 1px dashed var(--ui-control-border); border-radius: 12px; display: grid; justify-items: start; gap: var(--space-xs); }
+.cmp-empty { color: var(--color-muted); font-size: var(--ui-text-sm); text-align: center; padding: var(--space-lg) var(--space-md); border: 1px dashed var(--ui-control-border); border-radius: var(--radius-lg); }
+.image-empty { color: var(--color-muted); text-align: center; padding: var(--space-lg) var(--space-md); border: 1px dashed var(--ui-control-border); border-radius: var(--radius-lg); font-size: var(--ui-text-sm); line-height: 1.4; display: grid; place-items: center; aspect-ratio: 3 / 4; }
+.ms-side-empty { color: var(--color-muted); font-size: var(--ui-text-sm); text-align: center; padding: var(--space-lg) var(--space-md); border: 1px dashed var(--ui-control-border); border-radius: var(--radius-lg); }
+.tpl-empty { color: var(--color-muted); font-size: var(--ui-text-sm); text-align: center; padding: var(--space-lg) var(--space-md); border: 1px dashed var(--ui-control-border); border-radius: var(--radius-lg); display: grid; justify-items: start; gap: var(--space-xs); }
 /* Content must fit the panel; only the rights table has its own horizontal scroller. */
 .cp-inspector .panel-scroll, .cp-rules .panel-scroll { min-width: 0; }
 .cp-inspector .field { min-width: 0; max-width: 100%; }
@@ -74,7 +73,7 @@
 .cpf-row > :first-child { min-width: 0; }
 .cp-rules .cmp-markets .toggle + .toggle { margin-inline-start: 0; }
 .cpf-switch:checked { background: var(--ui-primary); }
-.cpf-switch:checked::after { background: var(--ui-on-primary); }
+.cpf-switch:checked::after { transform: translateX(16px); background: var(--ui-on-primary); }
 .cpf-switch:disabled { opacity: .55; cursor: not-allowed; }
 .cp-rules .cmp-markets .toggle:has(input:disabled) { opacity: .55; cursor: not-allowed; }
 .cp-rules .cmp-markets .toggle:has(input:disabled) input { cursor: not-allowed; }
@@ -112,3 +111,7 @@
 
 .cpf-row > :first-child, .cpf-report li, .cpf-group-title, .cpm-name, .cpm-saved > summary { min-width: 0; overflow-wrap: anywhere; }
 .cp-toolbar .cp-size, .cp-zoom-tools label { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+
+/* 本頁情境規則：原寫在共用 components.css / shell.css，搬回本頁；順序已用實際畫面 DOM 驗證不影響結果。 */
+.cp-form .field-hint { line-height: 1.5; overflow-wrap: anywhere; }
+.cp-form .cp-field-action { justify-self: start; max-width: 100%; white-space: normal; text-align: left; padding: var(--space-2xs) var(--space-xs); line-height: 1.4; color: var(--color-accent); }

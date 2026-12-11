@@ -84,12 +84,10 @@
 .fl-cf > summary:focus-visible { outline:var(--ui-focus-width) solid var(--ui-focus); outline-offset:2px; }
 .fl-cf > summary .fl-lic { font-size: var(--text-xs); }
 .fl-cf > summary .fl-miss { font-size: var(--text-xs); }
-.fl-dl { display: grid; grid-template-columns: minmax(0,max-content) minmax(0,1fr); gap: 2px var(--space-sm); font-size: var(--text-sm); margin-block: var(--space-xs); }
 .fl-dl dt { color: var(--color-muted); }
 .fl-dl dd { margin: 0; overflow-wrap: anywhere; }
 .fl-slot-row { display: flex; gap: var(--space-2xs); align-items: center; }
 .fl-slot-btn { display:flex; align-items:center; justify-content:space-between; gap:8px; flex:1; min-width:0; text-align:start; cursor:pointer; font:400 var(--text-sm)/1.55 var(--font-body); white-space:nowrap; }
-.fl-slot-value { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .fl-slot-chevron { display:block; flex:0 0 16px; inline-size:16px; block-size:16px; color:var(--color-muted); transition:transform var(--dur-micro) var(--ease-out); }
 .fl-slot-btn[aria-expanded="true"] .fl-slot-chevron { transform:rotate(180deg); color:var(--ui-focus); }
 .fl-slot-row > .icon-btn { flex:none; }
@@ -111,14 +109,12 @@
 }
 @media(max-width:720px), (max-height:440px) {
   .dialog.dialog-fonts { width:calc(100% - 16px); height:calc(100dvh - 16px); max-height:calc(100dvh - 16px); }
-  .fl-workspace { display:flex; flex-direction:column; overflow:auto; }
   .fl-browser,.fl-detail { flex:none; min-width:0; overflow:visible; }
   .fl-navigation { flex:none; min-width:0; overflow-x:auto; overflow-y:hidden; }
-  .fl-workspace { overflow-x:hidden; }
-  .fl-filters { min-width:0; }
+  .fl-workspace { display:flex; flex-direction:column; overflow:auto; overflow-x:hidden; }
   .fl-detail-heading { flex-wrap:wrap; }
   .fl-results { overflow:visible; scrollbar-gutter:auto; }
-  .fl-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .fl-filters { min-width:0; grid-template-columns:repeat(2,minmax(0,1fr)); }
   .fl-filters input[type="search"] { grid-column:1/-1; }
   .fl-detail { border-inline-start:0; border-block-start:1px solid var(--ui-divider); }
   .fl-footer.dialog-actions { padding:var(--space-xs) var(--space-sm); }
@@ -199,7 +195,7 @@
 /* Font names in compact launchers intentionally ellipsize only the value;
    the chevron and recovery buttons stay separately reachable. */
 .fl-slot-row, .fl-slot-btn, .fl-filterbar, .fl-detail-controls, .fl-compare-controls { min-width: 0; max-width: 100%; }
-.fl-slot-value { white-space: nowrap; display: block; }
-.fl-dl { grid-template-columns: minmax(0, min(42%, 12rem)) minmax(0, 1fr); }
+.fl-slot-value { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space: nowrap; display: block; }
+.fl-dl { display: grid; gap: 2px var(--space-sm); font-size: var(--text-sm); margin-block: var(--space-xs); grid-template-columns: minmax(0, min(42%, 12rem)) minmax(0, 1fr); }
 .fl-dl > *, .fl-detail-heading > *, .fl-nav-btn, .fl-results-bar > *, .fl-compare-controls > *, .fl-detail-controls > * { min-width: 0; overflow-wrap: anywhere; }
 .fl-filterbar, .fl-detail-controls { grid-template-columns: minmax(0, 1fr); }
