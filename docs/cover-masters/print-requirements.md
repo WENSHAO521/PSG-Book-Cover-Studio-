@@ -14,7 +14,7 @@
 
 - 一般 PDF 由瀏覽器以 RGB 向量輸出。
 - 點陣 CMYK 交印 PDF：本機點陣化後以 ICC 設定檔轉 CMYK，寫成 PDF/X-1a:2001 結構（OutputIntent、TrimBox、BleedBox）。**文字也會點陣化，沒有向量 CMYK；本工具沒有做獨立的 PDF/X 合規驗證**，交印前請用 Acrobat 預檢或印廠的預檢流程確認。
-- 結構自查：每次產生點陣 CMYK PDF 後，本工具會讀回檔案檢查 PDF/X-1a:2001 中軟體能判斷的規則（PDF 1.3、無物件串流、無加密、檔案 ID、GTS_PDFXVersion／Conformance、Title 與時間、Trapped、唯一的 GTS_PDFX 輸出意圖與內嵌 CMYK 印刷 ICC、每頁 TrimBox ⊂ BleedBox ⊂ MediaBox、只用 CMYK／灰階／專色、無透明、字型內嵌、無 JPX／JBIG2、無一般註解與表單、無 JavaScript 與 Launch），結果寫在輸出訊息裡（`src/core/pdfxCheck.ts`）。這是自查，**不是第三方 PDF/X 預檢**，不檢查色彩數值是否符合印刷條件、影像解析度或印廠自訂規範。
+- 結構自查：每次產生點陣 CMYK PDF 後，本工具會讀回檔案檢查 PDF/X-1a:2001 中軟體能判斷的規則（PDF 1.3、無物件串流、無加密、檔案 ID、GTS_PDFXVersion／Conformance、Title 與時間、Trapped、唯一的 GTS_PDFX 輸出意圖與內嵌 CMYK 印刷 ICC、每頁 TrimBox ⊂ BleedBox ⊂ MediaBox、只用 CMYK／灰階／專色（含影像、資源與內容串流的色彩運算子）、無透明、字型內嵌、無 JPX／JBIG2、無一般註解與表單、無 JavaScript 與 Launch），結果寫在輸出訊息裡（`src/core/pdfxCheck.ts`）。這是自查，**不是第三方 PDF/X 預檢**，不檢查色彩數值是否符合印刷條件、影像解析度或印廠自訂規範。
 - 中性灰（含純黑）只用黑版；近黑但帶色偏的 9 pt 以下小字在印前檢查提醒。
 - 輸出後回報最大總墨量。
 

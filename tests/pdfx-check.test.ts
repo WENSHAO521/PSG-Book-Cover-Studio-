@@ -41,7 +41,7 @@ describe('PDF/X-1a 結構自查', () => {
     page.drawText('Hi', { x: 20, y: 100, font: await doc.embedFont('Helvetica') });
     const r = await checkPdfxStructure(await doc.save());
     const failed = new Set(r.items.filter((i) => !i.ok).map((i) => i.id));
-    for (const id of ['version', 'xref', 'pdfx-version', 'intent', 'boxes', 'transparency', 'fonts', 'trapped']) expect(failed, id).toContain(id);
+    for (const id of ['version', 'xref', 'pdfx-version', 'intent', 'boxes', 'transparency', 'fonts', 'trapped', 'color']) expect(failed, id).toContain(id);
     expect(pdfxCheckSummary(r)).toMatch(/不符合：/);
   });
 
@@ -58,6 +58,30 @@ describe('PDF/X-1a 結構自查', () => {
     const failed = r.items.filter((i) => !i.ok).map((i) => i.id);
     expect(failed).toEqual(expect.arrayContaining(['boxes', 'color']));
     expect(r.items.find((i) => i.id === 'color')!.detail).toContain('第 1 頁');
+  });
+
+  it('內容串流直接用 rg／RG 或 /DeviceRGB cs 畫的 RGB 色也會被抓到（不需要資源字典）', async () => {
+    for (const draw of ['1 0 0 rg 10 10 50 50 re f', '0 0 1 RG 2 w 10 10 m 60 60 l S', '/DeviceRGB cs 1 0 0 sc 0 0 9 9 re f', 'BI /W 1 /H 1 /CS /RGB /BPC 8 ID abc EI']) {
+      const doc = await PDFDocument.load(await raster());
+      const page = doc.getPages()[0]!;
+      const extra = doc.context.register(doc.context.stream(draw));
+      page.node.set(PDFName.of('Contents'), doc.context.obj([page.node.get(PDFName.of('Contents'))!, extra]));
+      const out = await doc.save({ useObjectStreams: false });
+      out[7] = 0x33;
+      const r = await checkPdfxStructure(out);
+      expect(r.items.find((i) => i.id === 'color')!.ok, draw).toBe(false);
+    }
+  });
+
+  it('CMYK 與灰階運算子、文字字串裡的 rg 不算 RGB', async () => {
+    const doc = await PDFDocument.load(await raster());
+    const page = doc.getPages()[0]!;
+    const extra = doc.context.register(doc.context.stream('0 0 0 1 k 0.5 g 0 0 0 1 K (a rg b) Tj % rg\n10 10 5 5 re f'));
+    page.node.set(PDFName.of('Contents'), doc.context.obj([page.node.get(PDFName.of('Contents'))!, extra]));
+    const out = await doc.save({ useObjectStreams: false });
+    out[7] = 0x33;
+    const r = await checkPdfxStructure(out);
+    expect(r.items.find((i) => i.id === 'color')!.ok).toBe(true);
   });
 
   it('不是 PDF 的檔案不會丟例外', async () => {

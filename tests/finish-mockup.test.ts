@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { affine, bookBox, bookFaces, lightVector, MOCKUP_LABEL, mockupAspect, placeFace, planScene, project, rng, shade, toCamera } from '../src/finish/mockup';
 import type { BookBox, MockupScene, Vec2 } from '../src/finish/mockup';
-import { createProject } from '../src/core/project';
+import { bookOf, createProject } from '../src/core/project';
+import { DEFAULT_HARDCOVER } from '../src/core/hardcover';
 
 const box: BookBox = { w: 148, h: 210, t: 18, board: 0.35, square: 0 };
 const visible = (scene: MockupScene, i = 0) => {
@@ -69,6 +70,15 @@ describe('成品樣張：尺寸與標示', () => {
     expect(bookBox(spec)).toMatchObject({ w: 150, h: 220, t: 20, square: 0 });
     const hard = bookBox({ ...spec, hardcover: { enabled: true, board: 2.5, square: 3 } as never });
     expect(hard).toMatchObject({ board: 2.5, square: 3 });
+  });
+
+  it('精裝：bookOf 的封面尺寸已清掉 hardcover，灰板與飄口改從書芯規格讀', () => {
+    const p = createProject('blank');
+    p.volumes[0]!.spec = { ...p.volumes[0]!.spec, spine: 24, hardcover: { ...DEFAULT_HARDCOVER, enabled: true, board: 2.5, square: 3 } };
+    const book = bookOf(p, 0);
+    expect(book.spec.hardcover).toBeUndefined();
+    expect(bookBox(book.spec)).toMatchObject({ board: 0.35, square: 0 });
+    expect(bookBox(book.spec, book.block)).toMatchObject({ board: 2.5, square: 3, w: book.spec.trimWidth, h: book.spec.trimHeight });
   });
 
   it('書脊極薄時厚度至少 1 mm，封面材料厚度不超過三分之一', () => {

@@ -55,8 +55,12 @@ export interface BookBox {
   square: number;
 }
 
-export function bookBox(spec: Spec): BookBox {
-  const hard = spec.hardcover?.enabled ? spec.hardcover : null;
+/**
+ * spec 是實際印出的封面尺寸（精裝為 effectiveSpec 算出的書殼，已清掉 hardcover）；
+ * block 是書芯原始規格，精裝的灰板厚度與飄口從這裡讀（bookOf 的 book.block）。
+ */
+export function bookBox(spec: Spec, block: Spec = spec): BookBox {
+  const hard = block.hardcover?.enabled ? block.hardcover : spec.hardcover?.enabled ? spec.hardcover : null;
   const t = Math.max(spec.spine, 1);
   return {
     w: spec.trimWidth,

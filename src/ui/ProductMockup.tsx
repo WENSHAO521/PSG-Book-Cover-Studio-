@@ -59,7 +59,7 @@ export async function renderMockupImage(book: Book, opt: MockupOptions, width: n
   const faces = await renderMockupFaces(book, Math.min(width * 0.7, 2400));
   const c = Object.assign(document.createElement('canvas'), { width, height });
   try {
-    drawMockup(c.getContext('2d')!, width, height, faces, bookBox(book.spec), opt);
+    drawMockup(c.getContext('2d')!, width, height, faces, bookBox(book.spec, book.block), opt);
     return c.toDataURL(format === 'png' ? 'image/png' : 'image/jpeg', 0.92);
   } finally {
     c.width = c.height = 0;
@@ -110,7 +110,7 @@ export function MockupView({ book }: { book: Book }) {
     c.height = h;
     c.style.width = `${cssW}px`;
     c.style.height = `${cssW / mockupAspect(opt.scene)}px`;
-    drawMockup(c.getContext('2d')!, w, h, faces, bookBox(book.spec), opt);
+    drawMockup(c.getContext('2d')!, w, h, faces, bookBox(book.spec, book.block), opt);
     setState('ready');
   }, [faces, opt.scene, opt.paper, opt.backdrop, opt.lightAngle, boxW, book.spec]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -136,11 +136,11 @@ export function MockupView({ book }: { book: Book }) {
         </label>
       </div>
       <div className="mockup-stage">
-        <canvas ref={canvas} className="mockup-canvas" role="img" aria-label="成品樣張：立體書本示意" hidden={!faces} />
+        <canvas ref={canvas} className="mockup-canvas" role="img" aria-label="成品樣張：立體書本示意（螢幕示意，非印刷打樣）" hidden={!faces} />
         {state === 'busy' && <p className="mockup-status" aria-live="polite">產生成品樣張中…</p>}
         {state === 'error' && <p className="dialog-alert" role="alert">{error}</p>}
       </div>
-      <p className="field-hint">成品樣張是螢幕示意：燙金、燙銀、UV 與凹凸沿用「工藝效果」的模擬，紙張質感與書頁由程式產生。實際顏色、金屬光澤與紙感，以印刷打樣為準。</p>
+      <p className="field-hint">成品樣張是螢幕示意，非印刷打樣：燙金、燙銀、UV 與凹凸沿用「工藝效果」的模擬，紙張質感與書頁由程式產生。實際顏色、金屬光澤與紙感，以印刷打樣為準。</p>
     </div>
   );
 }

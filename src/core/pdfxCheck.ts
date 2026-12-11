@@ -160,6 +160,7 @@ export async function checkPdfxStructure(bytes: Uint8Array): Promise<PdfxCheckRe
           for (const name of filters) if (name === 'JPXDecode' || name === 'JBIG2Decode') filterProblems.add(`${where} 的影像用了 ${name}（PDF 1.3 沒有）`);
         } else if (sub === PDFName.of('Form')) {
           if (d.get(PDFName.of('Group'))) transProblems.add(`${where} 有透明群組（Group）`);
+          scanContent(s, where);
           const r = d.lookup(PDFName.of('Resources'));
           scanResources(r instanceof PDFDict ? r : undefined, where, depth + 1);
         }
@@ -202,6 +203,36 @@ export async function checkPdfxStructure(bytes: Uint8Array): Promise<PdfxCheckRe
     }
   };
 
+  /**
+   * 內容串流裡的色彩運算子：rg／RG 直接畫 RGB，不需要資源字典裡的色彩空間，
+   * 只看資源會漏掉。cs／CS 也可以直接寫 /DeviceRGB；內嵌影像（BI…ID）用 /CS 指定色彩空間。
+   */
+  const scanContent = (stream: PDFObject | undefined, where: string) => {
+    const s = stream instanceof PDFRef ? ctx.lookup(stream) : stream;
+    if (s instanceof PDFArray) { for (const x of s.asArray()) scanContent(x, where); return; }
+    if (!(s instanceof PDFStream)) return;
+    let raw: Uint8Array;
+    try {
+      raw = s instanceof PDFRawStream ? decodePDFRawStream(s).decode() : s.getContents();
+    } catch {
+      csProblems.add(`${where} 的內容串流無法解碼，色彩運算子未檢查`);
+      return;
+    }
+    let src = '';
+    for (let i = 0; i < raw.length; i += 8192) src += String.fromCharCode(...raw.subarray(i, i + 8192));
+    // 先檢查內嵌影像的字典，再拿掉影像資料、字串與註解，避免把裡面的文字當成運算子
+    for (const m of src.matchAll(/\bBI\b([\s\S]*?)\bID\b/g)) {
+      if (/\/(CS|ColorSpace)\s*\/(RGB|DeviceRGB|CalRGB|Lab)\b/.test(m[1] ?? '')) csProblems.add(`${where} 的內嵌影像不是 CMYK／灰階`);
+    }
+    const ops = src
+      .replace(/\bID\b[\s\S]*?\bEI\b/g, ' ')
+      .replace(/\((?:\\.|[^\\)])*\)/g, ' ')
+      .replace(/<[0-9A-Fa-f\s]*>/g, ' ')
+      .replace(/%[^\r\n]*/g, ' ');
+    if (/(^|[\s\]])(rg|RG)(?=[\s/[]|$)/.test(ops)) csProblems.add(`${where} 的內容用 rg／RG 畫 RGB 色`);
+    if (/\/(DeviceRGB|CalRGB|Lab)\s+(cs|CS)\b/.test(ops)) csProblems.add(`${where} 的內容把色彩空間設成 RGB 或 Lab`);
+  };
+
   pages.forEach((page, i) => {
     const where = `第 ${i + 1} 頁`;
     const node = page.node;
@@ -213,6 +244,7 @@ export async function checkPdfxStructure(bytes: Uint8Array): Promise<PdfxCheckRe
     else if (!bleed || !inside(trim, bleed) || !inside(bleed, media)) boxProblems.push(`${where} 的裁切框、出血框、媒體框沒有層層包含`);
     const res = node.Resources();
     scanResources(res, where);
+    scanContent(node.get(PDFName.of('Contents')), where);
     const annots = node.lookup(PDFName.of('Annots'));
     if (annots instanceof PDFArray) {
       for (const a of annots.asArray()) {
