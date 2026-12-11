@@ -13,6 +13,7 @@ import { EDIT_LIMITS, type ElemEdit } from '../cover/engine/edits';
 import { Icon } from './fields';
 import { useEditor } from './store';
 import { applyCoverDraft, useCoverPreview } from './coverPreview';
+import { MockupView } from './ProductMockup';
 
 type Zoom = 'fit' | number;
 const STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3];
@@ -139,6 +140,9 @@ export function Canvas({ book, onPick, onPickElement, lead }: { book: Book; onPi
   };
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!pro || !element) return;
+    // 成品樣張時畫布不在畫面上；成品樣張的選單、按鈕用方向鍵時不可移動封面元素
+    if (fxView === 'mockup') return;
+    if ((e.target as HTMLElement).closest?.('input, select, textarea, button, .mockup-view')) return;
     const step = e.shiftKey ? 5 : 0.5;
     const v = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (e.key === 'Escape') { setElement(null); return; }
@@ -171,7 +175,9 @@ export function Canvas({ book, onPick, onPickElement, lead }: { book: Book; onPi
           onPick(target.dataset.field ?? `panel:${target.dataset.panel}`);
         }}
       >
-        <div className="canvas-stage" style={{ width: w * scale, height: (h + RULER) * scale }}>
+        {fxView === 'mockup' && <MockupView book={previewBook} />}
+        {/* 成品樣張時畫布仍保留在頁面上（工藝面板要讀取畫布上的元素），只是不顯示 */}
+        <div className={`canvas-stage${fxView === 'mockup' ? ' is-offstage' : ''}`} style={{ width: w * scale, height: (h + RULER) * scale }} aria-hidden={fxView === 'mockup' || undefined}>
           <div ref={stage} style={{ transform: `scale(${scale})`, transformOrigin: '0 0', width: w }}>
             <div className="ruler" aria-hidden="true" style={{ height: RULER }}>
               {g.panels.map((p) => (
@@ -198,9 +204,9 @@ export function Canvas({ book, onPick, onPickElement, lead }: { book: Book; onPi
         </span>
         <div className="canvas-tools">
           <div className="segmented fx-view" role="radiogroup" aria-label="工藝預覽">
-            {([['design', '設計原稿'], ['effect', '工藝效果'], ['plate', '加工分版']] as const).map(([id, label]) => (
-              <button key={id} type="button" role="radio" aria-checked={fxView === id} className="segment" disabled={id !== 'design' && !fxUsed.length}
-                title={id !== 'design' && !fxUsed.length ? '尚未設定特殊工藝（樣式 › 特殊工藝）' : id === 'effect' ? '螢幕模擬的材質與凹凸效果，不是印刷打樣' : undefined}
+            {([['design', '設計原稿'], ['effect', '工藝效果'], ['plate', '加工分版'], ['mockup', '成品樣張']] as const).map(([id, label]) => (
+              <button key={id} type="button" role="radio" aria-checked={fxView === id} className="segment" disabled={(id === 'effect' || id === 'plate') && !fxUsed.length}
+                title={(id === 'effect' || id === 'plate') && !fxUsed.length ? '尚未設定特殊工藝（樣式 › 特殊工藝）' : id === 'effect' ? '螢幕模擬的材質與凹凸效果，不是印刷打樣' : id === 'mockup' ? '立體書本示意（含工藝效果、紙張質感與書頁），不是印刷打樣' : undefined}
                 onClick={() => setFxView(id)}>{label}</button>
             ))}
           </div>

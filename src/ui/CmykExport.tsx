@@ -149,6 +149,9 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
         keywords: project.content.keywords,
       });
       guard();
+      setState({ kind: 'busy', text: 'PDF/X 結構自查…' });
+      const { checkPdfxStructure, pdfxCheckSummary } = await import('../core/pdfxCheck');
+      const check = await checkPdfxStructure(bytes);
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
       const a = document.createElement('a');
       a.href = url;
@@ -160,11 +163,11 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
       const cond = outputCondition(outputProfile.name, outputProfile.registeredCondition);
       const overLimit = over > 0;
       const exceedsGeneratedK = chosen.maxK !== undefined && peakK > chosen.maxK + 0.5 * 100 / 255 + 1e-9;
-      const warn = overLimit || exceedsGeneratedK || !!chosen.experimental;
+      const warn = overLimit || exceedsGeneratedK || !!chosen.experimental || check.failed > 0;
       setState({
         kind: 'done',
         warn,
-        text: `已下載（${(bytes.byteLength / 1048576).toFixed(1)} MB，${profile.name}，輸出條件 ${cond.id}）。${pref.dpi} dpi 點陣輸出（非文字可搜尋 PDF）。最大總墨量 ${maxInk}%${overLimit ? `，單頁最高超限比例 ${(over * 100).toFixed(2)}%（檢查上限 ${effectiveTac}%），請和印廠確認` : ''}。最大黑墨量 ${peakK.toFixed(1)}%。${exceedsGeneratedK ? `超過 ICC 生成 Max K ${chosen.maxK}%，純黑版後處理可能導致 K100，請核對印廠要求。` : ''}${chosen.experimental ? '此為開放候選設定檔試印輸出，正式量產前必須經印廠打樣確認。' : ''}`,
+        text: `已下載（${(bytes.byteLength / 1048576).toFixed(1)} MB，${profile.name}，輸出條件 ${cond.id}）。${pref.dpi} dpi 點陣輸出（非文字可搜尋 PDF）。最大總墨量 ${maxInk}%${overLimit ? `，單頁最高超限比例 ${(over * 100).toFixed(2)}%（檢查上限 ${effectiveTac}%），請和印廠確認` : ''}。最大黑墨量 ${peakK.toFixed(1)}%。${exceedsGeneratedK ? `超過 ICC 生成 Max K ${chosen.maxK}%，純黑版後處理可能導致 K100，請核對印廠要求。` : ''}${chosen.experimental ? '此為開放候選設定檔試印輸出，正式量產前必須經印廠打樣確認。' : ''}${pdfxCheckSummary(check)}`,
       });
     } catch (e) {
       const mem = e instanceof RangeError || (e instanceof Error && /memory|allocation/i.test(e.message));
