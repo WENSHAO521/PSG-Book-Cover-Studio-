@@ -97,6 +97,10 @@ jobs:
           curl --fail --retry 30 --retry-connrefused --retry-delay 1 http://localhost:5175/ > /dev/null
           echo "PSG_COLOPHON_BASELINE=http://localhost:5175" >> "$GITHUB_ENV"
       - run: npm run e2e
+        env:
+          # Only the dedicated interior refinement scope permits intentional
+          # interior changes against the base. Same-build theme checks remain strict.
+          PSG_INTERIOR_REFINEMENT: ${{ (startsWith(github.head_ref || github.ref_name, 'fix/interior-template-') || startsWith(github.head_ref || github.ref_name, 'feat/interior-template-')) && '1' || '0' }}
       - name: Upload form layout evidence
         if: always()
         continue-on-error: true

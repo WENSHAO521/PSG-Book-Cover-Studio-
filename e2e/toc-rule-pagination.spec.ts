@@ -90,7 +90,7 @@ test('long contents numbers leave room for title and folio in every master', asy
     await load('/src/interior/interior.css');
     await load('/src/interior/design/styles.ts');
     await document.fonts.ready;
-    const out: { master: string; direction: string; bounded: boolean; visible: boolean; ordered: boolean }[] = [];
+    const out: { master: string; direction: string; bounded: boolean; visible: boolean; ordered: boolean; dimensions: number[]; writingMode: string }[] = [];
     for (const master of ids) for (const direction of ['horizontal','vertical']) {
       const layout = {...layoutFor(master,'tc'), language: 'zh-Hant', direction};
       const vertical = direction === 'vertical';
@@ -112,6 +112,8 @@ test('long contents numbers leave room for title and folio in every master', asy
           bounded: end(num)-start(num) <= (end(box)-start(box))*.4+1,
           visible: end(title)-start(title)>0 && end(folio)-start(folio)>0 && end(folio)<=end(box)+1,
           ordered: end(num)<=start(title)+1 && end(title)<=start(folio)+1,
+          dimensions: [end(box)-start(box),end(num)-start(num),end(title)-start(title),end(folio)-start(folio),end(folio)-end(box)],
+          writingMode: getComputedStyle(row).writingMode,
         });
       } finally { root.remove(); }
     }
@@ -119,7 +121,7 @@ test('long contents numbers leave room for title and folio in every master', asy
   }, masters.map(([id]) => id));
   expect(results).toHaveLength(masters.length*2);
   for (const r of results) {
-    const label = r.master+' '+r.direction;
+    const label = r.master+' '+r.direction+' '+r.writingMode+' row/number/title/folio/overshoot='+r.dimensions.join('/');
     expect(r.bounded,label).toBe(true);
     expect(r.visible,label).toBe(true);
     expect(r.ordered,label).toBe(true);
