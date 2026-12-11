@@ -4,8 +4,8 @@ import { copyFileSync, readFileSync } from 'node:fs';
 import { confirmIsbns, newBook } from './helpers';
 
 /**
- * 電子書圖片：正文引用的點陣圖與 SVG 都要打包進可重排與固定版式 EPUB，
- * 預覽裡實際顯示（不是破圖），固定版式可以正式下載。
+ * 電子書圖片：正文引用的點陣圖與 SVG 都要打包進可重排 EPUB，
+ * 預覽裡實際顯示（不是破圖）。固定版式 EPUB 已移除，介面不再提供。
  */
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200" viewBox="0 0 400 200"><rect x="4" y="4" width="392" height="192" fill="#cde" stroke="#123" stroke-width="3"/></svg>';
 
@@ -14,7 +14,7 @@ const loadedImages = async (page: Page, title: string) => page.frameLocator(`ifr
   return { complete: el.complete, width: el.naturalWidth, src: el.src.slice(0, 22) };
 }));
 
-test('EPUB 圖片：正文點陣圖與 SVG 進可重排與固定版式套件，預覽可見，固定版式可下載', async ({ page }) => {
+test('EPUB 圖片：正文點陣圖與 SVG 進可重排套件，預覽可見，不再提供固定版式', async ({ page }) => {
   test.setTimeout(300_000);
   const id = await newBook(page);
   await confirmIsbns(page, id);
@@ -48,29 +48,10 @@ test('EPUB 圖片：正文點陣圖與 SVG 進可重排與固定版式套件，�
   const opf = await reflowZip.file('OEBPS/content.opf')!.async('string');
   expect(opf).toMatch(/href="images\/img-\d+\.svg" media-type="image\/svg\+xml"/);
   expect(opf).toMatch(/href="images\/img-\d+\.(?:png|jpg)" media-type="image\/(?:png|jpeg)"/);
-
-  // 固定版式：含 SVG 也能打包、預覽並正式下載
-  await epub.getByRole('button', { name: '預覽固定版式', exact: true }).click();
-  await expect(epub.getByText(/已從固定版式 EPUB 讀取頁面/)).toBeVisible({ timeout: 200_000 });
-  const pages = epub.getByLabel('預覽頁面');
-  const label = await pages.locator('option').evaluateAll((opts) => opts.map((o) => o.textContent ?? ''));
-  const [fixed] = await Promise.all([page.waitForEvent('download'), epub.getByRole('button', { name: '下載固定版式 EPUB' }).click()]);
-  // 無頭瀏覽器回報的中文檔名會變成「download」，改由狀態訊息核對檔名
-  await expect(epub.getByText(/已下載 .*_固定版式\.epub/)).toBeVisible();
-  const fixedZip = await JSZip.loadAsync(readFileSync(await fixed.path()));
-  const fixedOpf = await fixedZip.file('OEBPS/content.opf')!.async('string');
-  expect(fixedOpf).toContain('<meta property="rendition:layout">pre-paginated</meta>');
-  expect(fixedOpf).toMatch(/href="images\/leaf-\d+\.svg" media-type="image\/svg\+xml"/);
-  expect(fixedOpf).toContain('<dc:publisher>');
-  // 找到有圖的那一頁，預覽裡圖片要真的顯示
-  const names = Object.keys(fixedZip.files).filter((n) => /text\/p\d+\.xhtml$/.test(n)).sort();
-  const withImage = (await Promise.all(names.map(async (n) => (await fixedZip.file(n)!.async('string')).includes('<img')))).indexOf(true);
-  expect(withImage).toBeGreaterThanOrEqual(0);
-  await pages.selectOption({ label: label[withImage]! });
-  await expect.poll(async () => (await loadedImages(page, 'EPUB 固定頁面閱讀預覽')).filter((i) => i.complete && i.width > 0).length, { timeout: 30_000 }).toBeGreaterThan(0);
+  expect(opf).not.toContain('<meta property="rendition:layout">pre-paginated</meta>');
+  await expect(epub.getByRole('button', { name: /固定版式/ })).toHaveCount(0);
 
   if (process.env.EPUB_OUT) {
     copyFileSync(await reflow.path(), `${process.env.EPUB_OUT}/reflow.epub`);
-    copyFileSync(await fixed.path(), `${process.env.EPUB_OUT}/fixed.epub`);
   }
 });

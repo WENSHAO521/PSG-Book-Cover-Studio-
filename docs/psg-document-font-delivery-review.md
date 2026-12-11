@@ -24,4 +24,6 @@ Scope: exact feature revision 3a29fa80c86b8674aa9757cb8a3d2a442a7b050c. Review-o
 
 Concept exclusion candidate `35339a4663008844287040b7ac452cbc393e11e8` is a separate reversible tree; no deletion in feature branch. Current candidate inventory 200 selected assets, 12 unresolved current image records; prior 60 remain historical evidence. Accepted run 48467398733 tested two masters, zero concept requests and zero HTTP failed responses. No final release certified.
 
+Note 2026-12-11: the fixed-layout EPUB output (`src/interior/epubFixed*.ts`) has been removed. The `epubFixed` entries above describe the reviewed revision only; font provenance review now covers the reflowable EPUB.
+
 ReleaseReady=false; distributionApproved=false.

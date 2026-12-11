@@ -5,12 +5,6 @@ export async function epubChapterPreview(bytes: Uint8Array, path: string): Promi
   return packagedPreview(bytes, path, 'OEBPS/style.css');
 }
 
-/** Fixed pages are read from the same archive as the eventual download. */
-export async function epubFixedPagePreview(bytes: Uint8Array, path: string): Promise<string> {
-  if (!/^OEBPS\/text\/p\d{5,}\.xhtml$/.test(path)) throw new Error('無效的 EPUB 固定頁面路徑');
-  return packagedPreview(bytes, path, 'OEBPS/fixed.css');
-}
-
 async function packagedPreview(bytes: Uint8Array, path: string, cssFile: string): Promise<string> {
   const { default: JSZip } = await import('jszip');
   const zip = await JSZip.loadAsync(bytes);

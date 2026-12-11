@@ -3,6 +3,11 @@
 全景印務 PSG Book Cover Studio. Copyright © 2026 Panorama Scholarly Group Limited.
 Versions follow [Semantic Versioning](https://semver.org/). Dates are UTC.
 
+## Unreleased
+
+### Removed
+- Fixed-layout EPUB (固定版式 EPUB): the 預覽固定版式 and 下載固定版式 EPUB buttons, the page-by-page preview, the packager and its audit, math, CSS and rights modules (`src/interior/epubFixed*.ts`), and the fixed-page font role in the EPUB font collector. The reflowable EPUB, the electronic PDF, print and CMYK output are unchanged. Projects never stored a fixed-layout setting, so saved projects open as before. Use the electronic PDF where the printed page layout must be kept.
+
 ## 2.0.0 — 2026-12-10
 
 First formal release under Panorama Scholarly Group Limited.

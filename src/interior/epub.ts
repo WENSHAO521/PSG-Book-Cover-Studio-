@@ -311,11 +311,11 @@ ${spine.join('\n')}
   const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 9 }, mimeType: 'application/epub+zip' });
   // 頁面圖片是放在紙本固定頁面位置的版面圖，可重排版本沒有頁面可放
   const pageImages = (source.overlays ?? []).filter((o) => !o.hidden && source.images.some((i) => i.id === o.imageId)).length;
-  const layoutWarnings = pageImages ? [`有 ${pageImages} 張頁面圖片依紙本頁面位置擺放，可重排 EPUB 不收錄；要保留請下載固定版式 EPUB，或把圖片改成正文引用（![說明](檔名)）。`] : [];
+  const layoutWarnings = pageImages ? [`有 ${pageImages} 張頁面圖片依紙本頁面位置擺放，可重排 EPUB 不收錄；要保留請把圖片改成正文引用（![說明](檔名)）。`] : [];
   return { bytes, chapters: docs.length, images: files.size, notes: noteTotal, fontWarnings: fonts.warnings, layoutWarnings, audit };
 }
 
-/** EPUB 書目元數據（創作者與角色、出版者、來源書號、日期、簡介、主題詞）。可重排與固定版式共用。 */
+/** EPUB 書目元數據（創作者與角色、出版者、來源書號、日期、簡介、主題詞）。 */
 export function epubBookMetadata(p: Project, volume: number, metaLang: LanguageTag): string[] {
   const book = bookOf(p, volume);
   // EPUB 元數據：主要創作者用 dc:creator，其他貢獻者用 dc:contributor，各附 MARC relator 角色
