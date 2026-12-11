@@ -88,7 +88,7 @@
 .edition-bar { display: grid; gap: var(--space-2xs); }
 .pairing-on { margin-left: auto; font-size: var(--ui-text-xs); color: var(--color-ink-2); }
 .command-item[aria-selected="true"] { background: var(--ui-selected); }
-kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; text-align: center; border: 1px solid var(--ui-divider); border-bottom-width: 2px; border-radius: 5px; background: var(--ui-surface); color: var(--color-ink); font: 400 var(--ui-text-2xs)/1.6 var(--font-outlier); }
+kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; text-align: center; border: 1px solid var(--ui-divider); border-bottom-width: 2px; border-radius: var(--radius-xs); background: var(--ui-surface); color: var(--color-ink); font: 400 var(--ui-text-2xs)/1.6 var(--font-outlier); }
 @media (max-width: 60rem) {
   .interior.is-manuscript { display: flex; flex-direction: column; height: auto; }
 }

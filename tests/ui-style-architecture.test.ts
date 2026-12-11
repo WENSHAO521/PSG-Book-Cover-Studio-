@@ -38,21 +38,25 @@ describe('介面樣式架構', () => {
     for (const f of UI_FILES) expect(read(f).length).toBeGreaterThan(0);
   });
 
-  it('介面文字用字級變數，不寫 11–15px 的字面值', () => {
+  // 尺規刻度與條碼數字模擬紙上印刷的小字，不屬介面字級。
+  const PRINT_LIKE = new Set(['shell.css .ruler', 'pages/info.css .set-barcode span']);
+  it('介面文字用字級變數，不寫 9–15px 的字面值（含小數）', () => {
     const hits: string[] = [];
     for (const f of UI_FILES) for (const r of rules(read(f))) {
+      if (PRINT_LIKE.has(`${f} ${r.selector}`)) continue;
       for (const m of r.body.matchAll(/(?:^|;)\s*(font(?:-size)?)\s*:([^;]*)/g)) {
-        if (/(?:^|[\s/])(1[1-5])px(?=[\s/;]|$)/.test(m[2]!.split('/')[0]!)) hits.push(`${f} ${r.selector} → ${m[1]}:${m[2]}`);
+        if (/(?:^|[\s/])(9|1[0-5])(?:\.\d+)?px(?=[\s/;]|$)/.test(m[2]!.split('/')[0]!)) hits.push(`${f} ${r.selector} → ${m[1]}:${m[2]}`);
       }
     }
     expect(hits).toEqual([]);
   });
 
-  it('圓角用圓角變數，不寫 2/4/6/8/12/16px 的字面值', () => {
+  it('圓角只用圓角變數；字面值只允許膠囊形 999px', () => {
     const hits: string[] = [];
     for (const f of UI_FILES) for (const r of rules(read(f))) {
       for (const m of r.body.matchAll(/border(?:-[a-z]+)*-radius\s*:([^;]*)/g)) {
-        if (/(?<![\w.-])(2|4|6|8|12|16)px\b/.test(m[1]!)) hits.push(`${f} ${r.selector} → ${m[1]}`);
+        const px = [...m[1]!.matchAll(/(?<![\w.-])(\d+(?:\.\d+)?)px\b/g)].map((x) => x[1]).filter((v) => v !== '999' && v !== '0');
+        if (px.length) hits.push(`${f} ${r.selector} → ${m[1]}`);
       }
     }
     expect(hits).toEqual([]);

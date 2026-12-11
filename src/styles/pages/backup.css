@@ -10,7 +10,7 @@
 .bk-sec:last-child { border-bottom: 0; padding-bottom: 0; }
 .bk-sec h3 { margin: 0; font: 500 var(--ui-text-lg)/1.4 var(--font-title); }
 .bk-lead { margin: 0; font-size: var(--ui-text-md); line-height: 1.7; }
-.bk-readout { grid-template-columns: 5.5em minmax(0, 1fr); margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--ui-workspace); }
+.bk-readout { grid-template-columns: 5.5em minmax(0, 1fr); margin: 0; padding: 12px 14px; border-radius: var(--radius-lg); background: var(--ui-workspace); }
 .bk-readout dd { font-weight: 400; overflow-wrap: anywhere; }
 .bk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); }
 .bk-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); }
@@ -21,7 +21,7 @@
 .bk-file-name { font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 .bk-files li > .btn { flex: none; margin-inline-start: auto; }
 .bk-row .note, .bk-replace { min-width: 0; overflow-wrap: anywhere; }
-.bk-plan { display: flex; flex-direction: column; gap: var(--space-sm); padding: 12px 14px; border-radius: 10px; background: var(--ui-workspace); }
+.bk-plan { display: flex; flex-direction: column; gap: var(--space-sm); padding: 12px 14px; border-radius: var(--radius-lg); background: var(--ui-workspace); }
 .bk-replace { display: flex; gap: 8px; align-items: flex-start; font-size: var(--ui-text-sm); line-height: 1.6; cursor: pointer; }
 .bk-replace input { flex: none; margin-top: 4px; accent-color: var(--ui-primary); }
 

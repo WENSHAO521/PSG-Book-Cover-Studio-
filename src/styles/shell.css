@@ -109,7 +109,7 @@
 .tpl-browser .tpl-cell-meta { overflow-wrap: anywhere; }
 .topbar .wordmark { flex: none; }
 .doc-identity .topbar-ws { display: block; padding-inline: var(--space-xs); font-size: var(--ui-text-2xs); font-weight: 400; line-height: 16px; color: var(--color-muted); letter-spacing: 0.02em; }
-.doc-identity .doc-name { width: 100%; font: 500 var(--text-sm)/1.3 var(--font-body); min-height: 28px; border-radius: var(--radius-sm); }
+.doc-identity .doc-name { width: 100%; font: 500 var(--text-sm)/1.3 var(--font-body); min-height: max(28px, var(--ui-hit-min)); border-radius: var(--radius-sm); }
 .topbar-actions > .icon-btn { flex: none; }
 .panel-scroll .field.is-selected { border-radius: 0; }
 @media (max-width: 60rem) {
@@ -147,7 +147,7 @@
 .gnav-list > li { counter-increment: gnav-step; }
 .gnav-item { border: 0; border-radius: var(--radius-md); }
 .gnav-item > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gnav-list .gnav-item::after { content: counter(gnav-step, decimal-leading-zero); flex: none; font: 400 10px/1 var(--font-outlier); color: var(--color-muted); letter-spacing: 0.04em; }
+.gnav-list .gnav-item::after { content: counter(gnav-step, decimal-leading-zero); flex: none; font: 400 var(--ui-text-3xs)/1 var(--font-outlier); color: var(--color-muted); letter-spacing: 0.04em; }
 .gnav-item:hover { background: var(--ui-nav-hover); color: var(--color-ink); }
 .gnav-item:hover .icon { color: var(--color-ink-2); }
 .gnav-item[aria-current="page"] { border-left-color: var(--ui-nav-marker); background: var(--ui-nav-active); color: var(--color-ink); font-weight: 500; box-shadow: inset 0 0 0 1px var(--ui-divider); }
@@ -185,8 +185,8 @@
 .gnav.steps .gnav-item::after { display: none; content: none; }
 .gnav.steps .gnav-item::before { content: ""; position: absolute; inset: auto 10px 0; height: 2px; border-radius: var(--radius-2xs) var(--radius-2xs) 0 0; background: transparent; transform: none; top: auto; width: auto; }
 .gnav.steps .gnav-item > span { flex: none; min-width: 0; overflow: visible; }
-.gnav.steps .step-no { font-size: 10px; color: var(--color-muted); letter-spacing: 0.04em; }
-.gnav.steps .step-meta { font-size: 10px; color: var(--color-muted); }
+.gnav.steps .step-no { font-size: var(--ui-text-3xs); color: var(--color-muted); letter-spacing: 0.04em; }
+.gnav.steps .step-meta { font-size: var(--ui-text-3xs); color: var(--color-muted); }
 .gnav.steps .gnav-item[aria-current="page"] { color: var(--color-ink); font-weight: 500; background: none; box-shadow: none; }
 .gnav.steps .gnav-item[aria-current="page"]::before { background: var(--ui-nav-marker); inset: auto 10px 0; height: 2px; width: auto; }
 .gnav.steps .gnav-item:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -6px; border-radius: var(--radius-md); }
@@ -258,7 +258,8 @@
   .shell:not(.is-focus) .workbench.info-bench.is-colophon { grid-template-areas: "top top top top" "nav rules canvas edit"; grid-template-columns: 200px 340px minmax(0, 1fr) 360px; grid-template-rows: var(--bar-top) minmax(0, 1fr); }
 }
 @media (min-width: 60.01rem) and (max-width: 80rem) {
-  .shell:not(.is-focus) .workbench.info-bench.is-colophon { grid-template-areas: "top top top" "nav rules canvas" "nav edit edit"; grid-template-columns: 200px 320px minmax(0, 1fr); grid-template-rows: var(--bar-top) minmax(0, 1fr) auto; }
+  /* 輸出欄位面板排在下方時限高並各自捲動，避免長清單把版權頁預覽與規則欄壓成零高度。 */
+  .shell:not(.is-focus) .workbench.info-bench.is-colophon { grid-template-areas: "top top top" "nav rules canvas" "nav edit edit"; grid-template-columns: 200px 320px minmax(0, 1fr); grid-template-rows: var(--bar-top) minmax(0, 3fr) minmax(0, 2fr); }
 }
 @media (max-width: 60rem) {
   .shell:not(.is-focus) .workbench.info-bench.is-colophon { grid-template-areas: "top" "nav" "rules" "canvas" "edit"; }
@@ -268,7 +269,7 @@
 /* 情境調整（typeset），須排在下方元件規則之前 */
 .lo-tpl-head .muted { font-size: var(--ui-text-sm); }
 .pv-zoom { display: inline-flex; align-items: center; border: 1px solid var(--ui-control-border); border-radius: var(--radius-md); background: var(--ui-surface); }
-.pv-zoom-value { min-width: 54px; height: 30px; padding: 0 6px; border: 0; border-inline: 1px solid var(--ui-divider); background: none; color: var(--color-ink); font: 400 var(--ui-text-xs) var(--font-outlier); cursor: pointer; }
+.pv-zoom-value { min-width: 54px; height: var(--ui-control-height-sm); padding: 0 6px; border: 0; border-inline: 1px solid var(--ui-divider); background: none; color: var(--color-ink); font: 400 var(--ui-text-xs) var(--font-outlier); cursor: pointer; }
 .pv-zoom-value[aria-pressed="true"] { color: var(--color-muted); }
 .pv-zoom-value:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 /* 情境調整（quality），須排在下方元件規則之前 */

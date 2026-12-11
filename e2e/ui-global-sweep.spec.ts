@@ -52,17 +52,31 @@ function surfaces(): Surface[] {
 /** 在頁面內量版面問題。只看介面，不看紙張預覽（封面、書頁、版權頁、成品樣張）。 */
 async function measure(page: Page, touch: boolean) {
   return page.evaluate((touch) => {
-    const PAPER = '.psg-sheet, .psg-jacket, .pv-page, .cp-page, .cp, canvas, .mockup-stage, .ip-tpl-thumb, .gallery-item .thumb, .lib-card .thumb, .cs-thumb, .bp-page';
+    const PAPER = '.psg-sheet, .psg-jacket, .psg-cover-engine, .pv-page, .cp-page, .cp, canvas, .mockup-stage, .ip-tpl-thumb, .gallery-item .thumb, .lib-card .thumb, .cs-thumb, .bp-page';
+    // The part of an element the user can actually see: its box cut by the viewport and by every
+    // ancestor that clips (scroll areas, overflow hidden). Content inside a closed <details> is skipped.
+    const shown = (el: Element) => {
+      let l = 0, t = 0, r = innerWidth, b = innerHeight;
+      const box = el.getBoundingClientRect();
+      l = Math.max(l, box.left); t = Math.max(t, box.top); r = Math.min(r, box.right); b = Math.min(b, box.bottom);
+      for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+        const cs = getComputedStyle(a);
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+        const ar = a.getBoundingClientRect();
+        if (cs.overflowX !== 'visible') { l = Math.max(l, ar.left); r = Math.min(r, ar.right); }
+        if (cs.overflowY !== 'visible') { t = Math.max(t, ar.top); b = Math.min(b, ar.bottom); }
+      }
+      return { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t };
+    };
     const visible = (el: Element) => {
       const r = el.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) return false;
+      if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
       const s = getComputedStyle(el);
-      if (s.visibility === 'hidden' || Number(s.opacity) === 0) return false;
       // Screen-reader-only text (clipped to nothing on purpose) is not visible UI.
       if (s.clipPath.startsWith('inset(50%')) return false;
-      // Fully outside the viewport or clipped by a scrolling ancestor counts as "not seen".
-      if (r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth) return false;
-      return true;
+      const v = shown(el);
+      return v.width >= 1 && v.height >= 1;
     };
     const inPaper = (el: Element) => !!el.closest(PAPER);
     const label = (el: Element) => {
@@ -96,7 +110,7 @@ async function measure(page: Page, touch: boolean) {
     // 2. 控制項互相遮擋：兩個可操作元素（彼此不是祖孫）的框重疊。
     const controls = all.filter((el) => el.matches('button, a[href], input:not([type="hidden"]), select, textarea, summary, [role="slider"], [role="separator"][tabindex], [role="tab"], [role="radio"], [role="checkbox"]'));
     const overlaps: string[] = [];
-    const rects = controls.map((el) => el.getBoundingClientRect());
+    const rects = controls.map(shown);
     for (let i = 0; i < controls.length; i++) for (let j = i + 1; j < controls.length; j++) {
       const a = controls[i]!, b = controls[j]!;
       if (a.contains(b) || b.contains(a)) continue;
@@ -119,6 +133,8 @@ async function measure(page: Page, touch: boolean) {
     const small = controls.filter((el) => {
       if (el.matches('input[type="checkbox"], input[type="radio"]') && el.closest('label')) return false;
       if (el.matches('a') && getComputedStyle(el).display === 'inline') return false;
+      // A panel splitter is a thin drag line by design; its keyboard arrows are the full-size alternative.
+      if (el.matches('[role="separator"]')) return false;
       const r = el.getBoundingClientRect();
       return r.height < min || r.width < Math.min(min, 20);
     }).map(label);
@@ -147,8 +163,6 @@ async function measure(page: Page, touch: boolean) {
       if (!own) continue;
       const s = getComputedStyle(el);
       if (Number(s.opacity) < 1 || el.closest('[disabled], [aria-disabled="true"], :disabled')) continue;
-      // Book-cover thumbnails are publication artwork, not UI text.
-      if (el.closest('.psg-cover-engine')) continue;
       const fg = parse(s.color); const bg = bgOf(el);
       if (!fg || bg.r < 0) continue;
       const blended = { r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a) };
