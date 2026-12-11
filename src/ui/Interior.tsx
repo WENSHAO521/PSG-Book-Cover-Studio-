@@ -82,6 +82,8 @@ import { applyEditorText, editorOffset, editorText, manuscriptMarks, sourceLines
 import { chapterStyleDedicated } from '../interior/chapterStyle';
 import { PageOverlayPanel } from './PageOverlays';
 import { ChapterStyleSettings } from './ChapterStyleSettings';
+import { GujiPanel } from './GujiPanel';
+import { GUJI_TEMPLATE, DEFAULT_GUJI, gujiLayoutPatch } from '../interior/guji';
 import { EditorialStylePicker, NumberingFold, StyleLibraryFold } from './EditorialStylePicker';
 import { startOverlayDrag, useEditingOverlay } from './overlayEdit';
 
@@ -1737,12 +1739,15 @@ function DesignPanel({ project, interior, volume, ts, part }: { project: Project
       <fieldset className="group">
         <legend className="group-title">版式模板</legend>
         <TemplatePicker layout={l} size={size} differs={differs}
-          onPick={(id) => editInterior('template', (it) => applyTemplate(it, id, switchMode))}
+          onPick={(id) => editInterior('template', (it) => { applyTemplate(it, id, switchMode); if (id === GUJI_TEMPLATE) Object.assign(it.layout, gujiLayoutPatch(it.layout.guji ?? DEFAULT_GUJI, size)); })}
           onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction, manuscriptMode: l.manuscriptMode ?? 'faithful', normalizeWhitespace: l.normalizeWhitespace, punct: l.punct, quotes: l.quotes, autospace: l.autospace, ...(l.paperColor ? { paperColor: l.paperColor } : {}) }; if (isReprint(it)) applyEdition(it, 'reprint'); })}
           onTrim={(W, H) => edit('spec.trim', (p) => { p.volumes.forEach((v) => { v.spec.trimWidth = W; v.spec.trimHeight = H; }); })} />
         <Segmented label="換模板時的正文樣式" value={switchMode} options={[['inherit', '保留自訂'], ['keep', '固定目前樣式'], ['reset', '全部重設']]} onChange={setSwitchMode} />
         <p className="field-hint">{SWITCH_HINT[switchMode]}</p>
       </fieldset>
+      )}
+      {part === 'templates' && l.template === GUJI_TEMPLATE && (
+        <GujiPanel layout={l} size={size} onChange={(patch) => editInterior('layout.guji', (it) => { Object.assign(it.layout, patch); })} />
       )}
       {part === 'palette' && (<>
       <fieldset className="group">

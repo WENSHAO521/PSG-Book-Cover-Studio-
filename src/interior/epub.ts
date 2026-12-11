@@ -554,6 +554,10 @@ p { margin: 0 0 .6em; }
 .ip-box-legal-provision, .ip-box-judgment, .ip-box-apparatus { border-inline-start: 1px solid #555; }
 .ip-box-historical-source { font-family: serif; padding-inline: 1.4em; }
 .ip-box-apparatus { font-size: .88em; }
+.ip-box-formula { border-inline: 1px solid #8a6a3a; padding-inline: 1em; }
+.ip-box-formula.is-box-first { border-top: 1px solid #8a6a3a; border-radius: 6px 6px 0 0; }
+.ip-box-formula.is-box-last { border-bottom: 1px solid #8a6a3a; border-radius: 0 0 6px 6px; }
+.ip-herb { display: inline-block; min-width: 24%; }
 .ip-box-learning-objective { border-inline: 1px solid #555; }
 .ip-box-learning-objective.is-box-first, .ip-box-catalogue-entry.is-box-first { border-top: 1px solid #555; }
 .ip-box-learning-objective.is-box-last { border-bottom: 1px solid #555; }

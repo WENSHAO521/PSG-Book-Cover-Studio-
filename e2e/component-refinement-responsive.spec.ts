@@ -29,7 +29,7 @@ for (const theme of ['light', 'dark'] as const) {
     }
     await page.goto(`/#/p/${id}/layout/design`);
     await page.getByRole('button', { name: /全部版式模板/ }).click();
-    await expect(page.locator('.ip-gallery .ip-tpl')).toHaveCount(11);
+    await expect(page.locator('.ip-gallery .ip-tpl')).toHaveCount(13);
     await page.screenshot({path:info.outputPath(`ui-proof-mobile-${theme}-templates.png`)});
     await page.goto('/#/');
     await expect(page.getByRole('button',{name:/新建/}).first()).toBeVisible();

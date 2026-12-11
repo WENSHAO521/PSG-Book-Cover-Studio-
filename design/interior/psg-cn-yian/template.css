@@ -1,0 +1,67 @@
+/* psg-cn-yian · 杏林醫案 · 中醫醫案集
+ * 2026-12-11 依使用者上傳的中醫案例集內頁設計（只取構圖與配色）；題頭的淡墨山水是程式畫的原創圖，不用參考圖裡的插畫與題字。
+ * 標誌構圖：每篇醫案題目楷書大字、頂上一抹淡墨山水；作者與單位一行小字；一、二、三節題赭色帶小墨點；
+ * 處方用藥圓角細框、藥名劑量四欄；按語淺赭底；書眉無線，頁碼在書腳外側。
+ */
+.psg-v3.tpl-psg-cn-yian { --ink: #23201c; --soft: #7a7268; --hair: .3pt; --zhe: #9a5b2e; --jian: #f4ece1; --jian2: #e8d9c3;
+  --yian-land: url("data:image/svg+xml,%3Csvg xmlns='http://www%2Ew3%2Eorg/2000/svg' viewBox='0 0 600 160' preserveAspectRatio='xMidYMax slice'%3E%3Cdefs%3E%3ClinearGradient id='m' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='.6' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23000'/%3E%3C/linearGradient%3E%3Cmask id='f'%3E%3Crect width='600' height='160' fill='url%28%23m%29'/%3E%3C/mask%3E%3C/defs%3E%3Ccircle cx='505' cy='34' r='13' fill='%23b9b6ae' fill-opacity='.35'/%3E%3Cg mask='url%28%23f%29'%3E%3Cpath d='M0 160L0.0 112.3L12.5 108.1L25.0 99.3L37.5 90.4L50.0 82.0L62.5 70.8L75.0 62.4L87.5 60.4L100.0 60.1L112.5 61.1L125.0 65.1L137.5 67.1L150.0 66.6L162.5 64.0L175.0 70.3L187.5 82.4L200.0 92.9L212.5 103.7L225.0 112.5L237.5 115.9L250.0 115.9L262.5 116.9L275.0 119.4L287.5 118.6L300.0 116.6L312.5 117.3L325.0 118.3L337.5 117.6L350.0 116.1L362.5 116.5L375.0 115.2L387.5 109.8L400.0 102.6L412.5 95.1L425.0 82.7L437.5 66.9L450.0 56.2L462.5 49.4L475.0 46.1L487.5 45.2L500.0 50.5L512.5 53.8L525.0 53.2L537.5 57.2L550.0 69.1L562.5 83.2L575.0 95.7L587.5 105.6L600.0 114.6L600 160Z' fill='%237b7a76' fill-opacity='0.18'/%3E%3Cpath d='M0 160L0.0 114.9L12.5 106.0L25.0 98.1L37.5 98.4L50.0 101.0L62.5 102.4L75.0 109.3L87.5 116.9L100.0 120.8L112.5 121.7L125.0 124.7L137.5 124.3L150.0 120.1L162.5 115.2L175.0 113.1L187.5 107.0L200.0 96.4L212.5 88.2L225.0 83.7L237.5 77.4L250.0 72.5L262.5 74.5L275.0 78.7L287.5 76.7L300.0 74.6L312.5 76.5L325.0 75.8L337.5 76.2L350.0 81.2L362.5 88.5L375.0 90.3L387.5 85.7L400.0 84.5L412.5 85.0L425.0 82.3L437.5 83.2L450.0 93.7L462.5 102.4L475.0 107.7L487.5 114.7L500.0 122.2L512.5 125.4L525.0 123.9L537.5 127.6L550.0 130.5L562.5 127.1L575.0 126.8L587.5 128.9L600.0 129.6L600 160Z' fill='%235f5d59' fill-opacity='0.26'/%3E%3Cpath d='M0 160L0.0 139.7L12.5 138.6L25.0 139.8L37.5 141.3L50.0 138.6L62.5 135.1L75.0 134.1L87.5 131.1L100.0 121.7L112.5 116.3L125.0 116.7L137.5 115.1L150.0 117.9L162.5 124.5L175.0 132.2L187.5 133.9L200.0 136.5L212.5 140.5L225.0 140.9L237.5 139.3L250.0 139.1L262.5 139.7L275.0 139.8L287.5 136.0L300.0 134.3L312.5 132.1L325.0 127.7L337.5 120.3L350.0 117.6L362.5 114.5L375.0 109.8L387.5 110.2L400.0 114.1L412.5 119.1L425.0 121.5L437.5 128.4L450.0 134.5L462.5 134.7L475.0 135.1L487.5 137.7L500.0 139.5L512.5 133.6L525.0 128.7L537.5 124.5L550.0 120.3L562.5 116.6L575.0 119.9L587.5 127.9L600.0 132.4L600 160Z' fill='%233f3d3a' fill-opacity='0.34'/%3E%3C/g%3E%3C/svg%3E"); }
+
+/* ── 醫案題頭：與正文同頁，頂上淡墨山水，題目楷書居中，作者與單位小字 ── */
+.psg-v3.tpl-psg-cn-yian .ip-chead.kind-body { position: relative; isolation: isolate; padding-block: 22mm 7mm; padding-inline: 0; margin: 0; text-align: center; border: 0; }
+.psg-v3.tpl-psg-cn-yian .ip-chead.kind-body::before { content: ""; position: absolute; z-index: -1; inset-inline: 0; top: 0; height: 30mm; background: var(--yian-land) center bottom / cover no-repeat; opacity: .9; }
+.psg-v3.tpl-psg-cn-yian .ip-chead.kind-body .ip-cnum { display: none; }
+.psg-v3.tpl-psg-cn-yian .ip-chead.kind-body .ip-ctitle { font-family: var(--f-kai); font-weight: 400; font-size: var(--c-title); line-height: 1.3; letter-spacing: var(--c-track); color: var(--ink); }
+.psg-v3.tpl-psg-cn-yian .ip-chead.kind-body .ip-corn { inline-size: 12mm; margin: 4mm auto 0; border-block-start: .8pt solid var(--zhe); }
+.psg-v3.tpl-psg-cn-yian .ip-chead .ip-cabs { margin-block-start: 3.5mm; font-family: var(--f-kai); font-size: .95em; line-height: 1.7; color: var(--soft); letter-spacing: .08em; }
+
+/* ── 書名頁：楷書大字書名，下方一抹山水 ── */
+.psg-v3.tpl-psg-cn-yian .ip-page.kind-title:has(.ip-title:not(.ip-title-half))::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 34%; background: var(--yian-land) center bottom / cover no-repeat; transform: scaleY(-1); opacity: .55; pointer-events: none; }
+.psg-v3.tpl-psg-cn-yian .ip-title:not(.ip-title-half) { padding-block-start: 22%; text-align: center; }
+.psg-v3.tpl-psg-cn-yian .ip-title:not(.ip-title-half) .ip-t-main { font-family: var(--f-kai); font-weight: 400; font-size: 3.4em; letter-spacing: .18em; color: var(--ink); }
+.psg-v3.tpl-psg-cn-yian .ip-title:not(.ip-title-half) .ip-t-sub { font-family: var(--f-kai); color: var(--zhe); letter-spacing: .2em; margin-block-start: 1em; }
+.psg-v3.tpl-psg-cn-yian .ip-title:not(.ip-title-half) .ip-t-authors { font-family: var(--f-kai); letter-spacing: .15em; }
+.psg-v3.tpl-psg-cn-yian .ip-title-half .ip-t-main { font-family: var(--f-kai); font-size: 2em; letter-spacing: .2em; }
+
+/* ── 編首頁：楷書編名，上方一抹山水 ── */
+.psg-v3.tpl-psg-cn-yian .ip-chead.kind-part { padding-block: 32% 0; text-align: center; }
+.psg-v3.tpl-psg-cn-yian .ip-chead.kind-part .ip-cnum { font-family: var(--f-kai); color: var(--zhe); letter-spacing: .4em; }
+.psg-v3.tpl-psg-cn-yian .ip-chead.kind-part .ip-ctitle { font-family: var(--f-kai); font-weight: 400; font-size: 2.2em; letter-spacing: .14em; }
+
+/* ── 序、目錄、後記：楷書標題，赭色短線 ── */
+.psg-v3.tpl-psg-cn-yian.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { padding-block: 18mm 8mm; padding-inline: 0; text-align: center; border: 0; }
+.psg-v3.tpl-psg-cn-yian.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-kai); font-weight: 400; font-size: 1.8em; letter-spacing: .4em; color: var(--ink); }
+.psg-v3.tpl-psg-cn-yian.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { inline-size: 8mm; margin: 4mm auto 0; border-block-start: 1pt solid var(--zhe); }
+.psg-v3.tpl-psg-cn-yian .ip-toc.l1 { font-family: var(--f-kai); font-size: 1.05em; }
+.psg-v3.tpl-psg-cn-yian .ip-toc.is-part { font-family: var(--f-kai); color: var(--zhe); letter-spacing: .3em; margin-block-start: 1em; }
+.psg-v3.tpl-psg-cn-yian .ip-toc.l2 { color: var(--soft); }
+.psg-v3.tpl-psg-cn-yian .ip-toc-d { border-block-end-style: dotted; border-color: var(--jian2); }
+.psg-v3.tpl-psg-cn-yian .ip-toc-p, .psg-v3.tpl-psg-cn-yian .ip-toc-n { color: var(--zhe); }
+
+/* ── 節題：一、二、三赭色楷書，前面一個小墨點；次級標題楷書墨色 ── */
+.psg-v3.tpl-psg-cn-yian .ip-h { font-family: var(--f-kai); }
+.psg-v3.tpl-psg-cn-yian .ip-h2 { font-size: var(--h2); font-weight: 700; color: var(--zhe); letter-spacing: .04em; margin-block: calc(var(--ln) * 1.1) calc(var(--ln) * .45);
+  padding-inline-start: .95em; background: radial-gradient(circle, var(--zhe) 0 .17em, transparent .19em) 0 55% / .55em .55em no-repeat; }
+.psg-v3.tpl-psg-cn-yian.is-vertical .ip-h2 { background-position: 55% 0; }
+.psg-v3.tpl-psg-cn-yian .ip-h2 .ip-hn { color: var(--zhe); margin-inline-end: .3em; }
+.psg-v3.tpl-psg-cn-yian .ip-h3 { font-size: var(--h3); font-weight: 700; color: var(--ink); }
+.psg-v3.tpl-psg-cn-yian .ip-h4 { font-weight: 400; color: var(--soft); }
+
+/* ── 區塊：按語、案例淺赭底；處方圓角赭色細框 ── */
+.psg-v3.tpl-psg-cn-yian .ip-box { --box-bg: var(--jian); }
+.psg-v3.tpl-psg-cn-yian .ip-box-l { color: var(--zhe); font-family: var(--f-kai); font-weight: 700; }
+.psg-v3.tpl-psg-cn-yian .ip-box-t { font-family: var(--f-kai); }
+.psg-v3.tpl-psg-cn-yian .ip-box-formula { --accent: var(--zhe); background: #fffdf9; border-color: var(--zhe); font-family: var(--f-kai); font-size: 1.02em; }
+.psg-v3.tpl-psg-cn-yian .ip-box-thesis { background: var(--jian); padding: .8em 1.1em; font-family: var(--f-kai); }
+.psg-v3.tpl-psg-cn-yian .ip-quote { font-family: var(--f-kai); color: #4a443c; margin-inline: 2em 0; }
+.psg-v3.tpl-psg-cn-yian .ip-cl { color: var(--zhe); font-family: var(--f-kai); font-weight: 700; }
+.psg-v3.tpl-psg-cn-yian .ip-tbl table { border-block: .8pt solid var(--zhe); }
+.psg-v3.tpl-psg-cn-yian .ip-fig figcaption { font-family: var(--f-kai); color: var(--soft); }
+
+/* ── 注：赭色注號 ── */
+.psg-v3.tpl-psg-cn-yian .ip-fnref, .psg-v3.tpl-psg-cn-yian .ip-note .ip-nl { color: var(--zhe); }
+.psg-v3.tpl-psg-cn-yian .ip-notes::before { inline-size: 18%; border-block-start: .5pt solid var(--zhe); }
+
+/* ── 書眉、頁碼：楷書小字、無線；頁碼赭色 ── */
+.psg-v3.tpl-psg-cn-yian .ip-rh { border: 0; font-family: var(--f-kai); font-size: 8pt; letter-spacing: .18em; color: var(--soft); }
+.psg-v3.tpl-psg-cn-yian .ip-folio { font-family: var(--f-kai); font-size: 9pt; color: var(--zhe); }
+.psg-v3.tpl-psg-cn-yian .ip-page:is(.kind-body, .kind-opening) .ip-li .ip-mk { color: var(--zhe); }

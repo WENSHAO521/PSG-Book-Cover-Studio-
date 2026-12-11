@@ -6,6 +6,7 @@ import { dBleed, dObject, dWindow } from './styles/image';
 import { eBars, eCircles, eLetter, eNumber, ePhoto } from './styles/geometric';
 import { fAlbum, fDisc, fGhost, fMark, fMoonGate, fScroll, fStagger, fColophon } from './styles/glyph';
 import { gCeladon, gFan, gFlame, gNight, gSnow, gSong } from './styles/literary';
+import { hBishan, hCongshu, hShanju, hWenyang } from './styles/classic';
 
 /**
  * 新母版：版式＋館藏圖＋四色＋樣式表預設。編號 101 起（01 文衡保留）。
@@ -110,6 +111,22 @@ export const LAYOUT_MASTER_SPECS: MasterSpec[] = [
   { id: 'pcm-g-tuanshan', no: 166, zh: '團扇', en: 'Round Fan', series: 'literary', layout: gFan,
     pal: { paper: '#f3efe4', ink: '#2a2925', accent: '#557f52', mute: '#837d70' },
     art: [{ met: 40063, focus: '50% 50%' }] },
+
+  /* H 古典書衣（2026-12-11 參考一組古籍、中醫與文化讀物的書籍設計：只取構圖，山水、山月、紋樣由程式畫成） */
+  { id: 'pcm-h-shanju', no: 171, zh: '山居', en: 'Mountain Dwelling', series: 'classic', layout: hShanju,
+    pal: { paper: '#efe5cf', ink: '#2b2722', accent: '#a5352a', mute: '#857a68' } },
+  { id: 'pcm-h-bishan', no: 172, zh: '碧山', en: 'Jade Mountains', series: 'classic', layout: hBishan,
+    pal: { paper: '#1e3a33', ink: '#e2cf9c', accent: '#c9a55e', mute: '#7e968a' } },
+  { id: 'pcm-h-zhebian', no: 173, zh: '赭編', en: 'Ochre Series', series: 'classic', layout: hCongshu,
+    pal: { paper: '#f4efe4', ink: '#2a241d', accent: '#9a5b2e', mute: '#8a7f6f' } },
+  { id: 'pcm-h-qingbian', no: 174, zh: '青編', en: 'Indigo Series', series: 'classic', layout: hCongshu,
+    pal: { paper: '#f1f1ec', ink: '#1d2630', accent: '#2f5573', mute: '#7a8590' } },
+  { id: 'pcm-h-mobian', no: 175, zh: '墨編', en: 'Ink Series', series: 'classic', layout: hCongshu,
+    pal: { paper: '#f3f1ea', ink: '#1c1c1a', accent: '#2b2b29', mute: '#86837b' } },
+  { id: 'pcm-h-jijin', no: 176, zh: '吉金', en: 'Auspicious Bronze', series: 'classic', layout: hWenyang,
+    pal: { paper: '#2a2521', ink: '#e4d6b4', accent: '#b48d4c', mute: '#5c5145' } },
+  { id: 'pcm-h-yunlei', no: 177, zh: '雲雷', en: 'Cloud and Thunder', series: 'classic', layout: hWenyang,
+    pal: { paper: '#ece5d5', ink: '#2a241e', accent: '#8a3324', mute: '#c3b69c' } },
 ];
 
 /** 方向（書系欄）說明，樣張庫與選擇器分組用。 */
@@ -121,4 +138,5 @@ export const LAYOUT_SERIES = [
   { id: 'geometric', zh: 'E 現代平面・幾何', en: 'E · Modern Geometric' },
   { id: 'glyph', zh: 'F 書名造型', en: 'F · Title Glyphs' },
   { id: 'literary', zh: 'G 文學書衣', en: 'G · Literary Jackets' },
+  { id: 'classic', zh: 'H 古典書衣', en: 'H · Classical Jackets' },
 ] as const;

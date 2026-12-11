@@ -1,0 +1,65 @@
+/* psg-cn-guji · 古籍刻本 · 線裝刻本的版框與界行
+ * 2026-12-11 依使用者上傳的四張古籍版式參數表設計（只取數值），版框與版心由 src/interior/guji.ts 依參數畫成 SVG，
+ * 以 --gj-recto／--gj-verso 放在每頁底下；文字的行距等於界行寬，引擎的直排網格把每一行對齊到兩條欄線之間。
+ * 本檔只管字與版心裡的書名、葉碼；版框的線條、象鼻、魚尾全在 SVG 裡，換參數不必改 CSS。
+ */
+.psg-v3.tpl-psg-cn-guji { --ink: #1d1b18; --soft: #6b645a; --zhu: #b3322b; --hair: .3pt; }
+
+/* ── 版框：直排的正文、目錄、索引頁每頁一個半葉（右翻書：奇數頁在左手邊，切口在左） ── */
+.psg-v3.tpl-psg-cn-guji.is-vertical .ip-page:is(.kind-body, .kind-opening, .kind-toc, .kind-toc-first, .kind-index, .kind-index-first)::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: var(--gj-recto) 0 0 / 100% 100% no-repeat;
+}
+.psg-v3.tpl-psg-cn-guji.is-vertical .ip-page.is-verso:is(.kind-body, .kind-opening, .kind-toc, .kind-toc-first, .kind-index, .kind-index-first)::before { background-image: var(--gj-verso); }
+
+/* ── 版心：書名直書在上魚尾下，葉碼在下方；書眉與頁碼都搬進版心，不畫線 ── */
+.psg-v3.tpl-psg-cn-guji.is-vertical .ip-page > .ip-rh {
+  top: var(--gj-title-top); bottom: auto; height: auto; max-height: 45%; inline-size: auto; width: var(--gj-heart-w);
+  padding: 0; border: 0; writing-mode: vertical-rl; display: flex; align-items: center; justify-content: flex-start;
+  font-family: var(--f-head); font-size: clamp(5.5pt, calc(var(--gj-heart-w) * .48), 10pt); letter-spacing: .3em; color: var(--ink);
+}
+.psg-v3.tpl-psg-cn-guji.is-vertical .ip-page.is-recto > .ip-rh { left: var(--gj-heart-x); right: auto; }
+.psg-v3.tpl-psg-cn-guji.is-vertical .ip-page.is-verso > .ip-rh { right: var(--gj-heart-x); left: auto; }
+.psg-v3.tpl-psg-cn-guji.is-vertical .ip-page > .ip-folio {
+  top: auto; bottom: var(--gj-folio-bottom); height: auto; width: var(--gj-heart-w); padding: 0; writing-mode: vertical-rl; text-orientation: upright;
+  display: flex; align-items: center; justify-content: flex-end; text-align: center; letter-spacing: 0;
+  font-family: var(--f-head); font-size: clamp(5.5pt, calc(var(--gj-heart-w) * .42), 9pt); color: var(--ink);
+}
+.psg-v3.tpl-psg-cn-guji.is-vertical .ip-page.is-recto > .ip-folio { left: var(--gj-heart-x); right: auto; }
+.psg-v3.tpl-psg-cn-guji.is-vertical .ip-page.is-verso > .ip-folio { right: var(--gj-heart-x); left: auto; }
+
+/* ── 卷題：與正文同字級、獨佔一行；作者行低兩格 ── */
+.psg-v3.tpl-psg-cn-guji .ip-chead.kind-body { margin: 0; padding: 0; text-align: start; border: 0; }
+.psg-v3.tpl-psg-cn-guji .ip-chead.kind-body .ip-cnum { display: none; }
+.psg-v3.tpl-psg-cn-guji .ip-chead.kind-body .ip-ctitle { margin: 0; font-family: var(--f-head); font-weight: 600; font-size: 1em; line-height: inherit; letter-spacing: .05em; color: var(--ink); }
+.psg-v3.tpl-psg-cn-guji .ip-chead.kind-body .ip-corn { display: none; }
+.psg-v3.tpl-psg-cn-guji .ip-chead .ip-cabs { margin: 0; padding-inline-start: 2em; font-size: 1em; color: var(--ink); font-family: var(--f-body); }
+
+/* ── 正文：每段另起一行，不縮排；小題低一格，同字級 ── */
+.psg-v3.tpl-psg-cn-guji .ip-p { text-indent: 0; }
+.psg-v3.tpl-psg-cn-guji .ip-h { font-family: var(--f-head); font-size: 1em; line-height: inherit; margin-block: 0; letter-spacing: .05em; }
+.psg-v3.tpl-psg-cn-guji .ip-h2 { font-weight: 600; padding-inline-start: 1em; }
+.psg-v3.tpl-psg-cn-guji .ip-h3 { font-weight: 500; padding-inline-start: 2em; }
+.psg-v3.tpl-psg-cn-guji .ip-h4 { font-weight: 400; padding-inline-start: 2em; }
+.psg-v3.tpl-psg-cn-guji .ip-h .ip-hn { margin-inline-end: .5em; }
+.psg-v3.tpl-psg-cn-guji .ip-quote { margin-inline-start: 1em; font-size: 1em; }
+.psg-v3.tpl-psg-cn-guji .ip-box { --box-bg: transparent; padding-inline: 0 0; padding-inline-start: 1em; border: 0; background: none; }
+.psg-v3.tpl-psg-cn-guji .ip-box-l, .psg-v3.tpl-psg-cn-guji .ip-cl { color: var(--zhu); font-family: var(--f-head); }
+.psg-v3.tpl-psg-cn-guji .ip-fnref { color: var(--zhu); }
+
+/* ── 書名頁：內封，單框三欄，書名居中大字 ── */
+.psg-v3.tpl-psg-cn-guji .ip-title:not(.ip-title-half) { border: 1.4mm solid var(--gj-ink, var(--zhu)); outline: .3mm solid var(--gj-ink, var(--zhu)); outline-offset: -2.6mm; padding: 10mm 8mm; align-items: center; justify-content: center; text-align: center; }
+.psg-v3.tpl-psg-cn-guji .ip-title:not(.ip-title-half) .ip-t-main { font-family: var(--f-head); font-weight: 600; font-size: 3em; letter-spacing: .3em; color: var(--ink); }
+.psg-v3.tpl-psg-cn-guji .ip-title:not(.ip-title-half) :is(.ip-t-sub, .ip-t-authors, .ip-t-pub) { font-family: var(--f-head); color: var(--ink); letter-spacing: .2em; }
+.psg-v3.tpl-psg-cn-guji .ip-title-half .ip-t-main { font-family: var(--f-head); letter-spacing: .3em; color: var(--ink); }
+
+/* ── 目錄、序、跋：同字級，不加飾線 ── */
+.psg-v3.tpl-psg-cn-guji.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { padding: 0; margin: 0; border: 0; text-align: start; }
+.psg-v3.tpl-psg-cn-guji.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-head); font-size: 1em; font-weight: 600; letter-spacing: .1em; }
+.psg-v3.tpl-psg-cn-guji.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { display: none; }
+.psg-v3.tpl-psg-cn-guji .ip-toc { font-family: var(--f-head); }
+.psg-v3.tpl-psg-cn-guji .ip-toc-d { visibility: hidden; }
+
+/* ── 橫排時（古籍版式只畫直排）：照一般宋體書排，書眉細線 ── */
+.psg-v3.tpl-psg-cn-guji:not(.is-vertical) .ip-rh { border-color: var(--zhu); font-family: var(--f-head); }
+.psg-v3.tpl-psg-cn-guji:not(.is-vertical) .ip-h { font-size: 1.1em; }

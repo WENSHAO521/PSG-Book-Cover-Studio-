@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
  * 同時記錄排版時間（與不加樣式時比較），PROOF_DIR 時把結果寫成 JSON。
  */
 const dir = process.env.PROOF_DIR;
-const MASTERS = ['psg-cn-gb', 'psg-tw-wenku', 'psg-jp-bunko', 'psg-kr-essay', 'psg-uk-penguin', 'psg-us-chicago', 'psg-de-bauhaus', 'psg-fr-gallimard', 'psg-ch-swiss', 'psg-se-nordic', 'psg-cn-songya'];
+const MASTERS = ['psg-cn-gb', 'psg-tw-wenku', 'psg-jp-bunko', 'psg-kr-essay', 'psg-uk-penguin', 'psg-us-chicago', 'psg-de-bauhaus', 'psg-fr-gallimard', 'psg-ch-swiss', 'psg-se-nordic', 'psg-cn-songya', 'psg-cn-guji', 'psg-cn-yian'];
 const KINDS = [['part', 'PART', 8], ['chapter', 'CH', 12], ['section', 'SEC', 10], ['subhead', 'SUB', 6], ['toc', 'TOC', 12], ['matter', 'FM', 6], ['running', 'RUN', 8], ['paragraph', 'PARA', 4], ['character', 'CHR', 4], ['object', 'OBJ', 4]] as const;
 const combo = (i: number) => KINDS.map(([kind, prefix, n]) => [kind, `${prefix}-${String(((i - 1) % n) + 1).padStart(2, '0')}`] as const);
 // 已知的母版本身問題（Phase 0 基線就有，與樣式無關）

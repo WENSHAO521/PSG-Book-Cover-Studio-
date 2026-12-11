@@ -11,6 +11,7 @@ export const COVER_SERIES: { id: CoverSeriesId; zh: string; en: string }[] = [
   { id: 'geometric', zh: 'E 現代平面・幾何', en: 'E · Modern Geometric' },
   { id: 'glyph', zh: 'F 書名造型', en: 'F · Title Glyphs' },
   { id: 'literary', zh: 'G 文學書衣', en: 'G · Literary Jackets' },
+  { id: 'classic', zh: 'H 古典書衣', en: 'H · Classical Jackets' },
 ];
 
 /** 01 文衡：由母版引擎渲染（版面沿用原有結構與 jacket.css，外觀零改動）；書稿仍存 classic。 */
@@ -74,7 +75,7 @@ export const upgradeMasterId = (id: string): string | undefined => UPGRADE[id] ?
 /** 母版顯示編號：文衡 01；A–E 版式母版（101–145）顯示為 A1、B2…。 */
 export function masterCode(no: number | null): string {
   if (no == null) return '';
-  if (no > 100) return ('ABCDEFG'[Math.floor((no - 101) / 10)] ?? '') + (((no - 101) % 10) + 1);
+  if (no > 100) return ('ABCDEFGH'[Math.floor((no - 101) / 10)] ?? '') + (((no - 101) % 10) + 1);
   return String(no).padStart(2, '0');
 }
 

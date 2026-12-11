@@ -6,7 +6,7 @@ const md = (n: number) => [
   `# 第一编\u3000国家治理现代化与民主法治建设\n\n## 编首语\u3000制度优势如何转化为治理效能\n\n${para(n)}`,
   `# 第一章\u3000转化链\n\n${para(2)}`,
 ];
-const TEMPLATES = ['psg-cn-gb', 'psg-kr-essay', 'psg-us-chicago', 'psg-tw-wenku', 'psg-uk-penguin', 'psg-fr-gallimard', 'psg-ch-swiss', 'psg-jp-bunko', 'psg-se-nordic', 'psg-de-bauhaus', 'psg-cn-songya'];
+const TEMPLATES = ['psg-cn-gb', 'psg-kr-essay', 'psg-us-chicago', 'psg-tw-wenku', 'psg-uk-penguin', 'psg-fr-gallimard', 'psg-ch-swiss', 'psg-jp-bunko', 'psg-se-nordic', 'psg-de-bauhaus', 'psg-cn-songya', 'psg-cn-guji', 'psg-cn-yian'];
 
 async function render(page: import('@playwright/test').Page, template: string, n: number, partIntro?: 'same' | 'next', columns?: 1 | 2) {
   return page.evaluate(async ({ url, chUrl, md, template, partIntro, columns }) => {
@@ -20,7 +20,7 @@ async function render(page: import('@playwright/test').Page, template: string, n
   }, { url: '/e2e/fixtures/styleProof.ts', chUrl: '/src/core/interior.ts', md: md(n), template, partIntro, columns });
 }
 
-test('編首語預設另起一頁；長文跨頁時底色延續，只在最後一頁收尾線（11 款模板）', async ({ page }) => {
+test('編首語預設另起一頁；長文跨頁時底色延續，只在最後一頁收尾線（13 款模板）', async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto('/');
   for (const template of TEMPLATES) {

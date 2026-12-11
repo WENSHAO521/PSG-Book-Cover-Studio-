@@ -655,6 +655,16 @@
 .ip-box-catalogue-entry .ip-box-l { font-variant-numeric: tabular-nums; }
 .ip-box-legal-provision .ip-box-l, .ip-box-judgment .ip-box-l, .ip-box-apparatus .ip-box-l { color: inherit; }
 /* 規劃原文：照錄的長篇原文，常跨頁。只用左線標出起訖，不鋪底色；名稱與標題自成一行。 */
+/* 處方：圓角細框，框的上下兩端收成圓角；藥物行每味一格，橫排四欄、直排順排 */
+.ip-box-formula { border-inline: 0.6pt solid var(--accent); padding-inline: 1.1em; }
+.ip-box-formula.is-box-first { border-block-start: 0.6pt solid var(--accent); border-start-start-radius: 2.4mm; border-start-end-radius: 2.4mm; padding-block-start: 0.7em; }
+.ip-box-formula.is-box-last { border-block-end: 0.6pt solid var(--accent); border-end-start-radius: 2.4mm; border-end-end-radius: 2.4mm; padding-block-end: 0.7em; }
+.ip-box-formula.is-box-first .ip-box-l { display: block; margin-block-end: .3em; }
+.ip-box-formula.is-herbs { text-indent: 0; }
+.ip-book:not(.is-vertical) .ip-box-formula.is-herbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 1em; }
+.ip-book:not(.is-vertical) .ip-box-formula.is-herbs .ip-box-l { grid-column: 1 / -1; }
+.ip-book.is-vertical .ip-box-formula .ip-herb { margin-inline-end: 1.5em; }
+.ip-herb { white-space: nowrap; }
 .ip-box-plan-text { font-family: var(--f-kai); font-size: .94em; border-inline-start: 1pt solid var(--accent); padding-inline: 1em 0; }
 .ip-box-plan-text.is-box-first { padding-block-start: 0; }
 .ip-box-plan-text .ip-box-l { font-size: 1.1em; }

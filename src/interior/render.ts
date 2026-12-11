@@ -515,6 +515,9 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
         else if (/^(說明|说明|注|Note)[：:]/.test(text)) cls.push('is-src-note');
         else if (/^《[^》]+》/.test(text) && text.length <= 60) cls.push('is-src-line');
       }
+      // 處方框裡的藥物行（「柴胡 12g、黃芩 10g …」）：每味藥一格，排成四欄
+      const herbs = b.box?.kind === 'formula' && !cont && !split ? herbItems(b.runs) : null;
+      if (herbs) cls.push('is-herbs');
       if (cont) cls.push('ip-cont');
       if (split && justifyLast) cls.push('ip-split');
       // 稿件裡多空的行：留一行空白（在學術區塊裡照樣帶底色與框線）
@@ -522,6 +525,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       const style = b.depth ? ` style="--depth:${b.depth}"` : '';
       const marker = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>` : '';
       const mk = b.box?.first && !cont && b.box.label ? `<span class="ip-box-l${b.box.authoredGap ? ' has-authored-gap' : ''}">${textHTML(b.box.label, ctx.vertical)}</span>${b.box.title?.length ? `<span class="ip-box-t">${runsHTML(b.box.title, ctx.label, ctx.vertical, ctx.deco)}</span>` : ''}` : '';
+      if (herbs) return `<p class="${cls.join(' ')}"${style}${b.id ? ` id="${esc(b.id)}"` : ''}>${mk}${herbs.map((h) => `<span class="ip-herb">${textHTML(h, ctx.vertical)}</span>`).join('')}</p>`;
       return `<p class="${cls.join(' ')}"${style}${b.id && !cont ? ` id="${esc(b.id)}"` : ''}${b.noteSource && !cont ? ` data-note-source="${esc(b.noteSource)}"` : ''}>${mk}${marker}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical, ctx.deco, ctx.deco?.paren && from > 0 ? parenDepth(sliceRuns(b.runs, 0, from)) : 0)}</p>`;
     }
     case 'figure': {
@@ -592,3 +596,13 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
 }
 
 export const noteHTML = (label: string, runs: Run[], ctx: RenderCtx, sourceId?: string) => `<p class="ip-note"${sourceId ? ` data-note-source="${esc(sourceId)}"` : ''}><span class="ip-nl">${esc(label)}</span>${runsHTML(runs, ctx.label, ctx.vertical, ctx.deco)}</p>`;
+
+/** 處方框的藥物行：純文字、至少兩味、每味是「藥名＋劑量」（12g、10 克、3 錢、2 枚…）。其他行照一般段落排。 */
+const HERB = /^[\p{Script=Han}（）()]{1,8}\s*\d+(?:\.\d+)?\s*(?:g|G|克|錢|钱|兩|两|枚|片|個|个|ml|mL|毫升)$/u;
+export function herbItems(runs: readonly Pick<Run, 't' | 'fn' | 'ix' | 'math' | 'wari' | 'ruby' | 'br'>[]): string[] | null {
+  if (runs.some((r) => typeof r.t !== 'string' || r.fn || r.ix || r.math || r.wari || r.ruby || r.br)) return null;
+  const text = runs.map((r) => r.t).join('').trim();
+  // 藥名和劑量之間可以有空格：先把「藥名 12g」黏起來，再以空白切開
+  const items = text.replace(/([\p{Script=Han}）)])[ \t\u3000]+(?=\d)/gu, '$1').split(/[\s\u3000、，,；;]+/u).filter(Boolean);
+  return items.length >= 2 && items.every((it) => HERB.test(it)) ? items : null;
+}
