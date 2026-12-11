@@ -23,8 +23,8 @@ interface FinishViewState {
   elements: FinishElement[];
   setElements: (els: FinishElement[]) => void;
   /** 成品樣張的場景、紙張與背景（光源沿用特殊工藝設定） */
-  mockup: Omit<MockupOptions, 'lightAngle'>;
-  setMockup: (m: Partial<Omit<MockupOptions, 'lightAngle'>>) => void;
+  mockup: MockupOptions;
+  setMockup: (m: Partial<MockupOptions>) => void;
 }
 
 const same = (a: FinishElement[], b: FinishElement[]) => a.length === b.length && a.every((x, i) => x.key === b[i]!.key && x.hidden === b[i]!.hidden && x.label === b[i]!.label);

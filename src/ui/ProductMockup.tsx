@@ -66,7 +66,6 @@ export async function renderMockupImage(book: Book, opt: MockupOptions, width: n
   }
 }
 
-export const mockupOptionsFor = (book: Book, m: Omit<MockupOptions, 'lightAngle'>): MockupOptions => ({ ...m, lightAngle: finishSettingsOf(book.style).sim.lightAngle });
 
 /** 畫布的「成品樣張」視圖：書稿改動後稍等片刻重新渲染，場景、紙張與背景可切換。 */
 export function MockupView({ book }: { book: Book }) {
@@ -77,13 +76,29 @@ export function MockupView({ book }: { book: Book }) {
   const [faces, setFaces] = useState<MockupFaces | null>(null);
   const [state, setState] = useState<'busy' | 'ready' | 'error'>('busy');
   const [error, setError] = useState<string | null>(null);
-  const [boxW, setBoxW] = useState(900);
+  const tools = useRef<HTMLDivElement>(null);
+  const hint = useRef<HTMLParagraphElement>(null);
+  const [room, setRoom] = useState({ w: 900, h: Infinity });
 
+  // 可用空間：寬度看本身，高度看畫布捲動區的可見高度（扣掉工具列與說明），整本書不必捲動就看得到
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setBoxW(Math.max(320, el.clientWidth)));
+    const vp = el.closest<HTMLElement>('.canvas-viewport');
+    const measure = () => {
+      let h = Infinity;
+      if (vp) {
+        const cs = getComputedStyle(vp);
+        const gap = parseFloat(getComputedStyle(el).rowGap) || 0;
+        const used = (tools.current?.offsetHeight ?? 0) + (hint.current?.offsetHeight ?? 0) + 2 * gap;
+        h = Math.max(240, vp.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used);
+      }
+      setRoom({ w: Math.max(320, el.clientWidth), h });
+    };
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
+    if (vp) ro.observe(vp);
+    measure();
     return () => ro.disconnect();
   }, []);
 
@@ -99,12 +114,12 @@ export function MockupView({ book }: { book: Book }) {
     return () => { alive = false; window.clearTimeout(t); };
   }, [book]);
 
-  const opt = mockupOptionsFor(book, mockup);
+  const opt: MockupOptions = mockup;
   useEffect(() => {
     const c = canvas.current;
     if (!c || !faces) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const cssW = Math.min(boxW, 1100);
+    const cssW = Math.floor(Math.min(room.w, 1100, room.h * mockupAspect(opt.scene)));
     const w = Math.round(cssW * dpr), h = Math.round((cssW / mockupAspect(opt.scene)) * dpr);
     c.width = w;
     c.height = h;
@@ -112,11 +127,11 @@ export function MockupView({ book }: { book: Book }) {
     c.style.height = `${cssW / mockupAspect(opt.scene)}px`;
     drawMockup(c.getContext('2d')!, w, h, faces, bookBox(book.spec, book.block), opt);
     setState('ready');
-  }, [faces, opt.scene, opt.paper, opt.backdrop, opt.lightAngle, boxW, book.spec]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [faces, opt.scene, opt.paper, opt.backdrop, room.w, room.h, book.spec]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="mockup-view" ref={wrap} data-state={state}>
-      <div className="mockup-tools">
+      <div className="mockup-tools" ref={tools}>
         <div className="segmented" role="radiogroup" aria-label="成品樣張場景">
           {MOCKUP_SCENES.map((s) => (
             <button key={s.id} type="button" role="radio" aria-checked={mockup.scene === s.id} className="segment" onClick={() => setMockup({ scene: s.id })}>{s.label}</button>
@@ -140,7 +155,7 @@ export function MockupView({ book }: { book: Book }) {
         {state === 'busy' && <p className="mockup-status" aria-live="polite">產生成品樣張中…</p>}
         {state === 'error' && <p className="dialog-alert" role="alert">{error}</p>}
       </div>
-      <p className="field-hint">成品樣張是螢幕示意，非印刷打樣：燙金、燙銀、UV 與凹凸沿用「工藝效果」的模擬，紙張質感與書頁由程式產生。實際顏色、金屬光澤與紙感，以印刷打樣為準。</p>
+      <p className="field-hint" ref={hint}>成品樣張是螢幕示意，非印刷打樣：燙金、燙銀、UV 與凹凸沿用「工藝效果」的模擬，紙張質感與書頁由程式產生。實際顏色、金屬光澤與紙感，以印刷打樣為準。</p>
     </div>
   );
 }

@@ -13,7 +13,7 @@ import { FinishDefs } from '../finish/filters';
 import { finishSettingsOf } from '../finish/model';
 import { EFFECT_PROOF_LABEL } from '../template/Sheet';
 import type { Book } from '../core/types';
-import { mockupOptionsFor, renderMockupImage } from './ProductMockup';
+import { renderMockupImage } from './ProductMockup';
 import { useFinishView } from '../finish/viewStore';
 import { MOCKUP_SCENES } from '../finish/mockup';
 
@@ -82,7 +82,7 @@ export function ImageExport({ project, volume }: { project: Project; volume: num
       guard();
       const background = project.style.palette.paper;
       let url: string;
-      const mockup = mockupOptionsFor(book, useFinishView.getState().mockup);
+      const mockup = useFinishView.getState().mockup;
       if (target === 'mockup') {
         url = await renderMockupImage(book, mockup, width, format);
       } else if (target === 'shelf') {

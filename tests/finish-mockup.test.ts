@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { affine, bookBox, bookFaces, lightVector, MOCKUP_LABEL, mockupAspect, placeFace, planScene, project, rng, shade, toCamera } from '../src/finish/mockup';
-import type { BookBox, MockupScene, Vec2 } from '../src/finish/mockup';
+import { affine, bookBox, bookCorners, bookFaces, castShadow, floorPlane, hull, lightAt, lightOverlay, MOCKUP_LABEL, mockupAspect, PAPER_FINISH, placeFace, planScene, project, rng, toCamera, toWorld } from '../src/finish/mockup';
+import type { BookBox, MockupScene, Vec2, Vec3 } from '../src/finish/mockup';
+
+const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 import { bookOf, createProject } from '../src/core/project';
 import { DEFAULT_HARDCOVER } from '../src/core/hardcover';
 
@@ -52,14 +54,80 @@ describe('成品樣張：幾何', () => {
   });
 
   it('透視：越近的點投影越大', () => {
-    const cam = { rotate: [], distance: 600, floor: 0 };
+    const cam = { rotate: [], distance: 600 };
     expect(Math.abs(project([10, 0, 100], cam)[0])).toBeGreaterThan(Math.abs(project([10, 0, -100], cam)[0]));
   });
 
-  it('明暗介於 0.66 到 1，正對光源最亮', () => {
-    const L = lightVector(315);
-    expect(shade(L, L)).toBeCloseTo(1, 6);
-    expect(shade([-L[0], -L[1], -L[2]], L)).toBeCloseTo(0.66, 6);
+  it('主燈在封面一側：每個場景的書脊都比封面暗', () => {
+    for (const scene of ['standing', 'stack', 'front'] as MockupScene[]) {
+      const plan = planScene(scene, box);
+      const top = plan.books[plan.books.length - 1]!;
+      const avg = (id: string) => {
+        const f = placeFace(bookFaces(box).find((x) => x.id === id)!, top, plan.camera);
+        return f.corners.reduce((a, p) => a + lightAt(p, f.normal, plan, PAPER_FINISH.matte), 0) / 4;
+      };
+      expect(avg('spine'), scene).toBeLessThan(avg('front') - 0.1);
+    }
+  });
+
+  it('同一面上明暗有變化（不是平塗），貼近地面處較暗', () => {
+    const plan = planScene('standing', box);
+    const f = placeFace(bookFaces(box).find((x) => x.id === 'front')!, plan.books[0]!, plan.camera);
+    const { n, d } = floorPlane(plan);
+    const I = f.corners.map((p) => lightAt(p, f.normal, plan, PAPER_FINISH.matte, dot(n, p) - d));
+    expect(Math.max(...I) - Math.min(...I)).toBeGreaterThan(0.15);
+    // 四角順序：左上、右上、右下、左下；下緣貼地
+    expect(Math.max(I[2]!, I[3]!)).toBeLessThan(Math.min(I[0]!, I[1]!));
+  });
+
+  it('亮面覆膜的反光比霧面強', () => {
+    const plan = planScene('stack', box);
+    const f = placeFace(bookFaces(box).find((x) => x.id === 'front')!, plan.books[2]!, plan.camera);
+    const p = toCamera([-box.w * 0.18, box.h * 0.22, box.t / 2], plan.books[2]!, plan.camera);
+    expect(lightAt(p, f.normal, plan, PAPER_FINISH.gloss)).toBeGreaterThan(lightAt(p, f.normal, plan, PAPER_FINISH.matte));
+  });
+
+  it('暗處疊黑、亮處疊白，透明度有上限', () => {
+    expect(lightOverlay(0.5)[0]).toBe(0);
+    expect(lightOverlay(0)[1]).toBeLessThanOrEqual(0.6);
+    expect(lightOverlay(1.4)[0]).toBe(255);
+    expect(lightOverlay(9)[1]).toBeLessThanOrEqual(0.32);
+  });
+
+  it('地面是最低那本書的最低點；立放的書向後倚，書頂比書底遠', () => {
+    const plan = planScene('standing', box);
+    const ys = bookCorners(box).map((c) => toWorld(c, plan.books[0]!)[1]);
+    expect(Math.min(...ys)).toBeCloseTo(plan.floorY, 6);
+    const topZ = toWorld([0, box.h / 2, 0], plan.books[0]!)[2], footZ = toWorld([0, -box.h / 2, 0], plan.books[0]!)[2];
+    expect(topZ).toBeLessThan(footZ);
+  });
+
+  it('影子落在地面上，且在書本背光的一側', () => {
+    for (const scene of ['standing', 'stack', 'front'] as MockupScene[]) {
+      const plan = planScene(scene, box);
+      const pts = plan.books.flatMap((b) => bookCorners(box).map((c) => toCamera(c, b, plan.camera)));
+      const sh = castShadow(pts, plan);
+      expect(sh.length, scene).toBeGreaterThan(0);
+      const { n, d } = floorPlane(plan);
+      for (const p of sh) expect(dot(n, p)).toBeCloseTo(d, 4);
+      // 主燈在右側，影子的重心在書本重心左邊
+      const cx = (q: number[][]) => q.reduce((a, p) => a + p[0]!, 0) / q.length;
+      expect(cx(sh), scene).toBeLessThan(cx(pts));
+    }
+  });
+
+  it('疊放：三本的錯位與轉角都不一樣', () => {
+    const plan = planScene('stack', box);
+    const xs = plan.books.map((b) => b.offset[0]), zs = plan.books.map((b) => b.offset[2]);
+    expect(new Set(xs).size).toBe(3);
+    expect(new Set(zs).size).toBe(3);
+    const yaw = plan.books.map((b) => { const v = toWorld([1, 0, 0], { ...b, offset: [0, 0, 0] }); return Math.atan2(v[2], v[0]); });
+    expect(new Set(yaw.map((a) => a.toFixed(3))).size).toBe(3);
+  });
+
+  it('凸包只留外圍的點', () => {
+    const h = hull([[0, 0], [10, 0], [10, 10], [0, 10], [5, 5], [3, 7]]);
+    expect(h).toHaveLength(4);
   });
 });
 
