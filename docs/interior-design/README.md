@@ -92,3 +92,16 @@ node scripts/interior-qc.mjs psg-cn-gb psg-cn-songya   # 只查幾款
 | D6 | 特色出版 8 款 | 完成 `82a7329` |
 | D6.5 | 48 款都支援橫排單欄、雙欄與直排；CSS 改成邏輯屬性 | 完成 `31e591c` |
 | D7 | EPUB 帶各款特色、四種排法品質檢查、刪除舊樣式層 | 完成 |
+
+
+### 正文精修驗收
+
+精修分支的 `interior-qc` 工作先檢查現行全部 11 款母版的橫單、橫雙、直單、直雙共 44 組正式引擎樣張，再以實際工作臺「輸出正文 → 列印為 PDF」流程生成各款原生 PDF。PDF 檢查比較已掛載的預覽頁與輸出頁文字、實際頁數、成品物理尺寸與引擎溢出標記；保存每款 PDF、JSON 報告及代表頁截圖供人工視覺核對。這不是印廠預檢或灰階印刷合格證明。
+
+本機可單獨執行：
+
+```sh
+PSG_INTERIOR_MASTER_PDF=1 npx playwright test e2e/interior-master-pdf.spec.ts --project=desktop --workers=2
+```
+
+請保留每款原有配色及排印語言。正式發布前須另行檢視 PDF 的圖文比例、文字清晰度、頁面裁切與真實長篇書稿的分頁。

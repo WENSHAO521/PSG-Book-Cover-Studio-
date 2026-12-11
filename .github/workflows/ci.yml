@@ -188,7 +188,7 @@ jobs:
     needs: scope
     if: ${{ needs.scope.outputs.run_checks == 'true' && (startsWith(github.head_ref || github.ref_name, 'fix/interior-template-') || startsWith(github.head_ref || github.ref_name, 'feat/interior-template-')) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
         with:
@@ -210,6 +210,22 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true' EXIT
           curl --fail --retry 30 --retry-connrefused --retry-delay 1 http://localhost:5180/design/interior/ > /dev/null
           npm run qc:interior
+      - name: Export and check native PDFs for all current interior masters
+        env:
+          PSG_INTERIOR_MASTER_PDF: '1'
+        run: npx playwright test e2e/interior-master-pdf.spec.ts --project=desktop --workers=2
+      - name: Upload native interior proofs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: interior-native-pdf-proofs
+          path: |
+            test-results/**/psg-*.pdf
+            test-results/**/psg-*.json
+            test-results/**/psg-*-opening.png
+            test-results/**/psg-*-body.png
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload interior matrix report
         if: always()
         uses: actions/upload-artifact@v4
