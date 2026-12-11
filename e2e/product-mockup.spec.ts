@@ -75,13 +75,6 @@ test('成品樣張：立體書本示意的場景、紙張、背景與圖片輸�
     expect(v, `${name} 不應是空白畫布`).toBeGreaterThan(8);
     await page.locator('.mockup-stage').screenshot({ path: `${DIR}/scene-${name}.png` });
     console.log(`[mockup-evidence] scene=${name} variance=${v.toFixed(1)}`);
-    // TEMP-THUMB: 縮圖寫進 CI 記錄供目視檢查，合併前移除
-    const thumb = await page.locator('canvas.mockup-canvas').evaluate((c) => {
-      const cv = c as HTMLCanvasElement; const t = document.createElement('canvas');
-      t.width = 520; t.height = Math.round(520 * cv.height / cv.width);
-      t.getContext('2d')!.drawImage(cv, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.7);
-    });
-    console.log(`[mockup-thumb] ${name} ${thumb}`);
   }
 
   await scenes.getByRole('radio', { name: '立放' }).click();
