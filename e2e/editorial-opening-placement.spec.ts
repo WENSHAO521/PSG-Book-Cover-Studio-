@@ -71,3 +71,23 @@ test('chapter-opening art, part folios and pagination in all three modes',async(
  // 直排不用母版章首構圖，章首插畫只在橫排出現
  for(const row of result)expect(row).toEqual({direction:row.direction,chapter:row.direction==='horizontal',openingOverflow:false,partFolio:true,chapterFolio:row.chapterFolio,contents:true,saved:true,partBody:true,chapterBody:true});
 });
+
+
+test('opening trim audit detects overflowing text even when the header box fits', async ({page}) => {
+  await page.goto('/masters/?master=psg-cn-gb');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-cn-gb',{timeout:60000});
+  const result=await page.evaluate(async ({engineURL,coreURL})=>{
+    const {Measurer}=(await import(engineURL)) as typeof import('../src/interior/engine');
+    const {layoutFor}=(await import(coreURL)) as typeof import('../src/core/interior');
+    const m=new Measurer(layoutFor('psg-cn-gb','tc'),{width:148,height:210});
+    const pageHTML=(inner:string, deco='')=>'<div class="ip-page is-recto kind-opening'+(deco?' has-deco':'')+'">'+deco+'<div class="ip-body"><div class="ip-span"><header class="ip-chead kind-body" style="padding:0;position:relative">'+inner+'</header></div></div></div>';
+    try{
+      const ordinary=m.openingOverflow(pageHTML('<h1 class="ip-ctitle">正常章名</h1>'));
+      const overlong=m.openingOverflow(pageHTML('<h1 class="ip-ctitle" style="white-space:nowrap;overflow-wrap:normal;display:block;width:20mm;text-align:left">'+('LongUnbrokenTitle'.repeat(30))+'</h1>'));
+      const credit=m.openingOverflow(pageHTML('<h1 class="ip-ctitle">正常章名</h1><p class="ip-rights-credit" style="position:absolute;left:0;top:300mm">授權署名</p>'));
+      const hidden=m.openingOverflow(pageHTML('<h1 class="ip-ctitle">正常章名</h1><p class="ip-rights-credit" style="display:none;position:absolute;top:300mm">隱藏文字</p>'));
+      return {ordinary,overlong,credit,hidden};
+    }finally{m.destroy();}
+  },{engineURL:'/src/interior/engine.ts',coreURL:'/src/core/interior.ts'});
+  expect(result).toEqual({ordinary:false,overlong:true,credit:true,hidden:false});
+});

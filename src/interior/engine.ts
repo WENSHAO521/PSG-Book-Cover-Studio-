@@ -835,10 +835,25 @@ export class Measurer {
         if(texts.some(el=>{const h=el.getBoundingClientRect();return a.left<h.right && a.right>h.left && a.top<h.bottom && a.bottom>h.top;}))return true;
         if(a.left<bounds.left-1||a.right>bounds.right+1||a.top<bounds.top-1||a.bottom>bounds.bottom+1)return true;
       }
-      return [head,...Array.from(head.querySelectorAll<HTMLElement>('.ip-ctitle,.ip-cnum-t,.ip-cnum-n'))].some(el=>{
-        if(!el.getClientRects().length)return false;
-        const box=el.getBoundingClientRect();
-        return box.left<bounds.left-1||box.right>bounds.right+1||box.top<bounds.top-1||box.bottom>bounds.bottom+1;
+      const outside = (box: DOMRect) => box.left<bounds.left-1||box.right>bounds.right+1||box.top<bounds.top-1||box.bottom>bounds.bottom+1;
+      // The heading box can fit while a long unbreakable run, credit, or
+      // vertical chapter label extends past trim. Check actual text fragments,
+      // not decorative giant numerals or the artwork container itself.
+      const textElements = Array.from(head.querySelectorAll<HTMLElement>('.ip-ctitle,.ip-cnum-t,.ip-cnum-n,.ip-rights-credit'));
+      textElements.push(...Array.from(page.querySelectorAll<HTMLElement>('.psg-deco .psg-vtext')));
+      if (outside(head.getBoundingClientRect())) return true;
+      const range = document.createRange();
+      return textElements.some(el=>{
+        if(!el.getClientRects().length || getComputedStyle(el).visibility==='hidden')return false;
+        if(outside(el.getBoundingClientRect()))return true;
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for(let node=walker.nextNode();node;node=walker.nextNode()){
+          const parent=node.parentElement;
+          if(!parent||!parent.getClientRects().length||getComputedStyle(parent).visibility==='hidden')continue;
+          range.selectNodeContents(node);
+          if(Array.from(range.getClientRects()).some(r=>r.width>0&&r.height>0&&outside(r)))return true;
+        }
+        return false;
       });
     }finally{page.remove();}
   }

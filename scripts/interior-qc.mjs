@@ -17,7 +17,7 @@ function audit() {
   const res = { overflow: document.querySelectorAll('.ds-book .is-overflow').length, pages: 0, outside: [], empty: [], titleCollisions: [] };
   const leaves = [...document.querySelectorAll('.ds-leaf')];
   res.pages = leaves.length;
-  const sel = 'p, h1, h2, h3, h4, h5, li, td, th, figcaption, .ip-ctitle, .ip-cnum, .ip-t-main, .ip-toc-t, .ip-toc-p, .ip-rh-t, .ip-folio';
+  const sel = 'p, h1, h2, h3, h4, h5, li, td, th, figcaption, .ip-ctitle, .ip-cnum, .ip-t-main, .ip-toc-t, .ip-toc-p, .ip-folio, .ip-rights-credit, .psg-vtext';
   const textRects = (el) => {
     if (!el.textContent.trim() || getComputedStyle(el).visibility === 'hidden' || !el.getClientRects().length) return [];
     const range = document.createRange();
@@ -34,6 +34,15 @@ function audit() {
           res.outside.push(`第 ${i + 1} 頁 ${leaf.dataset.kind}：${el.className || el.tagName}「${el.textContent.trim().slice(0, 16)}」`);
           break;
         }
+      }
+    }
+    // Running heads are intentionally clipped with an ellipsis. Inspect the
+    // rendered box, not the complete unpainted text range.
+    for (const el of page.querySelectorAll('.ip-rh-t')) {
+      if (!el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
+      const r = el.getBoundingClientRect();
+      if (r.left < R.left - 2 || r.right > R.right + 2 || r.top < R.top - 2 || r.bottom > R.bottom + 2) {
+        res.outside.push(`第 ${i + 1} 頁：書眉超出成品尺寸`);
       }
     }
     const body = page.querySelector('.ip-body');
