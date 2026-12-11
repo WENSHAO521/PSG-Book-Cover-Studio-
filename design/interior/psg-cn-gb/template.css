@@ -54,7 +54,7 @@
 .psg-v3.tpl-psg-cn-gb .ip-toc.l2 { font-size: .93em; color: #3a342e; }
 .psg-v3.tpl-psg-cn-gb .ip-toc-d { opacity: .35; }
 .psg-v3.tpl-psg-cn-gb .ip-toc-p { font-family: var(--f-sans); font-weight: 400; font-variant-numeric: tabular-nums; font-size: .92em; }
-.psg-v3.tpl-psg-cn-gb .ip-toc-n { min-inline-size: 4.4em; }
+.psg-v3.tpl-psg-cn-gb .ip-toc-n { min-inline-size: min(4.4em, 40%); }
 .psg-v3.tpl-psg-cn-gb .ip-toc-vol { color: var(--red); font-family: var(--f-sans); font-weight: 700; }
 
 /* ── 正文標題：節題黑體靠左；小節黑體；細目楷體 ── */

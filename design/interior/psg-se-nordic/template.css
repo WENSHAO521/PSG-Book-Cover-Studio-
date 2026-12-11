@@ -43,7 +43,7 @@
 .psg-v3.tpl-psg-se-nordic .ip-toc.is-part { color: var(--salvia); font-weight: 700; font-size: .88em; letter-spacing: .15em; margin-block-start: 1.2em; }
 .psg-v3.tpl-psg-se-nordic .ip-toc.l2 { font-size: .9em; color: var(--soft); padding-inline-start: 1.8em !important; }
 .psg-v3.tpl-psg-se-nordic .ip-toc-p { color: var(--salvia); font-weight: 400; }
-.psg-v3.tpl-psg-se-nordic .ip-toc-n { min-inline-size: 4.4em; color: var(--salvia); }
+.psg-v3.tpl-psg-se-nordic .ip-toc-n { min-inline-size: min(4.4em, 40%); color: var(--salvia); }
 
 /* ── 正文標題：黑體，節號綠色 ── */
 .psg-v3.tpl-psg-se-nordic .ip-h { font-family: var(--f-sans); }

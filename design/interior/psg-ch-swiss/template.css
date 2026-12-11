@@ -45,7 +45,7 @@
 .psg-v3.tpl-psg-ch-swiss .ip-toc.is-part { color: var(--rot); padding-block-start: .3em !important; margin-block-start: 1em; }
 .psg-v3.tpl-psg-ch-swiss .ip-toc.is-part:not(.es-toc) { border-block-start: 2pt solid var(--ink); }
 .psg-v3.tpl-psg-ch-swiss .ip-toc.l2 { font-size: .9em; color: var(--soft); }
-.psg-v3.tpl-psg-ch-swiss .ip-toc-n { min-inline-size: 4.6em; color: var(--rot); }
+.psg-v3.tpl-psg-ch-swiss .ip-toc-n { min-inline-size: min(4.6em, 40%); color: var(--rot); }
 .psg-v3.tpl-psg-ch-swiss .ip-toc.l2 .ip-toc-n { color: var(--soft); }
 .psg-v3.tpl-psg-ch-swiss .ip-toc-p { font-weight: 400; font-variant-numeric: tabular-nums; }
 

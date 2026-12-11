@@ -47,7 +47,7 @@
 .psg-v3.tpl-psg-tw-wenku .ip-toc.l2 { font-size: .92em; color: var(--soft); }
 .psg-v3.tpl-psg-tw-wenku .ip-toc-d { visibility: hidden; }
 .psg-v3.tpl-psg-tw-wenku .ip-toc-p { color: var(--zhu); font-weight: 400; font-size: .9em; }
-.psg-v3.tpl-psg-tw-wenku .ip-toc-n { min-inline-size: 4.4em; }
+.psg-v3.tpl-psg-tw-wenku .ip-toc-n { min-inline-size: min(4.4em, 40%); }
 
 /* ── 正文標題：節題宋體粗、節號朱色；小節楷體 ── */
 .psg-v3.tpl-psg-tw-wenku .ip-h2 { font-family: var(--f-body); font-size: 1.16em; font-weight: 700; letter-spacing: .06em; margin-block: calc(var(--ln) * 1.3) calc(var(--ln) * .6); }

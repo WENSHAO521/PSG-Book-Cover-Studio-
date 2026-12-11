@@ -46,7 +46,7 @@
 .psg-v3.tpl-psg-us-chicago .ip-toc.l2 { font-size: .92em; color: var(--soft); }
 .psg-v3.tpl-psg-us-chicago .ip-toc-d { opacity: .3; }
 .psg-v3.tpl-psg-us-chicago .ip-toc-p { font-weight: 400; font-variant-numeric: tabular-nums; }
-.psg-v3.tpl-psg-us-chicago .ip-toc-n { min-inline-size: 4.4em; }
+.psg-v3.tpl-psg-us-chicago .ip-toc-n { min-inline-size: min(4.4em, 40%); }
 
 /* ── 正文標題：節題黑體，上一條 1.6pt 黑線；小節深藍 ── */
 .psg-v3.tpl-psg-us-chicago .ip-h { font-family: var(--f-sans); }

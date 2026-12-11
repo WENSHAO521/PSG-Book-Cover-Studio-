@@ -38,7 +38,7 @@
 /* ── 目錄：編號紅色、無引線，頁碼斜體靠右 ── */
 .psg-v3.tpl-psg-fr-gallimard .ip-toc { line-height: 2.1; }
 .psg-v3.tpl-psg-fr-gallimard .ip-toc-d { visibility: hidden; }
-.psg-v3.tpl-psg-fr-gallimard .ip-toc-n { min-inline-size: 4.4em; color: var(--rouge); }
+.psg-v3.tpl-psg-fr-gallimard .ip-toc-n { min-inline-size: min(4.4em, 40%); color: var(--rouge); }
 .psg-v3.tpl-psg-fr-gallimard .ip-toc-p { font-style: italic; font-weight: 400; color: var(--soft); }
 .psg-v3.tpl-psg-fr-gallimard .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 600; }
 .psg-v3.tpl-psg-fr-gallimard .ip-toc.is-part { margin-block-start: 1.2em; letter-spacing: .2em; }
