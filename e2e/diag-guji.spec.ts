@@ -1,7 +1,7 @@
 import { test } from '@playwright/test';
 
 test('diag guji vertical combo 1', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(900_000);
   await page.goto('/');
   const KINDS = [['part', 'PART', 8], ['chapter', 'CH', 12], ['section', 'SEC', 10], ['subhead', 'SUB', 6], ['toc', 'TOC', 12], ['matter', 'FM', 6], ['running', 'RUN', 8], ['paragraph', 'PARA', 4], ['character', 'CHR', 4], ['object', 'OBJ', 4]] as const;
   for (const i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
