@@ -1,12 +1,12 @@
 # 正文模板 3.0 · HTML 設計流程
 
-目標：10 款正文模板**整本**各有特色（書名頁、目錄、序、編首、章首、正文、注釋、圖表、參考文獻、後記），每款只由一個資料夾決定外觀，設計樣張就是實際輸出。
+目標：現行 11 款正文模板**整本**各有特色（書名頁、目錄、序、編首、章首、正文、注釋、圖表、參考文獻、後記），每款只由一個資料夾決定外觀，設計樣張就是實際輸出。
 
 ## 資料夾
 
 ```
 design/interior/
-  index.html              總覽：10 款、按系列
+  index.html              總覽：現行 11 款、按系列
   _shared/runtime.ts      設計樣張程式：用正式引擎排標準樣稿
   _shared/sample.ts       標準樣稿（序、編、兩章、參考文獻、後記）
   psg-<id>/
@@ -29,7 +29,7 @@ npm run dev
 
 改 `template.css` 存檔後，樣張自動用新樣式重新分頁。工具列可切灰階、關插畫、直排、單頁、縮放。`npm run build` 也會把設計樣張打包到 `dist/design/interior/`。
 
-## 十國版式（2026-12-03）
+## 現行正文母版（2026-12-12，11 款）
 
 | 系列 | ID | 名稱 | 開本 | 特色 |
 |---|---|---|---|---|
@@ -37,6 +37,7 @@ npm run dev
 | | `psg-tw-wenku` | 人文書卷 | 148×210 | 朱砂直書章號、楷體標題、切口旁註〔註1〕 |
 | | `psg-jp-bunko` | 和式縱書 | 148×210 | 預設直排、藍色細線、注號＊ |
 | | `psg-kr-essay` | 韓式留白 | 152×225 | 章首上方留白可放圖、標題沉底、冷灰圓角色塊 |
+| | `psg-cn-songya` | 宋韻圖文 | 170×240 | 薄荷青扉頁、深玉綠直排書名、切口綠色色帶 |
 | B 歐美人文 | `psg-uk-penguin` | 英倫古典 | 156×234 | 全書中軸、❧ 花飾、首字下沉、* † ‡ 頁下注 |
 | | `psg-us-chicago` | 美式智庫 | 152×229 | 粗頂線、寬側注欄、深藍要點框 |
 | | `psg-fr-gallimard` | 法式純排 | 140×205 | 不用框與底色、斜體書眉、« » 強調句 |
@@ -48,13 +49,17 @@ npm run dev
 
 ## 樣式層
 
-10 款都是 `status: "v3"`。`bookClass()` 只輸出排印機制 class（`psg-v3 tpl-<id> cols-* folio-* rh-* is-*`…），`bookVars()` 只帶版心、字體與母版色，外觀完全由各款 `template.css` 決定。底層只剩：
+11 款都是 `status: "v3"`。`bookClass()` 只輸出排印機制 class（`psg-v3 tpl-<id> cols-* folio-* rh-* is-*`…），`bookVars()` 只帶版心、字體與母版色，外觀完全由各款 `template.css` 決定。底層只剩：
 
 - `interior.css`：不帶 `.tpl-` 的共用排印規則（版心、注釋、表格、方框、直排機制）。
 - `masters.css`、`universalR2.css`：章首裝飾層與 A0x 插畫的形狀。
 - `_shared/v3-base.css`：3.0 共用規則，含直排的基本修正。
 
 舊的六層（舊模板底層 `.tpl-classic` 等、`bodyProfiles.ts`、`editorialDesigns.ts`、`wenheng42.css`，以及只掛在舊書上的 class）已在 D7 刪除。刪除前先量過：48 款 × 橫單／橫雙／直單／直雙＋實際書稿，每條規則是否命中任何元素，只刪「沒命中、且需要舊 class 才會生效」的規則。舊模板 ID 在讀檔時換成新母版（`resolveTemplateId`），所以不會再出現舊 class。
+
+### 扉頁級聯契約
+
+共用橫排扉頁的字級、字距、起排留白與最大行框是 fallback；用 `:where()` 降低共用規則的權重，讓各款母版的正式扉頁構圖生效。半扉頁、叢書頁、分冊頁仍用各自的語義 class 與明確的排印規則。不得將完整扉頁的專屬網格與裝飾套到全部 `kind-title` 頁面。
 
 ## 三種排法
 
@@ -68,11 +73,11 @@ npm run dev
 
 ```bash
 npx vite --port 5180 &
-npm run qc:interior            # 48 款 × 4 種排法
-node scripts/interior-qc.mjs psg-yaji psg-shuju   # 只查幾款
+npm run qc:interior            # 自動發現現行母版：11 款 × 4 種排法
+node scripts/interior-qc.mjs psg-cn-gb psg-cn-songya   # 只查幾款
 ```
 
-每款每種排法查：溢出、文字跑出頁面、空白正文頁、頁面錯誤。結果寫到 `interior-qc.json`，有問題時以非零碼結束。改任何 `template.css` 或共用 CSS 後都要跑一次。
+每款每種排法查：溢出、文字跑出頁面、空白正文頁、扉頁文字碰撞與頁面錯誤。結果寫到 `interior-qc.json`，有問題時以非零碼結束。改任何 `template.css` 或共用 CSS 後都要跑一次。
 
 ## 分批
 
