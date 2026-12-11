@@ -183,7 +183,9 @@
 .ip-t-sub { margin: 1.2em 0 0; font-size: 1.05em; line-height: 1.6; color: var(--soft); max-width: 80%; }
 .ip-t-vol { margin: 1.6em 0 0; font-family: var(--f-head); font-size: 1.25em; letter-spacing: 0.2em; }
 .ip-t-authors { margin: auto 0 0; font-size: 1.15em; letter-spacing: 0.08em; }
-.ip-t-role { margin-left: 0.9em; }
+.ip-t-role { margin-inline-start: 0.9em; }
+.ip-t-role.is-prefix { margin-inline-start: 0; margin-inline-end: 0.45em; }
+.ip-t-role-short { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
 .ip-t-pub { margin: 1.3em 0 4%; font-size: 0.95em; letter-spacing: 0.15em; }
 
 /* 版權頁：排法在 src/styles/colophon.css，與封面工作區共用 */
@@ -414,7 +416,6 @@
 .ip-book.is-vertical .ip-t-sub { margin: 0; margin-block-start: 1.2em; padding-inline-start: 22%; max-width: none; max-height: 70%; }
 .ip-book.is-vertical .ip-t-vol { margin: 0; margin-block-start: 1.4em; padding-inline-start: 22%; }
 .ip-book.is-vertical .ip-t-authors { margin: 0; margin-block-start: auto; padding-inline-start: 36%; }
-.ip-book.is-vertical .ip-t-role { margin: 0; margin-inline-start: 0.9em; }
 .ip-book.is-vertical .ip-t-pub { margin: 0; margin-block: 1.6em 8%; padding-inline-start: 52%; }
 /* 版權頁仍橫排（書號、數字多） */
 .ip-book.is-vertical .kind-colophon > .ip-body { writing-mode: horizontal-tb; }
