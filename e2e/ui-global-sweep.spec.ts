@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type BrowserContextOptions, type Page, type TestInfo } from '@playwright/test';
+import { gzipSync } from 'node:zlib';
 import { newBook } from './helpers';
 
 /**
@@ -211,6 +212,26 @@ async function logThumb(page: Page, png: Buffer, tag: string) {
   console.log(`[ui-sweep-thumb] ${tag} ${data}`);
 }
 
+/** 精簡 DOM 結構（只留標籤、類名與屬性），寫進 CI 記錄供離線核對選擇器實際命中哪些元素。 */
+async function logDom(page: Page, tag: string) {
+  const html = await page.evaluate(() => {
+    const root = document.documentElement.cloneNode(true) as HTMLElement;
+    root.querySelectorAll('script, style, link, template').forEach((n) => n.remove());
+    root.querySelectorAll('*').forEach((el) => {
+      for (const a of [...el.attributes]) {
+        if (a.name === 'd' || a.name === 'points' || a.name === 'transform' || a.name === 'viewBox') el.removeAttribute(a.name);
+        else if (a.value.length > 120) el.setAttribute(a.name, a.value.startsWith('data:') ? 'data:' : a.value.slice(0, 120));
+      }
+    });
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const texts: Text[] = [];
+    while (walker.nextNode()) texts.push(walker.currentNode as Text);
+    for (const t of texts) if (t.data.length > 24) t.data = t.data.slice(0, 24);
+    return root.outerHTML;
+  });
+  console.log(`[ui-dom] ${tag} ${gzipSync(Buffer.from(html)).toString('base64')}`);
+}
+
 async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await page.waitForTimeout(350);
@@ -243,6 +264,7 @@ async function sweep(browser: Browser, info: TestInfo, version: string, baseURL:
         styles[key] = await styleMap(page);
         const png = await page.screenshot({ path: info.outputPath(`ui-proof-sweep-${version}-${theme}-${vp.name}-${s.name}.png`), animations: 'disabled' });
         if (thumbs && (version === 'after' || vp.name === '1440')) await logThumb(page, png, `${version} ${theme} ${key}`);
+        if (thumbs && version === 'after' && theme === 'light') await logDom(page, key);
         if (s.close) await s.close(page);
       }
       // 面板拖到最窄與最寬：長文字、單位與箭頭仍要完整。

@@ -9,7 +9,6 @@
 .ctb-card.ctb-review { border-color: var(--ui-warning, var(--color-error)); }
 .ctb-head { display: grid; grid-template-columns: auto 5.6em minmax(0, 1fr) auto; gap: var(--space-2xs); align-items: center; }
 .ctb-head .input { min-width: 0; }
-.ctb-head .row-actions { flex-direction: row; }
 .ctb-head .row-actions .btn-icon { width: 24px; min-width: 24px; padding: 0; }
 .ctb-roles { display: grid; gap: var(--space-2xs); }
 .ctb-role { display: flex; flex-wrap: wrap; gap: var(--space-2xs); align-items: center; }
@@ -54,8 +53,6 @@
 .ctb-custom .btn { justify-self: start; }
 .ctb-preview { border-top: 1px solid var(--color-rule); padding-top: var(--space-xs); font-size: var(--text-sm); }
 .ctb-preview-head { display: flex; justify-content: space-between; gap: var(--space-xs); font-size: var(--text-xs); color: var(--color-muted); margin-bottom: var(--space-2xs); }
-.ctb-preview dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px var(--space-sm); margin: 0; }
-.ctb-preview dt { color: var(--color-muted); font-size: var(--text-xs); white-space: nowrap; }
 .ctb-preview dd { margin: 0; display: grid; }
 .ctb-preview dd .is-primary { font-weight: 600; }
 
@@ -141,13 +138,13 @@ label.field { display: grid; gap: 2px; }
 .rr > *, .rr-body > *, .rr-advanced > * { min-width: 0; }
 .rr-wide > textarea { width: 100%; box-sizing: border-box; }
 
-.ctb-preview dt { white-space: normal; overflow-wrap: anywhere; }
-.ctb-preview dl { grid-template-columns: minmax(0,min(35%,8em)) minmax(0,1fr); }
+.ctb-preview dt { color: var(--color-muted); font-size: var(--text-xs); white-space: normal; overflow-wrap: anywhere; }
+.ctb-preview dl { display: grid; gap: 2px var(--space-sm); margin: 0; grid-template-columns: minmax(0,min(35%,8em)) minmax(0,1fr); }
 .ctb-preview dd, .rr-issues, .rr-result, .rr-overview, .rr-legacy-note, .cmp-item > :last-child { min-width: 0; overflow-wrap: anywhere; }
 .cmp, .cmp-area, .cmp-area ul, .rr-advanced, .rr-wide { min-width: 0; max-width: 100%; }
 
 .ctb-head > *, .ctb-detail > *, .ctb-names :is(th,td), .ow-history-row > * { min-width: 0; overflow-wrap: anywhere; }
-.ctb-head .row-actions { flex-wrap: wrap; }
+.ctb-head .row-actions { flex-direction: row; flex-wrap: wrap; }
 @container psg-contributor (max-width: 380px) {
   .ctb-head { grid-template-columns: auto minmax(0, 1fr); }
   .ctb-head .sort-grip { grid-column: 1; grid-row: 1; }
