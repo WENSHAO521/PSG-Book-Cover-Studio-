@@ -78,12 +78,8 @@ label.field { display: block; }
 .chip:disabled { opacity: 0.45; cursor: not-allowed; background: transparent; }
 .palette-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-sm); margin-bottom: var(--space-sm); align-items: end; }
 .palette-grid .field { margin-inline: -8px; }
-/* 情境調整（shell），須排在下方元件規則之前 */
-.panel-edit .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* 情境調整（info），須排在下方元件規則之前 */
 .vol-of { font-size: var(--text-xs); color: var(--color-muted); min-width: 3.5ch; text-align: center; }
-/* 情境調整（info），須排在下方元件規則之前 */
-.vol-pick-meta { font-size: var(--text-xs); color: var(--color-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .readout-inline { font-size: var(--text-xs); color: var(--color-ink-2); }
 .toggle { display: inline-flex; align-items: center; cursor: pointer; min-height: 32px; gap: 10px; color: var(--color-ink); font-size: var(--ui-text-sm); }
 .toggle input { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--ui-primary); }
@@ -132,24 +128,8 @@ label.field { display: block; }
 /* 情境調整（colophon），須排在下方元件規則之前 */
 .cp-form /* 情境調整（colophon），須排在下方元件規則之前 */
 .cp-form .group-title { margin-bottom: var(--space-sm); }
-/* 情境調整（colophon），須排在下方元件規則之前 */
-.cp-form .field-hint { line-height: 1.5; overflow-wrap: anywhere; }
-/* 情境調整（colophon），須排在下方元件規則之前 */
-.cp-form .cp-field-action { justify-self: start; max-width: 100%; white-space: normal; text-align: left; padding: var(--space-2xs) var(--space-xs); line-height: 1.4; color: var(--color-accent); }
-/* 情境調整（backup），須排在下方元件規則之前 */
-.snapshot-new .input { flex: 1; min-width: 0; }
 /* 情境調整（backup），須排在下方元件規則之前 */
 .snapshot-time { font-size: var(--text-xs); }
-/* 情境調整（manuscript），須排在下方元件規則之前 */
-.ch-head .group-title { float: none; width: auto; }
-/* 情境調整（manuscript），須排在下方元件規則之前 */
-.ch-sum { font-size: var(--text-xs); }
-/* 情境調整（manuscript），須排在下方元件規則之前 */
-.ch-meta { font-size: var(--text-xs); color: var(--color-muted); }
-/* 情境調整（manuscript），須排在下方元件規則之前 */
-.ce-img { max-width: 9rem; padding-right: var(--space-xs); }
-/* 情境調整（manuscript），須排在下方元件規則之前 */
-.img-meta { font-size: var(--text-xs); color: var(--color-muted); }
 /* 情境調整（manuscript），須排在下方元件規則之前 */
 .img-meta .is-warn { color: var(--color-error); font-weight: 500; }
 /* 情境調整（typeset），須排在下方元件規則之前 */
@@ -169,8 +149,6 @@ label.field { display: block; }
 /* 情境調整（typeset），須排在下方元件規則之前 */
 .ip-find-row .num { font-size: var(--text-xs); }
 /* 情境調整（info），須排在下方元件規則之前 */
-.set-head .note { max-width: 64ch; }
-/* 情境調整（info），須排在下方元件規則之前 */
 .set-switch { margin-bottom: var(--space-sm); font-weight: 500; }
 /* 情境調整（info），須排在下方元件規則之前 */
 .set-table .input { width: 100%; min-width: 9rem; }
@@ -189,8 +167,6 @@ label.field { display: block; }
 .ms-ch { display: block; padding: 3px 0; font-size: var(--text-sm); text-decoration: none; }
 /* 情境調整（manuscript），須排在下方元件規則之前 */
 .ms-missing .group-title { color: var(--color-error); }
-/* 情境調整（manuscript），須排在下方元件規則之前 */
-.ms-tree { margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--color-rule); }
 .fold > .fold-title { float: none; display: flex; align-items: center; gap: var(--space-xs); cursor: pointer; list-style: none; min-height: var(--ui-control-height); border: 1px solid var(--ui-divider); border-radius: var(--ui-control-radius); background: var(--ui-surface); }
 .fold > .fold-title::-webkit-details-marker { display: none; }
 .fold > .fold-title::after { content: ""; width: 7px; height: 7px; margin-left: auto; border-right: 1.5px solid var(--color-muted); border-bottom: 1.5px solid var(--color-muted); transform: rotate(-45deg); transition: transform var(--dur-micro) var(--ease-out); }
@@ -201,19 +177,9 @@ label.field { display: block; }
   .fold > .fold-title::after { transition: none; }
 }
 /* 情境調整（cover），須排在下方元件規則之前 */
-.tpl-fav { color: var(--color-ink-2); }
-/* 情境調整（cover），須排在下方元件規則之前 */
 .tpl-fav.is-on { color: var(--ui-primary); }
-@media (max-width: 40rem) {
-  /* 情境調整（cover），須排在下方元件規則之前 */
-  .tpl-filters > .input { grid-column: 1 / -1; }
-}
 /* 情境調整（quality），須排在下方元件規則之前 */
 .q-total .num { font-size: var(--text-2xl); font-weight: 500; color: var(--color-ink); line-height: 1.1; }
-/* 情境調整（quality），須排在下方元件規則之前 */
-.q-total.q-error { border-top-color: var(--color-error); }
-/* 情境調整（quality），須排在下方元件規則之前 */
-.q-total.q-warning { border-top-color: var(--color-accent-2); }
 .check-badge.q-error { color: var(--ui-error); }
 .check-badge.q-warning { color: var(--ui-warning); }
 .check-badge.q-suggestion { color: var(--color-accent); }
@@ -221,12 +187,6 @@ label.field { display: block; }
 .check-badge.q-pass { color: var(--ui-success); }
 /* 情境調整（quality），須排在下方元件規則之前 */
 .q-banner.q-error { border-left-color: var(--color-error); }
-/* 情境調整（quality），須排在下方元件規則之前 */
-.q-banner.q-warning { border-left-color: var(--color-accent-2); background: var(--ui-warning-bg); color: var(--color-ink); }
-/* 情境調整（manuscript），須排在下方元件規則之前 */
-.ms-row .ms-ch { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
-/* 情境調整（shell），須排在下方元件規則之前 */
-.panel-scroll .fold > .fold-title { padding-inline: var(--space-xs); }
 /* 情境調整（quality），須排在下方元件規則之前 */
 .q-banner.q-not-run { border-left-color: var(--color-muted); }
 /* 情境調整（colophon），須排在下方元件規則之前 */
@@ -241,19 +201,11 @@ label.field { display: block; }
   .icon-btn { min-height: var(--ui-touch-target); min-width: var(--ui-touch-target); }
   .dialog-body { padding: var(--space-md); }
   .dialog-actions .btn { white-space: normal; }
-  /* 情境調整（cover），須排在下方元件規則之前 */
-.tpl-filter .input, .tpl-filters > .input { min-height: var(--ui-touch-target); min-width: 0; width: 100%; }
 }
-/* 情境調整（manuscript），須排在下方元件規則之前 */
-.ce-overrides-grid .input { font-size: var(--text-sm); }
 .btn-danger-text:hover { background: color-mix(in srgb, var(--color-error) 10%, transparent); }
 /* 情境調整（deliver），須排在下方元件規則之前 */
 .print-package-list .is-warn { color: var(--ui-warning); }
 .dialog-book { width: min(96vw, 90rem); max-width: none; height: min(94vh, 60rem); }
-/* 情境調整（cover），須排在下方元件規則之前 */
-.cover-browser .dialog-body { gap: var(--space-sm); height: min(60rem, calc(100dvh - 48px)); max-height: none; align-content: start; overflow-y: auto; scrollbar-gutter: stable; }
-/* 情境調整（cover），須排在下方元件規則之前 */
-.cover-browser .tpl-cats .chip { min-height: 30px; display: inline-flex; align-items: center; gap: 4px; white-space: normal; }
 .cover-browser .tpl-view-switch .chip { min-height: 30px; display: inline-flex; align-items: center; gap: 4px; white-space: normal; }
 /* 情境調整（cover），須排在下方元件規則之前 */
 .es-saveas .input { flex: 1; min-width: 0; }
@@ -263,8 +215,6 @@ label.field { display: block; }
 /* 情境調整（cover），須排在下方元件規則之前 */
 /* 情境調整（manuscript），須排在下方元件規則之前 */
 .import-review .dialog-body { max-height: calc(100vh - 48px); overflow: auto; }
-/* 情境調整（manuscript），須排在下方元件規則之前 */
-.ir-select { min-height: 30px; padding: 0 4px; font-size: var(--text-sm); width: auto; }
 /* 情境調整（manuscript），須排在下方元件規則之前 */
 .ir-compare.is-warn { color: var(--color-error); }
 /* 情境調整（manuscript），須排在下方元件規則之前 */
@@ -292,13 +242,9 @@ label.field { display: block; }
 .panel-scroll .group + .group { padding-top: var(--space-md); border-color: var(--ui-soft-border); border-top-color: var(--ui-soft-border); }
 .panel-scroll .group-title { margin-bottom: var(--space-sm); font-size: var(--text-sm); font-weight: 500; letter-spacing: 0.02em; color: var(--color-ink); }
 /* 情境調整（quality），須排在下方元件規則之前 */
-.check-chip.is-warn { border-color: var(--ui-divider); background: var(--ui-surface); color: var(--color-ink-2); }
-/* 情境調整（quality），須排在下方元件規則之前 */
 .check-chip.is-error { border-color: var(--ui-divider); background: var(--ui-surface); color: var(--ui-error); }
 .check-badge::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .banner { border: 1px solid var(--ui-divider); border-left-width: 1px; }
-/* 情境調整（quality），須排在下方元件規則之前 */
-.q-banner.q-warning { border-color: color-mix(in srgb, var(--ui-warning-dot) 30%, transparent); }
 .banner-error { border-color: color-mix(in srgb, var(--ui-error) 25%, transparent); }
 .q-banner.q-error { border-color: color-mix(in srgb, var(--ui-error) 25%, transparent); background: var(--ui-error-bg); color: var(--color-ink); }
 .banner-error::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; vertical-align: 2px; background: var(--ui-error); }
@@ -308,8 +254,6 @@ label.field { display: block; }
 .toast-undo { color: var(--ui-surface); text-decoration: underline; text-underline-offset: 3px; }
 .toast-undo:hover { background: rgb(255 255 255 / 0.12); }
 .skeleton-table { display: grid; gap: var(--space-xs); border-top: 0; padding-top: 0; }
-/* 情境調整（quality），須排在下方元件規則之前 */
-.q-total .num { font: 400 1.75rem/1.1 var(--font-outlier); }
 .dialog .note { max-width: none; }
 .dialog .group-title { float: none; margin: 0; font: 500 var(--text-sm)/1.4 var(--font-body); color: var(--color-ink); letter-spacing: 0.02em; }
 .dialog .export-step { margin-top: var(--space-2xs); }
@@ -362,33 +306,17 @@ label.field { display: block; }
 /* 情境調整（deliver），須排在下方元件規則之前 */
 .dl-sheet-actions .btn { min-height: 44px; justify-content: center; }
 /* 情境調整（library），須排在下方元件規則之前 */
-.library-rail-item .num { font-size: var(--ui-text-xs); color: var(--color-muted); }
-/* 情境調整（library），須排在下方元件規則之前 */
 .continue-actions .btn { min-height: 44px; justify-content: center; }
 .field-trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .field-stack { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 @media (max-width: 48rem) {
   .field-trio { grid-template-columns: minmax(0, 1fr); }
 }
-/* 情境調整（typeset），須排在下方元件規則之前 */
-.ip-filter .input { width: 100%; }
 .field-label.es-sub { margin-top: var(--space-sm); color: var(--color-muted); font-size: var(--ui-text-xs); letter-spacing: .04em; }
-/* 情境調整（typeset），須排在下方元件規則之前 */
-.lo-mode .edition-bar > .field-label { margin: 0; color: var(--color-muted); font-size: var(--ui-text-sm); }
 /* 情境調整（typeset），須排在下方元件規則之前 */
 .lo-row-title.field-label { margin: 0; color: var(--color-ink); font: 500 var(--ui-text-lg)/1.4 var(--font-title); }
 /* 情境調整（typeset），須排在下方元件規則之前 */
 .pv-jump .input { width: 84px; min-height: 32px; padding: 0 10px; font-size: var(--ui-text-sm); }
-/* 情境調整（typeset），須排在下方元件規則之前 */
-.pv-jump .icon-btn { width: 28px; height: 28px; }
-/* 情境調整（shell），須排在下方元件規則之前 */
-.pv-zoom .icon-btn { width: 30px; height: 30px; border: 0; border-radius: 0; }
-/* 情境調整（typeset），須排在下方元件規則之前 */
-.lo-panel .panel-scroll > .lo-mode { margin: 0; border-top: 0; }
-/* 情境調整（typeset），須排在下方元件規則之前 */
-.lo-panel .panel-scroll > .lo-tpl { margin: 0; border-top: 0; padding-top: var(--space-md); }
-/* 情境調整（typeset），須排在下方元件規則之前 */
-.lo-panel .panel-scroll > .lo-row { margin: 0; border-top: 0; padding-top: 0; }
 .q-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ui-divider); }
 .is-error .q-dot { background: var(--ui-error); }
 .is-error > .q-dot { background: var(--ui-error); }
@@ -443,12 +371,8 @@ details.group > summary.group-title { float: none; }
 .toggle.toggle-field + .toggle.toggle-field { margin-top: 2px; }
 .toggle:not(.toggle-field) + .toggle:not(.toggle-field) { margin-inline-start: var(--space-lg); }
 /* 情境調整（shell），須排在下方元件規則之前 */
-.panel-scroll .fold > .fold-title { padding: 0 2px; color: var(--color-ink); }
-/* 情境調整（shell），須排在下方元件規則之前 */
 .panel-scroll .cover-sel-title + * .group-title { font: 500 var(--ui-text-lg)/1.4 var(--font-title); color: var(--color-ink); letter-spacing: 0; }
 .panel-scroll .lo-tpl-head .field-label { font: 500 var(--ui-text-lg)/1.4 var(--font-title); color: var(--color-ink); letter-spacing: 0; }
-/* 情境調整（manuscript），須排在下方元件規則之前 */
-.ms-chap-col .ch-head .group-title { float: none; font: var(--ui-page-title); letter-spacing: 0; width: auto; margin: 0; }
 .cmp-title { font: var(--ui-section-title); letter-spacing: 0; }
 .cover-film-title { font: var(--ui-section-title); letter-spacing: 0; margin: 0; }
 .dl-group-head .group-title { font: var(--ui-section-title); letter-spacing: 0; }

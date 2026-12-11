@@ -114,5 +114,5 @@ describe('介面樣式架構', () => {
 });
 
 /** 清理後的現況上限：重複選擇器與 components.css 內的頁面情境規則。 */
-const DUPLICATE_LIMIT = 19;
-const CONTEXT_LIMIT = 90;
+const DUPLICATE_LIMIT = 18;
+const CONTEXT_LIMIT = 53;

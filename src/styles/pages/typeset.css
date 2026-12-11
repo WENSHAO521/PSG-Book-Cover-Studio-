@@ -193,3 +193,13 @@ a.lo-back { text-decoration: none; }
   .lo-mode .edition-bar { grid-template-columns: minmax(0, 1fr); }
   .lo-mode .edition-bar > .segmented { justify-self: stretch; }
 }
+
+/* 本頁情境規則：原寫在共用 components.css / shell.css，搬回本頁；順序已用實際畫面 DOM 驗證不影響結果。 */
+.ip-filter .input { width: 100%; }
+.lo-mode .edition-bar > .field-label { margin: 0; color: var(--color-muted); font-size: var(--ui-text-sm); }
+.pv-jump .icon-btn { width: 28px; height: 28px; }
+.lo-panel .panel-scroll > .lo-mode { margin: 0; border-top: 0; }
+.lo-panel .panel-scroll > .lo-tpl { margin: 0; border-top: 0; padding-top: var(--space-md); }
+.lo-panel .panel-scroll > .lo-row { margin: 0; border-top: 0; padding-top: 0; }
+.lo-mode .field-hint { font-size: var(--ui-text-xs); }
+.lo-tpl-head .muted { font-size: var(--ui-text-sm); }

@@ -94,3 +94,6 @@
   .dl-row-format, .dl-row-state { grid-column: 1; }
   .dl-row > .btn { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
 }
+
+/* 本頁情境規則：原寫在共用 components.css / shell.css，搬回本頁；順序已用實際畫面 DOM 驗證不影響結果。 */
+.dl-sheet-actions .note { font-size: var(--ui-text-xs); }

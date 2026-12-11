@@ -86,8 +86,6 @@
 @media (prefers-reduced-motion: reduce) {
   .panel-resizer::after { transition: none; }
 }
-/* 情境調整（cover），須排在下方元件規則之前 */
-.tpl-current-info .note { margin: 0; }
 .panel-scroll .field-label { line-height: 1.45; }
 .panel-scroll .group-title { line-height: 1.45; }
 @media (max-width: 60rem) {
@@ -105,8 +103,6 @@
 @media (min-width: 60.01rem) {
   .is-nav-compact .gnav-item { min-height: 40px; }
 }
-/* 情境調整（cover），須排在下方元件規則之前 */
-.tpl-browser .tpl-cell-meta { overflow-wrap: anywhere; }
 .topbar .wordmark { flex: none; }
 .doc-identity .topbar-ws { display: block; padding-inline: var(--space-xs); font-size: var(--ui-text-2xs); font-weight: 400; line-height: 16px; color: var(--color-muted); letter-spacing: 0.02em; }
 .doc-identity .doc-name { width: 100%; font: 500 var(--text-sm)/1.3 var(--font-body); min-height: max(28px, var(--ui-hit-min)); border-radius: var(--radius-sm); }
@@ -133,10 +129,6 @@
 @media (prefers-reduced-motion: reduce) {
   .gnav-item { transition: none; }
 }
-/* 情境調整（manuscript），須排在下方元件規則之前 */
-.ce-overrides .note { margin-top: var(--space-2xs); }
-/* 情境調整（cover），須排在下方元件規則之前 */
-.cover-browser .tpl-cell-meta { min-height: 0; margin: 0; padding: 2px 12px 0; font-size: var(--ui-text-xs); line-height: 1.5; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .topbar { height: var(--bar); padding: 0 var(--space-md) 0 var(--space-lg); grid-area: top; display: flex; align-items: center; border-bottom: 1px solid var(--ui-divider); border-bottom-color: var(--ui-divider); gap: var(--space-sm); background: var(--ui-surface); }
 .wordmark .logo-mark { color: var(--ui-brand); }
 .wordmark:hover { color: var(--color-ink); }
@@ -247,8 +239,6 @@
   .shell:not(.is-focus) .workbench.info-bench { grid-template-areas: "top" "nav" "canvas" "edit"; grid-template-rows: auto auto auto auto; }
 }
 .shell.is-focus .info-nav { display: none; }
-/* 情境調整（library），須排在下方元件規則之前 */
-.lib-card-state .muted { margin-left: auto; }
 .gnav.steps .step-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ui-divider); flex: none; }
 .gnav.steps .step-dot.is-done { background: var(--ui-success); }
 @media (max-width: 74rem) {
@@ -264,28 +254,16 @@
 @media (max-width: 60rem) {
   .shell:not(.is-focus) .workbench.info-bench.is-colophon { grid-template-areas: "top" "nav" "rules" "canvas" "edit"; }
 }
-/* 情境調整（typeset），須排在下方元件規則之前 */
-.lo-mode .field-hint { font-size: var(--ui-text-xs); }
-/* 情境調整（typeset），須排在下方元件規則之前 */
-.lo-tpl-head .muted { font-size: var(--ui-text-sm); }
 .pv-zoom { display: inline-flex; align-items: center; border: 1px solid var(--ui-control-border); border-radius: var(--radius-md); background: var(--ui-surface); }
 .pv-zoom-value { min-width: 54px; height: var(--ui-control-height-sm); padding: 0 6px; border: 0; border-inline: 1px solid var(--ui-divider); background: none; color: var(--color-ink); font: 400 var(--ui-text-xs) var(--font-outlier); cursor: pointer; }
 .pv-zoom-value[aria-pressed="true"] { color: var(--color-muted); }
 .pv-zoom-value:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
-/* 情境調整（quality），須排在下方元件規則之前 */
-.q-total-n.num { font: 400 1.6rem/1 var(--font-outlier); }
-/* 情境調整（quality），須排在下方元件規則之前 */
-.q-pager .num { margin-right: 6px; }
-/* 情境調整（deliver），須排在下方元件規則之前 */
-.dl-sheet-actions .note { font-size: var(--ui-text-xs); }
 .interior.is-check .ip-panel > .panel-scroll { padding: var(--space-md) var(--space-lg) var(--space-lg); }
 /* 情境調整（backup），須排在下方元件規則之前 */
 .bk-sec .note { margin: 0; font-size: var(--ui-text-xs); }
 .panel-scroll .fold[open] > .fold-title { margin-bottom: var(--space-sm); }
 .panel-scroll .fold > .fold-title::after { width: 6px; height: 6px; margin-right: 4px; }
 .panel-scroll .group > .group-title { color: var(--color-ink); font: var(--ui-section-title); letter-spacing: 0; }
-/* 情境調整（info），須排在下方元件規則之前 */
-.info-form .field-hint { font-size: var(--ui-text-xs); }
 .panel .field-hint { font-size: var(--ui-text-xs); }
 .panel .note { font-size: var(--ui-text-sm); line-height: 1.6; }
 .panel-scroll .note { font-size: var(--ui-text-sm); line-height: 1.6; }
@@ -317,3 +295,9 @@
   .topbar .vol-switch { min-width: 0; }
   .topbar-doc .save-state.is-error > .btn { white-space: normal; }
 }
+
+/* 本頁情境規則：原寫在共用 components.css / shell.css，搬回本頁；順序已用實際畫面 DOM 驗證不影響結果。 */
+.panel-edit .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.panel-scroll .fold > .fold-title { padding-inline: var(--space-xs); }
+.pv-zoom .icon-btn { width: 30px; height: 30px; border: 0; border-radius: 0; }
+.panel-scroll .fold > .fold-title { padding: 0 2px; color: var(--color-ink); }

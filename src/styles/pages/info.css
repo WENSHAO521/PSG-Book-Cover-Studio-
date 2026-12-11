@@ -199,3 +199,8 @@
 
 .vol-row > :not(.vol-row-state), .vol-summary h3, .bib-list li > :not(.btn), .bib-card dl > * { min-width: 0; overflow-wrap: anywhere; }
 .vol-switch .vol-select { min-width: 0; max-width: min(10rem, 100%); }
+
+/* 本頁情境規則：原寫在共用 components.css / shell.css，搬回本頁；順序已用實際畫面 DOM 驗證不影響結果。 */
+.vol-pick-meta { font-size: var(--text-xs); color: var(--color-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-head .note { max-width: 64ch; }
+.info-form .field-hint { font-size: var(--ui-text-xs); }

@@ -111,3 +111,7 @@
 
 .cpf-row > :first-child, .cpf-report li, .cpf-group-title, .cpm-name, .cpm-saved > summary { min-width: 0; overflow-wrap: anywhere; }
 .cp-toolbar .cp-size, .cp-zoom-tools label { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+
+/* 本頁情境規則：原寫在共用 components.css / shell.css，搬回本頁；順序已用實際畫面 DOM 驗證不影響結果。 */
+.cp-form .field-hint { line-height: 1.5; overflow-wrap: anywhere; }
+.cp-form .cp-field-action { justify-self: start; max-width: 100%; white-space: normal; text-align: left; padding: var(--space-2xs) var(--space-xs); line-height: 1.4; color: var(--color-accent); }

@@ -281,3 +281,17 @@
   .canvas-tools .fx-view { flex: 1 1 100%; }
   .canvas-tools .fx-view .segment { flex: 1; }
 }
+
+/* 本頁情境規則：原寫在共用 components.css / shell.css，搬回本頁；順序已用實際畫面 DOM 驗證不影響結果。 */
+.tpl-fav { color: var(--color-ink-2); }
+@media (max-width: 40rem) {
+  .tpl-filters > .input { grid-column: 1 / -1; }
+}
+@media (pointer: coarse) {
+  .tpl-filter .input, .tpl-filters > .input { min-height: var(--ui-touch-target); min-width: 0; width: 100%; }
+}
+.cover-browser .dialog-body { gap: var(--space-sm); height: min(60rem, calc(100dvh - 48px)); max-height: none; align-content: start; overflow-y: auto; scrollbar-gutter: stable; }
+.cover-browser .tpl-cats .chip { min-height: 30px; display: inline-flex; align-items: center; gap: 4px; white-space: normal; }
+.tpl-current-info .note { margin: 0; }
+.tpl-browser .tpl-cell-meta { overflow-wrap: anywhere; }
+.cover-browser .tpl-cell-meta { min-height: 0; margin: 0; padding: 2px 12px 0; font-size: var(--ui-text-xs); line-height: 1.5; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }

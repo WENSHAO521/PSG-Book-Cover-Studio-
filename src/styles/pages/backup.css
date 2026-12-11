@@ -30,3 +30,6 @@
 .bk-sec,.bk-files,.bk-files li,.bk-files li > div,.bk-conflict,.bk-conflict-version,.bk-replace > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .bk-files li > .bk-file-name { flex: 1 1 10em; }
 .bk-actions .btn,.bk-row .btn,.bk-files .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+
+/* 本頁情境規則：原寫在共用 components.css / shell.css，搬回本頁；順序已用實際畫面 DOM 驗證不影響結果。 */
+.snapshot-new .input { flex: 1; min-width: 0; }

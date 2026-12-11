@@ -147,3 +147,13 @@
 
 .q-area-state { grid-area: state; font-size: var(--ui-text-xs); color: var(--color-muted); min-width: 0; overflow-wrap: anywhere; }
 .check-chip > :is(.q-dot, .icon), .ts-chip > :is(.q-dot, .icon) { flex: none; }
+
+/* 本頁情境規則：原寫在共用 components.css / shell.css，搬回本頁；順序已用實際畫面 DOM 驗證不影響結果。 */
+.q-total.q-error { border-top-color: var(--color-error); }
+.q-total.q-warning { border-top-color: var(--color-accent-2); }
+.q-banner.q-warning { border-left-color: var(--color-accent-2); background: var(--ui-warning-bg); color: var(--color-ink); }
+.check-chip.is-warn { border-color: var(--ui-divider); background: var(--ui-surface); color: var(--color-ink-2); }
+.q-banner.q-warning { border-color: color-mix(in srgb, var(--ui-warning-dot) 30%, transparent); }
+.q-total .num { font: 400 1.75rem/1.1 var(--font-outlier); }
+.q-total-n.num { font: 400 1.6rem/1 var(--font-outlier); }
+.q-pager .num { margin-right: 6px; }
