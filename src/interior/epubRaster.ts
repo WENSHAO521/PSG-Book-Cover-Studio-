@@ -42,7 +42,6 @@ function sizedSvg(text: string): { svg: string; width: number; height: number } 
   const { width, height } = svgRasterSize(w0, h0);
   root.setAttribute('width', String(width));
   root.setAttribute('height', String(height));
-  if (root.getAttribute('preserveAspectRatio') === 'none') root.removeAttribute('preserveAspectRatio');
   let svg = new XMLSerializer().serializeToString(root);
   // A root that was parsed without a namespace must still decode as SVG.
   if (!/^<svg[^>]*\sxmlns=/.test(svg)) svg = svg.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
