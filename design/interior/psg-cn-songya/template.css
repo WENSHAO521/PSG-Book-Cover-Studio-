@@ -1,14 +1,14 @@
 /* psg-cn-songya · 宋韻圖文 · 宋代生活與名畫圖文書
  * 2026-12-10 依使用者上傳的圖文書內頁版式重新設計（薄荷青扉頁、目錄、綠色章首頁），只取構圖與色彩，書名、作者與內文全部另擬。
- * 標誌構圖：扉頁整頁薄荷青、書名細宋大字直排反白；章首頁切口一側滿高的綠色色帶，章號白字直書在帶上，章名細宋靠在帶旁。
+ * 標誌構圖：扉頁整頁薄荷青、書名細宋大字直排深玉綠；章首頁切口一側滿高的綠色色帶，章號白字直書在帶上，章名細宋靠在帶旁。
  * 目錄、方框、編首語用淡青底、不加框線；標題細宋、字距疏朗，節號與注號綠色；書眉小字淡綠、無線。
  */
 .psg-v3.tpl-psg-cn-songya { --ink: #26251f; --soft: #77766c; --hair: .3pt; --song: #5f8f5a; --qing: #e6f1ee; --qing2: #cfe5e0; }
 
-/* ── 扉頁：整頁薄荷青，書名細宋大字直排反白，副書名直排在左旁；作者與出版社收在下方（格線排，長書名多欄也不互壓） ── */
+/* ── 扉頁：整頁薄荷青，書名細宋大字直排深玉綠，副書名直排在左旁；作者與出版社收在下方（格線排，長書名多欄也不互壓） ── */
 .psg-v3.tpl-psg-cn-songya .ip-page.kind-title:has(.ip-title:not(.ip-title-half)) { background: var(--qing2); }
 .psg-v3.tpl-psg-cn-songya .ip-title:not(.ip-title-half) { display: grid; grid-template-columns: 1fr auto auto; grid-template-rows: auto 1fr auto auto; column-gap: 7mm; padding-block: 6% 0; text-align: start; }
-.psg-v3.tpl-psg-cn-songya .ip-title:not(.ip-title-half) .ip-t-main { grid-column: 3; grid-row: 1; writing-mode: vertical-rl; font-family: var(--f-head); font-weight: 300; font-size: 4.2em; line-height: 1.5; letter-spacing: .12em; color: #fff; max-inline-size: 110mm; }
+.psg-v3.tpl-psg-cn-songya .ip-title:not(.ip-title-half) .ip-t-main { grid-column: 3; grid-row: 1; writing-mode: vertical-rl; font-family: var(--f-head); font-weight: 300; font-size: 4.2em; line-height: 1.5; letter-spacing: .12em; color: #355f4e; max-inline-size: 110mm; }
 .psg-v3.tpl-psg-cn-songya .ip-title:not(.ip-title-half) .ip-t-sub { grid-column: 2; grid-row: 1; align-self: start; margin: 4mm 0 0; writing-mode: vertical-rl; font-family: var(--f-head); line-height: 1.6; letter-spacing: .3em; color: var(--ink); opacity: .72; max-inline-size: 90mm; }
 .psg-v3.tpl-psg-cn-songya .ip-title:not(.ip-title-half) .ip-t-vol { grid-column: 2 / -1; grid-row: 2; align-self: start; justify-self: end; margin-block-start: 4mm; color: var(--ink); }
 /* 署名可能有多行（著者、譯者…）：不指定列，依序自動排進第 3 列之後，社名永遠在最後；::after 佔住第 2 列彈性空白，署名一定落在下方 */
@@ -96,7 +96,7 @@
 .psg-v3.tpl-psg-cn-songya .ip-notes::before { inline-size: 16%; border-block-start: .5pt solid var(--song); }
 
 /* ── 書眉、頁碼：細宋小字、淡綠、無線 ── */
-.psg-v3.tpl-psg-cn-songya .ip-rh { border: 0; font-family: var(--f-head); font-size: 7.5pt; letter-spacing: .2em; color: #8aa585; }
+.psg-v3.tpl-psg-cn-songya .ip-rh { border: 0; font-family: var(--f-head); font-size: 7.5pt; letter-spacing: .2em; color: #4b6c48; }
 .psg-v3.tpl-psg-cn-songya .ip-folio { font-family: var(--f-head); font-size: 8pt; color: var(--song); }
 .psg-v3.tpl-psg-cn-songya .ip-page:is(.kind-body, .kind-opening) .ip-li .ip-mk { color: var(--song); }
 
