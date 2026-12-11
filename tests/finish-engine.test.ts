@@ -6,7 +6,7 @@ import { createProject, parseProject, serializeProject } from '../src/core/proje
 import { DEFAULT_FINISH_SETTINGS, lightVector, metalOf, parseFinishSettings } from '../src/finish/model';
 import { filterChain, fxId } from '../src/finish/filters';
 import { computeCut } from '../src/finish/cutMask';
-import { comboIssues, effectCss, elTarget, excludes, knockoutCss, plateCss, usedProcesses } from '../src/template/finishes';
+import { comboIssues, effectCss, elTarget, excludes, expandLegacyFinishes, knockoutCss, plateCss, usedProcesses } from '../src/template/finishes';
 import { finishElementsCsv, finishSpecText } from '../src/finish/report';
 import { checkFinishes } from '../src/core/preflight';
 
@@ -201,5 +201,34 @@ describe('Codex review fixes', () => {
     expect(separationDpis(wide)).toEqual([600]);
     expect(separationDpis(maxSeparationDpi([{ width: 320, height: 240 }]))).toEqual([600, 1200]);
     expect(separationDpis(500)).toEqual([500]);
+  });
+});
+
+describe('舊版整層設定轉逐元素：無色凹凸一併帶過去', () => {
+  const keys = { title: ['front.title', 'spine.title'], deco: ['base.panel1'] } as Record<string, string[]>;
+  const keysFor = (t: string) => keys[t] ?? [];
+
+  it('整層設了無色時，展開後各元素也是無色，舊鍵從無色清單移除', () => {
+    const r = expandLegacyFinishes({ title: ['emboss'] } as never, ['title'], keysFor);
+    expect(r.finishes).toEqual({ 'el:front.title': ['emboss'], 'el:spine.title': ['emboss'] });
+    expect(r.blind.sort()).toEqual(['el:front.title', 'el:spine.title']);
+  });
+
+  it('整層不是無色時，展開後不新增無色，其他元素原有的無色保留', () => {
+    const r = expandLegacyFinishes({ title: ['deboss'], [elTarget('base.panel1')]: ['emboss'] } as never, [elTarget('base.panel1')], keysFor);
+    expect(r.blind).toEqual([elTarget('base.panel1')]);
+    expect(r.finishes[elTarget('front.title')]).toEqual(['deboss']);
+  });
+
+  it('元素已有自己的設定時，保留它原本的無色與否；擊凸與壓凹衝突時保留擊凸', () => {
+    const r = expandLegacyFinishes({ title: ['deboss'], [elTarget('front.title')]: ['emboss'] } as never, ['title'], keysFor);
+    expect(r.finishes[elTarget('front.title')]).toEqual(['emboss']);
+    expect(r.blind).toEqual([elTarget('spine.title')]);
+  });
+
+  it('封面上找不到對應元素的分類直接移除，無色清單也一起清掉', () => {
+    const r = expandLegacyFinishes({ watermark: ['uv'] } as never, ['watermark'], keysFor);
+    expect(r.finishes).toEqual({});
+    expect(r.blind).toEqual([]);
   });
 });

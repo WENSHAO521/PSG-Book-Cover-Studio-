@@ -39,7 +39,7 @@
 - 文字：專業編輯元素鍵（`front.title`、`front.title1`、`spine.title`…）。
 - 結構：母版結構層的每個色塊、飾線、紋樣、外框各自有鍵（`base.panel1`、`base.rule2`、`base.pattern1`、`base.frame`），點題字 `front.title.hi`、題簽底框 `front.slip`；文衡的飾線 `front.orn1–3`、大字 `front.bigChar`、印章 `front.seal`。
 - 圖像：館藏圖整張 `art.main`、圖框線 `art.main.frame`、有效輪廓（去背）`art.main.cut`。有效輪廓在瀏覽器以圖像實際像素算出遮罩，不是外框矩形。
-- 書寫格式：`style.finishes` 的鍵為 `el:<元素鍵>`；舊的分類鍵（`title`、`deco` 等）照常讀取，在面板第一次修改時展開成逐元素設定。
+- 書寫格式：`style.finishes` 的鍵為 `el:<元素鍵>`；舊的分類鍵（`title`、`deco` 等）照常讀取，在面板第一次修改時展開成逐元素設定。整層設定的「無色凹凸」（`finishSettings.blind`）一併帶到展開出來的元素；元素原本已有自己的設定時，保留它原本的無色與否。展開與那次修改是同一步復原。
 
 加工範圍是元素實際的字形、線條或圖形輪廓（以元素的 alpha 為遮罩），不是外框矩形。條碼、書號、價格不提供加工。專業編輯隱藏的元素不上版、不做效果。
 
