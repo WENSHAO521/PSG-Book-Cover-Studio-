@@ -13,6 +13,9 @@ import { FinishDefs } from '../finish/filters';
 import { finishSettingsOf } from '../finish/model';
 import { EFFECT_PROOF_LABEL } from '../template/Sheet';
 import type { Book } from '../core/types';
+import { mockupOptionsFor, renderMockupImage } from './ProductMockup';
+import { useFinishView } from '../finish/viewStore';
+import { MOCKUP_SCENES } from '../finish/mockup';
 
 /** 工藝效果模擬圖：把濾鏡定義、效果樣式與封面包在同一個節點裡一起截圖，右下角標示非交印。 */
 function EffectImage({ book, target }: { book: Book; target: 'front' | 'spread' }) {
@@ -48,15 +51,16 @@ export function cropEffect(host: HTMLElement, book: Book, target: 'front' | 'spr
   return wrap;
 }
 
-type Target = 'front' | 'spread' | 'shelf';
+type Target = 'front' | 'spread' | 'shelf' | 'mockup';
 
 const TARGETS: { id: Target; label: string; detail: string }[] = [
   { id: 'front', label: '封面', detail: '網站書目、電商主圖、社群貼文' },
   { id: 'spread', label: '展開圖', detail: '給作者、編輯確認整體' },
   { id: 'shelf', label: '書架圖', detail: '全部分冊的書脊並排' },
+  { id: 'mockup', label: '成品樣張', detail: '立體書本示意（含工藝效果與紙張質感），場景與紙張依畫布「成品樣張」的設定' },
 ];
 
-const WIDTHS: Record<Target, number[]> = { front: [800, 1600, 2400], spread: [2400, 4000], shelf: [1200, 2400] };
+const WIDTHS: Record<Target, number[]> = { front: [800, 1600, 2400], spread: [2400, 4000], shelf: [1200, 2400], mockup: [1600, 2400] };
 
 /** 輸出 PNG／JPG 預覽圖。以成品尺寸（不含出血）渲染，不含任何校樣標記。 */
 export function ImageExport({ project, volume }: { project: Project; volume: number }) {
@@ -78,7 +82,10 @@ export function ImageExport({ project, volume }: { project: Project; volume: num
       guard();
       const background = project.style.palette.paper;
       let url: string;
-      if (target === 'shelf') {
+      const mockup = mockupOptionsFor(book, useFinishView.getState().mockup);
+      if (target === 'mockup') {
+        url = await renderMockupImage(book, mockup, width, format);
+      } else if (target === 'shelf') {
         const books = project.volumes.map((_, i) => bookOf(project, i));
         url = await renderToImage(<Bookshelf books={books} height={600} />, { width, format, background: '#ffffff', select: (h) => h.querySelector('.bookshelf') });
       } else {
@@ -86,7 +93,8 @@ export function ImageExport({ project, volume }: { project: Project; volume: num
           ? await renderToImage(<EffectImage book={book} target={target} />, { width, format, background, select: (h) => cropEffect(h, book, target) })
           : await renderToImage(coverImageNode(book, target), { width, format, background, select: coverSelect(book, target) });
       }
-      const name = target === 'shelf' ? `${title}_書架圖` : `${title}${vol}_${target === 'front' ? '封面' : '展開圖'}${fx ? '_工藝效果模擬' : ''}`;
+      const scene = MOCKUP_SCENES.find((x) => x.id === mockup.scene)?.label ?? '';
+      const name = target === 'shelf' ? `${title}_書架圖` : target === 'mockup' ? `${title}${vol}_成品樣張_${scene}` : `${title}${vol}_${target === 'front' ? '封面' : '展開圖'}${fx ? '_工藝效果模擬' : ''}`;
       guard();
       await downloadDataUrl(`${name}_${width}px.${format === 'png' ? 'png' : 'jpg'}`, url);
     } catch (e) {

@@ -1,0 +1,146 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Book } from '../core/types';
+import { PX_PER_MM } from '../core/geometry';
+import { CoverBody, panelBox } from '../template/CoverBody';
+import { effectCss, usedProcesses } from '../template/finishes';
+import { FinishDefs } from '../finish/filters';
+import { finishSettingsOf } from '../finish/model';
+import { bookBox, drawMockup, mockupAspect, MOCKUP_BACKDROPS, MOCKUP_PAPERS, MOCKUP_SCENES } from '../finish/mockup';
+import type { MockupFaces, MockupOptions } from '../finish/mockup';
+import { useFinishView } from '../finish/viewStore';
+import { renderToCanvas } from './snapshot';
+import type { ImageFormat } from './snapshot';
+
+/** 成品樣張的來源：整張展開面加上「工藝效果」的濾鏡與樣式（與工藝效果圖同一套渲染）。 */
+function MockupSource({ book }: { book: Book }) {
+  const fx = usedProcesses(book.style).length > 0;
+  return (
+    <div className="psg-mockup-src" style={{ position: 'relative', display: 'inline-block', lineHeight: 0 }}>
+      {fx && <FinishDefs settings={finishSettingsOf(book.style)} effect />}
+      {fx && <style>{effectCss(book.style, '.psg-mockup-src')}</style>}
+      <CoverBody book={book} />
+    </div>
+  );
+}
+
+/** 瀏覽器畫布單邊上限（與輸出共用的限制）。 */
+const CANVAS_MAX = 16000;
+
+/**
+ * 渲染整張展開面一次，再裁出封面、書脊、封底三面。
+ * faceWidthPx：封面一面希望的像素寬；會依展開面寬度與畫布上限自動降低。
+ */
+export async function renderMockupFaces(book: Book, faceWidthPx: number): Promise<MockupFaces> {
+  const front = panelBox(book, 'front');
+  const spreadPx = (book.spec.frontFlap + book.spec.backFlap + 2 * book.spec.trimWidth + book.spec.spine) * PX_PER_MM;
+  const pr = Math.max(1, Math.min(faceWidthPx / front.w, CANVAS_MAX / spreadPx, 6));
+  const sheet = await renderToCanvas(<MockupSource book={book} />, {
+    pixelRatio: pr,
+    background: book.style.palette.paper,
+    select: (h) => h.querySelector<HTMLElement>('.psg-mockup-src'),
+  });
+  try {
+    const crop = (key: 'front' | 'spine' | 'back') => {
+      const p = panelBox(book, key);
+      const w = Math.max(2, Math.round(p.w * pr)), h = Math.max(2, Math.round(p.h * pr));
+      const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+      c.getContext('2d')!.drawImage(sheet, p.x * pr, 0, Math.max(p.w * pr, 1), p.h * pr, 0, 0, w, h);
+      return c;
+    };
+    return { front: crop('front'), spine: crop('spine'), back: crop('back'), pxPerMm: PX_PER_MM * pr };
+  } finally {
+    sheet.width = sheet.height = 0;
+  }
+}
+
+/** 輸出成品樣張圖片（寬 width 像素，高依場景的長寬比）。 */
+export async function renderMockupImage(book: Book, opt: MockupOptions, width: number, format: ImageFormat): Promise<string> {
+  const height = Math.round(width / mockupAspect(opt.scene));
+  const faces = await renderMockupFaces(book, Math.min(width * 0.7, 2400));
+  const c = Object.assign(document.createElement('canvas'), { width, height });
+  try {
+    drawMockup(c.getContext('2d')!, width, height, faces, bookBox(book.spec), opt);
+    return c.toDataURL(format === 'png' ? 'image/png' : 'image/jpeg', 0.92);
+  } finally {
+    c.width = c.height = 0;
+  }
+}
+
+export const mockupOptionsFor = (book: Book, m: Omit<MockupOptions, 'lightAngle'>): MockupOptions => ({ ...m, lightAngle: finishSettingsOf(book.style).sim.lightAngle });
+
+/** 畫布的「成品樣張」視圖：書稿改動後稍等片刻重新渲染，場景、紙張與背景可切換。 */
+export function MockupView({ book }: { book: Book }) {
+  const mockup = useFinishView((s) => s.mockup);
+  const setMockup = useFinishView((s) => s.setMockup);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const [faces, setFaces] = useState<MockupFaces | null>(null);
+  const [state, setState] = useState<'busy' | 'ready' | 'error'>('busy');
+  const [error, setError] = useState<string | null>(null);
+  const [boxW, setBoxW] = useState(900);
+
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBoxW(Math.max(320, el.clientWidth)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // 書稿改動：稍等後重新取三面影像（舊的結果若晚到就丟掉）
+  useEffect(() => {
+    let alive = true;
+    setState('busy');
+    const t = window.setTimeout(() => {
+      renderMockupFaces(book, 1100)
+        .then((f) => { if (alive) { setFaces(f); setError(null); } })
+        .catch((e: unknown) => { if (alive) { setState('error'); setError(e instanceof Error ? e.message : '成品樣張產生失敗'); } });
+    }, 450);
+    return () => { alive = false; window.clearTimeout(t); };
+  }, [book]);
+
+  const opt = mockupOptionsFor(book, mockup);
+  useEffect(() => {
+    const c = canvas.current;
+    if (!c || !faces) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cssW = Math.min(boxW, 1100);
+    const w = Math.round(cssW * dpr), h = Math.round((cssW / mockupAspect(opt.scene)) * dpr);
+    c.width = w;
+    c.height = h;
+    c.style.width = `${cssW}px`;
+    c.style.height = `${cssW / mockupAspect(opt.scene)}px`;
+    drawMockup(c.getContext('2d')!, w, h, faces, bookBox(book.spec), opt);
+    setState('ready');
+  }, [faces, opt.scene, opt.paper, opt.backdrop, opt.lightAngle, boxW, book.spec]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div className="mockup-view" ref={wrap} data-state={state}>
+      <div className="mockup-tools">
+        <div className="segmented" role="radiogroup" aria-label="成品樣張場景">
+          {MOCKUP_SCENES.map((s) => (
+            <button key={s.id} type="button" role="radio" aria-checked={mockup.scene === s.id} className="segment" onClick={() => setMockup({ scene: s.id })}>{s.label}</button>
+          ))}
+        </div>
+        <label className="mockup-field">
+          <span>紙張</span>
+          <select className="input input-sm select-sm" aria-label="成品樣張紙張" value={mockup.paper} onChange={(e) => setMockup({ paper: e.target.value as MockupOptions['paper'] })}>
+            {MOCKUP_PAPERS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+          </select>
+        </label>
+        <label className="mockup-field">
+          <span>背景</span>
+          <select className="input input-sm select-sm" aria-label="成品樣張背景" value={mockup.backdrop} onChange={(e) => setMockup({ backdrop: e.target.value as MockupOptions['backdrop'] })}>
+            {MOCKUP_BACKDROPS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="mockup-stage">
+        <canvas ref={canvas} className="mockup-canvas" role="img" aria-label="成品樣張：立體書本示意" hidden={!faces} />
+        {state === 'busy' && <p className="mockup-status" aria-live="polite">產生成品樣張中…</p>}
+        {state === 'error' && <p className="dialog-alert" role="alert">{error}</p>}
+      </div>
+      <p className="field-hint">成品樣張是螢幕示意：燙金、燙銀、UV 與凹凸沿用「工藝效果」的模擬，紙張質感與書頁由程式產生。實際顏色、金屬光澤與紙感，以印刷打樣為準。</p>
+    </div>
+  );
+}
