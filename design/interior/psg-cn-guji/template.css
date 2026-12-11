@@ -69,6 +69,5 @@
 .psg-v3.tpl-psg-cn-guji:not(.is-vertical) .ip-toc { font-size: min(1em, 12pt); }
 .psg-v3.tpl-psg-cn-guji:not(.is-vertical) .ip-toc-d { min-width: .5em; }
 /* 古籍刻本正文本身是大字（行距等於界行寬），直排套用章名子樣式時，標題字級以正文為準封頂，長章名不撐出版心 */
-.psg-v3.tpl-psg-cn-guji.ip-book.is-vertical .ip-page .ip-chead:is(.es-ch, .es-part, .es-fm) .ip-ctitle { font-size: min(1.15em, 30pt); line-height: 1.3; }
-.psg-v3.tpl-psg-cn-guji.ip-book.is-vertical .ip-page .ip-chead:is(.es-ch, .es-part, .es-fm) .ip-cnum { font-size: min(.95em, 22pt); }
-.psg-v3.tpl-psg-cn-guji.ip-book.is-vertical .ip-frame > .ip-toc.es-toc { font-size: 1em; line-height: inherit; }
+.psg-v3.tpl-psg-cn-guji.ip-book.is-vertical .ip-page .ip-chead.ip-chead[class*=" es-"] .ip-ctitle { font-size: min(1.15em, 30pt); line-height: 1.3; }
+.psg-v3.tpl-psg-cn-guji.ip-book.is-vertical .ip-page .ip-chead.ip-chead[class*=" es-"] .ip-cnum { font-size: min(.95em, 22pt); }
