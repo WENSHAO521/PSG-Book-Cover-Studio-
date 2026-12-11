@@ -24,6 +24,23 @@ for (const id of ['psg-cn-gb', 'psg-tw-wenku', 'psg-jp-bunko', 'psg-kr-essay', '
     await expect(book.locator('.ip-notes .ip-note').first()).toBeAttached();
     await expect(book.locator('.ip-tbl').first()).toBeAttached();
     await expect(book.locator('.ip-fig').first()).toBeAttached();
+    // Print legibility: retain the individual master palette, but avoid
+    // near-white running heads and low-contrast title text on tinted paper.
+    const refinedRunningHeads: Record<string, string> = {
+      'psg-kr-essay': 'rgb(100, 116, 139)',
+      'psg-se-nordic': 'rgb(82, 103, 92)',
+      'psg-cn-songya': 'rgb(75, 108, 72)',
+    };
+    if (refinedRunningHeads[id]) {
+      await expect(book.locator('.kind-body .ip-rh').first()).toHaveCSS('color', refinedRunningHeads[id]!);
+    }
+    if (id === 'psg-cn-songya') {
+      await expect(book.locator('.kind-title .ip-title:not(.ip-title-preliminary):not(.ip-title-half) .ip-t-main').first())
+        .toHaveCSS('color', 'rgb(53, 95, 78)');
+    }
+    if (id === 'psg-cn-gb') {
+      await expect(book.locator('.ip-box-l').first()).toHaveCSS('white-space', 'normal');
+    }
     await expect(book.locator('.is-overflow')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
