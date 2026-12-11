@@ -24,6 +24,20 @@ for (const id of ['psg-cn-gb', 'psg-tw-wenku', 'psg-jp-bunko', 'psg-kr-essay', '
     await expect(book.locator('.ip-notes .ip-note').first()).toBeAttached();
     await expect(book.locator('.ip-tbl').first()).toBeAttached();
     await expect(book.locator('.ip-fig').first()).toBeAttached();
+    // The actual full-title leaf must retain its master's font scale rather
+    // than silently falling back to the common 2.2em horizontal title.
+    const titleScale: Record<string, number> = {
+      'psg-cn-gb': 2.3, 'psg-tw-wenku': 2.5, 'psg-jp-bunko': 2.2,
+      'psg-kr-essay': 2.3, 'psg-uk-penguin': 2.1, 'psg-us-chicago': 2.5,
+      'psg-de-bauhaus': 2.6, 'psg-fr-gallimard': 2.2, 'psg-ch-swiss': 2.6,
+      'psg-se-nordic': 2.3, 'psg-cn-songya': 4.2,
+    };
+    if (!(await book.evaluate(el => el.classList.contains('is-vertical')))) {
+      const fullTitle = book.locator('.kind-title .ip-title:not(.ip-title-preliminary) .ip-t-main').first();
+      const scale = await fullTitle.evaluate(el => parseFloat(getComputedStyle(el).fontSize) /
+        parseFloat(getComputedStyle(el.parentElement!).fontSize));
+      expect(scale).toBeCloseTo(titleScale[id]!, 2);
+    }
     // Print legibility: retain the individual master palette, but avoid
     // near-white running heads and low-contrast title text on tinted paper.
     const refinedRunningHeads: Record<string, string> = {
@@ -35,7 +49,7 @@ for (const id of ['psg-cn-gb', 'psg-tw-wenku', 'psg-jp-bunko', 'psg-kr-essay', '
       await expect(book.locator('.kind-body .ip-rh').first()).toHaveCSS('color', refinedRunningHeads[id]!);
     }
     if (id === 'psg-cn-songya') {
-      await expect(book.locator('.kind-title .ip-title:not(.ip-title-preliminary):not(.ip-title-half) .ip-t-main').first())
+      await expect(book.locator('.kind-title .ip-title:not(.ip-title-preliminary) .ip-t-main').first())
         .toHaveCSS('color', 'rgb(53, 95, 78)');
     }
     if (id === 'psg-cn-gb') {
@@ -45,3 +59,32 @@ for (const id of ['psg-cn-gb', 'psg-tw-wenku', 'psg-jp-bunko', 'psg-kr-essay', '
     expect(errors).toEqual([]);
   });
 }
+
+test('宋韻圖文：叢書頁與分冊頁不套用正式扉頁構圖', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/design/interior/psg-cn-songya/?dir=h&cols=1');
+  await expect(page.locator('body[data-ready="1"]')).toBeAttached({ timeout: 90_000 });
+  const book = page.locator('.ds-book');
+  // Use the real publication stylesheet with the same semantic title markup.
+  const result = await book.evaluate(el => {
+    const host = document.createElement('div');
+    host.className = 'ip-page kind-title is-recto';
+    host.innerHTML = '<div class="ip-body ip-special"><div class="ip-title ip-title-preliminary ip-title-series"><h1 class="ip-t-main">叢書名</h1></div></div>';
+    el.append(host);
+    try {
+      const title = host.querySelector<HTMLElement>('.ip-title')!;
+      const main = title.querySelector<HTMLElement>('.ip-t-main')!;
+      const series = { display: getComputedStyle(title).display, writingMode: getComputedStyle(main).writingMode,
+        scale: parseFloat(getComputedStyle(main).fontSize) / parseFloat(getComputedStyle(title).fontSize) };
+      title.classList.replace('ip-title-series', 'ip-title-volume');
+      return { series, volume: { display: getComputedStyle(title).display, writingMode: getComputedStyle(main).writingMode,
+        scale: parseFloat(getComputedStyle(main).fontSize) / parseFloat(getComputedStyle(title).fontSize) } };
+    } finally { host.remove(); }
+  });
+  expect(result.series.display).toBe('flex');
+  expect(result.series.writingMode).toBe('horizontal-tb');
+  expect(result.series.scale).toBeCloseTo(1.4, 2);
+  expect(result.volume.display).toBe('flex');
+  expect(result.volume.writingMode).toBe('horizontal-tb');
+  expect(result.volume.scale).toBeCloseTo(2, 2);
+});
