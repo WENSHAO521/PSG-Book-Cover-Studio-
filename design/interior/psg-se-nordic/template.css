@@ -78,6 +78,6 @@
 .psg-v3.tpl-psg-se-nordic .ip-note .ip-nl { inline-size: auto; min-inline-size: 1.6em; margin-inline-end: .6em; padding-inline: .45em; border-radius: 99em; background: var(--mint); color: var(--salvia); font-family: var(--f-sans); font-weight: 700; text-align: center; }
 
 /* ── 書眉：淡、小、無線；頁碼綠色 ── */
-.psg-v3.tpl-psg-se-nordic .ip-rh { border: 0; font-family: var(--f-sans); font-size: 7pt; letter-spacing: .1em; color: #9aa7a0; }
+.psg-v3.tpl-psg-se-nordic .ip-rh { border: 0; font-family: var(--f-sans); font-size: 7pt; letter-spacing: .1em; color: #52675c; }
 .psg-v3.tpl-psg-se-nordic .ip-folio { font-family: var(--f-sans); font-size: 8pt; color: var(--salvia); }
 .psg-v3.tpl-psg-se-nordic .ip-page:is(.kind-body, .kind-opening) .ip-li .ip-mk { color: var(--salvia); }
