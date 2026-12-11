@@ -599,8 +599,9 @@ export const noteHTML = (label: string, runs: Run[], ctx: RenderCtx, sourceId?: 
 
 /** 處方框的藥物行：純文字、至少兩味、每味是「藥名＋劑量」（12g、10 克、3 錢、2 枚…）。其他行照一般段落排。 */
 const HERB = /^[\p{Script=Han}（）()]{1,8}\s*\d+(?:\.\d+)?\s*(?:g|G|克|錢|钱|兩|两|枚|片|個|个|ml|mL|毫升)$/u;
-export function herbItems(runs: readonly Pick<Run, 't' | 'fn' | 'ix' | 'math' | 'wari' | 'ruby' | 'br'>[]): string[] | null {
-  if (runs.some((r) => typeof r.t !== 'string' || r.fn || r.ix || r.math || r.wari || r.ruby || r.br)) return null;
+export function herbItems(runs: readonly Run[]): string[] | null {
+  // 只收不帶任何格式的純文字：粗體、斜體、顏色、字體、注釋、公式等一律照一般段落排，格式不丟
+  if (runs.some((r) => typeof r.t !== 'string' || Object.entries(r).some(([k, v]) => k !== 't' && v !== undefined && v !== false && v !== ''))) return null;
   const text = runs.map((r) => r.t).join('').trim();
   // 藥名和劑量之間可以有空格：先把「藥名 12g」黏起來，再以空白切開
   const items = text.replace(/([\p{Script=Han}）)])[ \t\u3000]+(?=\d)/gu, '$1').split(/[\s\u3000、，,；;]+/u).filter(Boolean);

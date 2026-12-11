@@ -52,6 +52,25 @@ describe('古籍版式參數', () => {
     }
   });
 
+  it('版框設得比開本能排的小時，框高與行數提高到排得出的大小，書內版框與面板、匯出一致', () => {
+    const trim = { width: 170, height: 240 };
+    for (const tweak of [{ height: 80 }, { rows: 4 }, { height: 80, rows: 4 }]) {
+      const p = sanitizeGuji({ ...DEFAULT_GUJI, ...tweak });
+      const patch = gujiLayoutPatch(p, trim);
+      const g = patch.guji;
+      const page = { ...trim, ...patch };
+      const geo = gujiPage(g, page, 'left');
+      // 書內實際的行數與框高，跟寫回版式（面板與整葉匯出用）的參數相同
+      expect(geo.rows, JSON.stringify(tweak)).toBe(g.rows);
+      const fit = gujiFit(g, trim);
+      expect(geo.inner.y1 - geo.inner.y0 + 2 * fit.scale * (g.frame + (g.border === 'four-double' ? 1 + g.rule : 0))).toBeCloseTo(g.height * fit.scale, 0);
+      for (const m of [patch.marginTop, patch.marginBottom, patch.marginInner, patch.marginOuter]) expect(m).toBeLessThanOrEqual(50.01);
+      expect(g.height >= p.height && g.rows >= p.rows).toBe(true);
+    }
+    // 原本就排得下的不動
+    expect(gujiLayoutPatch(DEFAULT_GUJI, trim).guji).toEqual(DEFAULT_GUJI);
+  });
+
   it('每頁的版框依實際版式畫：行數、欄線與版心在切口一側', () => {
     const p = GUJI_PRESETS[0]!.params;
     const page = { width: 170, height: 240, ...gujiLayoutPatch(p, { width: 170, height: 240 }) };
@@ -106,5 +125,8 @@ describe('處方框', () => {
     expect(herbItems([{ t: '水煎服，日一劑。' }])).toBeNull();
     expect(herbItems([{ t: '柴胡 12g' }])).toBeNull();
     expect(herbItems([{ t: '柴胡 12g 黃芩 10g', fn: '1' }])).toBeNull();
+    // 帶格式的行（粗體、顏色）不轉成藥物格，照一般段落排，格式不丟
+    expect(herbItems([{ t: '柴胡 12g', b: true }, { t: '　黃芩 10g' }])).toBeNull();
+    expect(herbItems([{ t: '柴胡 12g　黃芩 10g', i: false }])).toEqual(['柴胡12g', '黃芩10g']);
   });
 });

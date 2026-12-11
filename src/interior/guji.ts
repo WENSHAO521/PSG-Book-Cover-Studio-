@@ -194,8 +194,27 @@ export function gujiFit(p: GujiParams, trim: { width: number; height: number }):
   };
 }
 
-/** 套用到版式的欄位（邊距、字級、行距、直排） */
-export function gujiLayoutPatch(p: GujiParams, trim: { width: number; height: number }) {
+/**
+ * 版框太小時（相對開本），邊距會超過版式上限 50 mm，排版只能把多出來的空間給版心，
+ * 實際行數與框高就和設定不一樣。這裡把框高與半頁行數提高到這個開本排得出的最小值，
+ * 讓面板、書內版框和匯出的整葉 SVG／PDF 三者一致。版框太大的情況由 gujiFit 整體縮小處理。
+ */
+export function gujiHonor(p: GujiParams, trim: { width: number; height: number }): GujiParams {
+  const L = GUJI_LIMITS;
+  const sy = sideThickness(p, 'y') + PAD, sx = sideThickness(p, 'x');
+  // 天頭佔餘高六成、訂口佔餘寬 55%、切口另含版心：取最緊的一邊
+  const restHMax = (MARGIN_MAX - sy) / 0.6;
+  const restWMax = Math.min((MARGIN_MAX - sx) / 0.55, (MARGIN_MAX - sx - p.heart) / 0.45);
+  const minHeight = Math.ceil((trim.height - restHMax) * 10) / 10;
+  const minRows = Math.ceil((trim.width - restWMax - p.heart - 2 * sx) / p.pitch - 1e-9);
+  const height = Math.min(L.height[1], Math.max(p.height, minHeight));
+  const rows = Math.min(L.rows[1], Math.max(p.rows, minRows));
+  return height === p.height && rows === p.rows ? p : { ...p, height, rows };
+}
+
+/** 套用到版式的欄位（邊距、字級、行距、直排）；版框先依開本調到排得出的大小 */
+export function gujiLayoutPatch(raw: GujiParams, trim: { width: number; height: number }) {
+  const p = gujiHonor(raw, trim);
   const fit = gujiFit(p, trim);
   return {
     guji: p,
