@@ -75,12 +75,24 @@ async function worker() {
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
   for (let job; (job = jobs.shift()); ) {
     errors.length = 0;
+    const start = Date.now();
+    let stage = 'navigation';
+    let navigationMs;
+    let readyMs;
     try {
-      await page.goto(`${base}/design/interior/${job.id}/?${job.q}`);
+      // The sample runtime sets data-ready only after fonts, pagination and
+      // volume composition. Do not gate that stronger check on the global
+      // load event, which also waits for unrelated page resources.
+      const response = await page.goto(`${base}/design/interior/${job.id}/?${job.q}`, { waitUntil: 'commit', timeout: 30_000 });
+      if (!response?.ok()) throw new Error('Sample navigation HTTP status: ' + (response?.status() ?? 'no response'));
+      navigationMs = Date.now() - start;
+      stage = 'layout-ready';
       await page.waitForSelector('body[data-ready="1"] .ds-book .ds-leaf .ip-page', { timeout: 150_000, state: 'attached' });
-      out.push({ id: job.id, mode: job.mode, ...(await page.evaluate(audit)), errors: [...errors] });
+      readyMs = Date.now() - start;
+      stage = 'audit';
+      out.push({ id: job.id, mode: job.mode, ...(await page.evaluate(audit)), errors: [...errors], navigationMs, readyMs });
     } catch (e) {
-      out.push({ id: job.id, mode: job.mode, fail: String(e).slice(0, 200) });
+      out.push({ id: job.id, mode: job.mode, stage, navigationMs, readyMs, elapsedMs: Date.now() - start, errors: [...errors], fail: String(e).slice(0, 500) });
     }
     process.stdout.write('.');
   }
@@ -93,5 +105,5 @@ out.sort((a, b) => a.id.localeCompare(b.id) || a.mode.localeCompare(b.mode));
 writeFileSync('interior-qc.json', JSON.stringify(out, null, 1));
 const bad = out.filter((o) => o.fail || o.overflow || o.outside?.length || o.empty?.length || o.titleCollisions?.length || !o.pages || o.errors?.length);
 console.log(`\n${ids.length} 款 × ${modes.length} 種排法 = ${out.length} 次；有問題 ${bad.length} 次`);
-for (const o of bad) console.log(o.id, o.mode, JSON.stringify({ fail: o.fail, overflow: o.overflow, outside: o.outside, empty: o.empty, titleCollisions: o.titleCollisions, errors: o.errors }));
+for (const o of bad) console.log(o.id, o.mode, JSON.stringify({ fail: o.fail, stage: o.stage, navigationMs: o.navigationMs, readyMs: o.readyMs, elapsedMs: o.elapsedMs, overflow: o.overflow, outside: o.outside, empty: o.empty, titleCollisions: o.titleCollisions, errors: o.errors }));
 process.exit(bad.length ? 1 : 0);
