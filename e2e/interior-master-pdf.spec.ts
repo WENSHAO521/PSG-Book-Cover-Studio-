@@ -28,12 +28,24 @@ for (const master of masters) test('native interior PDF proof: '+master, async (
   const preview=page.locator('.ip-preview .ip-page');
   await expect(preview.first()).toBeVisible({timeout:120_000});
   await expect(page.locator('.ip-preview .ip-book').first()).toHaveClass(new RegExp('tpl-'+master+'(?:\\s|$)'));
+  // The first preview is provisional: the workbench writes the composed
+  // page count back to the volume, then regenerates the colophon. Do not
+  // compare that earlier result with the final print tree.
+  const exportButton=page.getByRole('button',{name:'輸出正文',exact:true});
+  await expect.poll(async()=>{
+    const ready=await preview.evaluateAll(nodes=>{
+      const rows=nodes.flatMap(el=>Array.from(el.querySelectorAll('.kind-colophon .cp-rows > div')));
+      const field=(label:RegExp)=>rows.find(row=>label.test(row.querySelector('dt')?.textContent?.trim()??''))?.querySelector('dd')?.textContent?.trim()??'';
+      return nodes.length>3&&field(/^(頁數|页数)$/)===String(nodes.length)&&!!field(/^(印張|印张)$/);
+    });
+    return ready&&await exportButton.isEnabled();
+  },{timeout:120_000,message:master+' settled colophon page count and print readiness'}).toBe(true);
   const sample=await preview.evaluateAll(nodes=>nodes.map(el=>{
     const rect=el.getBoundingClientRect();
     return {index:el.getAttribute('data-index'),text:el.querySelector('.ip-body')?.textContent??'',width:rect.width,height:rect.height};
   }).filter(x=>x.index!==null&&x.width>0&&x.height>0));
   expect(sample.length).toBeGreaterThan(0);
-  await page.getByRole('button',{name:'輸出正文',exact:true}).click();
+  await exportButton.click();
   const dialog=page.getByRole('dialog',{name:'輸出正文',exact:true});
   await expect(dialog.getByRole('button',{name:'列印為 PDF',exact:true})).toBeEnabled({timeout:120_000});
   await dialog.getByRole('button',{name:'列印為 PDF',exact:true}).click();
