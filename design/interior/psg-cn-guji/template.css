@@ -49,8 +49,10 @@
 
 /* ── 書名頁：內封，單框三欄，書名居中大字 ── */
 .psg-v3.tpl-psg-cn-guji .ip-title:not(.ip-title-half) { border: 1.4mm solid var(--gj-ink, var(--zhu)); outline: .3mm solid var(--gj-ink, var(--zhu)); outline-offset: -2.6mm; padding: 10mm 8mm; align-items: center; justify-content: center; text-align: center; }
-.psg-v3.tpl-psg-cn-guji .ip-title:not(.ip-title-half) .ip-t-main { font-family: var(--f-head); font-weight: 600; font-size: 3em; letter-spacing: .3em; color: var(--ink); }
-.psg-v3.tpl-psg-cn-guji .ip-title:not(.ip-title-half) :is(.ip-t-sub, .ip-t-authors, .ip-t-pub) { font-family: var(--f-head); color: var(--ink); letter-spacing: .2em; }
+.psg-v3.tpl-psg-cn-guji .ip-title:not(.ip-title-half) .ip-t-main { font-family: var(--f-head); font-weight: 600; font-size: clamp(20pt, 2.2em, 34pt); letter-spacing: .3em; color: var(--ink); }
+/* 正文字級跟著界行寬放大（墨板大字近 28 pt），書名頁的副題、作者、出版者另外封頂，免得撐出版心 */
+.psg-v3.tpl-psg-cn-guji .ip-title:not(.ip-title-half) :is(.ip-t-sub, .ip-t-authors, .ip-t-pub) { font-family: var(--f-head); font-size: min(1em, 13pt); color: var(--ink); letter-spacing: .2em; }
+.psg-v3.tpl-psg-cn-guji .ip-chead.kind-part .ip-ctitle { font-size: min(2.2em, 40pt); }
 .psg-v3.tpl-psg-cn-guji .ip-title-half .ip-t-main { font-family: var(--f-head); letter-spacing: .3em; color: var(--ink); }
 
 /* ── 目錄、序、跋：同字級，不加飾線 ── */

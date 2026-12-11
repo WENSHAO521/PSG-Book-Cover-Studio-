@@ -21,7 +21,8 @@ for (const id of ['psg-cn-gb', 'psg-tw-wenku', 'psg-jp-bunko', 'psg-kr-essay', '
     for (const t of ['序', '問題與方法', '版面作為論證的結構', '注釋、圖表與證據的距離', '參考文獻', '後記']) {
       await expect(book.locator('.ip-ctitle', { hasText: t }).first()).toBeAttached();
     }
-    await expect(book.locator('.ip-notes .ip-note').first()).toBeAttached();
+    // 古籍刻本用章末注（卷末校記），其他模板用頁下注
+    await expect(book.locator('.ip-notes .ip-note, p[data-note-source]').first()).toBeAttached();
     await expect(book.locator('.ip-tbl').first()).toBeAttached();
     await expect(book.locator('.ip-fig').first()).toBeAttached();
     await expect(book.locator('.is-overflow')).toHaveCount(0);

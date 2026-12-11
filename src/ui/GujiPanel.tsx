@@ -45,7 +45,7 @@ export function GujiPanel({ layout, size, onChange }: {
         ))}
       </div>
       <div className="guji-preview" aria-label="整葉版框預覽" role="img"
-        style={{ backgroundImage: preview, backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: 'center', aspectRatio: '2 / 1.25', margin: '8px 0' }} />
+        style={{ backgroundImage: preview }} />
       <p className="field-hint">
         半葉 {g.rows} 行，每行約 {fit.perColumn} 字；字級 {fit.fontSize} pt。
         {fit.scale < 1 ? `版框比開本大，已等比縮為 ${Math.round(fit.scale * 100)}%。` : '版框照原尺寸排入開本。'}
@@ -68,7 +68,7 @@ export function GujiPanel({ layout, size, onChange }: {
           <div className="segmented segmented-wrap" role="radiogroup" aria-label="版框顏色">
             {(Object.entries(GUJI_COLORS) as [GujiParams['color'], { name: string; hex: string }][]).map(([id, c]) => (
               <button key={id} type="button" role="radio" aria-checked={g.color === id} className="segment" onClick={() => apply({ color: id })}>
-                <span aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: c.hex, marginInlineEnd: 6 }} />{c.name}
+                <span aria-hidden="true" className="guji-swatch" style={{ background: c.hex }} />{c.name}
               </button>
             ))}
           </div>
