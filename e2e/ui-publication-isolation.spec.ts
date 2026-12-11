@@ -1,0 +1,79 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { newBook } from './helpers';
+
+/**
+ * 介面樣式與出版物樣式隔離：同一本範例書，在修改前（基準分支）與修改後各打開一次，
+ * 把封面展開圖、正文書頁與版權頁每個元素的計算樣式逐項取出比對。介面怎麼改，這些都必須一字不差。
+ * 只在 PR 事件有基準伺服器時比對；沒有基準時只確認取得到樣式。
+ */
+
+type Snapshot = Record<string, string[]>;
+
+async function paperStyles(page: Page, selector: string, limit: number): Promise<string[]> {
+  return page.locator(selector).evaluateAll((roots, limit) => {
+    const out: string[] = [];
+    const norm = (v: string) => v.replace(/url\("?blob:[^)"]*"?\)/g, 'url(blob)').replace(/url\("?data:[^)"]{80,}"?\)/g, 'url(data)');
+    for (const root of roots.slice(0, limit)) {
+      // 根元素本身的縮放與位置屬於預覽外框（隨面板寬度變），只比它的子孫。
+      const walk = (el: Element, path: string) => {
+        if (el !== root) {
+          const s = getComputedStyle(el);
+          const props: string[] = [];
+          for (let i = 0; i < s.length; i++) { const p = s[i]!; props.push(`${p}:${norm(s.getPropertyValue(p))}`); }
+          out.push(`${path} ${el.tagName} ${props.join(';')}`);
+        }
+        [...el.children].forEach((c, i) => walk(c, `${path}/${i}`));
+      };
+      walk(root, String(out.length));
+    }
+    return out;
+  }, limit);
+}
+
+async function capture(browser: Browser, baseURL: string | undefined, theme: 'light' | 'dark'): Promise<Snapshot> {
+  const ctx = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  try {
+    const id = await newBook(page, true);
+    const snap: Snapshot = {};
+    await page.goto(`/#/p/${id}/cover/cover`);
+    await expect(page.locator('.canvas .psg-sheet').first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    snap.cover = await paperStyles(page, '.canvas .psg-sheet', 1);
+    await page.goto(`/#/p/${id}/layout/design`);
+    await expect(page.locator('.pv-page:not(.is-void) > div:not(.pv-placeholder)').first()).toBeVisible({ timeout: 90_000 });
+    snap.interior = await paperStyles(page, '.pv-page:not(.is-void) > div:not(.pv-placeholder)', 4);
+    await page.goto(`/#/p/${id}/info/colophon`);
+    await expect(page.locator('.cp-page').first()).toBeVisible();
+    snap.colophon = await paperStyles(page, '.cp-page', 1);
+    return snap;
+  } finally {
+    await ctx.close();
+  }
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`介面主題與樣式不影響出版物樣式：${theme}`, async ({ browser }) => {
+    test.setTimeout(300_000);
+    const after = await capture(browser, undefined, theme);
+    for (const [k, v] of Object.entries(after)) expect(v.length, `${k} 取得元素樣式`).toBeGreaterThan(0);
+    const baseline = process.env.PSG_COLOPHON_BASELINE;
+    test.skip(!baseline, '只在 PR 的基準伺服器可用時比對修改前後');
+    const before = await capture(browser, baseline, theme);
+    for (const k of Object.keys(after)) {
+      const a = after[k]!, b = before[k]!;
+      const diffs: string[] = [];
+      for (let i = 0; i < Math.max(a.length, b.length) && diffs.length < 12; i++) {
+        if (a[i] === b[i]) continue;
+        const pa = new Map((a[i] ?? '').split(';').map((x) => [x.split(':')[0], x]));
+        const pb = new Map((b[i] ?? '').split(';').map((x) => [x.split(':')[0], x]));
+        const changed = [...pa.keys()].filter((p) => pa.get(p) !== pb.get(p)).slice(0, 6).map((p) => `${pb.get(p)} → ${pa.get(p)}`);
+        diffs.push(`${(a[i] ?? b[i] ?? '').split(' ').slice(0, 2).join(' ')}: ${changed.join(' | ')}`);
+      }
+      console.log(`[ui-isolation] ${theme} ${k} elements=${a.length}/${b.length} diffs=${diffs.length}`);
+      for (const d of diffs) console.log(`[ui-isolation]   ${d}`);
+      expect.soft(a.length, `${k} 元素數`).toBe(b.length);
+      expect.soft(diffs, `${k} 計算樣式`).toEqual([]);
+    }
+  });
+}
