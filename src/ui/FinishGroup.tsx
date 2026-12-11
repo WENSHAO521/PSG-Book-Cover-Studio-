@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { FinishProcess, FinishTarget, Project } from '../core/types';
 import {
-  comboIssues, elKeyOf, elTarget, excludes, FINISH_PROCESSES, finishesOf, finishTargets, isElTarget, isLegacyTarget, processLabel, supportsElements, targetSelector,
+  comboIssues, elKeyOf, elTarget, excludes, expandLegacyFinishes, FINISH_PROCESSES, finishesOf, finishTargets, isElTarget, isLegacyTarget, processLabel, supportsElements, targetSelector,
 } from '../template/finishes';
 import { draftSettings, finishSettingsOf, GOLD_PRESETS, SILVER_PRESETS, SPOT_NAME } from '../finish/model';
 import type { FinishSettings } from '../finish/model';
@@ -55,25 +55,29 @@ export function FinishGroup({ project }: { project: Project }) {
     d.style.finishSettings = cur;
   });
 
-  /** 舊版分類轉成逐元素鍵（第一次逐元素修改時自動進行；設定的效果不變）。 */
-  const expandLegacy = (cur: Partial<Record<FinishTarget, FinishProcess[]>>) => {
-    for (const t of Object.keys(cur) as FinishTarget[]) {
-      if (!isLegacyTarget(t)) continue;
+  /** 舊版分類轉成逐元素鍵（第一次逐元素修改時自動進行；設定的效果不變，整層的「無色凹凸」也一併帶到各元素）。 */
+  const expandLegacy = (finishes: Partial<Record<FinishTarget, FinishProcess[]>>, blind: readonly string[] | undefined) =>
+    expandLegacyFinishes(finishes, blind, (t) => {
       const sel = targetSelector(style.template, t);
-      const list = cur[t] ?? [];
-      delete cur[t];
-      if (!sel) continue;
-      for (const k of keysMatching(sel)) {
-        const kt = elTarget(k);
-        const merged = [...new Set([...(cur[kt] ?? []), ...list])];
-        cur[kt] = merged.includes('emboss') && merged.includes('deboss') ? merged.filter((p) => p !== 'deboss') : merged;
-      }
+      return sel ? keysMatching(sel) : [];
+    });
+
+  /** 在同一個修改（同一步復原）裡，把舊版分類連同無色設定展開。 */
+  const expandInDraft = (d: Project) => {
+    const before = d.style.finishSettings?.blind ?? [];
+    const res = expandLegacy({ ...(d.style.finishes ?? {}) }, before);
+    d.style.finishes = res.finishes;
+    if (res.blind.join() !== before.join()) {
+      const s: FinishSettings = draftSettings(d.style.finishSettings);
+      if (res.blind.length) s.blind = res.blind;
+      else delete s.blind;
+      d.style.finishSettings = s;
     }
   };
 
   const toggle = (t: FinishTarget, p: FinishProcess) => edit(`style.finishes.${t}`, (d) => {
+    if (engine && isElTarget(t)) expandInDraft(d);
     const cur = { ...(d.style.finishes ?? {}) };
-    if (engine && isElTarget(t)) expandLegacy(cur);
     const list = cur[t] ?? [];
     const next = list.includes(p) ? list.filter((x) => x !== p) : [...list.filter((x) => x !== excludes(list, p)), p];
     if (next.length) cur[t] = next;
@@ -81,12 +85,15 @@ export function FinishGroup({ project }: { project: Project }) {
     d.style.finishes = cur;
   });
 
-  const toggleBlind = (t: FinishTarget) => setSettings('blind', (s) => {
+  const toggleBlind = (t: FinishTarget) => edit('style.finishSettings.blind', (d) => {
+    if (engine && isElTarget(t)) expandInDraft(d);
+    const s: FinishSettings = draftSettings(d.style.finishSettings);
     const b = new Set(s.blind ?? []);
     if (b.has(t)) b.delete(t);
     else b.add(t);
     if (b.size) s.blind = [...b];
     else delete s.blind;
+    d.style.finishSettings = s;
   });
 
   const clearAll = () => edit('style.finishes', (d) => { d.style.finishes = {}; });
@@ -117,7 +124,8 @@ export function FinishGroup({ project }: { project: Project }) {
   const legacyTargets = engine ? [] : finishTargets(style.template);
   const labelOf = (t: FinishTarget) => (isElTarget(t) ? finishLabel(t.slice(3)) : FINISH_TARGETS_LABEL(style.template, t));
   // 舊版分類設定在畫面上以逐元素顯示（與修改時展開的結果相同），勾選框才不會和實際加工相反
-  const shown: typeof f = engine && legacyKeys.length ? (() => { const c = { ...f }; expandLegacy(c); return c; })() : f;
+  const view = engine && legacyKeys.length ? expandLegacy(f, st.blind) : { finishes: f, blind: st.blind ?? [] };
+  const shown = view.finishes;
   const row = (t: FinishTarget, label: string, hidden?: boolean) => {
     const list = shown[t] ?? [];
     const relief = list.includes('emboss') || list.includes('deboss');
@@ -132,7 +140,7 @@ export function FinishGroup({ project }: { project: Project }) {
           </td>
         ))}
         <td>
-          <input type="checkbox" aria-label={`${label}無色凹凸`} title="無色擊凸／壓凹：不印墨，只有凹凸" checked={!!st.blind?.includes(t)} disabled={!relief || inked} onChange={() => toggleBlind(t)} />
+          <input type="checkbox" aria-label={`${label}無色凹凸`} title="無色擊凸／壓凹：不印墨，只有凹凸" checked={view.blind.includes(t)} disabled={!relief || inked} onChange={() => toggleBlind(t)} />
         </td>
       </tr>
     );

@@ -203,3 +203,33 @@ export function comboIssues(style: Style): FinishIssue[] {
   }
   return out;
 }
+
+/**
+ * 舊版整層分類轉成逐元素鍵（第一次逐元素修改時進行，設定的效果不變）。
+ * 加工方式合併到各元素；整層設了「無色凹凸」時，原本沒有自己設定的元素也一併設為無色，
+ * 已有自己設定的元素保留原本的無色與否。
+ * `keysFor` 回傳該分類在封面上對應的元素鍵；回傳空陣列時，該分類直接移除。
+ */
+export function expandLegacyFinishes(
+  finishes: Partial<Record<FinishTarget, FinishProcess[]>>,
+  blind: readonly string[] | undefined,
+  keysFor: (t: LegacyFinishTarget) => string[],
+): { finishes: Partial<Record<FinishTarget, FinishProcess[]>>; blind: string[] } {
+  const cur = { ...finishes };
+  const b = new Set(blind ?? []);
+  for (const t of Object.keys(cur) as FinishTarget[]) {
+    if (!isLegacyTarget(t)) continue;
+    const list = cur[t] ?? [];
+    const wasBlind = b.has(t);
+    delete cur[t];
+    b.delete(t);
+    for (const k of keysFor(t)) {
+      const kt = elTarget(k);
+      const own = cur[kt];
+      const merged = [...new Set([...(own ?? []), ...list])];
+      cur[kt] = merged.includes('emboss') && merged.includes('deboss') ? merged.filter((p) => p !== 'deboss') : merged;
+      if (wasBlind && !own?.length) b.add(kt);
+    }
+  }
+  return { finishes: cur, blind: [...b] };
+}
