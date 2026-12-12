@@ -44,7 +44,9 @@ test('右翻：開本頁切換後，展開面與成品樣張都換到書脊在�
   await expect.poll(() => order(page)).toEqual(['front', 'spine', 'back']);
   await shot(info, '右翻展開面（無勒口）', page.locator('#canvas-jacket').first());
 
-  // 重新整理後仍是右翻
+  // 重新整理後仍是右翻（先等自動儲存寫完）
+  await page.waitForTimeout(800);
+  await expect(page.locator('.save-state').first()).toHaveText('已儲存', { timeout: 15_000 });
   await page.reload();
   await expect(page.getByRole('radiogroup', { name: '翻頁方向' }).getByRole('radio', { name: '右翻' })).toHaveAttribute('aria-checked', 'true');
   await expect.poll(() => order(page)).toEqual(['front', 'spine', 'back']);
