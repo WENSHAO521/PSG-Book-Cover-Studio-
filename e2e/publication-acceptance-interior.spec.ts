@@ -74,7 +74,11 @@ function measure(pages: Locator): Promise<PageData[]> {
         const cs = getComputedStyle(f);
         if (cs.overflow === 'visible' && cs.overflowX === 'visible' && cs.overflowY === 'visible' && !f.clientHeight) return false;
         return f.scrollHeight > f.clientHeight + 1 || f.scrollWidth > f.clientWidth + 1;
-      }).map((f) => (f.textContent ?? '').trim().slice(0, 16));
+      }).map((f) => {
+        const cs = getComputedStyle(f);
+        // 記下溢出多少、會不會被裁掉，判斷是量測誤差還是真的少一行
+        return `${(f.textContent ?? '').trim().slice(0, 16)}（高 +${f.scrollHeight - f.clientHeight}px 寬 +${f.scrollWidth - f.clientWidth}px，行高 ${cs.lineHeight}，overflow ${cs.overflowX}/${cs.overflowY}）`;
+      });
       const outside: string[] = [];
       const leaves = [...page.querySelectorAll(SEL)].filter((el) => !el.querySelector(SEL) && (el.textContent ?? '').trim() && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
       const tol = Math.max(1, R.width * 0.004);

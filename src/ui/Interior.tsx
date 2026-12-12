@@ -2552,6 +2552,20 @@ function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscript
     return () => ro.disconnect();
   }, [pw, spread]);
   const z = zoom === 'fit' ? fit : zoom;
+  // 縮放只改變看的大小：書頁先照實際尺寸排好，再用 transform 等比例縮放。
+  // CSS zoom 會讓瀏覽器用縮放後的字寬重新排行，部分段落的斷行和列印不同，排滿的頁還會多出一行溢出版心。
+  const bookEl = useRef<HTMLDivElement>(null);
+  const [bookBox, setBookBox] = useState<{ width: number; height: number } | null>(null);
+  const hasBook = !(empty && !r?.pages.length);
+  useLayoutEffect(() => {
+    const el = bookEl.current;
+    if (!el) { setBookBox(null); return; }
+    const measure = () => setBookBox((b) => (b && b.width === el.offsetWidth && b.height === el.offsetHeight ? b : { width: el.offsetWidth, height: el.offsetHeight }));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hasBook]);
   const pageCount = r?.pages.length ?? 0;
   const lazy = pageCount > LAZY_PREVIEW_LIMIT && typeof IntersectionObserver !== 'undefined';
   const groups = useMemo(() => {
@@ -2713,8 +2727,9 @@ function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscript
         {empty && !r?.pages.length ? (
           null
         ) : (
-          <div className={bookClass(layout)} lang={bookLang(layout)} style={bookVars(layout, ts.size) as CSSProperties}>
-            <div className={`pv-stage${guides ? ' show-guides' : ''}${spread ? ' is-spread' : ''}${isRightBound(layout) ? ' is-rtl' : ''}${lazy ? ' is-windowed' : ''}${overlayEditing ? ' ov-edit' : ''}`} style={{ zoom: z } as CSSProperties}
+          <div className="pv-zoomer" style={bookBox ? { width: bookBox.width * z, height: bookBox.height * z } : undefined}>
+          <div ref={bookEl} className={bookClass(layout)} lang={bookLang(layout)} style={{ ...(bookVars(layout, ts.size) as CSSProperties), transform: `scale(${z})` }}>
+            <div className={`pv-stage${guides ? ' show-guides' : ''}${spread ? ' is-spread' : ''}${isRightBound(layout) ? ' is-rtl' : ''}${lazy ? ' is-windowed' : ''}${overlayEditing ? ' ov-edit' : ''}`}
               onPointerDown={overlayEditing ? (e) => {
                 startOverlayDrag(e, (d) => editInterior(`overlays.${d.id}`, (it) => {
                   const o = it.overlays?.find((x) => x.id === d.id);
@@ -2737,6 +2752,7 @@ function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscript
                 <PreviewGroup key={gi} group={g} groupIndex={gi} pages={r!.pages} show={!lazy || visible.has(gi)} selected={selected} width={pw} height={ph} />
               ))}
             </div>
+          </div>
           </div>
         )}
       </div>

@@ -71,7 +71,28 @@ async function runOne(page: Page, template: string, side: 'left' | 'right', spin
     if (!p) throw Error('Missing fixture');
     const book = bookOf(p, 0, 'jacket'), g = geometry(book.spec, 'print');
     // 與 CmykExport 相同的步驟：點陣化 → ICC 轉換 → 中性色只用黑版 → 總墨量 → PDF
-    const canvas = await renderToCanvas(Sheet({ book, mode: 'print' }), { pixelRatio: dpi / 96, physicalSizeMm: g.page, background: book.style.palette.paper, select: (h) => h.querySelector('.psg-sheet') });
+    // 診斷書脊作者：記下點陣化前的版面與序列化（SVG foreignObject）後的同一批節點，找出兩邊哪個樣式不同
+    const PROPS = ['writing-mode', 'text-orientation', 'text-combine-upright', 'unicode-bidi', 'direction', 'letter-spacing', 'font-size', 'font-family', 'white-space', 'text-wrap', 'line-height', 'width', 'height', 'transform', 'font-feature-settings', 'text-align', 'text-align-last', 'text-justify', 'word-spacing', 'display'];
+    const describe = (box: Element | null) => box ? [box, ...box.querySelectorAll('*')].map((el) => {
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return { tag: el.tagName.toLowerCase(), cls: el.getAttribute('class') ?? '', text: (el.textContent ?? '').trim().slice(0, 12), rects: el.getClientRects().length, w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10, css: Object.fromEntries(PROPS.map((k) => [k, cs.getPropertyValue(k)])) };
+    }) : [];
+    const diag: { before: ReturnType<typeof describe>; after: ReturnType<typeof describe> } = { before: [], after: [] };
+    const canvas = await renderToCanvas(Sheet({ book, mode: 'print' }), {
+      pixelRatio: dpi / 96, physicalSizeMm: g.page, background: book.style.palette.paper, select: (h) => h.querySelector('.psg-sheet'),
+      inspectLayout: (node) => { diag.before = describe(node.querySelector('.cm-s-author')); },
+      inspectSerializedLayout: async (uri) => {
+        const xml = new DOMParser().parseFromString(decodeURIComponent(uri.slice(uri.indexOf(',') + 1)), 'image/svg+xml');
+        const root = xml.getElementsByTagNameNS('http://www.w3.org/2000/svg', 'foreignObject')[0]?.firstElementChild;
+        if (!root) return;
+        const host = document.createElement('div');
+        host.style.cssText = 'position:fixed;left:-200000px;top:0;';
+        host.appendChild(document.importNode(root, true));
+        document.body.appendChild(host);
+        try { diag.after = describe(host.querySelector('.cm-s-author')); } finally { host.remove(); }
+      },
+    });
     const { width, height } = canvas;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) throw Error('Missing raster context');
@@ -86,9 +107,19 @@ async function runOne(page: Page, template: string, side: 'left' | 'right', spin
     const pdf = await buildRasterPdf({ pages: [{ widthMm: g.page.width, heightMm: g.page.height, trim: { x: g.bleed, y: g.bleed, width: g.trim.width, height: g.trim.height }, bleed: { x: 0, y: 0, width: g.page.width, height: g.page.height }, image: { width, height, components: 4, deflated: await deflate(cmyk) } }], profile, title: 'Publication acceptance', author: 'PSG' });
     let binary = '';
     for (let i = 0; i < pdf.length; i += 16384) binary += String.fromCharCode(...pdf.subarray(i, i + 16384));
-    return { cmykPdf: btoa(binary), geometry: g.page, panels: g.panels, offset: g.offset, width, height, dpi, ink: { max: ink.max, over: ink.over } };
+    return { cmykPdf: btoa(binary), geometry: g.page, panels: g.panels, offset: g.offset, width, height, dpi, ink: { max: ink.max, over: ink.over }, diag };
   }, DPI);
-  return { native, cmyk: Buffer.from(output.cmykPdf, 'base64'), meta: { ...output, cmykPdf: undefined } };
+  // 書脊作者在點陣化前後不同的節點與樣式，印進記錄（只列有差異的）
+  const { before, after } = output.diag;
+  const changed = before.flatMap((b, i) => {
+    const a = after[i];
+    if (!a) return [`#${i} ${b.tag}.${b.cls} 「${b.text}」序列化後不見了`];
+    const css = Object.keys(b.css).filter((k) => b.css[k] !== a.css[k]).map((k) => `${k}: ${b.css[k]} → ${a.css[k]}`);
+    const box = b.rects !== a.rects || Math.abs(b.w - a.w) > 0.5 || Math.abs(b.h - a.h) > 0.5 ? [`框 ${b.rects}×${b.w}×${b.h} → ${a.rects}×${a.w}×${a.h}`] : [];
+    return css.length || box.length ? [`#${i} ${b.tag}.${b.cls} 「${b.text}」 ${[...box, ...css].join('；')}`] : [];
+  });
+  if (template === 'classic' || changed.length) console.log(`[cmyk-diag] ${template}-${side} ${before.length}/${after.length} 節點${changed.length ? '\n  ' + changed.slice(0, 20).join('\n  ') : ' 無差異'}`);
+  return { native, cmyk: Buffer.from(output.cmykPdf, 'base64'), meta: { ...output, cmykPdf: undefined, diag: undefined, spineAuthorDiff: changed.slice(0, 20) } };
 }
 
 for (let shard = 0; shard < SHARDS; shard++) {

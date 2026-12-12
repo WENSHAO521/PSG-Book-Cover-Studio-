@@ -27,6 +27,8 @@ from PIL import Image
 
 MAX_SHIFT_MM = 0.25
 SEARCH_MM = 1.5
+MISMATCH_TOL_MM = 0.25  # 反鋸齒與點陣化的容許範圍
+MAX_MISMATCH = 0.03
 TEXT_MIN = 0.95
 CHROMA = 8  # 0–255；中性灰的 Poppler 點陣 R=G=B，留一點餘裕給反鋸齒
 
@@ -79,6 +81,25 @@ def best_shift(m: np.ndarray, n: np.ndarray, radius: int):
     return at
 
 
+def dilate(m: np.ndarray, r: int) -> np.ndarray:
+    out = m.copy()
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1):
+            if dy or dx:
+                out |= shifted(m, dy, dx)
+    return out
+
+
+def mismatch(m: np.ndarray, n: np.ndarray, r: int) -> float:
+    """一邊有墨、另一邊在 r 像素內都沒有墨的比例（取兩個方向較大者）。字被擠壞、漏字、多字都會拉高。"""
+    out = 0.0
+    for a, b in ((m, n), (n, m)):
+        total = int(np.count_nonzero(a))
+        if total:
+            out = max(out, float(np.count_nonzero(a & ~dilate(b, r)) / total))
+    return out
+
+
 def ink_runs(m: np.ndarray, axis: int) -> int:
     rows = m.any(axis=axis)
     return int(np.count_nonzero(rows[1:] & ~rows[:-1]) + (1 if rows.size and rows[0] else 0))
@@ -114,18 +135,22 @@ def cover(root: Path, tmp: Path):
             mm = float(np.hypot(dx, dy) / scale)
             info = {"shiftMm": round(mm, 3), "dx": dx, "dy": dy, "iouZero": None if zero is None else round(zero, 4),
                     "iouBest": None if best is None else round(best, 4),
-                    "linesNative": ink_runs(m, 1), "linesCmyk": ink_runs(n, 1)}
+                    "linesNative": ink_runs(m, 1), "linesCmyk": ink_runs(n, 1),
+                    "mismatch": round(mismatch(m, shifted(n, dy, dx), max(1, round(MISMATCH_TOL_MM * scale))), 4)}
             row["panels"][panel["key"]] = info
+            if info["mismatch"] > MAX_MISMATCH:
+                failures.append(f"{d.name} {panel['key']}：原生與 CMYK 的墨跡有 {info['mismatch']:.1%} 對不上（字形或圖形不同）")
             # 位移超過 0.25 mm，且對齊後重疊明顯變好（不是均勻色塊），才算版面位置不一致
             if mm > MAX_SHIFT_MM and best is not None and zero is not None and best - zero > 0.02:
                 failures.append(f"{d.name} {panel['key']}：原生與 CMYK 相差 {mm:.2f} mm（重疊 {zero:.2f}→{best:.2f}）")
         row["maxShiftMm"] = max((p["shiftMm"] for p in row["panels"].values()), default=0)
+        row["maxMismatch"] = max((p["mismatch"] for p in row["panels"].values()), default=0)
         row["minIoU"] = min((p["iouBest"] for p in row["panels"].values() if p["iouBest"] is not None), default=None)
         if meta["ink"]["over"]:
             failures.append(f"{d.name}：總墨量超過 300% 的比例 {meta['ink']['over']}")
         results.append(row)
         low = row["minIoU"] is not None and row["minIoU"] < 0.5
-        if meta["side"] == "right" or low or row["maxShiftMm"] > MAX_SHIFT_MM:
+        if meta["side"] == "right" or low or row["maxShiftMm"] > MAX_SHIFT_MM or row["maxMismatch"] > MAX_MISMATCH:
             h = 520
             pair = [Image.fromarray(images[k]).resize((round(expected[0] * h / expected[1]), h)) for k in ("native", "cmyk")]
             sheet = Image.new("L", (pair[0].width, h * 2 + 8), 255)
@@ -134,7 +159,8 @@ def cover(root: Path, tmp: Path):
             shot(f"cover-{d.name}", sheet, 1100)
         (d / "native.pdf").unlink()
         (d / "cmyk.pdf").unlink()
-        print(f"cover {d.name}: max shift {row['maxShiftMm']} mm, min IoU {row['minIoU']}", flush=True)
+        panels = ", ".join(f"{k} {v['mismatch']:.3f}" for k, v in row["panels"].items())
+        print(f"cover {d.name}: max shift {row['maxShiftMm']} mm, min IoU {row['minIoU']}, mismatch {panels}", flush=True)
     return results, failures
 
 
@@ -176,6 +202,13 @@ def interior(root: Path, tmp: Path):
         row["pdfText"] = {"min": round(min(sims), 4) if sims else None, "below": bad[:10], "belowCount": len(bad)}
         if bad:
             failures.append(f"{master}：{len(bad)} 頁 PDF 文字和列印版面不符（如第 {bad[:5]} 頁，最低 {min(sims):.2f}）")
+            # 診斷：取第一個不符的頁，印出兩邊的開頭；大量不符時再看字型有沒有 ToUnicode
+            i = bad[0] - 1
+            print(f"pdf-text {master} p{bad[0]} layout: {rep['print'][i]['innerText'][:80]!r}", flush=True)
+            print(f"pdf-text {master} p{bad[0]} pdf:    {(pdf_pages[i] if i < len(pdf_pages) else '')[:80]!r}", flush=True)
+            if len(bad) * 2 > len(sims):
+                fonts = subprocess.run(["pdffonts", "-l", "12", str(d / "colour.pdf")], capture_output=True, timeout=120).stdout.decode()
+                print(f"pdf-fonts {master}:\n" + "\n".join(fonts.splitlines()[:16]), flush=True)
         # 色彩
         colour = chroma_pages(render(d / "colour.pdf", 24, tmp / f"{master}-colour"))
         mono = chroma_pages(render(d / "mono.pdf", 24, tmp / f"{master}-mono"))
@@ -239,8 +272,8 @@ def main():
     (root / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1) + "\n")
     lines = ["## 出版驗收", "", f"封面 {len(covers)} 組、正文母版 {len(interiors)} 款；不合格 {len(failures)} 項。", ""]
     if covers:
-        lines += ["| 封面 | 翻頁 | 最大位移 mm | 最低重疊 | 最大總墨量 |", "| --- | --- | ---: | ---: | ---: |"]
-        lines += [f"| {r['template']} | {r['side']} | {r['maxShiftMm']} | {r['minIoU']} | {r['ink']['max']} |" for r in covers]
+        lines += ["| 封面 | 翻頁 | 最大位移 mm | 最低重疊 | 墨跡對不上 | 最大總墨量 |", "| --- | --- | ---: | ---: | ---: | ---: |"]
+        lines += [f"| {r['template']} | {r['side']} | {r['maxShiftMm']} | {r['minIoU']} | {r['maxMismatch']:.1%} | {r['ink']['max']} |" for r in covers]
     if interiors:
         lines += ["", "| 正文母版 | 頁數 | 預覽≠列印 | PDF 文字最低 | 原色彩色頁 | 黑白漏色頁 | 正文黑字 RGB → CMYK |", "| --- | ---: | ---: | ---: | ---: | ---: | --- |"]
         for r in interiors:
