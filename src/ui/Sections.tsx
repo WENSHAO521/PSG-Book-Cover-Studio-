@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { autoSpineValue, flaps, geometry, PAPERS, SPINE_RANGE, suggestedSpine } from '../core/geometry';
+import { autoSpineValue, flaps, geometry, SPINE_RANGE, suggestedSpine } from '../core/geometry';
+import { PAPER_GROUPS, paperById, paperDetail, paperOf } from '../core/papers';
 import { remapChapterVolumes } from '../core/interior';
 import { applySeries, seriesSeed } from '../core/series';
 import { deleteSeries, listSeries, saveSeries, type SeriesPreset } from '../core/storage';
@@ -397,7 +398,17 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
       if (auto !== null) x.spec.spine = auto;
     }
   });
-  const paper = PAPERS.find((pp) => pp.thickness === spec.paperThickness);
+  const paper = paperOf(spec);
+  // 選紙：同時記下紙種與紙厚，自動書脊時跟著重算
+  const pickPaper = (pid: string) => {
+    const pp = paperById(pid);
+    if (!pp) return;
+    editVol('spec.paper', (x) => {
+      x.spec.paper = pp.id;
+      x.spec.paperThickness = pp.thickness;
+      if (x.spec.autoSpine) { const auto = autoSpineValue(x.spec); if (auto !== null) x.spec.spine = auto; }
+    });
+  };
   const g = geometry(book.spec, 'print');
   const suggested = suggestedSpine(spec);
   const suggestedOk = suggested !== null && suggested >= SPINE_RANGE.min && suggested <= SPINE_RANGE.max;
@@ -473,16 +484,26 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
             hint={spec.pagesManual ? '手動填寫，不跟正文排版同步' : '排版後自動寫入'} />
           <NumberInput name="bindingAllowance" label="裝訂預留" value={spec.bindingAllowance} min={0} max={20} step={0.5} onChange={(v) => setSpec('bindingAllowance', v)} hint="膠裝一般 1 mm" />
         </div>
-        <Field name="paper" label="內文紙張">
+        <Field name="paper" label="內文紙張" hint={paper ? paperDetail(paper) : '自訂紙厚：填入紙廠或印廠提供的每張厚度'}>
           {(id) => (
-            <select id={id} name="paper" className="input" value={paper?.id ?? 'custom'}
-              onChange={(e) => { const pp = PAPERS.find((x) => x.id === e.target.value); if (pp) setSpec('paperThickness', pp.thickness); }}>
-              {PAPERS.map((pp) => <option key={pp.id} value={pp.id}>{pp.label}（每張約 {pp.thickness} mm）</option>)}
+            <select id={id} name="paper" className="input" value={paper?.id ?? 'custom'} onChange={(e) => pickPaper(e.target.value)}>
+              {PAPER_GROUPS.map((grp) => (
+                <optgroup key={grp.id} label={grp.label}>
+                  {grp.papers.map((pp) => <option key={pp.id} value={pp.id}>{`${pp.label}\u3000每張約 ${pp.thickness} mm`}</option>)}
+                </optgroup>
+              ))}
               <option value="custom" disabled={Boolean(paper)}>自訂紙厚</option>
             </select>
           )}
         </Field>
-        <NumberInput name="paperThickness" label="每張紙厚（兩頁）" value={spec.paperThickness} min={0} max={2} step={0.005} onChange={(v) => setSpec('paperThickness', v)} hint="紙廠或印廠提供的數據最準" />
+        <NumberInput name="paperThickness" label="每張紙厚（兩頁）" value={spec.paperThickness} min={0} max={2} step={0.005}
+          onChange={(v) => editVol('spec.paperThickness', (x) => {
+            x.spec.paperThickness = v;
+            // 手動改了紙厚：和選的紙不一致就不再記紙種
+            if (x.spec.paper && paperById(x.spec.paper)?.thickness !== v) delete x.spec.paper;
+            if (x.spec.autoSpine) { const auto = autoSpineValue(x.spec); if (auto !== null) x.spec.spine = auto; }
+          })}
+          hint="選紙會帶入約值；紙廠或印廠提供的數據最準" />
         <div className="calc">
           <p>
             {suggested === null ? '填入頁數與紙厚後試算書脊厚度。'

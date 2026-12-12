@@ -55,6 +55,16 @@ export const TRIM_GROUPS: TrimGroup[] = [
     ],
   },
   {
+    id: 'kr', label: '韓國',
+    sizes: [
+      { id: 'krsinguk', label: '신국판', W: 152, H: 225, note: '單行本最常用' },
+      { id: 'krguk', label: '국판', W: 148, H: 210 },
+      { id: 'krcrown', label: '크라운판', W: 176, H: 248 },
+      { id: 'kr46', label: '4×6판', W: 128, H: 188 },
+      { id: 'kr46b', label: '4×6배판', W: 188, H: 257, note: '教材、圖文書' },
+    ],
+  },
+  {
     id: 'us', label: '美國（英寸）',
     sizes: [
       { id: 'us6x9', label: '6×9 in', W: inch(6), H: inch(9), note: '學術專著、商業書最常用' },
