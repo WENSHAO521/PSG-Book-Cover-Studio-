@@ -1464,7 +1464,9 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
         delete page.aside;
         fi = 0;
         m.reset(page.kind, 1, undefined, false, false, partCls());
-        updateTableMeasure();
+        // Keep tableMeasure at the chapter column width: startPage(false)
+        // only re-measures on special grids, so a table right after this
+        // leaf would otherwise be sized for the full page.
       }
       const raw = sliceOf(b, 0, Infinity, false, false);
       const s = { ...raw, html: `<div class="ip-fig-page">${raw.html}</div>` };
