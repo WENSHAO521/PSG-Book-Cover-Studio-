@@ -69,6 +69,38 @@ describe('I 全景經典學術', () => {
     expect(render('pcm-i-chicheng', true)).toContain('City of Lasting Peace');
   });
 
+  it('書影用真實提要逐字右起左排，不用矩形佔位', () => {
+    for (const id of ['pcm-i-cangcui', 'pcm-i-dianqing', 'pcm-i-danzhe', 'pcm-i-xuanhu', 'pcm-i-shenlin']) {
+      const book = sampleBook({ masterId: id, preset: 'std', part: 'jacket', own: true });
+      book.content.abstract = ['制度研究與文獻整理。'];
+      const html = renderToStaticMarkup(<MasterCover book={book} palette="book" />);
+      const shadow = html.match(/<g[^>]*data-book-shadow-text=""[^>]*>([\s\S]*?)<\/g>/)?.[1] ?? '';
+      expect(shadow, id).not.toContain('<rect');
+      const chars = Array.from(shadow.matchAll(/<text[^>]*>([^<]*)<\/text>/g), (m) => m[1]).join('');
+      expect(chars, id).toBe('制度研究與文獻整理。');
+    }
+  });
+
+  it('H/I 叢書直排獨立署名區保留整理與導讀，尊重隱藏設定', () => {
+    for (const id of ['pcm-h-zhebian', 'pcm-h-qingbian', 'pcm-h-mobian', 'pcm-i-cangcui', 'pcm-i-dianqing', 'pcm-i-danzhe']) {
+      const book = sampleBook({ masterId: id, preset: 'std', part: 'jacket', own: true });
+      book.content.contributors = [
+        { id: 'a', kind: 'person', name: '王亞南', nameLang: 'zh-Hant', bio: '', roles: [{ role: 'author' }] },
+        { id: 'b', kind: 'person', name: '宋成文', nameLang: 'zh-Hant', bio: '', roles: [{ role: 'collator' }, { role: 'introduction' }], show: { cover: true } },
+      ];
+      book.content.credits = { ...book.content.credits, coverLang: 'zh-Hant', hideSecondary: false };
+      const html = renderToStaticMarkup(<MasterCover book={book} palette="book" />);
+      expect(html, id).toContain('cm-u-stack cm-u-byline');
+      const secondary = html.match(/<span[^>]*data-el="front.byline2"[^>]*>[\s\S]*?<\/span>/)?.[0] ?? '';
+      expect(secondary, id).toContain('宋成文');
+      expect(secondary, id).toContain('整理');
+      // 角色可能由署名引擎合併或另列；確認完整封面仍含導讀字樣。
+      expect(html, id).toContain('導讀');
+      book.content.credits.hideSecondary = true;
+      expect(renderToStaticMarkup(<MasterCover book={book} palette="book" />), id).not.toContain('data-el="front.byline2"');
+    }
+  });
+
   it('封面配對建議中文學術正文', () => {
     expect(interiorPairings('pcm-i-cangcui').map((p) => p.id)).toContain('psg-cn-gb');
   });
