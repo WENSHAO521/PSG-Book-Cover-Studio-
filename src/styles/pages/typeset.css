@@ -203,3 +203,7 @@ a.lo-back { text-decoration: none; }
 .lo-panel .panel-scroll > .lo-row { margin: 0; border-top: 0; padding-top: 0; }
 .lo-mode .field-hint { font-size: var(--ui-text-xs); }
 .lo-tpl-head .muted { font-size: var(--ui-text-sm); }
+
+/* 古籍版式面板：整葉版框預覽與版框色票 */
+.guji-preview { aspect-ratio: 2 / 1.25; margin: var(--space-xs) 0; background-size: contain; background-repeat: no-repeat; background-position: center; }
+.guji-swatch { display: inline-block; inline-size: 10px; block-size: 10px; border-radius: var(--radius-2xs); margin-inline-end: var(--space-2xs); vertical-align: middle; }

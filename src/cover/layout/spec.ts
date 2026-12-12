@@ -106,6 +106,8 @@ export interface BigSpec {
 /** 書系標記（B 書系色碼）：一塊強調色色塊。 */
 export interface MarkSpec {
   box: Box;
+  /** 叢書名字色（預設依色塊深淺自動選紙色或墨色） */
+  text?: Tone;
 }
 
 /** 色塊（結構層：無裝飾模式仍保留）。 */

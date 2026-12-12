@@ -5,7 +5,7 @@ describe('EPUB 主題（每款正文母版）', () => {
   const ids = Object.keys(DESIGN_META).filter((id) => DESIGN_META[id]!.status === 'v3');
 
   it('每款模板都有 epub 主題', () => {
-    expect(ids.length).toBe(11);
+    expect(ids.length).toBe(13);
     for (const id of ids) expect(DESIGN_META[id]!.epub, id).toBeTruthy();
   });
 

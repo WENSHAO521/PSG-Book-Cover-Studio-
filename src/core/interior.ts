@@ -8,6 +8,7 @@ import { isBookLanguage } from '../interior/language';
 import { parseFontFaces } from '../interior/fontFaces';
 import { parseInteriorSlots } from './fontLibrary';
 import { parseEditorialStyles, pruneStyles } from '../interior/styles/data';
+import { GUJI_MAX_FONT, GUJI_TEMPLATE, sanitizeGuji } from '../interior/guji';
 
 const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -320,6 +321,7 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
   }
   const cs = parseChapterStyle(l.chapterStyle);
   if (cs) out.chapterStyle = cs;
+  if (isObj(l.guji)) out.guji = sanitizeGuji(l.guji);
   for (const key of ['art','partArt'] as const) {
     const a = l[key];
     if (!isObj(a)) continue;
@@ -391,7 +393,8 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     ...(paperColor ? { paperColor } : {}),
     bodyFont: pick(l.bodyFont, fonts, d.bodyFont),
     headFont: pick(l.headFont, fonts, d.headFont),
-    fontSize: num(l.fontSize, d.fontSize, LAYOUT_RANGE.fontSize.min, LAYOUT_RANGE.fontSize.max),
+    // 古籍刻本是大字本：行距等於界行寬，字級可到 28 pt
+    fontSize: num(l.fontSize, d.fontSize, LAYOUT_RANGE.fontSize.min, template === GUJI_TEMPLATE ? GUJI_MAX_FONT : LAYOUT_RANGE.fontSize.max),
     leading: num(l.leading, d.leading, LAYOUT_RANGE.leading.min, LAYOUT_RANGE.leading.max),
     marginTop: num(l.marginTop, d.marginTop, LAYOUT_RANGE.margin.min, LAYOUT_RANGE.margin.max),
     marginBottom: num(l.marginBottom, d.marginBottom, LAYOUT_RANGE.margin.min, LAYOUT_RANGE.margin.max),

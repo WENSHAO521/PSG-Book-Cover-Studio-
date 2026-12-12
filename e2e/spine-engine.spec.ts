@@ -3,7 +3,7 @@ import { PDFDocument } from 'pdf-lib';
 import { newBook } from './helpers';
 
 /**
- * 自動書脊排版引擎：34 款母版 × 多種厚度與內容都在安全區內、沒有「文字過長」；
+ * 自動書脊排版引擎：51 款母版 × 多種厚度與內容都在安全區內、沒有「文字過長」；
  * 畫布與列印（PDF）用同一份計算結果。
  */
 
@@ -12,16 +12,16 @@ async function settled(page: import('@playwright/test').Page) {
   await page.waitForFunction(() => ![...document.querySelectorAll<HTMLElement>('[data-lab-cell]')].some((e) => e.dataset.safety === 'pending'), null, { timeout: 90_000 });
 }
 
-test('書脊實驗室：34 款母版 × 6–50 mm × 標準／長書名／英文書／多分冊，全部在安全區內', async ({ page }) => {
+test('書脊實驗室：51 款母版 × 6–50 mm × 標準／長書名／英文書／多分冊，全部在安全區內', async ({ page }) => {
   test.setTimeout(300_000);
   for (const kase of ['std', 'long', 'en', 'vols', 'full']) {
     await page.goto(`/cover-masters/#/spines?case=${kase}&sp=6,12,28,50&z=0.3`);
-    await expect(page.locator('[data-lab-cell]')).toHaveCount(34 * 4);
+    await expect(page.locator('[data-lab-cell]')).toHaveCount(51 * 4);
     await settled(page);
     const bad = await page.$$eval('[data-lab-cell]', (els) => els.filter((e) => (e as HTMLElement).dataset.safety !== 'ok').map((e) => `${e.closest<HTMLElement>('[data-lab-master]')!.dataset.labMaster} ${(e as HTMLElement).dataset.s}mm ${(e as HTMLElement).dataset.safety}`));
     expect(bad, kase).toEqual([]);
     // 每一格都有引擎的版式標記，沒有「文字過長」
-    await expect(page.locator('.lab [data-spine-mode]')).toHaveCount(34 * 4);
+    await expect(page.locator('.lab [data-spine-mode]')).toHaveCount(51 * 4);
     await expect(page.locator('.lab [data-panel="spine"] [data-over]')).toHaveCount(0);
     if (kase !== 'en') {
       const split = await page.$$eval('.lab [data-el="spine.spineTitle"] .cm-fit-in', (els) => els.filter((e) => e.textContent?.includes('\n') || getComputedStyle(e).whiteSpace !== 'nowrap').map((e) => e.closest<HTMLElement>('[data-lab-master]')?.dataset.labMaster));

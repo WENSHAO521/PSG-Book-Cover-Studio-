@@ -38,6 +38,7 @@ import { ENGLISH_MASTERS, PILOT, isMasterId, masterBodyWeight, masterColumnGap, 
 import { chapterStyleDeco, chapterStyleDedicated, chapterStyleForcesDedicated, chapterStyleHead } from './chapterStyle';
 import { genericOpening, openingImageOf, usesMasterOpening } from './openingRule';
 import { isRedesigned } from './design';
+import { DEFAULT_GUJI, GUJI_TEMPLATE, gujiVars } from './guji';
 import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance, spreadImageGeometry, resolveVerticalGrid } from './masters/gridGeometry';
 import { SPECS } from './masters/specs';
 import { paletteClass, paletteVars } from './palettes';
@@ -243,7 +244,14 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
     ...(layout.chapterLabelSize ? { '--c-label': `${layout.chapterLabelSize}pt` } : {}),
     ...(layout.chapterTitleSize ? { '--c-title': `${layout.chapterTitleSize}pt` } : {}),
     ...(layout.art && layout.art.opacity < 100 ? { '--art-opacity': String(layout.art.opacity / 100) } : {}),
+    ...gujiBookVars(layout, size),
   };
+}
+
+/** 古籍刻本（直排）：每頁的半葉版框、界行與版心，依實際邊距與行距畫，文字永遠落在欄線之間 */
+function gujiBookVars(layout: InteriorLayout, size: PageSize): Record<string, string> {
+  if (layout.template !== GUJI_TEMPLATE || !isVertical(layout)) return {};
+  return gujiVars(layout.guji ?? DEFAULT_GUJI, { ...size, marginTop: layout.marginTop, marginBottom: layout.marginBottom, marginInner: layout.marginInner, marginOuter: layout.marginOuter, fontSize: layout.fontSize, leading: leadingOf(layout) });
 }
 
 /** 編首語另起一頁（預設）；只有明確選「與編名同頁」才接排在編名下方。 */

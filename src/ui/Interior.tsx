@@ -82,6 +82,8 @@ import { applyEditorText, editorOffset, editorText, manuscriptMarks, sourceLines
 import { chapterStyleDedicated } from '../interior/chapterStyle';
 import { PageOverlayPanel } from './PageOverlays';
 import { ChapterStyleSettings } from './ChapterStyleSettings';
+import { GujiPanel } from './GujiPanel';
+import { GUJI_TEMPLATE, GUJI_MAX_FONT, DEFAULT_GUJI, gujiLayoutPatch } from '../interior/guji';
 import { EditorialStylePicker, NumberingFold, StyleLibraryFold } from './EditorialStylePicker';
 import { startOverlayDrag, useEditingOverlay } from './overlayEdit';
 
@@ -1737,12 +1739,15 @@ function DesignPanel({ project, interior, volume, ts, part }: { project: Project
       <fieldset className="group">
         <legend className="group-title">版式模板</legend>
         <TemplatePicker layout={l} size={size} differs={differs}
-          onPick={(id) => editInterior('template', (it) => applyTemplate(it, id, switchMode))}
+          onPick={(id) => editInterior('template', (it) => { applyTemplate(it, id, switchMode); if (id === GUJI_TEMPLATE) Object.assign(it.layout, gujiLayoutPatch(it.layout.guji ?? DEFAULT_GUJI, size)); })}
           onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction, manuscriptMode: l.manuscriptMode ?? 'faithful', normalizeWhitespace: l.normalizeWhitespace, punct: l.punct, quotes: l.quotes, autospace: l.autospace, ...(l.paperColor ? { paperColor: l.paperColor } : {}) }; if (isReprint(it)) applyEdition(it, 'reprint'); })}
           onTrim={(W, H) => edit('spec.trim', (p) => { p.volumes.forEach((v) => { v.spec.trimWidth = W; v.spec.trimHeight = H; }); })} />
         <Segmented label="換模板時的正文樣式" value={switchMode} options={[['inherit', '保留自訂'], ['keep', '固定目前樣式'], ['reset', '全部重設']]} onChange={setSwitchMode} />
         <p className="field-hint">{SWITCH_HINT[switchMode]}</p>
       </fieldset>
+      )}
+      {part === 'templates' && l.template === GUJI_TEMPLATE && (
+        <GujiPanel layout={l} size={size} onChange={(patch) => editInterior('layout.guji', (it) => { Object.assign(it.layout, patch); })} />
       )}
       {part === 'palette' && (<>
       <fieldset className="group">
@@ -1783,7 +1788,7 @@ function DesignPanel({ project, interior, volume, ts, part }: { project: Project
         })()}
         {!bookLanguage(l).startsWith('zh') && <Segmented label="正文漢字字形" value={l.script} options={[['sc', '簡體'], ['tc', '繁體']]} onChange={(v) => editInterior('script', (it) => { it.layout.script = v; })} />}
         <div className="field-pair">
-          <NumberInput name="layout.fontSize" label="字號" unit="pt" value={l.fontSize} step={0.5} min={LAYOUT_RANGE.fontSize.min} max={LAYOUT_RANGE.fontSize.max} onChange={(v) => set('fontSize', v)} />
+          <NumberInput name="layout.fontSize" label="字號" unit="pt" value={l.fontSize} step={0.5} min={LAYOUT_RANGE.fontSize.min} max={l.template === GUJI_TEMPLATE ? GUJI_MAX_FONT : LAYOUT_RANGE.fontSize.max} onChange={(v) => set('fontSize', v)} />
           <NumberInput name="layout.leading" label="行距" unit="倍" value={l.leading} step={0.05} min={LAYOUT_RANGE.leading.min} max={LAYOUT_RANGE.leading.max} onChange={(v) => set('leading', Math.round(v * 100) / 100)} />
         </div>
         <Toggle label="兩端對齊" checked={l.justify} onChange={(v) => set('justify', v)} />

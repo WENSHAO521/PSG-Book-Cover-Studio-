@@ -53,7 +53,6 @@ for (const revision of [2] as const) {
           const body = volume.pages.filter((p) => p.kind === 'body' && p.frames.some((f) => f.length));
           if (!body.length) throw new Error('缺少普通正文頁 ' + id);
           const first = body[0]!;
-          const last = body.at(-1)!;
 
           const card = document.createElement('article');
           const label = document.createElement('h2');
@@ -87,7 +86,8 @@ for (const revision of [2] as const) {
             width: bodyBox.clientWidth, height: bodyBox.clientHeight,
             bodyPages: body.length, overflowPages: body.filter((p) => p.overflow).length,
             hasToc: volume.pages.some((p) => p.kind === 'toc-first'),
-            complete: last.frames.flat().join('').includes('正文完整性檢核'),
+            // 章末注的模板（古籍刻本）最後幾頁是注文，所以看整章有沒有排到最後一段
+            complete: body.some((p) => p.frames.flat().join('').includes('正文完整性檢核')),
             ordinaryHasArt: Boolean(book.querySelector('.psg-art')),
           });
         } finally {
@@ -100,8 +100,8 @@ for (const revision of [2] as const) {
       mastersURL: '/src/interior/masters/index.ts', projectURL: '/src/core/project.ts', interiorURL: '/src/core/interior.ts', fontsURL: '/src/styles/fonts.css',
     });
 
-    expect(rows).toHaveLength(11);
-    expect(new Set(rows.map((r) => r.id)).size).toBe(11);
+    expect(rows).toHaveLength(13);
+    expect(new Set(rows.map((r) => r.id)).size).toBe(13);
     expect(rows.filter((r) => !r.hasToc || !r.complete || r.ordinaryHasArt)).toEqual([]);
     expect(rows.filter((r) => r.width <= 0 || r.height <= 0)).toEqual([]);
     // 各款都是 3.0 模板，外觀全由 template.css 負責

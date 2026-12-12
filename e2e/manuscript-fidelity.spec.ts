@@ -50,7 +50,7 @@ test('跨頁與多欄保留各母版的原稿文字和空白', async ({ page }) 
     }
     return { original, cases, notes };
   });
-  expect(results.cases).toHaveLength(44);
+  expect(results.cases).toHaveLength(52);
   for (const c of results.cases) {
     expect(c.pages, `${c.template} ${c.direction} ${c.columns}`).toBeGreaterThan(1);
     expect(c.actual, `${c.template} ${c.direction} ${c.columns}`).toBe(results.original + '  末行  ');

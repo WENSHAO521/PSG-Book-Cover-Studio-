@@ -14,7 +14,7 @@ const OLD_40 = [
   'critical', 'science', 'medical', 'v-academic', 'v-commentary',
 ];
 
-const NEW_IDS = ['psg-cn-gb', 'psg-tw-wenku', 'psg-jp-bunko', 'psg-kr-essay', 'psg-uk-penguin', 'psg-us-chicago', 'psg-de-bauhaus', 'psg-fr-gallimard', 'psg-ch-swiss', 'psg-se-nordic', 'psg-cn-songya'];
+const NEW_IDS = ['psg-cn-gb', 'psg-tw-wenku', 'psg-jp-bunko', 'psg-kr-essay', 'psg-uk-penguin', 'psg-us-chicago', 'psg-de-bauhaus', 'psg-fr-gallimard', 'psg-ch-swiss', 'psg-se-nordic', 'psg-cn-songya', 'psg-cn-guji', 'psg-cn-yian'];
 
 describe('正文模板註冊表（十國版式）', () => {
   it('十款新模板取代參考板 A–E 與更早的模板，ID 一律 psg- 開頭、不重複', () => {
@@ -79,7 +79,7 @@ describe('正文模板註冊表（十國版式）', () => {
   it('三個系列各有模板', () => {
     expect(TEMPLATE_CATEGORIES.map((c) => c.id)).toEqual(['a', 'b', 'c']);
     const count = Object.fromEntries(TEMPLATE_CATEGORIES.map((c) => [c.id, TEMPLATE_REGISTRY.filter((t) => t.category === c.id).length]));
-    expect(count).toEqual({ a: 5, b: 3, c: 3 });
+    expect(count).toEqual({ a: 7, b: 3, c: 3 });
   });
 
   it('每款都有章首構圖；插畫編號都在登記表裡', () => {

@@ -615,6 +615,8 @@ export interface InteriorLayout {
   art?: OpeningArt;
   /** 通用章首樣式：取代母版章首（任何母版都能用）；沒有這一項就用母版章首 */
   chapterStyle?: ChapterStyle;
+  /** 古籍刻本模板的版框、界行、版心參數（src/interior/guji.ts）；其他模板不讀 */
+  guji?: import('../interior/guji').GujiParams;
   /** 頁碼前後的符號，例如「— 12 —」；只加在頁面上，目錄與索引照樣只寫數字 */
   folioPrefix?: string;
   folioSuffix?: string;

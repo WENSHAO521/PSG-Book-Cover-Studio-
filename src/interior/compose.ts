@@ -457,8 +457,8 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     // 目錄與總目錄的頁數會影響書前頁碼，排幾輪直到穩定
     let settled=false;
     for (let pass = 0; pass < 8; pass++) {
-      const nextToc = wantToc ? flowAtoms(measurer, 'toc-first', 'toc', tocSpan, tocEntryAtoms(entriesFor(r),vertical,'volume',front.tocPartFolio !== false,front.tocChapterBold !== false,tocSt), tocSt.cols) : [];
-      const nextSet = wantSet ? flowAtoms(measurer, 'toc-first', 'toc', setSpan, setAtoms(r), setSt.cols) : [];
+      const nextToc = wantToc ? flowAtoms(measurer, 'toc-first', 'toc', tocSpan, tocEntryAtoms(entriesFor(r),vertical,'volume',front.tocPartFolio !== false,front.tocChapterBold !== false,tocSt), vertical ? 1 : tocSt.cols) : [];
+      const nextSet = wantSet ? flowAtoms(measurer, 'toc-first', 'toc', setSpan, setAtoms(r), vertical ? 1 : setSt.cols) : [];
       const nextLists = listPagesFor(r);
       const changed = nextToc.length !== tocPages.length || nextSet.length !== setPages.length || nextLists.map((l) => l.pages.length).join() !== listPages.map((l) => l.pages.length).join();
       tocPages = nextToc;
