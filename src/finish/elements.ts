@@ -1,4 +1,5 @@
 import { elemLabel } from '../cover/engine/edits';
+import { FINISH_TARGETS, isElTarget } from '../template/finishes';
 
 /**
  * 封面上可加工的元素：從實際渲染的封面讀出（每款母版的 DOM 不同，不假設結構），
@@ -14,24 +15,15 @@ export interface FinishElement {
   hidden: boolean;
 }
 
-const FX_LABEL: Record<string, string> = {
-  frame: '外框', slip: '題簽底框', 'title.hi': '點題字（印章塊）', orn1: '飾線一', orn2: '飾線二', orn3: '飾線三', bigChar: '大字', seal: '印章',
-};
-
-/** 結構元素（data-fx）與圖像輪廓的顯示名稱。 */
+/** 結構元素（data-fx）與圖像輪廓的顯示名稱：與專業編輯共用同一份名稱表。 */
 export function finishLabel(key: string): string {
-  let m = /^base\.(panel|rule|pattern)(\d+)$/.exec(key);
-  if (m) return `版面・${{ panel: '色塊', rule: '飾線', pattern: '紋樣' }[m[1] as 'panel']}${m[2] === '1' ? '' : ' ' + m[2]}`;
-  if (key === 'base.frame') return '版面・外框';
-  m = /^art\.([^.]+)\.(frame|cut)$/.exec(key);
-  if (m) return `${elemLabel('art.' + m[1])}・${m[2] === 'frame' ? '圖框線' : '有效輪廓（去背）'}`;
-  m = /^front\.(title\.hi|slip|orn\d|bigChar|seal)$/.exec(key);
-  if (m) return `封面・${FX_LABEL[m[1]!] ?? m[1]}`;
-  if (/^front\.shape\d+$/.test(key)) return `封面・幾何圖形 ${key.slice(11)}`;
-  if (/^front\.big\d*$/.test(key)) return `封面・巨字${key.length > 9 ? ' ' + key.slice(9) : ''}`;
-  if (key === 'front.seriesMark') return '封面・書系色塊';
-  if (key === 'front.watermark') return '封面・書法水印';
   return elemLabel(key);
+}
+
+/** 加工對象（逐元素 el:<鍵> 或舊版分類）的顯示名稱；不把 title、ornament 這類代碼原樣顯示。 */
+export function finishTargetLabel(t: string): string {
+  if (isElTarget(t)) return elemLabel(t.slice(3));
+  return FINISH_TARGETS.find((x) => x.id === t)?.label ?? '加工對象';
 }
 
 /** 不提供加工的元素：條碼、QR 碼、價格等要讓機器讀取或法規要求的內容，以及整層容器、底紋。 */

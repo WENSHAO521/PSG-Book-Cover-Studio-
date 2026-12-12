@@ -5,7 +5,7 @@ import {
 } from '../template/finishes';
 import { draftSettings, finishSettingsOf, GOLD_PRESETS, SILVER_PRESETS, SPOT_NAME } from '../finish/model';
 import type { FinishSettings } from '../finish/model';
-import { finishLabel, GROUP_LABEL, GROUP_ORDER } from '../finish/elements';
+import { finishLabel, finishTargetLabel, GROUP_LABEL, GROUP_ORDER } from '../finish/elements';
 import type { FinishElement } from '../finish/elements';
 import { LOOK_LABEL, planPreset, presetFor } from '../finish/presets';
 import { useFinishView } from '../finish/viewStore';
@@ -344,7 +344,7 @@ export function FinishGroup({ project }: { project: Project }) {
 }
 
 function FINISH_TARGETS_LABEL(template: string, t: FinishTarget): string {
-  return finishTargets(template).find((x) => x.id === t)?.label ?? t;
+  return finishTargets(template).find((x) => x.id === t)?.label ?? finishTargetLabel(t);
 }
 
 /** 專色名稱：只接受英數與底線、字母開頭（PDF 色名與 RIP 都能辨識）。 */

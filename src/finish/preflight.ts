@@ -1,7 +1,7 @@
 import type { FinishProcess, FinishTarget, Style } from '../core/types';
 import type { Geometry } from '../core/geometry';
 import { elKeyOf, finishEntries, isElTarget, processLabel, usedProcesses } from '../template/finishes';
-import { finishLabel } from './elements';
+import { finishTargetLabel } from './elements';
 import { finishSettingsOf, SPOT_NAME } from './model';
 import { cutMaskWidth } from './cutMask';
 
@@ -87,7 +87,7 @@ export function finishPreflight(trimEl: HTMLElement, style: Style, g: Geometry, 
     const els = [...trimEl.querySelectorAll<HTMLElement>(e.selector)];
     const shown = els.filter((el) => !el.closest('[data-hidden]'));
     const key = isElTarget(e.target) ? (elKeyOf(e.target) ?? e.target) : e.target;
-    const label = isElTarget(e.target) ? finishLabel(key) : key;
+    const label = finishTargetLabel(e.target);
     if (!els.length) {
       out.push({ id: `fx-missing-${key}`, severity: 'warning', key, title: '加工元素不在版面上', detail: `${label}在目前的母版或內容裡沒有對應元素，這項${e.processes.map(processLabel).join('、')}不會出版。` });
       continue;

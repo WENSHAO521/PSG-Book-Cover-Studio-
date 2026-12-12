@@ -10,6 +10,7 @@ Versions follow [Semantic Versioning](https://semver.org/). Dates are UTC.
 - Korean trim sizes (신국판、국판、크라운판、4×6판、4×6배판) in 全球常用尺寸.
 
 ### Fixed
+- Element names no longer show internal keys. The 專業編輯 layer list and the 特殊工藝 element table showed decorative layers as raw keys such as `deco:shadow・` and `deco:print・`; all 17 decorative layers now have names (裝飾・書影格線、裝飾・版畫山、裝飾・雲雷紋…). Structure elements (框線、色塊、飾線、點題字、圖框線) and the second barcode (全套 ISBN 與條碼) now read the same in both panels, and the finish preflight and finish notes name legacy targets (封面書名、書脊作者…) instead of codes like `title`. An unknown key falls back to a generic name, and a test renders every master and fails when an element has no name.
 - Reflowable EPUB images: SVG and WebP figures and chapter-opening images are now packaged as high-resolution PNG on a white background (SVG at least 1600 px wide, long edge at most 3200 px). Several reading systems, including web-based readers, showed SVG in `<img>` as a broken image because they serve archive entries without the `image/svg+xml` type; WebP is not a core media type before EPUB 3.3. PNG and JPEG images are packaged as before. A figure that cannot be converted now stops the export with its file name instead of producing a broken image.
 
 ### Removed

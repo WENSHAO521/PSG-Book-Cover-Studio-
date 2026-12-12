@@ -217,6 +217,7 @@ export const FIELD_LABEL: Record<string, string> = {
   meta: '出版發行資訊',
   booksLogo: '品牌標誌',
   isbn: 'ISBN 與條碼',
+  isbnSet: '全套 ISBN 與條碼',
   price: '定價',
   credits: '圖片來源',
   introHead: '著作簡介標題',
@@ -246,12 +247,61 @@ export const isShapeKey = (key: string) => /\.(shape\d+|seriesMark)$/.test(key);
 
 export const PANEL_LABEL: Record<string, string> = { front: '封面', back: '封底', spine: '書脊', frontFlap: '前勒口', backFlap: '後勒口', art: '圖像' };
 
-/** 元素鍵的顯示名稱，例如「封面・主書名」「圖像・main」「封面・裝飾字樣 table」。 */
+/**
+ * 母版畫的裝飾圖案（deco:<名稱>，不分面板；文字型的固定字樣則是 <面板>.deco:<名稱>）。
+ * 新母版加了 deco: 元素就要在這裡補上名稱，tests/element-labels.test.tsx 會逐款母版檢查。
+ */
+export const DECO_LABEL: Record<string, string> = {
+  bronze: '銘文帶',
+  cartouche: '題框',
+  contents: '本書要目',
+  ghost: '書名影字',
+  goldline: '金線山月',
+  grain: '紙紋',
+  hills: '層山',
+  landscape: '山水',
+  panel: '斜切色塊',
+  pattern: '雲雷紋',
+  print: '版畫山',
+  quote: '引文框',
+  ribbon: '綢帶',
+  shadow: '書影格線',
+  skyline: '網點城影',
+  slip: '直排題簽',
+  table: '表格',
+};
+
+/** 封面上的結構元素（data-fx）名稱。 */
+const FX_LABEL: Record<string, string> = {
+  frame: '外框', slip: '題簽底框', 'title.hi': '點題字（印章塊）', orn1: '飾線一', orn2: '飾線二', orn3: '飾線三', bigChar: '大字', seal: '印章',
+};
+
+/**
+ * 元素鍵的顯示名稱，例如「封面・主書名」「圖像・主圖」「裝飾・版畫山」「版面・飾線 2」。
+ * 專業編輯的元素清單與工藝面板共用；不認得的鍵不把代碼原樣顯示出來。
+ */
 export function elemLabel(key: string): string {
+  if (key.startsWith('deco:')) return `裝飾・${DECO_LABEL[key.slice(5)] ?? '圖案'}`;
+  let m = /^base\.(panel|rule|pattern)(\d+)$/.exec(key);
+  if (m) return `版面・${{ panel: '色塊', rule: '飾線', pattern: '紋樣' }[m[1] as 'panel']}${m[2] === '1' ? '' : ' ' + m[2]}`;
+  if (key === 'base.frame') return '版面・外框';
+  m = /^art\.([^.]+)\.(frame|cut)$/.exec(key);
+  if (m) return `${elemLabel('art.' + m[1])}・${m[2] === 'frame' ? '圖框線' : '有效輪廓（去背）'}`;
+  m = /^front\.(title\.hi|slip|orn\d|bigChar|seal)$/.exec(key);
+  if (m && FX_LABEL[m[1]!]) return `封面・${FX_LABEL[m[1]!]}`;
+  if (/^front\.big\d+$/.test(key) && !FIELD_LABEL[key.slice(6)]) return `封面・巨大字樣 ${key.slice(9)}`;
   const [panel, ...rest] = key.split('.');
   const f = rest.join('.');
-  const name = f.startsWith('deco:') ? `裝飾字樣 ${f.slice(5)}` : panel === 'art' ? FIELD_LABEL[f] ?? ARTWORK_LABEL[f] ?? f : FIELD_LABEL[f] ?? f;
-  return `${PANEL_LABEL[panel!] ?? panel}・${name}`;
+  const deco = f.startsWith('deco:') ? DECO_LABEL[f.slice(5)] : undefined;
+  const name = f.startsWith('deco:') ? `裝飾字樣${deco ? `（${deco}）` : ''}` : (panel === 'art' ? FIELD_LABEL[f] ?? ARTWORK_LABEL[f] : FIELD_LABEL[f]) ?? fallbackName(f);
+  return `${PANEL_LABEL[panel!] ?? '版面'}・${name}`;
+}
+
+/** 沒有登記名稱的欄位：帶編號的同類元素（例如 title3）沿用類名，否則統稱「元素」，不顯示程式代碼。 */
+function fallbackName(f: string): string {
+  const m = /^([a-zA-Z]+?)(\d+)$/.exec(f);
+  if (m && FIELD_LABEL[m[1]!]) return `${FIELD_LABEL[m[1]!]} ${m[2]}`;
+  return '元素';
 }
 
 /** 母版圖像的通用名稱（art.<名稱>）。 */
