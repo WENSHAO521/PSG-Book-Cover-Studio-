@@ -500,6 +500,21 @@ function attachTableNotes(blocks: Block[]) {
   }
 }
 
+/**
+ * 只要章名文字時用這個：結果依原稿字串快取。稿件管理的章節清單與結構樹每次按鍵都要列出全部章名，
+ * 若每次都整章解析，長書稿打字會一頓一頓（沒改的章節直接命中快取，改的那章也只解析一次）。
+ */
+const titleTextCache = new Map<string, string>();
+const TITLE_CACHE_MAX = 600;
+export function chapterTitleText(md: string): string {
+  const hit = titleTextCache.get(md);
+  if (hit !== undefined) return hit;
+  const text = parseChapter(md).titleText;
+  if (titleTextCache.size >= TITLE_CACHE_MAX) titleTextCache.delete(titleTextCache.keys().next().value!);
+  titleTextCache.set(md, text);
+  return text;
+}
+
 export function parseChapter(md: string): ParsedChapter {
   const ctx: InlineCtx = { notes: new Map(), inlineCount: { n: 0 } };
   const lines = md.replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '').split('\n');

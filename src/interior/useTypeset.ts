@@ -21,7 +21,7 @@ import type { ComposedVolume, SetTocGroup } from './compose';
 import { applyCitations, BIB_PLACEHOLDER } from './cite';
 import { openingImageOf } from './openingRule';
 import { chapterLayout, collectAnchors, fillPageRefs, loadFonts, Measurer, paginateChapterAsync, prepareChapter, resolveChapterName, resolveRefs } from './engine';
-import { parseChapter } from './markdown';
+import { chapterTitleText } from './markdown';
 import type { ChapterLayout, PageSize, PreparedChapter } from './engine';
 
 export interface Typeset {
@@ -88,7 +88,7 @@ export function manuscriptChapterNames(project: Project, interior: Interior, vol
   const layout = renderLayout(interior);
   const scope = { volumeId: project.volumes[volume]?.id };
   return new Map(volumeChapters(interior, volume).map((ch) => [
-    ch.id, resolveChapterName(ch, numbers.get(ch.id) ?? 0, layout, parseChapter(ch.md).titleText, scope),
+    ch.id, resolveChapterName(ch, numbers.get(ch.id) ?? 0, layout, chapterTitleText(ch.md), scope),
   ] as const));
 }
 
@@ -327,7 +327,11 @@ export async function runTypeset(project: Project, source: Interior, volume: num
   }
 }
 
-export function useTypeset(project: Project, volume: number, medium: 'print' | 'pdf' | 'epub' = 'print'): Typeset {
+/**
+ * delay：內容改動後等多久才開始重排（毫秒）。稿件管理只用排版結果顯示頁數與檢查摘要，
+ * 打字時不必搶著重排：長章節每次重排都要反覆量版面，打字停頓一下就開排會讓輸入一頓一頓。
+ */
+export function useTypeset(project: Project, volume: number, medium: 'print' | 'pdf' | 'epub' = 'print', delay = 220): Typeset {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const interior = useMemo(() => interiorOf(project), [project.interior, project.style.script]);
   const source = interior;
@@ -347,7 +351,7 @@ export function useTypeset(project: Project, volume: number, medium: 'print' | '
     if (reused) { setState(reused); return; }
     const timer = setTimeout(() => {
       void run();
-    }, 220);
+    }, delay);
     const run = async () => {
       setState((s) => ({ ...s, running: true }));
       const out = await runTypeset(project, source, volume, fontSig, () => alive, (progress) => setState((s) => ({ ...s, progress })), medium);
@@ -362,7 +366,7 @@ export function useTypeset(project: Project, volume: number, medium: 'print' | '
     };
     // project 只在相關部分變動時重排
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interior, content, volumes, set, volume, id, name, fontSig, medium]);
+  }, [interior, content, volumes, set, volume, id, name, fontSig, medium, delay]);
 
   const { inputs: done, ...rest } = state;
   return { ...rest, fresh: !state.running && sameInputs(done, inputs) };

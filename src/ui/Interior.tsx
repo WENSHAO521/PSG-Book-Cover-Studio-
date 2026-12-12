@@ -105,7 +105,8 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
   const volume = Math.min(rawVolume, project.volumes.length - 1);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const interior = useMemo(() => interiorOf(project), [project.interior, project.style.script]);
-  const ts = useTypeset(project, volume);
+  // 稿件管理：等打字停下來（約 1.5 秒）才在背景重排，正文排版與品質檢查照常即時重排
+  const ts = useTypeset(project, volume, 'print', ws === 'manuscript' ? 1500 : 220);
   const volumeId = project.volumes[volume]?.id;
   const typesetPages = ts.fresh ? ts.result?.pages.length : undefined;
   useEffect(() => {
