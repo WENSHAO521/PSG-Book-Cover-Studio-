@@ -8,6 +8,7 @@ import {
   applyStyle, deleteCustomStyle, exportCustomStyles, importCustomStyles, markRecent, presetById, renameCustomStyle, renderLayout, resolveSlot, saveAsCustomStyle,
   setStyleProp, styleReferences, toggleFavorite, type StyleKind, type StyleScope,
 } from '../interior/styles';
+import type { Source } from '../interior/styles/types';
 import { isReprint, reprintConflicts } from '../core/edition';
 import { download } from './download';
 import { layoutWithPreset, styleSampleHTML } from '../interior/styles/thumb';
@@ -23,7 +24,7 @@ type Scope = Exclude<StyleScope, { level: 'chapters' }>;
 /** 這幾類加在書本根節點上，只有全書一層。 */
 const BOOK_ONLY = new Set<StyleKind>(['running', 'paragraph', 'character', 'object']);
 
-const SOURCE_LABEL: Record<string, string> = { system: '系統預設', master: '母版', book: '全書', volume: '本冊', pageType: '頁面類型', chapter: '本章', local: '局部' };
+const SOURCE_LABEL: Record<Source, string> = { system: '系統預設', master: '母版', book: '全書', volume: '本冊', pageType: '頁面類型', chapter: '本章', local: '局部' };
 
 /** 樣式縮圖：真的排一頁示範內容（同一套引擎與 CSS），縮小顯示。捲到附近才排。 */
 const StyleThumb = memo(function StyleThumb({ interior, kind, preset, size, width }: { interior: Pick<Interior, 'layout' | 'styles' | 'images'>; kind: StyleKind; preset: string; size: Size; width: number }) {

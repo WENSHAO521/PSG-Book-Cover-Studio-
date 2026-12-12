@@ -1,7 +1,7 @@
 import { bibCsv, onix } from '../core/metadata';
 import { volumeUsesSetIsbn } from '../core/bookset';
 import { bookOf, fullTitle, volumeName } from '../core/project';
-import type { Project } from '../core/types';
+import type { Binding, Project } from '../core/types';
 import { download } from './download';
 import { downloadProject } from './SaveStatus';
 import { navigate, projectRoute, requestAction, type PendingAction, type Workspace } from './route';
@@ -49,7 +49,7 @@ function outputGroups(project: Project, title: string): { id: string; name: stri
   ];
 }
 
-const BINDING_LABEL: Record<string, string> = { flapped: '平裝帶勒口', paperback: '平裝' };
+const BINDING_LABEL: Record<Binding, string> = { flapped: '平裝帶勒口', paperback: '平裝' };
 
 export function DeliverWorkspace({ project }: { project: Project }) {
   const title = (fullTitle(project.content) || project.name).replace(/[\\/:*?"<>|]/g, '_');

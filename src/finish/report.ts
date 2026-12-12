@@ -2,12 +2,12 @@ import type { FinishTarget, Project } from '../core/types';
 import { elKeyOf, finishEntries, isElTarget, plateFile, processLabel, usedProcesses } from '../template/finishes';
 import { coverTemplateDef } from '../template/coverTemplates';
 import { fullTitle } from '../core/project';
-import { finishLabel } from './elements';
+import { finishTargetLabel } from './elements';
 import { finishSettingsOf, GOLD_PRESETS, SILVER_PRESETS } from './model';
 import { LOOK_LABEL, presetFor } from './presets';
 import type { FinishFinding } from './preflight';
 
-const labelOf = (t: FinishTarget) => (isElTarget(t) ? finishLabel(elKeyOf(t) ?? t) : t);
+const labelOf = (t: FinishTarget) => finishTargetLabel(t);
 const csv = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
 /** 工藝元素清單（CSV）：每個加工元素一列，給印廠核對分版。 */
