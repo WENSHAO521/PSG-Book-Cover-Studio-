@@ -44,12 +44,12 @@ export const LEGACY_TO_MASTER: Record<string, string> = (() => {
 
 /**
  * 引擎的特殊網格與版面功能，各掛在適合的模板上：
- * baseline 基線網格（法式、英倫純字排）、verticalGrid 直排網格（和式縱書）、facing／parallel 左右對照（國標政經的雙語對照）、
+ * baseline 基線網格（法式、英倫純字排）、verticalGrid 直排網格（和式縱書、古籍刻本：行距＝界行寬）、facing／parallel 左右對照（國標政經的雙語對照）、
  * spread 跨頁圖版（韓式留白）。asymmetric、modular 兩種雙欄網格目前沒有模板使用。
  */
 export const PILOT: Record<'baseline' | 'verticalGrid' | 'facing' | 'spread' | 'asymmetric' | 'modular', readonly string[]> = {
   baseline: ['psg-fr-gallimard', 'psg-uk-penguin'],
-  verticalGrid: ['psg-jp-bunko'],
+  verticalGrid: ['psg-jp-bunko', 'psg-cn-guji'],
   facing: ['psg-cn-gb'],
   spread: ['psg-kr-essay'],
   asymmetric: [],
@@ -287,6 +287,10 @@ const HEAD_TYPE: Record<string, HeadType> = {
   'psg-se-nordic': T(9, 22, 700, 0, 1.25, 1.08),
   // 宋韻圖文：細宋章名、字距疏朗
   'psg-cn-songya': T(10, 24, 400, 0.12, 1.22, 1.06),
+  // 古籍刻本：大字直排，卷題與正文同字級
+  'psg-cn-guji': T(10, 24, 400, 0.1, 1, 1),
+  // 杏林醫案：楷書題目、赭色節題
+  'psg-cn-yian': T(10, 22, 400, 0.08, 1.18, 1.06),
 };
 
 /** 母版的標題字級設定 */

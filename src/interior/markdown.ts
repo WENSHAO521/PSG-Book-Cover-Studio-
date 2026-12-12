@@ -41,7 +41,7 @@ export type Align = 'left' | 'center' | 'right' | '';
 export type StructuredTableKind = 'policy-matrix' | 'timeline' | 'variants' | 'research-model' | 'artwork-record' | 'edition-record';
 const STRUCTURED_TABLE_COLUMNS: Record<StructuredTableKind,number> = {'policy-matrix':4,timeline:3,variants:4,'research-model':4,'artwork-record':2,'edition-record':3};
 
-export type BoxKind = 'definition' | 'theorem' | 'proposition' | 'hypothesis' | 'proof' | 'case' | 'editor' | 'note' | 'source' | 'exercise' | 'summary' | 'policy-brief' | 'legal-provision' | 'judgment' | 'historical-source' | 'apparatus' | 'learning-objective' | 'catalogue-entry' | 'plan-text' | 'thesis';
+export type BoxKind = 'definition' | 'theorem' | 'proposition' | 'hypothesis' | 'proof' | 'case' | 'editor' | 'note' | 'source' | 'exercise' | 'summary' | 'policy-brief' | 'legal-provision' | 'judgment' | 'historical-source' | 'apparatus' | 'learning-objective' | 'catalogue-entry' | 'plan-text' | 'thesis' | 'formula';
 
 /** 學術區塊的名稱（稿件寫哪個詞就印哪個詞）。前四種依章編號。 */
 export const BOX_WORDS: Record<BoxKind, string[]> = {
@@ -67,6 +67,8 @@ export const BOX_WORDS: Record<BoxKind, string[]> = {
   /** 全書的論點句：短，版式宜醒目；不印名稱 */
   thesis: ['核心判斷', '核心判断', 'Thesis'],
   summary: ['章末總結', '章末总结', '本章小結', '本章小结', '本章總結', '本章总结', 'Summary'],
+  /** 中醫處方：藥名與劑量排成四欄，圓角框 */
+  formula: ['處方用藥', '处方用药', '處方', '处方', '方藥', '方药', '方劑', '方剂', 'Formula'],
 };
 export const NUMBERED_BOXES: BoxKind[] = ['definition', 'theorem', 'proposition', 'hypothesis', 'catalogue-entry'];
 /** ::: {.theorem} 寫法沒有寫出名稱時用的預設名稱（繁、簡、英） */
@@ -84,6 +86,7 @@ export const BOX_DEFAULT: Record<BoxKind, [string, string, string]> = {
   'catalogue-entry': ['作品著錄','作品著录','Catalogue entry'],
   'plan-text': ['規劃原文','规划原文','Policy text'],
   thesis: ['','',''],
+  formula: ['處方','处方','Formula'],
 };
 
 export interface BoxInfo {

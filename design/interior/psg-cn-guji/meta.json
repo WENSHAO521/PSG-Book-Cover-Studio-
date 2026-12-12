@@ -1,0 +1,32 @@
+{
+  "id": "psg-cn-guji",
+  "status": "v3",
+  "character": "古籍刻本：直排大字，每頁一個半葉版框，文字一行一欄落在界行之間；版心在切口一側，象鼻、魚尾與書名、葉碼直書其中。版框粗細、單雙邊、行數、界行寬、版框高、中縫、象鼻、魚尾、顏色都可調，四款預設。適合古籍整理、影刻、詩文集與線裝書。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "direction": "vertical",
+    "chapterOpening": "inline",
+    "chapterNumbering": "cn",
+    "folio": "bottom-outer",
+    "runningHead": "both",
+    "headVerso": "book",
+    "headRecto": "book",
+    "headingNumbers": false,
+    "noteNumbering": "endnote",
+    "indent": false,
+    "autospace": false,
+    "parenFont": "none",
+    "guji": { "preset": "zhu", "frame": 3, "rule": 0.3, "border": "four-single", "rows": 10, "pitch": 12, "height": 220, "heart": 24, "noseTop": 49, "noseBottom": 30, "noseWidth": 12, "tail": "single", "fish": 1, "blackFish": true, "color": "red" }
+  },
+  "epub": {
+    "accent": "#b3322b",
+    "headFont": "serif",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 400,
+    "thesis": null,
+    "plan": null
+  }
+}

@@ -40,9 +40,9 @@ for (const theme of ['light','dark'] as const) {
     await command.getByRole('button',{name:'關閉快速命令'}).click();
     await expect(command).toBeHidden();
     await page.goto(`/#/p/${id}/layout/design`);
-    // 正文模板不再用對話框：總覽列 6 款常用，「全部版式模板 11 款」依系列列出全部
+    // 正文模板不再用對話框：總覽列 6 款常用，「全部版式模板 13 款」依系列列出全部
     await page.getByRole('button', { name: /全部版式模板/ }).click();
-    await expect(page.locator('.ip-gallery .ip-tpl')).toHaveCount(11);
+    await expect(page.locator('.ip-gallery .ip-tpl')).toHaveCount(13);
     // 選中的正文模板與封面母版用同一套選取樣式
     await expect(page.locator('.ip-gallery .ip-tpl[aria-checked="true"]').first()).toHaveCSS('border-top-color', expected.border);
     await page.screenshot({path:info.outputPath(`ui-proof-refinement-${theme}-templates.png`)});
