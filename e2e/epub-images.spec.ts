@@ -14,8 +14,30 @@ const loadedImages = async (page: Page, title: string) => page.frameLocator(`ifr
   return { complete: el.complete, width: el.naturalWidth, src: el.src.slice(0, 22) };
 }));
 
+/** 找不到輸出視窗或 EPUB 區塊時，把頁面狀態寫進 CI 記錄（產物下載不到時也能判斷原因）。 */
+const logDiagnostics = async (page: Page, pageErrors: string[]) => {
+  const state = await page.evaluate(() => ({
+    url: location.href,
+    dialogs: [...document.querySelectorAll('dialog')].map((d) => ({
+      open: d.open, modal: d.matches(':modal'), label: d.getAttribute('aria-labelledby'),
+      title: d.querySelector('h2,h3')?.textContent ?? '', display: getComputedStyle(d).display,
+    })),
+    epubSections: [...document.querySelectorAll('section[aria-label="EPUB 電子書"]')].length,
+    outputButtons: [...document.querySelectorAll('button')].filter((b) => b.textContent?.trim() === '輸出正文').map((b) => ({ disabled: b.disabled, title: b.title })),
+    loading: !!document.querySelector('.workspace-loading'),
+    rootChildren: document.getElementById('root')?.childElementCount ?? -1,
+    text: document.body.innerText.slice(0, 600),
+  })).catch((e: unknown) => ({ evaluateFailed: String(e) }));
+  console.log(`[epub-images-diag] ${JSON.stringify({ ...state, pageErrors })}`);
+  const shot = await page.screenshot({ type: 'jpeg', quality: 35, scale: 'css' }).catch(() => null);
+  if (shot) console.log(`[epub-images-diag-thumb] ${shot.toString('base64')}`);
+};
+
 test('EPUB 圖片：正文點陣圖與 SVG 以 PNG 進可重排套件，預覽可見，不再提供固定版式', async ({ page }) => {
   test.setTimeout(300_000);
+  const pageErrors: string[] = [];
+  page.on('pageerror', (e) => pageErrors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') pageErrors.push('console: ' + m.text().slice(0, 300)); });
   const id = await newBook(page);
   await confirmIsbns(page, id);
   await page.goto(`/#/p/${id}/manuscript/text`);
@@ -33,9 +55,21 @@ test('EPUB 圖片：正文點陣圖與 SVG 以 PNG 進可重排套件，預覽�
     { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') },
   ]);
   await page.getByRole('dialog', { name: '確認書稿結構' }).getByRole('button', { name: /^匯入 1 章/ }).click();
+  await expect(page.locator('.toast', { hasText: '已匯入 1 章' })).toBeVisible();
   await page.goto(`/#/p/${id}/layout/design`);
-  await page.getByRole('button', { name: '輸出正文', exact: true }).click();
-  const epub = page.getByRole('region', { name: 'EPUB 電子書' });
+  await expect(page.locator('aside[aria-label="排版設定"]')).toBeVisible();
+  const output = page.getByRole('button', { name: '輸出正文', exact: true });
+  await expect(output).toBeEnabled({ timeout: 120_000 });
+  await output.click();
+  const dialog = page.getByRole('dialog', { name: '輸出正文' });
+  const epub = dialog.getByRole('region', { name: 'EPUB 電子書' });
+  try {
+    await expect(dialog).toBeVisible({ timeout: 30_000 });
+    await expect(epub.getByRole('button', { name: '預覽 EPUB 正文' })).toBeVisible({ timeout: 30_000 });
+  } catch (error) {
+    await logDiagnostics(page, pageErrors);
+    throw error;
+  }
 
   await epub.getByRole('button', { name: '預覽 EPUB 正文' }).click();
   await expect(epub.getByText(/已從正式 EPUB 讀取正文.*2 張圖/)).toBeVisible({ timeout: 120_000 });
