@@ -5,6 +5,10 @@ Versions follow [Semantic Versioning](https://semver.org/). Dates are UTC.
 
 ## Unreleased
 
+### Added
+- Interior paper stocks for the spine calculator now cover six regions, grouped in the 內文紙張 picker: mainland China (the nine existing stocks plus cream offset, Munken-type bulky, matt coated, 157 g coated, newsprint and dictionary paper), Taiwan and Hong Kong (道林、書紙、畫刊、雪銅, in 磅), Japan (上質紙、書籍用紙、嵩高紙、文庫用紙、coated, in 四六判 kg), Korea (모조지、미색 모조지、경량지、아트지、스노우지), Europe (woodfree, book wove, high-bulk, silk, gloss, bible paper) and the US and Canada (offset, natural hi-bulk, matte and gloss text, in lb with PPI). Each stock shows its surface, shade, approximate g/m² and per-leaf caliper. The chosen stock is saved as `spec.paper`, so stocks of the same caliper stay apart; older projects without it match by caliper as before. The print spec sheet names the stock with its region, g/m² and caliper.
+- Korean trim sizes (신국판、국판、크라운판、4×6판、4×6배판) in 全球常用尺寸.
+
 ### Fixed
 - Reflowable EPUB images: SVG and WebP figures and chapter-opening images are now packaged as high-resolution PNG on a white background (SVG at least 1600 px wide, long edge at most 3200 px). Several reading systems, including web-based readers, showed SVG in `<img>` as a broken image because they serve archive entries without the `image/svg+xml` type; WebP is not a core media type before EPUB 3.3. PNG and JPEG images are packaged as before. A figure that cannot be converted now stops the export with its file name instead of producing a broken image.
 

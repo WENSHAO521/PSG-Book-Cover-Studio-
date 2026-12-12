@@ -1,4 +1,5 @@
 import type { OutputMode, Spec } from './types';
+import { ALL_PAPERS, type PaperStock } from './papers';
 
 /** 封面模板的設計比例：240 mm 高對應 593 px。所有字號、間距都在這個比例下設計。 */
 export const PX_PER_MM = 593 / 240;
@@ -77,18 +78,8 @@ export function geometry(spec: Spec, mode: OutputMode = 'print'): Geometry {
 /** 書脊可接受的厚度範圍（毫米），編輯、試算與讀檔共用。 */
 export const SPINE_RANGE = { min: 2, max: 120 } as const;
 
-/** 常用內文紙每張（兩頁）的厚度，約值；實際以紙廠或印廠提供的數據為準。 */
-export const PAPERS: { id: string; label: string; thickness: number }[] = [
-  { id: 'offset60', label: '60g 雙膠紙', thickness: 0.075 },
-  { id: 'offset70', label: '70g 雙膠紙', thickness: 0.085 },
-  { id: 'offset80', label: '80g 雙膠紙', thickness: 0.1 },
-  { id: 'offset100', label: '100g 雙膠紙', thickness: 0.12 },
-  { id: 'light60', label: '60g 輕型紙', thickness: 0.1 },
-  { id: 'light70', label: '70g 輕型紙', thickness: 0.115 },
-  { id: 'light80', label: '80g 輕型紙', thickness: 0.13 },
-  { id: 'coated105', label: '105g 銅版紙', thickness: 0.09 },
-  { id: 'coated128', label: '128g 銅版紙', thickness: 0.11 },
-];
+/** 常用內文紙（各地區），每張（兩頁）厚度為約值；完整資料見 papers.ts。 */
+export const PAPERS: readonly PaperStock[] = ALL_PAPERS;
 
 /** 依目前頁數與紙張算出可直接套用的書脊；算不出或超出範圍時回傳 null。 */
 export function autoSpineValue(spec: Pick<Spec, 'pages' | 'paperThickness' | 'bindingAllowance'>): number | null {
