@@ -525,7 +525,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       const style = b.depth ? ` style="--depth:${b.depth}"` : '';
       const marker = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>` : '';
       const mk = b.box?.first && !cont && b.box.label ? `<span class="ip-box-l${b.box.authoredGap ? ' has-authored-gap' : ''}">${textHTML(b.box.label, ctx.vertical)}</span>${b.box.title?.length ? `<span class="ip-box-t">${runsHTML(b.box.title, ctx.label, ctx.vertical, ctx.deco)}</span>` : ''}` : '';
-      if (herbs) return `<p class="${cls.join(' ')}"${style}${b.id ? ` id="${esc(b.id)}"` : ''}>${mk}${herbSegments(b.runs.map((r) => r.t).join('')).map((g) => g.herb ? `<span class="ip-herb">${textHTML(g.s, ctx.vertical)}</span>` : textHTML(g.s, ctx.vertical)).join('')}</p>`;
+      if (herbs) return `<p class="${cls.join(' ')}"${style}${b.id ? ` id="${esc(b.id)}"` : ''}>${mk}${herbCells(b.runs.map((r) => r.t).join('')).map((t) => `<span class="ip-herb">${textHTML(t, ctx.vertical)}</span>`).join('')}</p>`;
       return `<p class="${cls.join(' ')}"${style}${b.id && !cont ? ` id="${esc(b.id)}"` : ''}${b.noteSource && !cont ? ` data-note-source="${esc(b.noteSource)}"` : ''}>${mk}${marker}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical, ctx.deco, ctx.deco?.paren && from > 0 ? parenDepth(sliceRuns(b.runs, 0, from)) : 0)}</p>`;
     }
     case 'figure': {
@@ -611,6 +611,19 @@ export function herbSegments(text: string): { herb: boolean; s: string }[] {
   }
   if (at < text.length) out.push({ herb: false, s: text.slice(at) });
   return out;
+}
+/**
+ * 藥物格內容：每格是一味藥連同它後面的分隔（頓號、空格），開頭若有字併進第一格。
+ * 格子接起來等於原文，而且分隔不會變成格線網格裡自己佔一格的匿名項。
+ */
+export function herbCells(text: string): string[] {
+  const cells: string[] = [];
+  let lead = '';
+  for (const g of herbSegments(text)) {
+    if (g.herb) { cells.push(lead + g.s); lead = ''; } else if (cells.length) cells[cells.length - 1] += g.s;
+    else lead = g.s;
+  }
+  return cells.length ? cells : [text];
 }
 export function herbItems(runs: readonly Run[]): string[] | null {
   // 只收不帶任何格式的純文字：粗體、斜體、顏色、字體、注釋、公式等一律照一般段落排，格式不丟

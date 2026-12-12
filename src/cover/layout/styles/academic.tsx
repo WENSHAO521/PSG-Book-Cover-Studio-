@@ -313,6 +313,8 @@ export const iSujian: LayoutSpec = {
  */
 export const iXuanhu: LayoutSpec = {
   id: 'i-xuanhu', zh: '斜切雙色', note: '書影紙色與色底斜切，色底上反白大字直排',
+  // 書名、副書名、出版社都反白在色底上：這塊色底放在結構層，關掉插圖時仍在，字不會白字白底
+  panels: [{ box: { x: 96, y: 90, w: 80, h: 160 }, tone: 'accent', bleed: { r: true, b: true } }],
   glyph: { mode: 'cols', box: { x: 128, y: 96, w: 34, h: 130 }, scale: 1, maxLines: 2, min: 9, gap: 0.1, align: 'right', valign: 'top', on: 'accent', tone: 'paper', fallback: { x: 100, y: 96, w: 62, h: 130 } },
   text: { box: { x: 106, y: 104, w: 18, h: 110 }, align: 'right', valign: 'top', dir: 'v', order: ['subtitle', 'authors'], on: 'accent' },
   press: { x: 96, y: 232, w: 64, align: 'right', on: 'accent', s: 5.5, pt: 7 },

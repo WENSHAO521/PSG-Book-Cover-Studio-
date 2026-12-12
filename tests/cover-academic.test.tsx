@@ -28,6 +28,15 @@ describe('I 全景經典學術', () => {
     for (const m of I) expect(names.filter((n) => n === m.zh), m.zh).toHaveLength(1);
   });
 
+  it('書名放在色底上的款：色底在結構層，關掉插圖時書名仍有底色可襯', () => {
+    const inside = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+    for (const m of I.filter((x) => x.layout.glyph?.on && x.layout.glyph.on !== 'paper')) {
+      const g = m.layout.glyph!;
+      const under = (m.layout.panels ?? []).filter((p) => p.tone === g.on);
+      for (const b of [g.box, g.fallback ?? g.box]) expect(under.some((p) => inside(b, p.box)), m.id).toBe(true);
+    }
+  });
+
   it('書名造型的款：書名 1 到 24 字都排得進框，不疊字', () => {
     for (const m of I.filter((x) => x.layout.glyph)) {
       const S = m.layout.glyph!;
