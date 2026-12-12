@@ -58,7 +58,7 @@ function chapter(c: number): string {
     }
     return text;
   };
-  const out: string[] = [`# 第${CN[c]}章　${TOPICS[c]}${c % 5 === 2 ? '：制度能力、激勵結構與地方實踐的比較研究' : ''}`];
+  const out: string[] = [`# 第${CN[c]}章\u3000${TOPICS[c]}${c % 5 === 2 ? '：制度能力、激勵結構與地方實踐的比較研究' : ''}`];
   if (c % 3 === 0) out.push(`> ${pick(PHRASES)}。\n>\n> ——《研究札記》第 ${c + 1} 則`);
   out.push(para(), para());
   const sections = 3 + (c % 2);
@@ -70,7 +70,7 @@ function chapter(c: number): string {
       out.push(para(), para(), para());
     }
     if (s === 1 && c % 4 === 1) {
-      out.push(`表 ${c + 1}-1　${TOPICS[c]}主要觀測指標（2021—2025）`);
+      out.push(`表 ${c + 1}-1\u3000${TOPICS[c]}主要觀測指標（2021—2025）`);
       out.push('| 指標 | 2021 | 2023 | 2025 | 資料來源 |\n| :--- | ---: | ---: | ---: | :--- |\n' +
         Array.from({ length: 6 }, (_, i) => `| 指標 ${String.fromCharCode(65 + i)}：${pick(SECTIONS)} | ${(40 + r() * 50).toFixed(1)} | ${(45 + r() * 50).toFixed(1)} | ${(50 + r() * 50).toFixed(1)} | 統計年鑑 |`).join('\n'));
     }
