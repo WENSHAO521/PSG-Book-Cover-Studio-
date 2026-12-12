@@ -18,7 +18,37 @@ export const COVER_SLOTS: CoverSlot[] = ['title', 'subtitle', 'author', 'role', 
 
 export type { SlotFont } from '../../core/fontLibrary';
 
+/** 書影裝飾僅對有書影／引文框的母版生效。未指定的數值沿用各母版預設。 */
+export interface BookShadowSettings {
+  source?: 'auto' | 'abstract' | 'title' | 'custom';
+  text?: string;
+  font?: 'serif' | 'kai';
+  opacity?: number;
+  columns?: number;
+  rules?: boolean;
+  ruleOpacity?: number;
+  size?: number;
+  visible?: boolean;
+}
+
+export function parseBookShadow(raw: unknown): BookShadowSettings | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Record<string, unknown>;
+  const out: BookShadowSettings = {};
+  if (r.source === 'auto' || r.source === 'abstract' || r.source === 'title' || r.source === 'custom') out.source = r.source;
+  if (typeof r.text === 'string') out.text = Array.from(r.text).slice(0, 2000).join('');
+  if (r.font === 'serif' || r.font === 'kai') out.font = r.font;
+  if (typeof r.size === 'number' && Number.isFinite(r.size)) out.size = Math.round(Math.max(60, Math.min(125, r.size)));
+  for (const key of ['opacity', 'ruleOpacity', 'columns'] as const) {
+    const v = r[key];
+    if (typeof v === 'number' && Number.isFinite(v)) out[key] = Math.round(Math.max(key === 'columns' ? 3 : 0, Math.min(key === 'columns' ? 12 : 100, v)));
+  }
+  for (const key of ['rules', 'visible'] as const) if (typeof r[key] === 'boolean') out[key] = r[key];
+  return Object.keys(out).length ? out : undefined;
+}
+
 export interface CoverType {
+  bookShadow?: BookShadowSettings;
   /** 各元素獨立指定的字體（不填＝照母版：書名用 titleFont，其餘跟著書名或書籍語言的宋黑楷） */
   fonts?: Partial<Record<CoverSlot, SlotFont>>;
   /** 書名 */
@@ -109,6 +139,8 @@ export function parseCoverType(raw: unknown): Partial<CoverType> | undefined {
   }
   if (isTypeFont(r.titleFont)) out.titleFont = r.titleFont;
   for (const k of ['titleAccent2', 'pinyinUpper'] as const) if (typeof r[k] === 'boolean') out[k] = r[k] as boolean;
+  const shadow = parseBookShadow(r.bookShadow);
+  if (shadow) out.bookShadow = shadow;
   const fonts = parseSlotFonts(r.fonts);
   if (fonts) out.fonts = fonts;
   return Object.keys(out).length ? out : undefined;

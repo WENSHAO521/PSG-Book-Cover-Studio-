@@ -65,7 +65,7 @@ export function CoverTypePanel({ project }: { project: Project }) {
     if (Object.keys(cur).length) p.style.coverType = cur;
     else delete p.style.coverType;
   });
-  const n = Object.keys(own).length;
+  const n = Object.keys(own).filter((key) => key !== 'bookShadow').length;
   // 各元素字體：自訂字體同時記下名稱，換電腦開啟時才知道缺哪一款
   const setSlot = (slot: CoverSlot, v: SlotFont | undefined) => edit(`style.coverType.fonts.${slot}`, (p) => {
     const cur = { ...(p.style.coverType ?? {}) };
@@ -154,7 +154,11 @@ export function CoverTypePanel({ project }: { project: Project }) {
           ))}
         </details>
       ))}
-      <button type="button" className="btn btn-outline" disabled={!n} onClick={() => edit('style.coverType.reset', (p) => { delete p.style.coverType; })}>
+      <button type="button" className="btn btn-outline" disabled={!n} onClick={() => edit('style.coverType.reset', (p) => {
+        const shadow = p.style.coverType?.bookShadow;
+        if (shadow) p.style.coverType = { bookShadow: shadow };
+        else delete p.style.coverType;
+      })}>
         {n ? `還原母版預設（已調整 ${n} 項）` : '目前為母版預設'}
       </button>
     </fieldset>

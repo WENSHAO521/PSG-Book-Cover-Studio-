@@ -88,7 +88,8 @@ describe('A–E 版式母版出版元素驗收', () => {
     for (const m of ENGINE) {
       const { html } = render(m.id, 'mixed', 'jacket', { vols: 3, vol: 1 });
       for (const tag of html.matchAll(/<(div|span|text|g)[^>]*data-el="([^"]*(?:deco:|isbn|qrCaption)[^"]*)"[^>]*>([^]*?)<\/\1>/g)) {
-        const t = textOf(tag[3]!);
+        // 書影文字是使用者書稿，不是母版固定字樣；不得因繁簡設定改寫原文。
+        const t = textOf(tag[3]!.replace(/<g\b[^>]*data-book-shadow-text=""[^>]*>[\s\S]*?<\/g>/g, ''));
         if (SC.test(t)) bad.push(`${m.id} ${tag[2]}: ${t.trim().slice(0, 30)}`);
       }
     }

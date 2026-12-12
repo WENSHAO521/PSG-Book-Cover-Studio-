@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { parseCoverType } from '../src/cover/engine/coverType';
 import { MasterCover } from '../src/cover/engine';
 import { glyphLayout } from '../src/cover/layout/glyph';
 import { LAYOUT_MASTER_SPECS, LAYOUT_SERIES } from '../src/cover/layout/catalog';
@@ -67,6 +68,59 @@ describe('I 全景經典學術', () => {
     expect(render('pcm-i-dianqing', true)).toContain('全景經典學術');
     expect(render('pcm-i-yundai', true)).toContain('Investigating Things');
     expect(render('pcm-i-chicheng', true)).toContain('City of Lasting Peace');
+  });
+
+  it('書影覆寫限定範圍，保留零值與 Unicode 字元', () => {
+    const bookShadow = { text: '𠮷'.repeat(2001), columns: 99, size: 0, opacity: 0, ruleOpacity: -1, rules: false, font: 'unknown' };
+    expect(parseCoverType({ bookShadow })?.bookShadow).toEqual({
+      text: '𠮷'.repeat(2000), columns: 12, size: 60, opacity: 0, ruleOpacity: 0, rules: false,
+    });
+  });
+
+  it('五款書影支援自訂引文、楷體、欄線開關及隱藏', () => {
+    for (const id of ['pcm-i-cangcui', 'pcm-i-dianqing', 'pcm-i-danzhe', 'pcm-i-xuanhu', 'pcm-i-shenlin']) {
+      const book = sampleBook({ masterId: id, preset: 'std', part: 'jacket', own: true });
+      book.style.coverType = { bookShadow: { source: 'custom', text: '書影測試', font: 'kai', columns: 6, opacity: 27, rules: false } };
+      const draw = () => renderToStaticMarkup(<MasterCover book={book} palette="book" />);
+      const shadow = draw().match(/<g[^>]*data-book-shadow-text=""[^>]*>[\s\S]*?<\/g>/)?.[0] ?? '';
+      expect(shadow, id).toContain('--cm-kai');
+      expect(shadow, id).toContain('opacity="0.27"');
+      expect(shadow.replace(/<[^>]*>/g, ''), id).toBe('書影測試');
+      book.style.coverType.bookShadow = { visible: false };
+      expect(draw(), id).not.toContain('data-book-shadow-text');
+    }
+  });
+
+  it('書影用真實提要逐字右起左排，不用矩形佔位', () => {
+    for (const id of ['pcm-i-cangcui', 'pcm-i-dianqing', 'pcm-i-danzhe', 'pcm-i-xuanhu', 'pcm-i-shenlin']) {
+      const book = sampleBook({ masterId: id, preset: 'std', part: 'jacket', own: true });
+      book.content.abstract = ['制度研究與文獻整理。'];
+      const html = renderToStaticMarkup(<MasterCover book={book} palette="book" />);
+      const shadow = html.match(/<g[^>]*data-book-shadow-text=""[^>]*>([\s\S]*?)<\/g>/)?.[1] ?? '';
+      expect(shadow, id).not.toContain('<rect');
+      const chars = Array.from(shadow.matchAll(/<text[^>]*>([^<]*)<\/text>/g), (m) => m[1]).join('');
+      expect(chars, id).toBe('制度研究與文獻整理。');
+    }
+  });
+
+  it('H/I 叢書直排獨立署名區保留整理與導讀，尊重隱藏設定', () => {
+    for (const id of ['pcm-h-zhebian', 'pcm-h-qingbian', 'pcm-h-mobian', 'pcm-i-cangcui', 'pcm-i-dianqing', 'pcm-i-danzhe']) {
+      const book = sampleBook({ masterId: id, preset: 'std', part: 'jacket', own: true });
+      book.content.contributors = [
+        { id: 'a', kind: 'person', name: '王亞南', nameLang: 'zh-Hant', bio: '', roles: [{ role: 'author' }] },
+        { id: 'b', kind: 'person', name: '宋成文', nameLang: 'zh-Hant', bio: '', roles: [{ role: 'collator' }, { role: 'introduction' }], show: { cover: true } },
+      ];
+      book.content.credits = { ...book.content.credits, coverLang: 'zh-Hant', hideSecondary: false };
+      const html = renderToStaticMarkup(<MasterCover book={book} palette="book" />);
+      expect(html, id).toContain('cm-u-stack cm-u-byline');
+      const secondary = html.match(/<span[^>]*data-el="front.byline2"[^>]*>[\s\S]*?<\/span>/)?.[0] ?? '';
+      expect(secondary, id).toContain('宋成文');
+      expect(secondary, id).toContain('整理');
+      // 角色可能由署名引擎合併或另列；確認完整封面仍含導讀字樣。
+      expect(html, id).toContain('導讀');
+      book.content.credits.hideSecondary = true;
+      expect(renderToStaticMarkup(<MasterCover book={book} palette="book" />), id).not.toContain('data-el="front.byline2"');
+    }
   });
 
   it('封面配對建議中文學術正文', () => {

@@ -22,23 +22,53 @@ function svgBox(m: Mapper, b: Box, key: string, children: ReactNode, extra?: { e
   );
 }
 
-/** 書影格線：古籍半葉的界行與一格格「字塊」（只是長短不一的短橫，沒有真的字），給色底或紙底當淡淡的肌理。 */
-function bookShadow(b: Box, tone: string, opacity: number, seed: number, cols = 9): ReactNode {
-  let s = seed;
-  const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
-  const pitch = b.w / cols;
-  const out: ReactNode[] = [];
-  for (let i = 0; i <= cols; i++) out.push(<line key={'l' + i} x1={i * pitch} y1={0} x2={i * pitch} y2={b.h} />);
-  for (let i = 0; i < cols; i++) {
-    let y = 2 + rnd() * 6;
-    const end = b.h - 2 - rnd() * b.h * 0.35;
-    while (y < end) {
-      const h = pitch * (0.45 + rnd() * 0.25);
-      out.push(<rect key={`c${i}-${y.toFixed(1)}`} x={i * pitch + pitch * 0.22} y={y} width={pitch * 0.56} height={h} />);
-      y += h + pitch * 0.28;
+/** 書影：只取書稿已有的提要或題名，不杜撰古文、不重複填滿空欄。 */
+function shadowText(c: Ctx, quoteFirst = false): string {
+  const settings = c.ty.bookShadow;
+  const abstract = c.t.abstract.join('').trim();
+  const title = [c.t.title, c.t.subtitle].filter(Boolean).join('　').trim();
+  if (settings?.source === 'custom') return settings.text?.trim() ?? '';
+  if (settings?.source === 'title') return title;
+  if (settings?.source === 'abstract') return abstract;
+  const quote = c.t.quote?.trim();
+  return (quoteFirst ? quote || abstract : abstract || quote) || title;
+}
+
+/** 界行與逐字定位的真實直排文字（右起左行）；未填文字時只留界線。 */
+function bookShadow(c: Ctx, b: Box, tone: string, baseOpacity: number, baseCols: number, quoteFirst = false, diagonal = false): ReactNode {
+  const s = c.ty.bookShadow;
+  if (s?.visible === false) return null;
+  const cols = s?.columns ?? baseCols;
+  const opacity = s?.opacity === undefined ? baseOpacity : s.opacity / 100;
+  const ruleOpacity = s?.ruleOpacity === undefined ? baseOpacity * 0.65 : s.ruleOpacity / 100;
+  const text = shadowText(c, quoteFirst);
+  const chars = Array.from(text.replace(/\s+/gu, ''));
+  const inset = diagonal ? 7 : 0;
+  const pitch = (b.w - inset) / cols;
+  const size = pitch * 0.68 * ((s?.size ?? 100) / 100);
+  const step = Math.max(pitch * 0.94, size * 1.15);
+  const pad = pitch * 0.55;
+  // I6 的色塊從右上往左下切入。依曲線保守估算每列可見高度，避開出血邊。
+  const glyphs: ReactNode[] = [];
+  const width = b.w - inset;
+  for (let col = 0; col < cols && glyphs.length < chars.length; col++) {
+    const x = b.w - (col + 0.5) * width / cols;
+    const limit = diagonal ? diagonalLimit((x + size / 2) * 0.38 / b.w) * b.h : b.h;
+    for (let y = inset + pad + step / 2; y + step / 2 <= limit - pad - inset && glyphs.length < chars.length; y += step) {
+      const i = glyphs.length;
+      glyphs.push(<text key={i} x={x} y={y}>{chars[i]}</text>);
     }
   }
-  return <g stroke={tone} strokeWidth={0.25} fill={tone} opacity={opacity}>{out}</g>;
+  return (
+    <g>
+      {s?.rules !== false && <g stroke={tone} strokeWidth={0.18} opacity={ruleOpacity}>
+        {Array.from({ length: cols + 1 }, (_, i) => <line key={i} x1={inset + i * pitch} y1={0} x2={inset + i * pitch} y2={b.h} />)}
+      </g>}
+      <g data-book-shadow-text="" fill={tone} opacity={opacity} fontFamily={s?.font === 'kai' ? KAI : SERIF} fontWeight={400} fontSize={size} textAnchor="middle" dominantBaseline="central">
+        {glyphs}
+      </g>
+    </g>
+  );
 }
 
 /** 版畫山：一面山形裡填滿細橫線（木刻的刀痕），上緣再描一道粗線。 */
@@ -101,13 +131,24 @@ function paleScape(c: Ctx, m: Mapper, b: Box): ReactNode {
 }
 
 /** 斜切雙色：右下一大片色底（斜邊），左上紙色上鋪書影格線，斜邊旁幾圈雲紋細線。 */
-function diagonalSplit(_c: Ctx, m: Mapper, b: Box): ReactNode[] {
+function diagonalLimit(right: number): number {
+  // 由上而下取樣下方 cut 的同一條三次貝茲曲線。
+  let height = 0;
+  for (let i = 1; i <= 100; i++) {
+    const t = i / 100, u = 1 - t;
+    if (0.52 * u ** 3 + 0.9 * u * u * t + 1.02 * u * t * t + 0.2 * t ** 3 < right) break;
+    height = 0.96 * u * u * t + 1.8 * u * t * t + t ** 3;
+  }
+  return height;
+}
+
+function diagonalSplit(c: Ctx, m: Mapper, b: Box): ReactNode[] {
   const acc = m.tone('accent');
   const ink = m.tone('ink');
   const cut = `M${b.w * 0.52} 0L${b.w} 0L${b.w} ${b.h}L${b.w * 0.2} ${b.h}C${b.w * 0.34} ${b.h * 0.6},${b.w * 0.3} ${b.h * 0.32},${b.w * 0.52} 0Z`;
   const cloud = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 1 ${r * 1.4} ${-r * 0.6}a${r * 0.6} ${r * 0.6} 0 1 0 ${-r * 0.7} ${r * 0.9}`;
   return [
-    svgBox(m, b, 'shadow', bookShadow({ x: 0, y: 0, w: b.w * 0.62, h: b.h }, ink, 0.12, 7, 8), { el: 'deco:shadow', bleed: { l: true, t: true, b: true } }),
+    svgBox(m, b, 'shadow', bookShadow(c, { x: 0, y: 0, w: b.w * 0.38, h: b.h }, ink, 0.18, 8, false, true), { el: 'deco:shadow', bleed: { l: true, t: true, b: true } }),
     svgBox(m, b, 'split', (
       <>
         <path d={cut} fill={acc} />
@@ -246,13 +287,16 @@ function bronzeBand(m: Mapper, b: Box, tone: string): ReactNode {
   ), { el: 'deco:bronze', bleed: { l: true } });
 }
 
-/** 引文框：左右兩道直線夾住幾列直排「字塊」（短橫，沒有真的字），當作題跋引文的位置感。 */
-function quoteRules(m: Mapper, b: Box, tone: string): ReactNode {
+/** 引文框：左右兩道直線夾住書稿已有引文，沒有引文時取提要。 */
+function quoteRules(c: Ctx, m: Mapper, b: Box, tone: string): ReactNode {
+  if (c.ty.bookShadow?.visible === false) return null;
   return svgBox(m, b, 'quote', (
     <>
+      {c.ty.bookShadow?.rules !== false && <g opacity={(c.ty.bookShadow?.ruleOpacity ?? 100) / 100}>
       <line x1={0.3} y1={0} x2={0.3} y2={b.h} stroke={tone} strokeWidth={0.45} />
       <line x1={b.w - 0.3} y1={0} x2={b.w - 0.3} y2={b.h} stroke={tone} strokeWidth={0.45} />
-      <g transform={`translate(3 0)`}>{bookShadow({ x: 0, y: 0, w: b.w - 6, h: b.h }, tone, 0.45, 11, 5)}</g>
+      </g>}
+      <g transform={`translate(3 0)`}>{bookShadow(c, { x: 0, y: 0, w: b.w - 6, h: b.h }, tone, 0.5, 5, true)}</g>
     </>
   ), { el: 'deco:quote' });
 }
@@ -266,12 +310,12 @@ function quoteRules(m: Mapper, b: Box, tone: string): ReactNode {
 export const iJingdian: LayoutSpec = {
   id: 'i-jingdian', zh: '色底大字', note: '整面色底，毛筆大字直排書名，下半版畫山',
   glyph: { mode: 'cols', box: { x: 112, y: 18, w: 48, h: 132 }, scale: 1, maxLines: 2, min: 9, gap: 0.1, align: 'right', valign: 'top', tone: 'accent', fallback: { x: 76, y: 18, w: 84, h: 132 } },
-  text: { box: { x: 92, y: 24, w: 18, h: 100 }, align: 'right', valign: 'top', dir: 'v', order: ['subtitle', 'authors'] },
+  text: { box: { x: 94, y: 24, w: 16, h: 120 }, align: 'right', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 72, y: 24, w: 20, h: 120 }, align: 'right', valign: 'top', dir: 'v' } },
   mark: { box: { x: 18, y: 18, w: 7, h: 52 }, text: 'paper' },
   press: { x: 18, y: 230, w: 140, align: 'left', s: 5.5, pt: 7 },
   type: { ...BASE, titleFont: 'bakudai', titleWeight: 400, titleSize: 96, gapTitle: 4, gapSub: 6, subSize: 11, subTracking: 0.16, authorSize: 9.5, authorTracking: 0.3 },
   decor: (c, m) => [
-    svgBox(m, { x: 30, y: 14, w: 58, h: 120 }, 'shadow', bookShadow({ x: 0, y: 0, w: 58, h: 120 }, m.tone('ink'), 0.1, 3, 7), { el: 'deco:shadow' }),
+    svgBox(m, { x: 30, y: 14, w: 40, h: 120 }, 'shadow', bookShadow(c, { x: 0, y: 0, w: 40, h: 120 }, m.tone('ink'), 0.18, 7), { el: 'deco:shadow' }),
     printHills(c, m, { x: 0, y: 150, w: 176, h: 100 }, 'iprint', m.tone('accent')),
   ],
   spineBand: 'accent',
@@ -385,6 +429,6 @@ export const iSumian: LayoutSpec = {
   rules: [{ x1: 18, y1: 222, x2: 52, y2: 222, tone: 'ink', w: 0.35 }],
   press: { x: 96, y: 232, w: 64, align: 'right', s: 5.5, pt: 7 },
   type: { ...BASE, titleFont: 'chironsung', titleWeight: 700, titleSize: 90, gapTitle: 4, gapSub: 6, subSize: 11, subTracking: 0.2, authorSize: 9.5, authorTracking: 0.3 },
-  decor: (_c, m) => quoteRules(m, { x: 18, y: 20, w: 34, h: 76 }, m.tone('ink')),
+  decor: (c, m) => quoteRules(c, m, { x: 18, y: 20, w: 34, h: 76 }, m.tone('ink')),
   spineBand: 'accent',
 };

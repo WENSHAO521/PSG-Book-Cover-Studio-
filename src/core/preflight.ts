@@ -175,6 +175,10 @@ const PANEL_LABEL: Record<string, string> = { backFlap: '後勒口', back: '封�
 
 function safetyFinding(i: SafetyIssue, n: number): Finding {
   const where = PANEL_LABEL[i.panel] ?? '版面';
+  if (i.byline) return {
+    id: `safety-over-${i.panel}-${n}`, severity: 'error', title: `${where}署名超出排版區`,
+    detail: '請檢查作者、整理者與導讀者的姓名及角色，調小署名字級或縮短署名後再輸出。', field: `panel:${i.panel}`,
+  };
   return i.kind === 'overflow'
     ? { id: `safety-over-${i.panel}-${n}`, severity: 'error', title: `${where}「${i.what}」放不下`, detail: '縮到最小字級仍超出欄位。請縮短文字，或加寬開本與書脊。', field: `panel:${i.panel}` }
     : { id: `safety-${i.panel}-${n}`, severity: 'error', title: `${where}「${i.what}」超出安全區 ${i.by} mm`, detail: i.edited ? '這個元素在專業編輯裡移動或放大過，離裁切線、折線或書槽太近。請在專業編輯把它移回來或還原。' : '離裁切線、折線或書槽太近，裁切時可能被切到。請縮短文字或調整開本。', field: `panel:${i.panel}` };

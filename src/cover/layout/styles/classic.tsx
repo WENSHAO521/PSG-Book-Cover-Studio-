@@ -186,7 +186,7 @@ export const hCongshu: LayoutSpec = {
   mark: { box: { x: 18, y: 20, w: 64, h: 9 } },
   pattern: [{ box: { x: 18, y: 204, w: 84, h: 9 }, kind: 'huiwen', tone: 'accent', cell: 9, opacity: 0.85 }],
   glyph: { mode: 'cols', box: { x: 124, y: 28, w: 30, h: 150 }, scale: 1, maxLines: 2, min: 8, gap: 0.12, align: 'center', valign: 'top', on: 'accent', tone: 'paper' },
-  text: { box: { x: 92, y: 40, w: 20, h: 150 }, align: 'right', valign: 'top', dir: 'v', order: ['subtitle', 'authors', 'volume'] },
+  text: { box: { x: 94, y: 40, w: 22, h: 150 }, align: 'right', valign: 'top', dir: 'v', order: ['subtitle', 'volume'], byline: { box: { x: 60, y: 40, w: 30, h: 150 }, align: 'right', valign: 'top', dir: 'v' } },
   press: { x: 18, y: 226, w: 84, align: 'left', s: 6, pt: 7.5 },
   type: { ...BASE, titleFont: 'serif', titleWeight: 700, titleSize: 64, gapTitle: 4, gapSub: 8, subSize: 9.5, subTracking: 0.2, authorSize: 10, authorTracking: 0.3 },
   spineBand: 'accent',

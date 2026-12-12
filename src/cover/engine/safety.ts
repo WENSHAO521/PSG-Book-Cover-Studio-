@@ -28,6 +28,7 @@ export interface SafetyIssue {
   by: number;
   /** 元素經過專業編輯（位移、字級或字體） */
   edited?: boolean;
+  byline?: boolean;
 }
 
 const ITEMS = ':is(.cm-fit-in, .cm-txt, .cm-blurb, .cm-para, .cm-l-gch, .cm-barcode, .cm-logo, .cm-press-zh, .cm-press-en):not([data-deco] *, [data-deco])';
@@ -88,7 +89,14 @@ export function checkSafety(flat: HTMLElement, m: SafeMargins = DEFAULT_SAFE): S
       const vertical = getComputedStyle(el).writingMode.startsWith('vertical');
       if (vertical ? el.scrollHeight > el.clientHeight + 2 : el.scrollWidth > el.clientWidth + 2) out.push({ panel: key, kind: 'overflow', what: (el.textContent ?? '').trim().slice(0, 16), by: 0 });
     }
-    for (const el of panel.querySelectorAll('[data-over]')) out.push({ panel: key, kind: 'overflow', what: (el.textContent ?? '').replace('書名過長', '').trim().slice(0, 16), by: 0 });
+    for (const el of panel.querySelectorAll('[data-over]')) {
+      if (el.closest('[data-hidden]') || el.parentElement?.closest('[data-over]')) continue;
+      if (el.closest('.cm-u-byline')) {
+        out.push({ panel: key, kind: 'overflow', what: '直排署名', by: 0, byline: true });
+      } else {
+        out.push({ panel: key, kind: 'overflow', what: (el.textContent ?? '').replace('書名過長', '').trim().slice(0, 16), by: 0 });
+      }
+    }
   }
   return out;
 }
