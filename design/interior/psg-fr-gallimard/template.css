@@ -11,6 +11,8 @@
 .psg-v3.tpl-psg-fr-gallimard .ip-t-main { font-family: var(--f-body); font-weight: 300; font-size: 2.2em; letter-spacing: .35em; padding-inline-start: .35em; line-height: 1.5; }
 .psg-v3.tpl-psg-fr-gallimard .ip-t-sub { margin-block-start: 1.4em; font-size: .9em; letter-spacing: .3em; color: var(--rouge); }
 .psg-v3.tpl-psg-fr-gallimard .ip-t-authors { margin-block-start: auto; letter-spacing: .4em; }
+/* 多人聯合署名保留疏排風格，避免過大字距迫使短角色另斷。 */
+.psg-v3.tpl-psg-fr-gallimard:not(.is-vertical) .ip-t-authors.ip-t-multi { letter-spacing: .18em; }
 .psg-v3.tpl-psg-fr-gallimard .ip-t-pub { font-size: .78em; letter-spacing: .5em; color: var(--soft); }
 .psg-v3.tpl-psg-fr-gallimard .ip-title-half { padding-block-start: 32%; }
 .psg-v3.tpl-psg-fr-gallimard .ip-title-half .ip-t-main { font-size: 1.3em; }
@@ -38,7 +40,7 @@
 /* ── 目錄：編號紅色、無引線，頁碼斜體靠右 ── */
 .psg-v3.tpl-psg-fr-gallimard .ip-toc { line-height: 2.1; }
 .psg-v3.tpl-psg-fr-gallimard .ip-toc-d { visibility: hidden; }
-.psg-v3.tpl-psg-fr-gallimard .ip-toc-n { min-inline-size: 4.4em; color: var(--rouge); }
+.psg-v3.tpl-psg-fr-gallimard .ip-toc-n { min-inline-size: min(4.4em, 40%); color: var(--rouge); }
 .psg-v3.tpl-psg-fr-gallimard .ip-toc-p { font-style: italic; font-weight: 400; color: var(--soft); }
 .psg-v3.tpl-psg-fr-gallimard .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 600; }
 .psg-v3.tpl-psg-fr-gallimard .ip-toc.is-part { margin-block-start: 1.2em; letter-spacing: .2em; }

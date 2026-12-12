@@ -54,6 +54,13 @@ for(const template of ['pcm-d-chuangjing','pcm-g-songyun','classic']){
       c.width=0;return out;
     });
     expect(nat.length).toBeGreaterThan(0);
-    expect(ras).toEqual(nat);
+    expect(ras.length).toBe(nat.length);
+    for(const [i,expected] of nat.entries()){
+      const [field,size]=expected.split('|'),[actualField,actualSize]=ras[i]!.split('|');
+      expect(actualField).toBe(field);
+      // Ignore sub-thousandth-pixel CSS serialization noise, not
+      // meaningful font-fit differences (the original regression was ~7%).
+      expect(Math.abs(parseFloat(actualSize!)-parseFloat(size!)),field||'unnamed field').toBeLessThan(.001);
+    }
   });
 }

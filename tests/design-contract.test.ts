@@ -39,7 +39,7 @@ function splitTop(sel: string): string[] {
 }
 
 describe('正文模板 3.0 設計資料夾', () => {
-  it('48 款母版各有一個資料夾', () => {
+  it('現行目錄每款母版各有一個資料夾', () => {
     expect(dirs.sort()).toEqual(CATALOG.map((c) => c.id).sort());
   });
 

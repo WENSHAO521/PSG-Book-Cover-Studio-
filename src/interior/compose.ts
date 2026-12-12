@@ -101,9 +101,14 @@ export function titlePageHTML(project: Project, volume: number, vertical = false
     const dir = l.dir === 'rtl' ? ' dir="rtl"' : '';
     if (l.custom || !l.role) return `<p class="${cls}"${dir}>${esc(l.custom ? l.text : l.names.join(l.roleFirst ? ', ' : '\u3000'))}</p>`;
     const names = l.names.map(esc).join(l.roleFirst ? ', ' : '\u3000');
+    // Keep short East Asian role labels intact, without preventing
+    // wrapping of arbitrary long or custom contribution descriptions.
+    const short = /^[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]{1,6}$/u.test(l.role);
+    const role = `<span class="ip-t-role${short ? ' ip-t-role-short' : ''}${l.roleFirst ? ' is-prefix' : ''}">${esc(l.role)}</span>`;
+    const lineClass = cls + (l.names.length > 1 ? ' ip-t-multi' : '');
     return l.roleFirst
-      ? `<p class="${cls}"${dir}><span class="ip-t-role">${esc(l.role)}</span> ${names}</p>`
-      : `<p class="${cls}"${dir}>${names}<span class="ip-t-role">${esc(l.role)}</span></p>`;
+      ? `<p class="${lineClass}"${dir}>${role} ${names}</p>`
+      : `<p class="${lineClass}"${dir}>${names}${role}</p>`;
   };
   return `<div class="ip-title">
 <h1 class="ip-t-main">${title}</h1>

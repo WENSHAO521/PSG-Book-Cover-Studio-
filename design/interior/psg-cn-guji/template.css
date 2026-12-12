@@ -18,6 +18,9 @@
   padding: 0; border: 0; writing-mode: vertical-rl; display: flex; align-items: center; justify-content: flex-start;
   font-family: var(--f-head); font-size: clamp(5.5pt, calc(var(--gj-heart-w) * .48), 10pt); letter-spacing: .3em; color: var(--ink);
 }
+/* 書名不得伸進下方葉碼：版心書名區止於葉碼上方約七字，過長的書名在區內以省略號收住 */
+.psg-v3.tpl-psg-cn-guji.is-vertical .ip-page > .ip-rh { bottom: calc(var(--gj-folio-bottom) + 7em); }
+.psg-v3.tpl-psg-cn-guji.is-vertical .ip-page > .ip-rh .ip-rh-t { max-inline-size: 100%; }
 .psg-v3.tpl-psg-cn-guji.is-vertical .ip-page.is-recto > .ip-rh { left: var(--gj-heart-x); right: auto; }
 .psg-v3.tpl-psg-cn-guji.is-vertical .ip-page.is-verso > .ip-rh { right: var(--gj-heart-x); left: auto; }
 .psg-v3.tpl-psg-cn-guji.is-vertical .ip-page > .ip-folio {

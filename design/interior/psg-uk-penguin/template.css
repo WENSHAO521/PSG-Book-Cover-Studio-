@@ -11,6 +11,8 @@
 .psg-v3.tpl-psg-uk-penguin .ip-t-main::after { content: "❧"; display: block; margin-block-start: .6em; font-size: .55em; letter-spacing: 0; color: var(--rust); }
 .psg-v3.tpl-psg-uk-penguin .ip-t-sub { margin-block-start: .9em; font-family: var(--f-kai); font-size: 1em; color: var(--soft); letter-spacing: .1em; }
 .psg-v3.tpl-psg-uk-penguin .ip-t-authors { margin-block-start: auto; letter-spacing: .4em; }
+/* 多人聯合署名保留疏排風格，避免過大字距迫使短角色另斷。 */
+.psg-v3.tpl-psg-uk-penguin:not(.is-vertical) .ip-t-authors.ip-t-multi { letter-spacing: .18em; }
 .psg-v3.tpl-psg-uk-penguin .ip-t-pub { font-size: .78em; letter-spacing: .5em; color: var(--soft); }
 .psg-v3.tpl-psg-uk-penguin .ip-title-half { padding-block-start: 30%; }
 .psg-v3.tpl-psg-uk-penguin .ip-title-half .ip-t-main { font-size: 1.3em; }

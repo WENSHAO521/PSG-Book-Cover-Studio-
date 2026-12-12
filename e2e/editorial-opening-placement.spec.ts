@@ -71,3 +71,64 @@ test('chapter-opening art, part folios and pagination in all three modes',async(
  // 直排不用母版章首構圖，章首插畫只在橫排出現
  for(const row of result)expect(row).toEqual({direction:row.direction,chapter:row.direction==='horizontal',openingOverflow:false,partFolio:true,chapterFolio:row.chapterFolio,contents:true,saved:true,partBody:true,chapterBody:true});
 });
+
+
+test('opening trim audit detects overflowing text even when the header box fits', async ({page}) => {
+  await page.goto('/masters/?master=psg-cn-gb');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-cn-gb',{timeout:60000});
+  const result=await page.evaluate(async ({engineURL,coreURL})=>{
+    const {Measurer}=(await import(engineURL)) as typeof import('../src/interior/engine');
+    const {layoutFor}=(await import(coreURL)) as typeof import('../src/core/interior');
+    const m=new Measurer(layoutFor('psg-cn-gb','tc'),{width:148,height:210});
+    const pageHTML=(inner:string, deco='')=>'<div class="ip-page is-recto kind-opening'+(deco?' has-deco':'')+'">'+deco+'<div class="ip-body"><div class="ip-span"><header class="ip-chead kind-body" style="padding:0;position:relative">'+inner+'</header></div></div></div>';
+    try{
+      const ordinary=m.openingOverflow(pageHTML('<h1 class="ip-ctitle">正常章名</h1>'));
+      const overlong=m.openingOverflow(pageHTML('<h1 class="ip-ctitle" style="white-space:nowrap;overflow-wrap:normal;display:block;width:20mm;text-align:left">'+('LongUnbrokenTitle'.repeat(30))+'</h1>'));
+      const credit=m.openingOverflow(pageHTML('<h1 class="ip-ctitle">正常章名</h1><p class="ip-rights-credit" style="position:absolute;left:0;top:300mm">授權署名</p>'));
+      const hidden=m.openingOverflow(pageHTML('<h1 class="ip-ctitle">正常章名</h1><p class="ip-rights-credit" style="display:none;position:absolute;top:300mm">隱藏文字</p>'));
+      return {ordinary,overlong,credit,hidden};
+    }finally{m.destroy();}
+  },{engineURL:'/src/interior/engine.ts',coreURL:'/src/core/interior.ts'});
+  expect(result).toEqual({ordinary:false,overlong:true,credit:true,hidden:false});
+});
+
+
+test('dedicated master openings keep the same title area in one and two columns',async({page})=>{
+  await page.goto('/masters/?master=psg-kr-essay');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-kr-essay',{timeout:60000});
+  const result=await page.evaluate(async({engineURL,coreURL,composeURL})=>{
+    const {bookClass,bookVars}=(await import(engineURL)) as typeof import('../src/interior/engine');
+    const {layoutFor}=(await import(coreURL)) as typeof import('../src/core/interior');
+    const {pageHTML}=(await import(composeURL)) as typeof import('../src/interior/compose');
+    const out=[];
+    for(const template of ['psg-kr-essay','psg-cn-songya','psg-fr-gallimard']){
+      const root=document.createElement('div');
+      root.style.cssText='position:absolute;left:-3000px;top:0';
+      document.body.append(root);
+      try{
+        const measures=[];
+        for(const columns of [1,2] as const){
+          const layout={...layoutFor(template,'tc'),direction:'horizontal' as const,chapterOpening:'dedicated' as const,columns};
+          root.className=bookClass(layout);
+          Object.entries(bookVars(layout,{width:170,height:240})).forEach(([k,v])=>root.style.setProperty(k,v));
+          const p={kind:'opening' as const,span:'<header class="ip-chead kind-body"><p class="ip-cnum">第一章</p><h1 class="ip-ctitle">制度與政策研究</h1></header>',frames:Array.from({length:columns},()=>[] as string[]),notes:[],recto:true,folio:'1',head:'',showHead:false,showFolio:false};
+          root.innerHTML=pageHTML(p,0);
+          const h=root.querySelector<HTMLElement>('.ip-chead')!,cols=root.querySelector<HTMLElement>('.ip-cols')!;
+          const height=h.getBoundingClientRect().height;
+          const emptyDisplay=getComputedStyle(cols).display;
+          root.querySelector<HTMLElement>('.ip-frame')!.innerHTML='<p class="ip-p">正文保留</p>';
+          const filledDisplay=getComputedStyle(cols).display;
+          measures.push({height,emptyDisplay,filledDisplay});
+        }
+        out.push({template,measures});
+      }finally{root.remove();}
+    }
+    return out;
+  },{engineURL:'/src/interior/engine.ts',coreURL:'/src/core/interior.ts',composeURL:'/src/interior/compose.ts'});
+  for(const row of result){
+    expect(row.measures[0]!.emptyDisplay,row.template).toBe('none');
+    expect(row.measures[1]!.emptyDisplay,row.template).toBe('none');
+    expect(row.measures[0]!.height,row.template).toBeCloseTo(row.measures[1]!.height,1);
+    expect(row.measures.every(m=>m.filledDisplay!=='none'),row.template).toBe(true);
+  }
+});
