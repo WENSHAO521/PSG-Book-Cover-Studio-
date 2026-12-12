@@ -117,11 +117,12 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
   const w = Math.max(10, T.box.w * X - (T.box.x < 1 ? hinge : 0));
   const h = Math.max(12, y1 - y0);
   const [k, setK] = useState(1);
+  const [stackOver, setStackOver] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   // 字型載入後從原尺寸重量：後備字型量到的溢出會把 k 永久縮小，正式輸出（重新掛載、字型已就緒）卻是 k=1，兩條輸出路徑書名大小不同（#162）
   const fontsV = useFontsVersion();
-  const sig = [fontsV, c.t.title, c.t.subtitle, c.t.titleEn, c.t.authors.join(), ty.titleSize, ty.top, ty.gapTitle, ty.gapSub, ty.gapPinyin, ty.subSize, ty.authorSize, ty.pinyinSize, ty.titleLeading, ty.titleTracking, c.g.W, c.g.H].join('|');
+  const sig = [fontsV, L.id, by, JSON.stringify(T), c.t.title, c.t.subtitle, c.t.titleEn, JSON.stringify([c.t.authors, c.t.role, c.t.roleFirst, c.t.credits, c.t.credits2, c.t.creditLang, ty.fonts]), ty.titleSize, ty.top, ty.gapTitle, ty.gapSub, ty.gapPinyin, ty.subSize, ty.authorSize, ty.pinyinSize, ty.titleLeading, ty.titleTracking, c.g.W, c.g.H].join('|');
   const last = useRef(sig);
   // 每次渲染都量（字型載入、Fit 縮字都會改尺寸）；只在溢出時縮小，k 有下限，不會無限迴圈
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -132,9 +133,13 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
     }
     const b = box.current;
     const i = inner.current;
-    if (!b || !i) return;
-    const over = v ? i.offsetWidth > b.clientWidth + 1 : i.offsetHeight > b.clientHeight + 1;
-    if (over && k > 0.56) setK((x) => Math.round(x * 0.93 * 1000) / 1000);
+    if (!b || !i || b.getClientRects().length === 0) return;
+    const over = v ? Math.max(i.offsetWidth, i.scrollWidth) > b.clientWidth + 1 : i.offsetHeight > b.clientHeight + 1;
+    // Fit measures each block separately; the stack must also fit their combined width.
+    if (over && k > 0.56) {
+      setStackOver(false);
+      setK((x) => Math.round(x * 0.93 * 1000) / 1000);
+    } else setStackOver(v && over);
   });
   // 書名造型（F 系列）另外排書名；冊次改成文字區的第一塊
   const order0 = (T.order ?? DEFAULT_ORDER).filter((b) => (by || !T0.byline || b !== 'authors') && !(L.glyph && b === 'title'));
@@ -158,21 +163,22 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
     if (blk === 'volume') return ty.gapSub;
     return ty.gapSub;
   };
-  const present = order.filter((b) => (b === 'pinyin' ? !!c.t.titleEn : b === 'subtitle' ? !!c.t.subtitle : b === 'authors' ? c.t.authors.length > 0 : b === 'volume' ? hasVolMark(c) : true));
+  const fitted = (size: number, floor: number) => pt(c, v ? Math.max(Math.min(size, floor), size * k) : size);
+  const present = order.filter((b) => (b === 'pinyin' ? !!c.t.titleEn : b === 'subtitle' ? !!c.t.subtitle : b === 'authors' ? !!(c.t.authors.length || c.t.credits?.length || c.t.credits2?.length) : b === 'volume' ? hasVolMark(c) : true));
   const sp = (mm: number): CSSProperties => (v
     ? { position: 'relative', left: 0, top: 0, marginRight: mm + 'mm', flex: 'none' }
     : { position: 'relative', left: 0, top: 0, marginTop: mm + 'mm', flex: 'none' });
   // 直排時 text-align 管的是每列的上下位置：一律從列頂排起
   const ta = v ? undefined : align;
   const node = (blk: Block, i: number) => {
-    const gap = gapBefore(blk, present[i - 1]) * (v ? X : Y);
+    const gap = gapBefore(blk, present[i - 1]) * (v ? X * k : Y);
     const s = sp(gap);
     const fw = v ? undefined : w - (T.slip ? 6 * X : 0);
     const fh = v ? h - (T.slip ? 6 * X : 0) : undefined;
     switch (blk) {
       case 'pinyin':
         return (
-          <Fit key={blk} field="pinyin" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.pinyinSize)} min={4.5} lines={v ? 2 : 3} oneFirst lh={1.45} color={col.mute} align={ta} tracking={ty.pinyinTracking} style={{ ...s, textTransform: ty.pinyinUpper ? 'uppercase' : undefined }}>
+          <Fit key={blk} field="pinyin" x={0} y={0} w={fw} h={fh} v={v} max={fitted(ty.pinyinSize, 4.5)} min={4.5} lines={v ? 2 : 3} oneFirst lh={1.45} color={col.mute} align={ta} tracking={ty.pinyinTracking} style={{ ...s, textTransform: ty.pinyinUpper ? 'uppercase' : undefined }}>
             {c.t.titleEn}
           </Fit>
         );
@@ -184,19 +190,19 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
         );
       case 'subtitle':
         return (
-          <Fit key={blk} field="subtitle" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.subSize)} min={6.5} lines={2} oneFirst={v} lh={1.45} font={subF?.font ?? (v ? sideFont : 'serif')} weight={subF?.weight} color={col.mute} align={ta} tracking={ty.subTracking} style={{ ...s, ...subF?.style }}>
+          <Fit key={blk} field="subtitle" x={0} y={0} w={fw} h={fh} v={v} max={fitted(ty.subSize, 6.5)} min={6.5} lines={2} oneFirst={v} lh={1.45} font={subF?.font ?? (v ? sideFont : 'serif')} weight={subF?.weight} color={col.mute} align={ta} tracking={ty.subTracking} style={{ ...s, ...subF?.style }}>
             {c.t.subtitle}
           </Fit>
         );
       case 'authors':
         return (
-          <Fit key={blk} field="authors" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.authorSize)} min={6.5} lines={2 + (c.t.credits?.length ?? 0) + (c.t.credits2?.length ?? 0)} oneFirst={v} lh={1.4} weight={authF?.weight ?? 500} font={authF?.font ?? (v ? sideFont : 'serif')} color={col.main} align={ta} tracking={c.t.creditLatin ? 0.02 : ty.authorTracking} style={{ ...s, ...authF?.style }}>
+          <Fit key={blk} field="authors" x={0} y={0} w={fw} h={fh} v={v} max={fitted(ty.authorSize, 6.5)} min={6.5} lines={2 + (c.t.credits?.length ?? 0) + (c.t.credits2?.length ?? 0)} oneFirst={v} lh={1.4} weight={authF?.weight ?? 500} font={authF?.font ?? (v ? sideFont : 'serif')} color={col.main} align={ta} tracking={c.t.creditLatin ? 0.02 : ty.authorTracking} style={{ ...s, ...authF?.style }}>
             <Byline c={c} names={v ? (c.t.authors.length > 3 ? [...c.t.authors.slice(0, 2), '等'] : c.t.authors) : names} mute={col.mute} v={v} />
           </Fit>
         );
       case 'volume':
         return (
-          <Fit key={blk} field="volume" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.subSize * 1.15)} min={6.5} lines={1} lh={1.3} weight={600} font={ty.titleFont} color={col.accent} align={ta} tracking={0.2} style={s}>
+          <Fit key={blk} field="volume" x={0} y={0} w={fw} h={fh} v={v} max={fitted(ty.subSize * 1.15, 6.5)} min={6.5} lines={1} lh={1.3} weight={600} font={ty.titleFont} color={col.accent} align={ta} tracking={0.2} style={s}>
             {volText(c)}
           </Fit>
         );
@@ -213,7 +219,7 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
   const slip: CSSProperties = T.slip ? { padding: pad + 'mm', isolation: 'isolate', boxSizing: 'border-box', ...(v ? {} : { height: 'auto' }) } : {};
   const slipBg: CSSProperties | null = T.slip ? { position: 'absolute', inset: 0, zIndex: -1, pointerEvents: 'none', background: T.slip.bg ? toneOf(c, T.slip.bg) : undefined, outline: T.slip.line ? `0.3mm solid ${toneOf(c, T.slip.line)}` : undefined, outlineOffset: T.slip.line ? -1.3 * X + 'mm' : undefined } : null;
   return (
-    <div ref={box} className={'cm-b cm-u-stack' + (by ? ' cm-u-byline' : '')} data-layout={L.id} style={{ left: x0 + 'mm', top: y0 + 'mm', width: w + 'mm', height: h + 'mm', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: justify }}>
+    <div ref={box} className={'cm-b cm-u-stack' + (by ? ' cm-u-byline' : '')} data-layout={L.id} data-over={stackOver ? '' : undefined} style={{ left: x0 + 'mm', top: y0 + 'mm', width: w + 'mm', height: h + 'mm', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: justify }}>
       <div ref={inner} className={T.slip ? 'cm-l-slip' : undefined} style={{ ...innerStyle, ...slip }}>{slipBg && <i className="cm-l-slipbg" data-fx={by ? undefined : 'front.slip'} aria-hidden="true" style={slipBg} />}{present.map(node)}</div>
     </div>
   );
