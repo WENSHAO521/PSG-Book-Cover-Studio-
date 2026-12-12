@@ -122,7 +122,15 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
   const inner = useRef<HTMLDivElement>(null);
   // 字型載入後從原尺寸重量：後備字型量到的溢出會把 k 永久縮小，正式輸出（重新掛載、字型已就緒）卻是 k=1，兩條輸出路徑書名大小不同（#162）
   const fontsV = useFontsVersion();
-  const sig = [fontsV, L.id, by, JSON.stringify(T), c.t.title, c.t.subtitle, c.t.titleEn, JSON.stringify([c.t.authors, c.t.role, c.t.roleFirst, c.t.credits, c.t.credits2, c.t.creditLang, ty.fonts]), ty.titleSize, ty.top, ty.gapTitle, ty.gapSub, ty.gapPinyin, ty.subSize, ty.authorSize, ty.pinyinSize, ty.titleLeading, ty.titleTracking, c.g.W, c.g.H].join('|');
+  const sig = JSON.stringify([
+    fontsV, L.id, by, T, c.g.W, c.g.H, hinge,
+    c.t.title, c.t.subtitle, c.t.titleEn, c.t.authors, c.t.role, c.t.roleFirst,
+    c.t.credits, c.t.credits2, c.t.creditLang, c.t.creditLatin, hasVolMark(c) ? volText(c) : '',
+    ty.fonts, ty.titleFont, ty.titleWeight, ty.titleSize, ty.titleLeading, ty.titleTracking,
+    ty.top, ty.gapTitle, ty.gapSub, ty.gapPinyin,
+    ty.subSize, ty.subTracking, ty.authorSize, ty.authorTracking,
+    ty.pinyinSize, ty.pinyinTracking, ty.pinyinUpper,
+  ]);
   const last = useRef(sig);
   // 每次渲染都量（字型載入、Fit 縮字都會改尺寸）；只在溢出時縮小，k 有下限，不會無限迴圈
   // eslint-disable-next-line react-hooks/exhaustive-deps

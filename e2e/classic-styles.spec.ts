@@ -126,6 +126,14 @@ test('H5 / I2：170×240 封面整理與導讀完整位於署名框內，I2 書�
       await page.locator('select[name="shadow.source"]').selectOption('custom');
       await page.locator('textarea[name="shadow.text"]').fill('文獻整理與導讀');
       await expect(shadow).toHaveText('文獻整理與導讀');
+      const typography = page.getByRole('group', { name: '字體與間距', exact: true });
+      await expect(typography.getByRole('button', { name: '目前為母版預設' })).toBeDisabled();
+      const upper = typography.locator('input[name="ty.pinyinUpper"]');
+      await upper.click();
+      await typography.getByRole('button', { name: /還原母版預設（已調整 1 項）/ }).click();
+      await expect(typography.getByRole('button', { name: '目前為母版預設' })).toBeDisabled();
+      await expect(shadow).toHaveText('文獻整理與導讀');
+      await expect(page.locator('textarea[name="shadow.text"]')).toHaveValue('文獻整理與導讀');
       await page.locator('input[name="shadow.rules"]').uncheck();
       await expect(shadow.locator('..').locator('line')).toHaveCount(0);
       await page.getByRole('button', { name: '恢復書影預設' }).click();
