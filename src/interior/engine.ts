@@ -1280,9 +1280,26 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     // 選中的排法寫進 HTML 的 class，預覽與 PDF 用同一份標記。
     if (s.tail && el && el.tagName === 'P' && isRuntTail(el, vertical)) {
       const h0 = m.blockSize(el);
+      // Accept a fit only if it also holds with the line measure 0.1em
+      // narrower and wider. A fit that depends on a fraction of a pixel
+      // breaks differently in a zoomed preview, and the extra line then
+      // spills past the frame.
+      const holds = () => !isRuntTail(el, vertical) && m.blockSize(el) <= h0 + 0.5;
+      const robust = () => {
+        if (!holds()) return false;
+        const { marginInlineEnd, paddingInlineEnd } = el.style;
+        let ok = true;
+        for (const edge of ['0.1em', '-0.1em']) {
+          if (edge.startsWith('-')) el.style.marginInlineEnd = edge; else el.style.paddingInlineEnd = edge;
+          ok = holds();
+          el.style.marginInlineEnd = marginInlineEnd; el.style.paddingInlineEnd = paddingInlineEnd;
+          if (!ok) break;
+        }
+        return ok;
+      };
       for (const fit of ['ip-fit-t', 'ip-fit-l']) {
         el.classList.add(fit);
-        if (!isRuntTail(el, vertical) && m.blockSize(el) <= h0 + 0.5) {
+        if (robust()) {
           s = { ...s, html: s.html.replace(/^<p class="/, `<p class="${fit} `) };
           break;
         }
