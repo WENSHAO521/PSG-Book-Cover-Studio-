@@ -11,9 +11,14 @@ async function shot(info: TestInfo, name: string, el: Locator) {
   await info.attach(name, { body, contentType: 'image/jpeg' });
 }
 
-/** 畫布上各面板的左緣（px），依畫面由左到右排出面板名稱。 */
-const order = (page: Page) => page.locator('#canvas-jacket .cm-flat [data-panel]').evaluateAll((els) =>
-  els.map((e) => ({ key: (e as HTMLElement).dataset.panel!, x: e.getBoundingClientRect().left })).sort((a, b) => a.x - b.x).map((p) => p.key));
+/** 畫布上面板最多的那張展開面（頁面上可能另有只含封面與書脊的小預覽），依畫面由左到右排出面板名稱。 */
+const order = (page: Page) => page.locator('#canvas-jacket').first().evaluate((root) => {
+  const flats = [...root.querySelectorAll<HTMLElement>('.cm-flat')];
+  const panels = (f: HTMLElement) => [...f.querySelectorAll<HTMLElement>('.cm-panel[data-panel]')];
+  const flat = flats.sort((a, b) => panels(b).length - panels(a).length)[0];
+  if (!flat) return [];
+  return panels(flat).map((e) => ({ key: e.dataset.panel!, x: e.getBoundingClientRect().left })).sort((a, b) => a.x - b.x).map((p) => p.key);
+});
 
 test('右翻：開本頁切換後，展開面與成品樣張都換到書脊在右', async ({ page }, info) => {
   test.setTimeout(180_000);
