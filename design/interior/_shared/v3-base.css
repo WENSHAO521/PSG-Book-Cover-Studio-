@@ -11,6 +11,11 @@
 .psg-v3.v3-master-opening:not(.chapter-inline) .kind-opening:has(> .ip-body .ip-chead.kind-body:not(.cs), > .ip-body .ip-chead.kind-part:not(.cs)) .ip-cols:has(> .ip-frame:empty:only-child),
 .psg-v3:not(.chapter-inline) .kind-opening:has(> .ip-body .ip-chead.es-master-head) .ip-cols:has(> .ip-frame:empty:only-child) { display: none; }
 
+/* 成品頁：獨立章首頁的雙欄空框與單欄空框同樣不佔版心。
+   只處理 pageHTML 產生的實際頁面，不能隱藏正在試排的量測欄。 */
+.psg-v3.v3-master-opening:not(.chapter-inline) .kind-opening[data-index]:has(> .ip-body .ip-chead.kind-body:not(.cs), > .ip-body .ip-chead.kind-part:not(.cs)) .ip-cols:not(:has(> .ip-frame:not(:empty))),
+.psg-v3:not(.chapter-inline) .kind-opening[data-index]:has(> .ip-body .ip-chead.es-master-head) .ip-cols:not(:has(> .ip-frame:not(:empty))) { display: none; }
+
 /* 3.0 的裝飾一律用 CSS 畫在頁面座標上 */
 .psg-v3 .ip-page { isolation: isolate; }
 

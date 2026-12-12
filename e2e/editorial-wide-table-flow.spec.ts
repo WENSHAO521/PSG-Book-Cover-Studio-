@@ -81,3 +81,37 @@ test('wide tables with long notes retain manuscript order and every row across d
     expect(r.overflow,r.id).toBe(false);
   }
 });
+
+
+test('dedicated figure leaf uses the full body of a two-column chapter',async({page})=>{
+  await page.goto('/masters/?master=psg-cn-gb');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-cn-gb',{timeout:60000});
+  const result=await page.evaluate(async({engineURL,coreURL,composeURL})=>{
+    const {Measurer,bookClass,bookVars,prepareChapter,paginateChapter,loadFonts}=(await import(engineURL)) as typeof import('../src/interior/engine');
+    const {layoutFor,createChapter}=(await import(coreURL)) as typeof import('../src/core/interior');
+    const {pageHTML}=(await import(composeURL)) as typeof import('../src/interior/compose');
+    const layout={...layoutFor('psg-cn-gb','tc'),columns:2 as const,direction:'horizontal' as const,chapterOpening:'inline' as const};
+    const raw=createChapter('# 圖版校樣\n\n前置正文。\n\n![完整圖版](plate.png){place=page}\n\n後置正文。',0,'body');
+    const images=[{id:'plate',name:'plate.png',src:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="gray"/></svg>'),width:600,height:400}];
+    const prepared=prepareChapter(raw,1,layout,images);
+    await loadFonts(layout,prepared.text);
+    const size={width:185,height:240},m=new Measurer(layout,size),root=document.createElement('div');
+    root.className=bookClass(layout);root.style.cssText='position:absolute;left:-10000px;top:0';
+    Object.entries(bookVars(layout,size)).forEach(([k,v])=>root.style.setProperty(k,v));document.body.append(root);
+    try{
+      const r=paginateChapter(prepared,m,layout,images);
+      const i=r.pages.findIndex(p=>p.frames.flat().some(h=>h.includes('ip-fig-page')));
+      if(i<0)return null;
+      const p=r.pages[i]!;
+      root.innerHTML=pageHTML({...p,recto:true,head:'',folio:String(i+1),showHead:false,showFolio:false},i);
+      const body=root.querySelector('.ip-body')!.getBoundingClientRect();
+      const frame=root.querySelector('.ip-frame')!.getBoundingClientRect();
+      return {frames:p.frames.length,width:frame.width/body.width,previous:r.pages.slice(0,i).some(p=>p.frames.flat().join('').includes('前置正文')),next:r.pages.slice(i+1).some(p=>p.frames.length===2&&p.frames.flat().join('').includes('後置正文')),overflow:!!p.overflow};
+    }finally{m.destroy();root.remove();}
+  },{engineURL:'/src/interior/engine.ts',coreURL:'/src/core/interior.ts',composeURL:'/src/interior/compose.ts'});
+  expect(result).not.toBeNull();
+  expect(result?.frames).toBe(1);
+  expect(result?.width).toBeCloseTo(1,2);
+  expect(result?.previous&&result?.next).toBe(true);
+  expect(result?.overflow).toBe(false);
+});

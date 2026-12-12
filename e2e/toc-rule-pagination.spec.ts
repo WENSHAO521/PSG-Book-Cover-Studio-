@@ -4,7 +4,7 @@ const masters = [
   ['psg-cn-gb','end'], ['psg-tw-wenku','none'], ['psg-jp-bunko','none'],
   ['psg-kr-essay','none'], ['psg-uk-penguin','none'], ['psg-us-chicago','start'],
   ['psg-de-bauhaus','start'], ['psg-fr-gallimard','none'], ['psg-ch-swiss','start'],
-  ['psg-se-nordic','none'],
+  ['psg-se-nordic','none'], ['psg-cn-songya','none'],
 ] as const;
 
 for (const [master, rule] of masters) {
@@ -78,3 +78,97 @@ for (const [master, rule] of masters) {
     }
   });
 }
+
+/** Narrow-column stress case, including the last-added Songya master. */
+test('long contents numbers leave room for title and folio in every master', async ({ page }) => {
+  await page.goto('/');
+  const results = await page.evaluate(async (ids) => {
+    const load = (path: string) => import(/* @vite-ignore */ path);
+    const [{layoutFor},{bookClass,bookVars},{tocEntryAtoms}] = await Promise.all([
+      load('/src/core/interior.ts'), load('/src/interior/engine.ts'), load('/src/interior/compose.ts'),
+    ]);
+    await load('/src/interior/interior.css');
+    await load('/src/interior/design/styles.ts');
+    await document.fonts.ready;
+    const out: { master: string; direction: string; bounded: boolean; visible: boolean; ordered: boolean; dimensions: number[]; writingMode: string }[] = [];
+    for (const master of ids) for (const direction of ['horizontal','vertical']) {
+      const layout = {...layoutFor(master,'tc'), language: 'zh-Hant', direction};
+      const vertical = direction === 'vertical';
+      const root = document.createElement('div');
+      root.className = bookClass(layout);
+      root.style.cssText = 'position:absolute;left:-3000px;top:0';
+      Object.entries(bookVars(layout,{width:148,height:210})).forEach(([k,v]) => root.style.setProperty(k,String(v)));
+      const atoms = tocEntryAtoms([{level:1,num:'第一百二十三編第一百二十三章第一百二十三節',text:'制度與公共治理研究',folio:'1234'}],vertical,'volume');
+      root.innerHTML = '<div class="ip-page kind-toc is-recto"><div class="ip-body"><div class="ip-cols"><div class="ip-frame">'+atoms[0].html+'</div></div></div></div>';
+      document.body.append(root);
+      try {
+        const row = root.querySelector<HTMLElement>('.ip-toc')!;
+        row.style.inlineSize = '60mm';
+        const rect = (sel: string) => row.querySelector<HTMLElement>(sel)!.getBoundingClientRect();
+        const box = row.getBoundingClientRect(), num = rect('.ip-toc-n'), title = rect('.ip-toc-t'), folio = rect('.ip-toc-p');
+        const start = (r: DOMRect) => vertical ? r.top : r.left;
+        const end = (r: DOMRect) => vertical ? r.bottom : r.right;
+        out.push({ master, direction,
+          bounded: end(num)-start(num) <= (end(box)-start(box))*.4+1,
+          visible: end(title)-start(title)>0 && end(folio)-start(folio)>0 && end(folio)<=end(box)+1,
+          ordered: end(num)<=start(title)+1 && end(title)<=start(folio)+1,
+          dimensions: [end(box)-start(box),end(num)-start(num),end(title)-start(title),end(folio)-start(folio),end(folio)-end(box)],
+          writingMode: getComputedStyle(row).writingMode,
+        });
+      } finally { root.remove(); }
+    }
+    return out;
+  }, masters.map(([id]) => id));
+  expect(results).toHaveLength(masters.length*2);
+  for (const r of results) {
+    const label = r.master+' '+r.direction+' '+r.writingMode+' row/number/title/folio/overshoot='+r.dimensions.join('/');
+    expect(r.bounded,label).toBe(true);
+    expect(r.visible,label).toBe(true);
+    expect(r.ordered,label).toBe(true);
+  }
+});
+
+test('explicit contents heading styles override the master ornament and typography', async ({ page }) => {
+  await page.goto('/');
+  const results = await page.evaluate(async (ids) => {
+    const load = (path: string) => import(/* @vite-ignore */ path);
+    const [{layoutFor},{bookClass,bookVars},{tocHeadHTML}] = await Promise.all([
+      load('/src/core/interior.ts'), load('/src/interior/engine.ts'), load('/src/interior/compose.ts'),
+    ]);
+    await load('/src/interior/interior.css');
+    await load('/src/interior/design/styles.ts');
+    const out: { master: string; kai: boolean; light: string; ornament: string; ornamentBackground: string; pseudo: string }[] = [];
+    for (const master of ids) {
+      const layout = {...layoutFor(master,'tc'), language:'zh-Hant', direction:'horizontal'};
+      const root = document.createElement('div');
+      root.className = bookClass(layout);
+      root.style.cssText = 'position:absolute;left:-3000px;top:0';
+      Object.entries(bookVars(layout,{width:148,height:210})).forEach(([k,v])=>root.style.setProperty(k,String(v)));
+      document.body.append(root);
+      try {
+        const render = (preset: string) => {
+          root.innerHTML = '<div class="ip-page kind-toc-first is-recto"><div class="ip-body"><div class="ip-span">'+tocHeadHTML('目錄','',{head:'es-toc-head es-'+preset,bilingual:false},undefined,false)+'</div></div></div>';
+          return root.querySelector<HTMLElement>('.ip-ctitle')!;
+        };
+        const title = render('TOC-09');
+        const kai = getComputedStyle(title).fontFamily;
+        // Resolve the same custom property in this browser instead of assuming font names.
+        title.style.fontFamily = 'var(--f-kai)';
+        const match = kai === getComputedStyle(title).fontFamily;
+        const light = getComputedStyle(render('TOC-10')).fontWeight;
+        render('TOC-06');
+        const ornament = root.querySelector<HTMLElement>('.ip-corn')!;
+        const style = getComputedStyle(ornament);
+        out.push({master,kai:match,light,ornament:style.display,ornamentBackground:style.backgroundColor,pseudo:getComputedStyle(ornament,'::before').content});
+      } finally { root.remove(); }
+    }
+    return out;
+  }, masters.map(([id])=>id));
+  for (const r of results) {
+    expect(r.kai,r.master).toBe(true);
+    expect(r.light,r.master).toBe('300');
+    expect(r.ornament,r.master).toBe('block');
+    expect(r.ornamentBackground,r.master).toBe('rgba(0, 0, 0, 0)');
+    expect(r.pseudo,r.master).toBe('none');
+  }
+});

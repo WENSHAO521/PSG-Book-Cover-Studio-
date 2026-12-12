@@ -843,10 +843,27 @@ export class Measurer {
         if(texts.some(el=>{const h=el.getBoundingClientRect();return a.left<h.right && a.right>h.left && a.top<h.bottom && a.bottom>h.top;}))return true;
         if(a.left<bounds.left-1||a.right>bounds.right+1||a.top<bounds.top-1||a.bottom>bounds.bottom+1)return true;
       }
-      return [head,...Array.from(head.querySelectorAll<HTMLElement>('.ip-ctitle,.ip-cnum-t,.ip-cnum-n'))].some(el=>{
+      const outside = (box: DOMRect) => box.left<bounds.left-1||box.right>bounds.right+1||box.top<bounds.top-1||box.bottom>bounds.bottom+1;
+      // The heading box can fit while a long unbreakable run, credit, or
+      // vertical chapter label extends past trim. Check actual text fragments,
+      // not decorative giant numerals or the artwork container itself.
+      const textElements = Array.from(head.querySelectorAll<HTMLElement>('.ip-ctitle,.ip-cnum-t,.ip-cnum-n,.ip-rights-credit'));
+      textElements.push(...Array.from(page.querySelectorAll<HTMLElement>('.psg-deco .psg-vtext')));
+      if (outside(head.getBoundingClientRect())) return true;
+      const range = document.createRange();
+      return textElements.some(el=>{
+        // The off-screen measurement host itself uses visibility:hidden.
+        // Its geometry remains valid; display:none produces no layout rects.
         if(!el.getClientRects().length)return false;
-        const box=el.getBoundingClientRect();
-        return box.left<bounds.left-1||box.right>bounds.right+1||box.top<bounds.top-1||box.bottom>bounds.bottom+1;
+        if(outside(el.getBoundingClientRect()))return true;
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for(let node=walker.nextNode();node;node=walker.nextNode()){
+          const parent=node.parentElement;
+          if(!parent||!parent.getClientRects().length)continue;
+          range.selectNodeContents(node);
+          if(Array.from(range.getClientRects()).some(r=>r.width>0&&r.height>0&&outside(r)))return true;
+        }
+        return false;
       });
     }finally{page.remove();}
   }
@@ -1129,8 +1146,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const body = m.span.parentElement!.getBoundingClientRect();
     const width = rail ?? body.width / PX_PER_MM;
     const limit = m.bodySize * (rail ? .70 : .28);
-    const measure = (html: string, mm: number) => {
-      const node = m.append(m.span,'<div class="ip-notes ip-note-probe" style="width:'+mm+'mm;box-sizing:border-box">'+html+'</div>');
+    const measure = (html: string, mm: number, inRail = false) => {
+      const node = m.append(m.span,'<div class="ip-notes ip-note-probe'+(inRail?' is-note-rail':'')+'" style="width:'+mm+'mm;box-sizing:border-box">'+html+'</div>');
       const style = node ? getComputedStyle(node) : undefined;
       const h = (node?.getBoundingClientRect().height ?? 0) + (parseFloat(style?.marginTop ?? '0') || 0) + (parseFloat(style?.marginBottom ?? '0') || 0);
       const wide = !!node && (node.scrollWidth > node.clientWidth + 1 || mathOverflow(node,node));
@@ -1138,17 +1155,17 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       return wide ? Infinity : h;
     };
     const store = (plan: NotePlan) => { notePlans.set(key,plan); return plan; };
-    if (measure(original,width) <= limit) return store(ordinary);
+    if (measure(original,width,!!rail) <= limit) return store(ordinary);
     const total = unitCount(runs);
     const block: Block = { type:'para',runs };
-    const firstHTML = (n: number) => noteHTML(label,sliceRuns(runs,0,n),ctx,id).replace(/<\/p>$/, '<span class="ip-note-next">'+esc(nextLabel)+'</span></p>');
+    const firstHTML = (n: number) => noteHTML(label,sliceRuns(runs,0,n),ctx,id).replace(/<\/span><\/p>$/, '<span class="ip-note-next">'+esc(nextLabel)+'</span></span></p>');
     const maximum = (from: number, fit: (n:number)=>boolean) => {
       let lo=0,hi=total-from;
       while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(fit(mid))lo=mid;else hi=mid-1;}
       return lo ? adjustBreak(block,from,lo) : 0;
     };
-    const firstCount = maximum(0,n=>measure(firstHTML(n),width)<=limit);
-    if (!firstCount || firstCount>=total || measure(firstHTML(firstCount),width)>limit) return store({...ordinary,failed:true});
+    const firstCount = maximum(0,n=>measure(firstHTML(n),width,!!rail)<=limit);
+    if (!firstCount || firstCount>=total || measure(firstHTML(firstCount),width,!!rail)>limit) return store({...ordinary,failed:true});
     const continuations:string[] = [];
     const fullWidth = body.width/PX_PER_MM;
     let from=firstCount;
@@ -1282,7 +1299,17 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       updateTableMeasure();
       warnings.push(`「${c.title}」第 ${pages.length} 頁旁註空間不足，改用頁下注。`);
     }
-    if (force || m.fits(fi)) {
+    // The block-axis fit alone does not detect a wide table clipped by
+    // the frame's overflow:hidden. Keep the source and mark forced placement.
+    const inlineFits = () => {
+      const frame = m.frames[fi]!;
+      const rect = frame.getBoundingClientRect();
+      return !el || Array.from(el.querySelectorAll('table')).every(table => {
+        const t = table.getBoundingClientRect();
+        return vertical ? t.top >= rect.top - 1 && t.bottom <= rect.bottom + 1 : t.left >= rect.left - 1 && t.right <= rect.right + 1;
+      });
+    };
+    if (force || (m.fits(fi) && inlineFits())) {
       page.frames[fi]!.push(el?.dataset.baselineAdvance ? el.outerHTML : s.html);
       if(s.balanceRange){const ranges=balanceRanges.get(page)??[];ranges.push(s.balanceRange);balanceRanges.set(page,ranges);}
       page.notes.push(...notes);
@@ -1291,7 +1318,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       if (s.html.includes('--mw:') && el && mathOverflow(el, m.frames[fi]!)) {
         warnings.push(`「${c.title}」第 ${pages.length} 頁有公式縮到一半仍比欄寬寬，超出部分會被裁切；請用 aligned 等環境拆成多行${cols > 1 ? '，或改為單欄' : ''}`);
       }
-      if (force && !m.fits(fi)) {
+      if (force && (!m.fits(fi) || !inlineFits())) {
         page.overflow = true;
         warnings.push(`「${c.title}」有內容超出版心（第 ${pages.length} 頁），請縮小圖片或拆開表格`);
       }
@@ -1428,6 +1455,19 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     if (b.place === 'page') {
       while (deferred.length) nextFrame();
       if (page.kind !== 'body' || !pageEmpty() || page.span) startPage(false);
+      // A dedicated image leaf uses the whole text area, even in a
+      // two-column chapter. The next normal leaf restores the chapter grid.
+      if (page.frames.length !== 1 || page.marginNotes || page.caseRail) {
+        page.frames = [[]];
+        delete page.marginNotes;
+        delete page.caseRail;
+        delete page.aside;
+        fi = 0;
+        m.reset(page.kind, 1, undefined, false, false, partCls());
+        // Keep tableMeasure at the chapter column width: startPage(false)
+        // only re-measures on special grids, so a table right after this
+        // leaf would otherwise be sized for the full page.
+      }
       const raw = sliceOf(b, 0, Infinity, false, false);
       const s = { ...raw, html: `<div class="ip-fig-page">${raw.html}</div>` };
       if (!tryPlace(s)) tryPlace(s, true);

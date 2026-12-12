@@ -438,7 +438,8 @@ export function tableColumnWidths(b: Extract<Block, { type: 'table' }>, measure 
   }
   // 長欄平分短欄用剩的寬度當最小寬（最多 8 字），免得被短欄擠成兩三字一行
   const long = target.filter((t) => t == null).length;
-  const rest = measure - target.reduce<number>((sum, t) => sum + CELL_PAD + (t ?? 0), 0) - long * CELL_PAD;
+  // CELL_PAD is already included for every column, including long columns.
+  const rest = measure - target.reduce<number>((sum, t) => sum + CELL_PAD + (t ?? 0), 0);
   const share = long && Number.isFinite(rest) ? Math.min(LONG_COL_MAX, rest / long - 0.3) : 0;
   return { short: target, longMin: share >= 2 ? share : 0 };
 }
@@ -595,7 +596,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
   }
 }
 
-export const noteHTML = (label: string, runs: Run[], ctx: RenderCtx, sourceId?: string) => `<p class="ip-note"${sourceId ? ` data-note-source="${esc(sourceId)}"` : ''}><span class="ip-nl">${esc(label)}</span>${runsHTML(runs, ctx.label, ctx.vertical, ctx.deco)}</p>`;
+export const noteHTML = (label: string, runs: Run[], ctx: RenderCtx, sourceId?: string) => `<p class="ip-note"${sourceId ? ` data-note-source="${esc(sourceId)}"` : ''}><span class="ip-nl">${esc(label)}</span><span class="ip-note-text">${runsHTML(runs, ctx.label, ctx.vertical, ctx.deco)}</span></p>`;
 
 /** 處方框的藥物行：純文字、至少兩味、每味是「藥名＋劑量」（12g、10 克、3 錢、2 枚…）。其他行照一般段落排。 */
 const HERB = /^[\p{Script=Han}（）()]{1,8}\s*\d+(?:\.\d+)?\s*(?:g|G|克|錢|钱|兩|两|枚|片|個|个|ml|mL|毫升)$/u;
