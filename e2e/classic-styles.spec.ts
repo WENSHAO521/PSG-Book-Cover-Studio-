@@ -123,8 +123,19 @@ test('H5 / I2：170×240 封面整理與導讀完整位於署名框內，I2 書�
     if (mid === 'pcm-i-dianqing') {
       const shadow = cover.locator('[data-book-shadow-text]');
       await expect(shadow).toHaveText('本書研究中國政治制度與社會經濟的歷史關係。');
-      await page.locator('select[name="shadow.source"]').selectOption('custom');
-      await page.locator('textarea[name="shadow.text"]').fill('文獻整理與導讀');
+      const input = page.getByRole('textbox', { name: '自訂書影內容' });
+      const source = page.locator('select[name="shadow.source"]');
+      await expect(input).toBeVisible();
+      await expect(source).toHaveValue('auto');
+      const point = await shadow.locator('text').first().boundingBox();
+      if (!point) throw Error('書影字形不可見');
+      await page.mouse.click(point.x + point.width / 2, point.y + point.height / 2);
+      await expect(input).toBeFocused();
+      await page.getByRole('button', { name: '複製目前書影文字到輸入框' }).click();
+      await expect(input).toHaveValue('本書研究中國政治制度與社會經濟的歷史關係。');
+      await source.selectOption('auto');
+      await input.fill('文獻整理與導讀');
+      await expect(source).toHaveValue('custom');
       await expect(shadow).toHaveText('文獻整理與導讀');
       const typography = page.getByRole('group', { name: '字體與間距', exact: true });
       await expect(typography.getByRole('button', { name: '目前為母版預設' })).toBeDisabled();
@@ -136,7 +147,11 @@ test('H5 / I2：170×240 封面整理與導讀完整位於署名框內，I2 書�
       await expect(page.locator('textarea[name="shadow.text"]')).toHaveValue('文獻整理與導讀');
       await page.locator('input[name="shadow.rules"]').uncheck();
       await expect(shadow.locator('..').locator('line')).toHaveCount(0);
-      await page.getByRole('button', { name: '恢復書影預設' }).click();
+      await page.getByRole('button', { name: '恢復書影樣式預設' }).click();
+      await expect(shadow).toHaveText('文獻整理與導讀');
+      await expect(shadow.locator('..').locator('line')).toHaveCount(8);
+      await source.selectOption('auto');
+      await expect(input).toHaveValue('文獻整理與導讀');
       await expect(shadow).toHaveText('本書研究中國政治制度與社會經濟的歷史關係。');
       const errors = await cover.evaluate(async (flat) => {
         const modulePath = '/src/core/preflight.ts';

@@ -170,6 +170,18 @@ export function Canvas({ book, onPick, onPickElement, lead }: { book: Book; onPi
         onPointerUp={onPointerUp}
         onClick={(e) => {
           if (pro) return;
+          // 書影上方可能有透明裝飾層（I6 斜切色塊）。只在書影實際所在區域接收點擊。
+          const area = stage.current?.querySelector('[data-book-shadow-area]');
+          const rect = area?.getBoundingClientRect();
+          if (rect && rect.width > 0 && rect.height > 0 &&
+              e.clientX >= rect.left && e.clientX <= rect.right &&
+              e.clientY >= rect.top && e.clientY <= rect.bottom &&
+              !(e.target as Element).closest('[data-field]')) {
+            onPick('shadow.text');
+            const input = document.querySelector<HTMLTextAreaElement>('textarea[name="shadow.text"]');
+            input?.focus();
+            return;
+          }
           const target = (e.target as HTMLElement).closest<HTMLElement>('[data-field], [data-panel]');
           if (!target || !stage.current?.contains(target)) return;
           onPick(target.dataset.field ?? `panel:${target.dataset.panel}`);

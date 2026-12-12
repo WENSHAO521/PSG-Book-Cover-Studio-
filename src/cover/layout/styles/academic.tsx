@@ -1,3 +1,4 @@
+import { bookShadowText } from '../../engine/bookShadow';
 import type { ReactNode } from 'react';
 import type { Ctx } from '../../masters/types';
 import type { Box, LayoutSpec, Mapper } from '../spec';
@@ -22,18 +23,6 @@ function svgBox(m: Mapper, b: Box, key: string, children: ReactNode, extra?: { e
   );
 }
 
-/** 書影：只取書稿已有的提要或題名，不杜撰古文、不重複填滿空欄。 */
-function shadowText(c: Ctx, quoteFirst = false): string {
-  const settings = c.ty.bookShadow;
-  const abstract = c.t.abstract.join('').trim();
-  const title = [c.t.title, c.t.subtitle].filter(Boolean).join('　').trim();
-  if (settings?.source === 'custom') return settings.text?.trim() ?? '';
-  if (settings?.source === 'title') return title;
-  if (settings?.source === 'abstract') return abstract;
-  const quote = c.t.quote?.trim();
-  return (quoteFirst ? quote || abstract : abstract || quote) || title;
-}
-
 /** 界行與逐字定位的真實直排文字（右起左行）；未填文字時只留界線。 */
 function bookShadow(c: Ctx, b: Box, tone: string, baseOpacity: number, baseCols: number, quoteFirst = false, diagonal = false): ReactNode {
   const s = c.ty.bookShadow;
@@ -41,7 +30,7 @@ function bookShadow(c: Ctx, b: Box, tone: string, baseOpacity: number, baseCols:
   const cols = s?.columns ?? baseCols;
   const opacity = s?.opacity === undefined ? baseOpacity : s.opacity / 100;
   const ruleOpacity = s?.ruleOpacity === undefined ? baseOpacity * 0.65 : s.ruleOpacity / 100;
-  const text = shadowText(c, quoteFirst);
+  const text = bookShadowText(c.t, s, quoteFirst);
   const chars = Array.from(text.replace(/\s+/gu, ''));
   const inset = diagonal ? 7 : 0;
   const pitch = (b.w - inset) / cols;
@@ -60,7 +49,7 @@ function bookShadow(c: Ctx, b: Box, tone: string, baseOpacity: number, baseCols:
     }
   }
   return (
-    <g>
+    <g data-book-shadow-area="">
       {s?.rules !== false && <g stroke={tone} strokeWidth={0.18} opacity={ruleOpacity}>
         {Array.from({ length: cols + 1 }, (_, i) => <line key={i} x1={inset + i * pitch} y1={0} x2={inset + i * pitch} y2={b.h} />)}
       </g>}

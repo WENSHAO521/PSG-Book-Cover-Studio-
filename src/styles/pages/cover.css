@@ -295,3 +295,5 @@
 .tpl-current-info .note { margin: 0; }
 .tpl-browser .tpl-cell-meta { overflow-wrap: anywhere; }
 .cover-browser .tpl-cell-meta { min-height: 0; margin: 0; padding: 2px 12px 0; font-size: var(--ui-text-xs); line-height: 1.5; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+
+.canvas-jacket:not(.is-pro) [data-book-shadow-area] { cursor: text; }
