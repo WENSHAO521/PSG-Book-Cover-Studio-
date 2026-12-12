@@ -37,8 +37,11 @@ const alpha = (hex: string, a: number) => (/^#[0-9a-f]{6}$/i.test(hex) ? hex + M
 export function mapper(c: Ctx): Mapper {
   const X = kx(c);
   const Y = ky(c);
-  const { W, H, b, Ff } = c.g;
+  const { W, H, b, Ff, rtl } = c.g;
   const fx = c.g.x.front;
+  // 封面外緣（無前勒口時是裁切線）要延伸到出血；版式的 l（書脊側）、r（外緣）指左翻時的左右，
+  // 右翻時版面不鏡像，左緣成了外緣、右緣貼著書脊
+  const outer = Ff > 0 ? 0 : b;
   return {
     X, Y, fx,
     x: (v) => fx + v * X,
@@ -48,8 +51,8 @@ export function mapper(c: Ctx): Mapper {
       let x1 = fx + (r.x + r.w) * X;
       let y0 = r.y * Y;
       let y1 = (r.y + r.h) * Y;
-      if (bl.l) x0 = fx;
-      if (bl.r) x1 = fx + W + (Ff > 0 ? 0 : b);
+      if (bl.l) x0 = fx - (rtl ? outer : 0);
+      if (bl.r) x1 = fx + W + (rtl ? 0 : outer);
       if (bl.t) y0 = -b;
       if (bl.b) y1 = H + b;
       return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
@@ -113,8 +116,10 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
   const d = by ? 0 : ty.top - T.box.y;
   const y0 = (valign === 'top' && !by ? ty.top : T.box.y + d) * Y;
   const y1 = (T.box.y + T.box.h + (valign === 'top' ? 0 : d)) * Y;
-  const x0 = T.box.x * X + hinge;
-  const w = Math.max(10, T.box.w * X - (T.box.x < 1 ? hinge : 0));
+  // 精裝書殼：版面往外緣讓出書槽寬；貼著書脊側的文字區改成縮窄（右翻時書槽在封面右緣）
+  const atSpine = c.g.rtl ? T.box.x + T.box.w > BASE.W - 1 : T.box.x < 1;
+  const x0 = T.box.x * X + (c.g.rtl ? (atSpine ? 0 : -hinge) : hinge);
+  const w = Math.max(10, T.box.w * X - (atSpine ? hinge : 0));
   const h = Math.max(12, y1 - y0);
   const [k, setK] = useState(1);
   const [stackOver, setStackOver] = useState(false);
@@ -267,7 +272,8 @@ function PressBlock({ c, L }: { c: Ctx; L: LayoutSpec }) {
   const col = inks(c, P.on);
   const s = (P.s ?? 8) * X;
   const size = ptRaw(c, P.pt ?? 9);
-  const x = P.x * X + (c.g.hinge ?? 0) * (P.x < 1 ? 1 : 0);
+  // 貼著書脊側的出版社字樣讓出書槽寬（右翻時書槽在封面右緣）
+  const x = P.x * X + (c.g.hinge ?? 0) * (c.g.rtl ? (P.x + P.w > BASE.W - 1 ? -1 : 0) : P.x < 1 ? 1 : 0);
   const w = P.w * X;
   if (P.stack) return <Press c={c} x={x} y={P.y * Y} w={w} s={s} layout="col" color={col.main} size={size} />;
   if (P.align === 'right') return <Press c={c} x={x} y={P.y * Y} w={w} s={s} layout="rowR" color={col.main} size={size} />;

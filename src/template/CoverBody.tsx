@@ -1,4 +1,4 @@
-import { flaps, mmToPx, PRINT_SCALE, PX_PER_MM } from '../core/geometry';
+import { geometry, mmToPx, PRINT_SCALE, PX_PER_MM } from '../core/geometry';
 import type { Book } from '../core/types';
 import { MasterCover } from '../cover/engine/MasterCover';
 import { ThumbArtCtx } from '../cover/masters/kit';
@@ -19,7 +19,6 @@ import { Jacket } from './Jacket';
 export function CoverBody({ book, screen = false, thumb = false }: { book: Book; screen?: boolean; thumb?: boolean }) {
   if (!isEngineRendered(book.style.template)) return <Jacket book={book} screen={screen} />;
   const g = geoForBook(book);
-  const f = flaps(book.spec);
   const b = g.b * PX_PER_MM;
   return (
     <div
@@ -27,7 +26,7 @@ export function CoverBody({ book, screen = false, thumb = false }: { book: Book;
       data-cover=""
       data-template={book.style.template}
       data-binding={book.spec.binding}
-      style={{ position: 'relative', overflow: screen ? 'hidden' : undefined, width: mmToPx(f.back + 2 * book.spec.trimWidth + book.spec.spine + f.front), height: mmToPx(book.spec.trimHeight) }}
+      style={{ position: 'relative', overflow: screen ? 'hidden' : undefined, width: mmToPx(g.total), height: mmToPx(book.spec.trimHeight) }}
     >
       <div style={{ position: 'absolute', left: -b, top: -b, transform: `scale(${1 / PRINT_SCALE})`, transformOrigin: '0 0' }}>
         <ThumbArtCtx.Provider value={thumb}>
@@ -40,11 +39,9 @@ export function CoverBody({ book, screen = false, thumb = false }: { book: Book;
 
 /** 展開面上某一面（封面、封底、書脊）在設計比例下的位置與寬度（px）。 */
 export function panelBox(book: Book, key: 'front' | 'back' | 'spine') {
-  const f = flaps(book.spec);
-  const W = book.spec.trimWidth;
-  const x = key === 'back' ? f.back : key === 'spine' ? f.back + W : f.back + W + book.spec.spine;
-  const w = key === 'spine' ? book.spec.spine : W;
-  return { x: mmToPx(x), w: mmToPx(w), h: mmToPx(book.spec.trimHeight) };
+  // 依展開面順序（左翻、右翻）找面板位置
+  const p = geometry(book.spec, 'digital').panels.find((q) => q.key === key)!;
+  return { x: mmToPx(p.x), w: mmToPx(p.width), h: mmToPx(book.spec.trimHeight) };
 }
 
 /** 只顯示某一面、裁在淨尺寸內的封面（新母版輸出單面圖片用；圖層畫在整張展開面上，不能只擷取面板節點）。 */

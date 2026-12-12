@@ -56,7 +56,7 @@ export function sectionOf(field: string, hasBackFlap = false): SectionId {
   // 有後勒口時 QR Code 印在出版機構下方，設定也放在「勒口」分頁
   if (field === 'qr' || field.startsWith('qr.')) return hasBackFlap ? 'flaps' : 'back';
   if (field.startsWith('art.') || field === 'style.finishes') return 'style';
-  if (['trimWidth', 'trimHeight', 'spine', 'frontFlap', 'backFlap', 'bleed', 'binding', 'pages', 'paper', 'paperThickness', 'bindingAllowance', 'autoSpine'].includes(field)) return 'spec';
+  if (['trimWidth', 'trimHeight', 'spine', 'frontFlap', 'backFlap', 'bleed', 'binding', 'bindingSide', 'pages', 'paper', 'paperThickness', 'bindingAllowance', 'autoSpine'].includes(field)) return 'spec';
   if (['palette', 'watermarkStyle', 'template', 'logoTone', 'script', 'qjywMark'].includes(field) || field.startsWith('wm.') || field.startsWith('shadow.')) return 'style';
   return 'cover';
 }
@@ -414,6 +414,15 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
   const suggestedOk = suggested !== null && suggested >= SPINE_RANGE.min && suggested <= SPINE_RANGE.max;
   const multi = project.volumes.length > 1;
   const shared = (x: Spec) => JSON.stringify({ ...x, spine: 0, pages: 0 });
+  // 翻頁方向是整套書的事，一次改全部分冊；左翻不寫入檔案（舊書稿沒有這一項就是左翻）
+  const right = spec.bindingSide === 'right';
+  const setSide = (side: 'left' | 'right') => edit('spec.bindingSide', (p) => {
+    p.volumes.forEach((v) => {
+      if (side === 'right') v.spec.bindingSide = 'right';
+      else delete v.spec.bindingSide;
+    });
+  });
+  const verticalBody = project.interior?.layout.direction === 'vertical';
   const same = project.volumes.every((v) => shared(v.spec) === shared(spec));
   return (
     <>
@@ -442,6 +451,19 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
               {(['flapped', 'paperback'] as const).map((b) => (
                 <button key={b} type="button" role="radio" aria-checked={spec.binding === b} className="segment" onClick={() => setSpec('binding', b)}>
                   {b === 'flapped' ? '帶勒口' : '無勒口平裝'}
+                </button>
+              ))}
+            </div>
+          )}
+        </Field>
+        <Field name="bindingSide" label="翻頁方向"
+          hint={right ? '書脊在封面右側，展開面由左到右是前勒口、封面、書脊、封底、後勒口；各款封面版面照原樣，只換位置。'
+            : verticalBody ? '正文是直排，一般做成右翻書（書脊在封面右側）。' : undefined}>
+          {(id) => (
+            <div className="segmented" id={id} role="radiogroup" aria-label="翻頁方向">
+              {(['left', 'right'] as const).map((s) => (
+                <button key={s} type="button" role="radio" aria-checked={(s === 'right') === right} className="segment" onClick={() => setSide(s)}>
+                  {s === 'left' ? '左翻' : '右翻'}
                 </button>
               ))}
             </div>

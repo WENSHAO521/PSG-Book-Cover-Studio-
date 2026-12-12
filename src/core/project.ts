@@ -498,6 +498,7 @@ function parseSpec(s: Record<string, unknown>): Spec {
     backFlap: num(s.backFlap, d.backFlap, 0, 200),
     bleed: num(s.bleed, d.bleed, 0, 15),
     binding: s.binding === 'paperback' ? 'paperback' : 'flapped',
+    ...(s.bindingSide === 'right' ? { bindingSide: 'right' as const } : {}),
     pages: num(s.pages, 0, 0, 5000),
     paperThickness: num(s.paperThickness, d.paperThickness, 0, 2),
     ...(typeof s.paper === 'string' && paperById(s.paper) ? { paper: s.paper } : {}),

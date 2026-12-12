@@ -15,8 +15,10 @@ const CONTENT: Record<string, string> = {
 };
 const SPEC: Record<string, string> = {
   trimWidth: '成品寬', trimHeight: '成品高', spine: '書脊', frontFlap: '前勒口', backFlap: '後勒口', bleed: '出血', binding: '裝訂',
-  pages: '頁數', paperThickness: '紙厚', paper: '內文紙種', bindingAllowance: '裝訂預留', autoSpine: '自動書脊',
+  pages: '頁數', paperThickness: '紙厚', paper: '內文紙種', bindingAllowance: '裝訂預留', autoSpine: '自動書脊', bindingSide: '翻頁方向',
 };
+/** 規格欄位的顯示值：翻頁方向沒存時是左翻。 */
+const specText = (k: string, v: unknown) => (k === 'bindingSide' ? (v === 'right' ? '右翻' : '左翻') : String(v));
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const short = (v: unknown) => {
@@ -46,7 +48,7 @@ export function diffProjects(before: Project, after: Project): Change[] {
     for (const [k, label] of Object.entries(SPEC)) {
       const a = o.spec[k as keyof typeof o.spec];
       const b = v.spec[k as keyof typeof v.spec];
-      if (a !== b) out.push({ area: name, text: `${label} ${String(a)} → ${String(b)}` });
+      if (specText(k, a) !== specText(k, b)) out.push({ area: name, text: `${label} ${specText(k, a)} → ${specText(k, b)}` });
     }
   });
   for (const o of before.volumes) if (!after.volumes.some((v) => v.id === o.id)) out.push({ area: '分冊', text: `刪除「${o.label || '未命名分冊'}」` });

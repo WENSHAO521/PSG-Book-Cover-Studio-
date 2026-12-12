@@ -15,6 +15,11 @@ export interface Spec {
   backFlap: number;
   bleed: number;
   binding: Binding;
+  /**
+   * 翻頁方向：看封面時書脊在哪一邊。left（預設）為橫排左翻，展開面由左至右是後勒口、封底、書脊、封面、前勒口；
+   * right 為右翻（直排書、古籍），書脊在封面右側，展開面順序整個反過來：前勒口、封面、書脊、封底、後勒口。
+   */
+  bindingSide?: 'left' | 'right';
   /** 頁數與紙張厚度只用於書脊試算，不直接影響版面。 */
   pages: number;
   paperThickness: number;
