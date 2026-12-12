@@ -35,7 +35,7 @@ function shadowText(c: Ctx, quoteFirst = false): string {
 }
 
 /** 界行與逐字定位的真實直排文字（右起左行）；未填文字時只留界線。 */
-function bookShadow(c: Ctx, b: Box, tone: string, baseOpacity: number, baseCols: number, quoteFirst = false): ReactNode {
+function bookShadow(c: Ctx, b: Box, tone: string, baseOpacity: number, baseCols: number, quoteFirst = false, diagonal = false): ReactNode {
   const s = c.ty.bookShadow;
   if (s?.visible === false) return null;
   const cols = s?.columns ?? baseCols;
@@ -43,20 +43,29 @@ function bookShadow(c: Ctx, b: Box, tone: string, baseOpacity: number, baseCols:
   const ruleOpacity = s?.ruleOpacity === undefined ? baseOpacity * 0.65 : s.ruleOpacity / 100;
   const text = shadowText(c, quoteFirst);
   const chars = Array.from(text.replace(/\s+/gu, ''));
-  const pitch = b.w / cols;
+  const inset = diagonal ? 7 : 0;
+  const pitch = (b.w - inset) / cols;
   const size = pitch * 0.68 * ((s?.size ?? 100) / 100);
   const step = Math.max(pitch * 0.94, size * 1.15);
   const pad = pitch * 0.55;
-  const rows = Math.max(0, Math.floor((b.h - 2 * pad) / step));
+  // I6 的色塊從右上往左下切入。依曲線保守估算每列可見高度，避開出血邊。
+  const glyphs: ReactNode[] = [];
+  const width = b.w - inset;
+  for (let col = 0; col < cols && glyphs.length < chars.length; col++) {
+    const x = b.w - (col + 0.5) * width / cols;
+    const limit = diagonal ? diagonalLimit((x + size / 2) * 0.38 / b.w) * b.h : b.h;
+    for (let y = inset + pad + step / 2; y + step / 2 <= limit - pad - inset && glyphs.length < chars.length; y += step) {
+      const i = glyphs.length;
+      glyphs.push(<text key={i} x={x} y={y}>{chars[i]}</text>);
+    }
+  }
   return (
     <g>
       {s?.rules !== false && <g stroke={tone} strokeWidth={0.18} opacity={ruleOpacity}>
-        {Array.from({ length: cols + 1 }, (_, i) => <line key={i} x1={i * pitch} y1={0} x2={i * pitch} y2={b.h} />)}
+        {Array.from({ length: cols + 1 }, (_, i) => <line key={i} x1={inset + i * pitch} y1={0} x2={inset + i * pitch} y2={b.h} />)}
       </g>}
       <g data-book-shadow-text="" fill={tone} opacity={opacity} fontFamily={s?.font === 'kai' ? KAI : SERIF} fontWeight={400} fontSize={size} textAnchor="middle" dominantBaseline="central">
-        {chars.slice(0, rows * cols).map((ch, i) => (
-          <text key={i} x={b.w - (Math.floor(i / rows) + 0.5) * pitch} y={pad + ((i % rows) + 0.5) * step}>{ch}</text>
-        ))}
+        {glyphs}
       </g>
     </g>
   );
@@ -122,13 +131,24 @@ function paleScape(c: Ctx, m: Mapper, b: Box): ReactNode {
 }
 
 /** 斜切雙色：右下一大片色底（斜邊），左上紙色上鋪書影格線，斜邊旁幾圈雲紋細線。 */
+function diagonalLimit(right: number): number {
+  // 由上而下取樣下方 cut 的同一條三次貝茲曲線。
+  let height = 0;
+  for (let i = 1; i <= 100; i++) {
+    const t = i / 100, u = 1 - t;
+    if (0.52 * u ** 3 + 0.9 * u * u * t + 1.02 * u * t * t + 0.2 * t ** 3 < right) break;
+    height = 0.96 * u * u * t + 1.8 * u * t * t + t ** 3;
+  }
+  return height;
+}
+
 function diagonalSplit(c: Ctx, m: Mapper, b: Box): ReactNode[] {
   const acc = m.tone('accent');
   const ink = m.tone('ink');
   const cut = `M${b.w * 0.52} 0L${b.w} 0L${b.w} ${b.h}L${b.w * 0.2} ${b.h}C${b.w * 0.34} ${b.h * 0.6},${b.w * 0.3} ${b.h * 0.32},${b.w * 0.52} 0Z`;
   const cloud = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 1 ${r * 1.4} ${-r * 0.6}a${r * 0.6} ${r * 0.6} 0 1 0 ${-r * 0.7} ${r * 0.9}`;
   return [
-    svgBox(m, b, 'shadow', bookShadow(c, { x: 0, y: 0, w: b.w * 0.38, h: b.h }, ink, 0.18, 8), { el: 'deco:shadow', bleed: { l: true, t: true, b: true } }),
+    svgBox(m, b, 'shadow', bookShadow(c, { x: 0, y: 0, w: b.w * 0.38, h: b.h }, ink, 0.18, 8, false, true), { el: 'deco:shadow', bleed: { l: true, t: true, b: true } }),
     svgBox(m, b, 'split', (
       <>
         <path d={cut} fill={acc} />
@@ -275,7 +295,7 @@ function quoteRules(c: Ctx, m: Mapper, b: Box, tone: string): ReactNode {
       {c.ty.bookShadow?.rules !== false && <g opacity={(c.ty.bookShadow?.ruleOpacity ?? 100) / 100}>
       <line x1={0.3} y1={0} x2={0.3} y2={b.h} stroke={tone} strokeWidth={0.45} />
       <line x1={b.w - 0.3} y1={0} x2={b.w - 0.3} y2={b.h} stroke={tone} strokeWidth={0.45} />
-      </g>
+      </g>}
       <g transform={`translate(3 0)`}>{bookShadow(c, { x: 0, y: 0, w: b.w - 6, h: b.h }, tone, 0.5, 5, true)}</g>
     </>
   ), { el: 'deco:quote' });

@@ -56,7 +56,7 @@ export function sectionOf(field: string, hasBackFlap = false): SectionId {
   if (field === 'qr' || field.startsWith('qr.')) return hasBackFlap ? 'flaps' : 'back';
   if (field.startsWith('art.') || field === 'style.finishes') return 'style';
   if (['trimWidth', 'trimHeight', 'spine', 'frontFlap', 'backFlap', 'bleed', 'binding', 'pages', 'paper', 'paperThickness', 'bindingAllowance', 'autoSpine'].includes(field)) return 'spec';
-  if (['palette', 'watermarkStyle', 'template', 'logoTone', 'script', 'qjywMark'].includes(field) || field.startsWith('wm.')) return 'style';
+  if (['palette', 'watermarkStyle', 'template', 'logoTone', 'script', 'qjywMark'].includes(field) || field.startsWith('wm.') || field.startsWith('shadow.')) return 'style';
   return 'cover';
 }
 
