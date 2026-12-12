@@ -28,6 +28,8 @@ for (const [master, zh, expected] of [
     const row = layers.getByRole('listitem').filter({ has: page.getByRole('button', { name: expected, exact: true }) });
     await row.scrollIntoViewIfNeeded();
     await layers.screenshot({ path: info.outputPath(`ui-proof-element-labels-layers-${master}.png`), animations: 'disabled' });
+    // 截圖縮圖寫進 CI 日誌（artifact 下載不到時也能在 PR 裡附圖）
+    console.log(`[label-shot] layers-${master} ${(await layers.screenshot({ type: 'jpeg', quality: 70, animations: 'disabled' })).toString('base64')}`);
 
     const finish = page.getByRole('group', { name: '特殊工藝' });
     await finish.getByRole('radio', { name: '自訂特殊工藝' }).click();
@@ -35,5 +37,8 @@ for (const [master, zh, expected] of [
     await expect(finish).not.toContainText('deco:');
     await finish.getByRole('rowheader', { name: expected }).scrollIntoViewIfNeeded();
     await finish.screenshot({ path: info.outputPath(`ui-proof-element-labels-finish-${master}.png`), animations: 'disabled' });
+    const rowBox = (await finish.getByRole('rowheader', { name: expected }).boundingBox())!;
+    const shot = await page.screenshot({ type: 'jpeg', quality: 70, animations: 'disabled', clip: { x: Math.max(0, rowBox.x - 16), y: Math.max(0, rowBox.y - 160), width: 520, height: 320 } });
+    console.log(`[label-shot] finish-${master} ${shot.toString('base64')}`);
   });
 }
