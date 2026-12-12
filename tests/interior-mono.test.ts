@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { svgDataUrl, svgText } from '../src/core/imageAssets';
 import {
   chromaOf, colorGroupOf, customPages, colorsIn, compactFolios, COLOR_PROPS, initialColorOutput, monoDecider, monoPageHTML,
-  monoSelector, monoStylesheet, monoValue, monoVars, parseColor, type CssNode, type PageColor,
+  monoSelector, monoStylesheet, monoSvgText, monoValue, monoVars, MONO_SVG_ATTR, parseColor, type CssNode, type PageColor,
 } from '../src/interior/mono';
 
 /** 很小的 CSS 解析器：只為了在 Node 裡模擬瀏覽器 CSSOM 給 monoStylesheet 的規則 */
@@ -146,6 +147,29 @@ describe('黑白輸出的顏色換算', () => {
     expect(html).toContain('ip-mono');
     expect(html).toContain('--ink:#000000');
     expect(html).not.toMatch(/#a8261f|#23439b|rgb\(0,80,200\)/);
+  });
+
+  it('SVG 圖片在原始碼裡轉灰階，保持向量，不靠會讓列印點陣化的濾鏡', () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><style>.a{fill:#c0392b;stroke:navy}</style>'
+      + '<defs><linearGradient id="g"><stop offset="0" stop-color="#2e86de"/></linearGradient></defs>'
+      + '<path class="a" d="M0 0h5v5z"/><circle fill="url(#g)" style="stroke:rgb(20,160,60)" r="2"/></svg>';
+    const html = monoPageHTML(`<div class="ip-page"><figure><img src="${svgDataUrl(svg)}" alt="圖 1" style="width:80%"></figure></div>`, {});
+    const m = /<img\b[^>]*src="([^"]+)"[^>]*>/.exec(html)!;
+    expect(m[0]).toContain(MONO_SVG_ATTR);
+    expect(m[0]).toContain('alt="圖 1"');
+    const out = svgText(m[1]!)!;
+    expect(out).not.toMatch(/#c0392b|navy|#2e86de|rgb\(20,160,60\)/i);
+    expect(out).toContain('url(#g)');
+    expect(out).toContain('d="M0 0h5v5z"');
+    expect(colorsIn(out).every((c) => chromaOf(c) === 0)).toBe(true);
+    // 黑白頁的濾鏡不套在已轉灰的 SVG 上
+    expect(monoStylesheet([])).toContain(`img:not([${MONO_SVG_ATTR}])`);
+  });
+
+  it('SVG 裡內嵌的點陣圖只對那張小圖套灰階濾鏡', () => {
+    const out = monoSvgText('<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/png;base64,AAAA" width="4" height="4"/></svg>');
+    expect(out).toMatch(/^<svg[^>]*><style>image\{filter:grayscale\(1\)\}<\/style>/);
+    expect(monoSvgText('<svg><path fill="#000"/></svg>')).not.toContain('filter');
   });
 
   it('和式縱書的覆寫樣式把配色變數與章首底色都改掉', () => {

@@ -1,3 +1,4 @@
+import { svgDataUrl, svgText } from '../core/imageAssets';
 import { pageListMatcher } from './overlays';
 
 /**
@@ -265,7 +266,8 @@ export function monoStylesheet(nodes: CssNode[]): string {
     return [inherit, main];
   };
   const [inherit, main] = walk(nodes);
-  return `${inherit}${main}.${MONO_CLASS} :is(img, image, video, canvas){filter:grayscale(1) !important}`;
+  // 已在 SVG 原始碼裡換成灰階的向量圖不再套濾鏡：Chrome 列印時遇到 filter 會把整張 SVG 點陣化，印出來就糊了
+  return `${inherit}${main}.${MONO_CLASS} :is(img:not([${MONO_SVG_ATTR}]), image, video, canvas){filter:grayscale(1) !important}`;
 }
 
 /** 書本根元素上的行內變數（配色、古籍版框、紙色）換成黑白版，放到黑白頁上 */
@@ -295,6 +297,31 @@ export function monoInlineColors(html: string): string {
   });
 }
 
+/** 已在原始碼裡轉成灰階的 SVG 圖片（黑白頁不再對它套 grayscale 濾鏡） */
+export const MONO_SVG_ATTR = 'data-ip-mono-svg';
+
+/** SVG 原始碼的黑白版：屬性、行內 style 與 <style> 裡的顏色都換成灰；內嵌的點陣圖仍用濾鏡轉灰（只點陣化那張小圖，本來就是點陣） */
+export function monoSvgText(svg: string): string {
+  let out = monoInlineColors(svg).replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (_m, open: string, css: string, close: string) =>
+    open + css.replace(/([-\w]+)(\s*:\s*)([^;{}]+)/g, (d, prop: string, colon: string, value: string) => {
+      const v = monoDeclaration(prop, value);
+      return v === null ? d : `${prop}${colon}${v}`;
+    }) + close);
+  if (/<image\b/i.test(out)) out = out.replace(/(<svg\b[^>]*>)/i, '$1<style>image{filter:grayscale(1)}</style>');
+  return out;
+}
+
+const SVG_IMG_RE = /<img\b([^>]*?)\ssrc="(data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+)"([^>]*)>/gi;
+
+/** 頁面 HTML 裡的 SVG 圖片換成黑白版的向量圖，取代會讓列印點陣化的濾鏡 */
+export function monoSvgImages(html: string): string {
+  return html.replace(SVG_IMG_RE, (m, before: string, src: string, after: string) => {
+    const text = svgText(src);
+    if (text === null) return m;
+    return `<img${before} src="${svgDataUrl(monoSvgText(text))}" ${MONO_SVG_ATTR}=""${after}>`;
+  });
+}
+
 /** 把一頁（或包著頁面的 .ip-sheet）的 HTML 變成黑白頁：最外層加 .ip-mono 與黑白變數，行內顏色換掉 */
 export function monoPageHTML(html: string, vars: Record<string, string>): string {
   const extra = varsStyle(vars);
@@ -303,7 +330,8 @@ export function monoPageHTML(html: string, vars: Record<string, string>): string
     a = /\sstyle="/.test(a) ? a.replace(/\sstyle="([^"]*)"/, (_s, st: string) => ` style="${st}${st.trim() && !st.trim().endsWith(';') ? ';' : ''}${attrEsc(extra)}"`) : `${a} style="${attrEsc(extra)}"`;
     return `${open}${a}>`;
   });
-  return monoInlineColors(marked);
+  // 先換 SVG 圖片：data URL 是 base64，不會被行內顏色的替換碰到
+  return monoInlineColors(monoSvgImages(marked));
 }
 
 /** 混合輸出時一頁的顏色分類 */
