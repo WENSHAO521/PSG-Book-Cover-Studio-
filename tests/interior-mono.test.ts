@@ -113,6 +113,12 @@ describe('黑白輸出的顏色換算', () => {
     expect(monoSelector('.a .b, .c::before')).toBe(':is(.a .b):where(.ip-mono, .ip-mono *), :is(.c):where(.ip-mono, .ip-mono *)::before');
   });
 
+  it('書本根元素上的字色也讓黑白頁接到黑白版，且排在頁面自己的規則之前', () => {
+    const sheet = monoStylesheet([{ selector: '.ip-book', decls: [{ prop: 'color', value: '#1c1917', important: false }] }, { selector: '.ip-page', decls: [{ prop: 'color', value: 'var(--ink)', important: false }] }]);
+    expect(sheet.indexOf(':where(.ip-book) .ip-mono{color:#000000}')).toBe(0);
+    expect(sheet).toContain(':is(.ip-page):where(.ip-mono, .ip-mono *){color:var(--ink)}');
+  });
+
   it('紙色變數在黑白頁一律變白', () => {
     const v = monoVars({ '--ip-paper-color': '#f4ecd8', '--ink': '#1c1917', '--font': '"Noto Serif JP"' });
     expect(v['--ip-paper-color']).toBe('#ffffff');

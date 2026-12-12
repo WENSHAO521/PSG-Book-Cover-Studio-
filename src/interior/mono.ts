@@ -208,6 +208,12 @@ export function monoSelector(selector: string): string {
   }).join(', ');
 }
 
+/** 祖先上的可繼承顏色：`:where(原選擇器) .ip-mono`，權重只有 .ip-mono 一個 class */
+export function monoInheritSelector(selector: string): string | null {
+  const parts = splitTop(selector, ',').map((s) => s.trim()).filter((s) => !PSEUDO_EL.test(s));
+  return parts.length ? `:where(${parts.join(', ')}) .${MONO_CLASS}` : null;
+}
+
 /** 自訂屬性（變數）也要在黑白頁本身重新宣告：變數多半宣告在 .ip-book 上，頁面只是繼承 */
 export function monoVarSelector(selector: string): string | null {
   const parts = splitTop(selector, ',').map((s) => s.trim()).filter((s) => !PSEUDO_EL.test(s));
@@ -218,33 +224,50 @@ export interface CssDecl { prop: string; value: string; important: boolean }
 /** 樣式表的一條規則（或包著規則的 @media / @supports / @container） */
 export type CssNode = { selector: string; decls: CssDecl[] } | { at: string; children: CssNode[] };
 
-/** 依樣式表產生黑白頁的覆寫規則（同權重、放在最後）；圖片另外轉灰階 */
+/** 會繼承的顏色屬性：寫在書本根元素（黑白頁的祖先）上的值，黑白頁本身也要接到黑白版 */
+const INHERITED = new Set(['color', 'fill', 'stroke', 'text-emphasis-color', '-webkit-text-fill-color', '-webkit-text-stroke-color', 'caret-color', 'text-shadow', 'list-style-image']);
+
+/**
+ * 依樣式表產生黑白頁的覆寫規則（同權重、放在最後）；圖片另外轉灰階。
+ * 祖先上的可繼承顏色另外寫成 `:where(原選擇器) .ip-mono`（權重只有一個 class），放在最前面：
+ * 黑白頁本身沒有寫顏色時才用得上，頁面自己的規則一律優先。
+ */
 export function monoStylesheet(nodes: CssNode[]): string {
-  const walk = (list: CssNode[]): string => list.map((n) => {
-    if ('at' in n) {
-      const inner = walk(n.children);
-      return inner ? `${n.at}{${inner}}` : '';
-    }
-    const colors: string[] = [];
-    const vars: string[] = [];
-    for (const d of n.decls) {
-      const prop = d.prop.trim().toLowerCase();
-      const imp = d.important ? ' !important' : '';
-      if (prop.startsWith('--')) {
-        const out = monoDeclaration(prop, d.value);
-        if (out !== null) vars.push(`${prop}:${out}${imp}`);
-      } else if (COLOR_PROPS.has(prop) && d.value.trim()) {
-        // 用 var() 的顏色也照原值重寫一次：維持同權重規則之間原本的先後
-        colors.push(`${prop}:${monoDeclaration(prop, d.value) ?? d.value}${imp}`);
+  const walk = (list: CssNode[]): [string, string] => {
+    let inherit = '', main = '';
+    for (const n of list) {
+      if ('at' in n) {
+        const [a, b] = walk(n.children);
+        if (a) inherit += `${n.at}{${a}}`;
+        if (b) main += `${n.at}{${b}}`;
+        continue;
       }
+      const colors: string[] = [];
+      const vars: string[] = [];
+      const inherited: string[] = [];
+      for (const d of n.decls) {
+        const prop = d.prop.trim().toLowerCase();
+        const imp = d.important ? ' !important' : '';
+        if (prop.startsWith('--')) {
+          const out = monoDeclaration(prop, d.value);
+          if (out !== null) vars.push(`${prop}:${out}${imp}`);
+        } else if (COLOR_PROPS.has(prop) && d.value.trim()) {
+          // 用 var() 的顏色也照原值重寫一次：維持同權重規則之間原本的先後
+          const decl = `${prop}:${monoDeclaration(prop, d.value) ?? d.value}${imp}`;
+          colors.push(decl);
+          if (INHERITED.has(prop)) inherited.push(decl);
+        }
+      }
+      if (colors.length || vars.length) main += `${monoSelector(n.selector)}{${[...vars, ...colors].join(';')}}`;
+      const vs = vars.length ? monoVarSelector(n.selector) : null;
+      if (vs) main += `${vs}{${vars.join(';')}}`;
+      const is = inherited.length ? monoInheritSelector(n.selector) : null;
+      if (is) inherit += `${is}{${inherited.join(';')}}`;
     }
-    let out = '';
-    if (colors.length || vars.length) out += `${monoSelector(n.selector)}{${[...vars, ...colors].join(';')}}`;
-    const vs = vars.length ? monoVarSelector(n.selector) : null;
-    if (vs) out += `${vs}{${vars.join(';')}}`;
-    return out;
-  }).join('');
-  return `${walk(nodes)}.${MONO_CLASS} :is(img, image, video, canvas){filter:grayscale(1) !important}`;
+    return [inherit, main];
+  };
+  const [inherit, main] = walk(nodes);
+  return `${inherit}${main}.${MONO_CLASS} :is(img, image, video, canvas){filter:grayscale(1) !important}`;
 }
 
 /** 書本根元素上的行內變數（配色、古籍版框、紙色）換成黑白版，放到黑白頁上 */

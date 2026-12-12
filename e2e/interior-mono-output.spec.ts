@@ -131,7 +131,7 @@ test('和式縱書彩色黑白混合：找出章首頁保留彩色，其餘頁�
   const keepOpening = dialog.locator('input[name="colorKeep-opening"]');
   await expect(keepOpening).toBeEnabled({ timeout: 120_000 });
   await expect(keepOpening).toBeChecked();
-  await expect(dialog.locator('.readout')).toContainText('彩色頁');
+  await expect(dialog.locator('.color-output .readout')).toContainText('彩色頁');
   console.log(`[mono-shot] mixed-dialog ${(await dialog.screenshot({ type: 'jpeg', quality: 70 })).toString('base64')}`);
   await print(page, dialog);
   const pages = await pageColors(page);
