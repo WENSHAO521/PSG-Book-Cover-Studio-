@@ -7,6 +7,7 @@ Versions follow [Semantic Versioning](https://semver.org/). Dates are UTC.
 
 ### Added
 - Interior paper stocks for the spine calculator now cover six regions, grouped in the 內文紙張 picker: mainland China (the nine existing stocks plus cream offset, Munken-type bulky, matt coated, 157 g coated, newsprint and dictionary paper), Taiwan and Hong Kong (道林、書紙、畫刊、雪銅, in 磅), Japan (上質紙、書籍用紙、嵩高紙、文庫用紙、coated, in 四六判 kg), Korea (모조지、미색 모조지、경량지、아트지、스노우지), Europe (woodfree, book wove, high-bulk, silk, gloss, bible paper) and the US and Canada (offset, natural hi-bulk, matte and gloss text, in lb with PPI). Each stock shows its surface, shade, approximate g/m² and per-leaf caliper. The chosen stock is saved as `spec.paper`, so stocks of the same caliper stay apart; older projects without it match by caliper as before. The print spec sheet names the stock with its region, g/m² and caliper.
+- Publication acceptance run (`publication-acceptance` CI job on `test/publication-acceptance*` branches or manual dispatch; see `docs/publication-acceptance.md`): every selectable cover, left- and right-bound, compares the native PDF with the CMYK raster PDF panel by panel; every interior master sets a 24-chapter synthetic long manuscript and checks preview against print page by page (text and line breaks at two zoom levels), paragraph fidelity, overflow, and the colour, monochrome and mixed native PDFs (page count, size, per-page text, neutral grey).
 - Korean trim sizes (신국판、국판、크라운판、4×6판、4×6배판) in 全球常用尺寸.
 
 ### Fixed

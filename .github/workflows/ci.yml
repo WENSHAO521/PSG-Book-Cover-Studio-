@@ -186,6 +186,46 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  # 出版驗收：全部封面 × 左右翻的原生 PDF 與 CMYK 比對，以及全部正文母版的長篇書稿回歸
+  # （預覽與列印逐頁一致、原色／全黑白／混合 PDF）。很耗時，只在 test/publication-acceptance*
+  # 分支或手動觸發時執行；main push 與 Cloudflare 部署不變。
+  publication-acceptance:
+    needs: scope
+    if: ${{ needs.scope.outputs.run_checks == 'true' && (github.event_name == 'workflow_dispatch' || startsWith(github.head_ref || github.ref_name, 'test/publication-acceptance')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils python3-numpy python3-pil
+      - name: Export acceptance PDFs (covers and long-book interiors)
+        env:
+          PSG_PUBLICATION_ACCEPTANCE: '1'
+          PSG_ACCEPTANCE_DIR: ${{ runner.temp }}/acceptance
+        run: npx playwright test e2e/publication-acceptance-cover.spec.ts e2e/publication-acceptance-interior.spec.ts --project=desktop --workers=3 --retries=0
+      - name: Check acceptance PDFs with Poppler
+        if: always()
+        run: python3 -I scripts/publication-acceptance.py "$RUNNER_TEMP/acceptance"
+      - name: Upload acceptance summary
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: publication-acceptance
+          path: |
+            ${{ runner.temp }}/acceptance/summary.json
+            ${{ runner.temp }}/acceptance/interior/*/report.json
+            ${{ runner.temp }}/acceptance/cover/*/geometry.json
+          if-no-files-found: ignore
+          retention-days: 14
+
   # Dedicated production-engine sample matrix for interior refinement branches.
   # No main push CI and no change to Cloudflare production deployment.
   interior-qc:
