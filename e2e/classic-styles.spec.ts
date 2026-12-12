@@ -121,7 +121,27 @@ test('H5 / I2：170×240 封面整理與導讀完整位於署名框內，I2 書�
         rects.every((r) => r.left >= box.left - 2 && r.right <= box.right + 2 && r.top >= box.top - 2 && r.bottom <= box.bottom + 2);
     })).toBe(true);
     if (mid === 'pcm-i-dianqing') {
-      await expect(cover.locator('[data-book-shadow-text]')).toHaveText('本書研究中國政治制度與社會經濟的歷史關係。');
+      const shadow = cover.locator('[data-book-shadow-text]');
+      await expect(shadow).toHaveText('本書研究中國政治制度與社會經濟的歷史關係。');
+      await page.locator('select[name="shadow.source"]').selectOption('custom');
+      await page.locator('textarea[name="shadow.text"]').fill('文獻整理與導讀');
+      await expect(shadow).toHaveText('文獻整理與導讀');
+      await page.locator('input[name="shadow.rules"]').uncheck();
+      await expect(shadow.locator('..').locator('line')).toHaveCount(0);
+      await page.getByRole('button', { name: '恢復書影預設' }).click();
+      await expect(shadow).toHaveText('本書研究中國政治制度與社會經濟的歷史關係。');
+      const errors = await cover.evaluate(async (flat) => {
+        const modulePath = '/src/core/preflight.ts';
+        const { checkLayout } = await import(modulePath) as typeof import('../src/core/preflight');
+        const byline = flat.querySelector('.cm-u-byline')!;
+        byline.setAttribute('data-over', '');
+        try {
+          return checkLayout(flat as HTMLElement).filter((f) => f.severity === 'error' && f.title.includes('署名超出'));
+        } finally {
+          byline.removeAttribute('data-over');
+        }
+      });
+      expect(errors).toHaveLength(1);
     }
     await shot(info, mid + ' 完整署名', cover.locator('.cm-u-byline'));
   }

@@ -24,24 +24,36 @@ function svgBox(m: Mapper, b: Box, key: string, children: ReactNode, extra?: { e
 
 /** 書影：只取書稿已有的提要或題名，不杜撰古文、不重複填滿空欄。 */
 function shadowText(c: Ctx, quoteFirst = false): string {
-  const abstract = c.t.abstract.join('');
-  return ((quoteFirst ? c.t.quote || abstract : abstract || c.t.quote) || [c.t.title, c.t.subtitle].filter(Boolean).join('　')).trim();
+  const settings = c.ty.bookShadow;
+  const abstract = c.t.abstract.join('').trim();
+  const title = [c.t.title, c.t.subtitle].filter(Boolean).join('　').trim();
+  if (settings?.source === 'custom') return settings.text?.trim() ?? '';
+  if (settings?.source === 'title') return title;
+  if (settings?.source === 'abstract') return abstract;
+  const quote = c.t.quote?.trim();
+  return (quoteFirst ? quote || abstract : abstract || quote) || title;
 }
 
 /** 界行與逐字定位的真實直排文字（右起左行）；未填文字時只留界線。 */
-function bookShadow(b: Box, tone: string, opacity: number, text: string, cols = 9): ReactNode {
+function bookShadow(c: Ctx, b: Box, tone: string, baseOpacity: number, baseCols: number, quoteFirst = false): ReactNode {
+  const s = c.ty.bookShadow;
+  if (s?.visible === false) return null;
+  const cols = s?.columns ?? baseCols;
+  const opacity = s?.opacity === undefined ? baseOpacity : s.opacity / 100;
+  const ruleOpacity = s?.ruleOpacity === undefined ? baseOpacity * 0.65 : s.ruleOpacity / 100;
+  const text = shadowText(c, quoteFirst);
   const chars = Array.from(text.replace(/\s+/gu, ''));
   const pitch = b.w / cols;
-  const size = pitch * 0.68;
-  const step = pitch * 0.94;
+  const size = pitch * 0.68 * ((s?.size ?? 100) / 100);
+  const step = Math.max(pitch * 0.94, size * 1.15);
   const pad = pitch * 0.55;
   const rows = Math.max(0, Math.floor((b.h - 2 * pad) / step));
   return (
     <g>
-      <g stroke={tone} strokeWidth={0.18} opacity={opacity * 0.65}>
+      {s?.rules !== false && <g stroke={tone} strokeWidth={0.18} opacity={ruleOpacity}>
         {Array.from({ length: cols + 1 }, (_, i) => <line key={i} x1={i * pitch} y1={0} x2={i * pitch} y2={b.h} />)}
-      </g>
-      <g data-book-shadow-text="" fill={tone} opacity={opacity} fontFamily={SERIF} fontWeight={400} fontSize={size} textAnchor="middle" dominantBaseline="central">
+      </g>}
+      <g data-book-shadow-text="" fill={tone} opacity={opacity} fontFamily={s?.font === 'kai' ? KAI : SERIF} fontWeight={400} fontSize={size} textAnchor="middle" dominantBaseline="central">
         {chars.slice(0, rows * cols).map((ch, i) => (
           <text key={i} x={b.w - (Math.floor(i / rows) + 0.5) * pitch} y={pad + ((i % rows) + 0.5) * step}>{ch}</text>
         ))}
@@ -116,7 +128,7 @@ function diagonalSplit(c: Ctx, m: Mapper, b: Box): ReactNode[] {
   const cut = `M${b.w * 0.52} 0L${b.w} 0L${b.w} ${b.h}L${b.w * 0.2} ${b.h}C${b.w * 0.34} ${b.h * 0.6},${b.w * 0.3} ${b.h * 0.32},${b.w * 0.52} 0Z`;
   const cloud = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 1 ${r * 1.4} ${-r * 0.6}a${r * 0.6} ${r * 0.6} 0 1 0 ${-r * 0.7} ${r * 0.9}`;
   return [
-    svgBox(m, b, 'shadow', bookShadow({ x: 0, y: 0, w: b.w * 0.62, h: b.h }, ink, 0.18, shadowText(c), 8), { el: 'deco:shadow', bleed: { l: true, t: true, b: true } }),
+    svgBox(m, b, 'shadow', bookShadow(c, { x: 0, y: 0, w: b.w * 0.38, h: b.h }, ink, 0.18, 8), { el: 'deco:shadow', bleed: { l: true, t: true, b: true } }),
     svgBox(m, b, 'split', (
       <>
         <path d={cut} fill={acc} />
@@ -257,11 +269,14 @@ function bronzeBand(m: Mapper, b: Box, tone: string): ReactNode {
 
 /** 引文框：左右兩道直線夾住書稿已有引文，沒有引文時取提要。 */
 function quoteRules(c: Ctx, m: Mapper, b: Box, tone: string): ReactNode {
+  if (c.ty.bookShadow?.visible === false) return null;
   return svgBox(m, b, 'quote', (
     <>
+      {c.ty.bookShadow?.rules !== false && <g opacity={(c.ty.bookShadow?.ruleOpacity ?? 100) / 100}>
       <line x1={0.3} y1={0} x2={0.3} y2={b.h} stroke={tone} strokeWidth={0.45} />
       <line x1={b.w - 0.3} y1={0} x2={b.w - 0.3} y2={b.h} stroke={tone} strokeWidth={0.45} />
-      <g transform={`translate(3 0)`}>{bookShadow({ x: 0, y: 0, w: b.w - 6, h: b.h }, tone, 0.5, shadowText(c, true), 5)}</g>
+      </g>
+      <g transform={`translate(3 0)`}>{bookShadow(c, { x: 0, y: 0, w: b.w - 6, h: b.h }, tone, 0.5, 5, true)}</g>
     </>
   ), { el: 'deco:quote' });
 }
@@ -280,7 +295,7 @@ export const iJingdian: LayoutSpec = {
   press: { x: 18, y: 230, w: 140, align: 'left', s: 5.5, pt: 7 },
   type: { ...BASE, titleFont: 'bakudai', titleWeight: 400, titleSize: 96, gapTitle: 4, gapSub: 6, subSize: 11, subTracking: 0.16, authorSize: 9.5, authorTracking: 0.3 },
   decor: (c, m) => [
-    svgBox(m, { x: 30, y: 14, w: 40, h: 120 }, 'shadow', bookShadow({ x: 0, y: 0, w: 40, h: 120 }, m.tone('ink'), 0.18, shadowText(c), 7), { el: 'deco:shadow' }),
+    svgBox(m, { x: 30, y: 14, w: 40, h: 120 }, 'shadow', bookShadow(c, { x: 0, y: 0, w: 40, h: 120 }, m.tone('ink'), 0.18, 7), { el: 'deco:shadow' }),
     printHills(c, m, { x: 0, y: 150, w: 176, h: 100 }, 'iprint', m.tone('accent')),
   ],
   spineBand: 'accent',

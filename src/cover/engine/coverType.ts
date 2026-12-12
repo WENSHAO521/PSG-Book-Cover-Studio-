@@ -27,6 +27,7 @@ export interface BookShadowSettings {
   columns?: number;
   rules?: boolean;
   ruleOpacity?: number;
+  size?: number;
   visible?: boolean;
 }
 
@@ -37,6 +38,7 @@ export function parseBookShadow(raw: unknown): BookShadowSettings | undefined {
   if (r.source === 'auto' || r.source === 'abstract' || r.source === 'title' || r.source === 'custom') out.source = r.source;
   if (typeof r.text === 'string') out.text = Array.from(r.text).slice(0, 2000).join('');
   if (r.font === 'serif' || r.font === 'kai') out.font = r.font;
+  if (typeof r.size === 'number' && Number.isFinite(r.size)) out.size = Math.round(Math.max(60, Math.min(125, r.size)));
   for (const key of ['opacity', 'ruleOpacity', 'columns'] as const) {
     const v = r[key];
     if (typeof v === 'number' && Number.isFinite(v)) out[key] = Math.round(Math.max(key === 'columns' ? 3 : 0, Math.min(key === 'columns' ? 12 : 100, v)));

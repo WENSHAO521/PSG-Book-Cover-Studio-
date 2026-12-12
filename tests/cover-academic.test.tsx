@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { parseCoverType } from '../src/cover/engine/coverType';
 import { MasterCover } from '../src/cover/engine';
 import { glyphLayout } from '../src/cover/layout/glyph';
 import { LAYOUT_MASTER_SPECS, LAYOUT_SERIES } from '../src/cover/layout/catalog';
@@ -67,6 +68,27 @@ describe('I 全景經典學術', () => {
     expect(render('pcm-i-dianqing', true)).toContain('全景經典學術');
     expect(render('pcm-i-yundai', true)).toContain('Investigating Things');
     expect(render('pcm-i-chicheng', true)).toContain('City of Lasting Peace');
+  });
+
+  it('書影覆寫限定範圍，保留零值與 Unicode 字元', () => {
+    const bookShadow = { text: '𠮷'.repeat(2001), columns: 99, size: 0, opacity: 0, ruleOpacity: -1, rules: false, font: 'unknown' };
+    expect(parseCoverType({ bookShadow })?.bookShadow).toEqual({
+      text: '𠮷'.repeat(2000), columns: 12, size: 60, opacity: 0, ruleOpacity: 0, rules: false,
+    });
+  });
+
+  it('五款書影支援自訂引文、楷體、欄線開關及隱藏', () => {
+    for (const id of ['pcm-i-cangcui', 'pcm-i-dianqing', 'pcm-i-danzhe', 'pcm-i-xuanhu', 'pcm-i-shenlin']) {
+      const book = sampleBook({ masterId: id, preset: 'std', part: 'jacket', own: true });
+      book.style.coverType = { bookShadow: { source: 'custom', text: '書影測試', font: 'kai', columns: 6, opacity: 27, rules: false } };
+      const draw = () => renderToStaticMarkup(<MasterCover book={book} palette="book" />);
+      const shadow = draw().match(/<g[^>]*data-book-shadow-text=""[^>]*>[\s\S]*?<\/g>/)?.[0] ?? '';
+      expect(shadow, id).toContain('--cm-kai');
+      expect(shadow, id).toContain('opacity="0.27"');
+      expect(shadow.replace(/<[^>]*>/g, ''), id).toBe('書影測試');
+      book.style.coverType.bookShadow = { visible: false };
+      expect(draw(), id).not.toContain('data-book-shadow-text');
+    }
   });
 
   it('書影用真實提要逐字右起左排，不用矩形佔位', () => {
