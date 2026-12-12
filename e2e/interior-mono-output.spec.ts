@@ -33,6 +33,15 @@ async function print(page: Page, dialog: ReturnType<Page['getByRole']>) {
   await page.emulateMedia({ media: 'print' });
 }
 
+/** 截圖寫進記錄（PR 附圖用）；截不到不影響測試 */
+async function shot(locator: ReturnType<Page['locator']>, label: string) {
+  try {
+    console.log(`[mono-shot] ${label} ${(await locator.screenshot({ type: 'jpeg', quality: 70, timeout: 15_000 })).toString('base64')}`);
+  } catch (e) {
+    console.log(`[mono-shot-missing] ${label} ${(e as Error).message.split('\n')[0]}`);
+  }
+}
+
 /** 每頁畫出來的顏色裡，不是中性（R=G=B）的有哪些 */
 async function pageColors(page: Page) {
   return page.locator('#print-root .ip-page').evaluateAll((pages) => {
@@ -107,7 +116,7 @@ for (const template of TEMPLATES) {
     await dialog.getByRole('radio', { name: /^全黑白/ }).click();
     await expect(dialog.getByRole('radio', { name: /^全黑白/ })).toHaveAttribute('aria-checked', 'true');
     await expect(dialog.locator('.color-thumb').first()).toBeVisible({ timeout: 90_000 });
-    if (template === 'psg-jp-bunko') console.log(`[mono-shot] dialog ${(await dialog.screenshot({ type: 'jpeg', quality: 70 })).toString('base64')}`);
+    if (template === 'psg-jp-bunko') await shot(dialog, 'dialog');
     await print(page, dialog);
     const pages = await pageColors(page);
     expect(pages.length).toBeGreaterThan(2);
@@ -117,10 +126,8 @@ for (const template of TEMPLATES) {
     for (const p of pages) expect(p.background, `page ${p.index}`).toMatch(/^rgba?\((\d+), \1, \1/);
     const pdf = await page.pdf({ path: info.outputPath(`${template}-mono.pdf`), printBackground: true, preferCSSPageSize: true, pageRanges: '1-8' });
     expect((await pdfColors(pdf)).flatMap((ops, i) => ops.map((op) => `p${i + 1} ${op}`)).slice(0, 10)).toEqual([]);
-    if (template === 'psg-jp-bunko') {
-      const opening = page.locator('#print-root .ip-page.kind-opening').first();
-      console.log(`[mono-shot] opening-mono ${(await opening.screenshot({ type: 'jpeg', quality: 70 })).toString('base64')}`);
-    }
+    const opening = pages.find((p) => p.opening);
+    if (template === 'psg-jp-bunko' && opening) await shot(page.locator(`#print-root .ip-page[data-index="${opening.index}"]`), 'opening-mono');
   });
 }
 
@@ -132,7 +139,10 @@ test('和式縱書彩色黑白混合：找出章首頁保留彩色，其餘頁�
   await expect(keepOpening).toBeEnabled({ timeout: 120_000 });
   await expect(keepOpening).toBeChecked();
   await expect(dialog.locator('.color-output .readout')).toContainText('彩色頁');
-  console.log(`[mono-shot] mixed-dialog ${(await dialog.screenshot({ type: 'jpeg', quality: 70 })).toString('base64')}`);
+  await shot(dialog, 'mixed-dialog');
+  // 範例正文有一張彩色圖；這裡只留章首頁彩色，檢查其餘頁都轉黑白
+  const keepImage = dialog.locator('input[name="colorKeep-image"]');
+  if (await keepImage.isEnabled()) await keepImage.uncheck();
   await print(page, dialog);
   const pages = await pageColors(page);
   const colour = pages.filter((p) => !p.mono);
@@ -146,8 +156,7 @@ test('和式縱書彩色黑白混合：找出章首頁保留彩色，其餘頁�
   const monoIndex = mono.slice(0, 4).map((p) => p.index + 1).join(',');
   const pdf = await page.pdf({ path: info.outputPath('jp-mixed.pdf'), printBackground: true, preferCSSPageSize: true, pageRanges: monoIndex });
   expect((await pdfColors(pdf)).flat()).toEqual([]);
-  const opening = page.locator(`#print-root .ip-page[data-index="${colour[0]!.index}"]`);
-  console.log(`[mono-shot] opening-colour ${(await opening.screenshot({ type: 'jpeg', quality: 70 })).toString('base64')}`);
+  await shot(page.locator(`#print-root .ip-page[data-index="${colour[0]!.index}"]`), 'opening-colour');
 
   // 不勾章首頁：全部轉黑白
   await page.emulateMedia({ media: 'screen' });
