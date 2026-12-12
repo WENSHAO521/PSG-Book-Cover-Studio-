@@ -51,6 +51,8 @@ export interface BookBox {
   board: number;
   /** 精裝飄口：書殼比書芯多出的寬度；平裝為 0 */
   square: number;
+  /** 右翻：書脊在封面右側（整個場景左右對調，貼圖不反轉） */
+  rtl?: boolean;
 }
 
 /**
@@ -66,6 +68,7 @@ export function bookBox(spec: Spec, block: Spec = spec): BookBox {
     t,
     board: Math.min(hard ? hard.board : 0.35, t / 3),
     square: hard ? Math.max(0, hard.square) : 0,
+    ...(spec.bindingSide === 'right' ? { rtl: true } : {}),
   };
 }
 
@@ -90,14 +93,18 @@ export interface Face {
 /**
  * 書本自身座標：x 向右、y 向上、z 朝向看封面的人；書本中心在原點。
  * 封面在 z = +t/2，書脊在 x = −w/2（橫排左翻，與展開圖「封底｜書脊｜封面」一致），切口在 x = +w/2。
+ * 右翻（b.rtl）時書脊在 x = +w/2、切口在 x = −w/2（展開圖「封面｜書脊｜封底」）。
  */
 export function bookFaces(b: BookBox): Face[] {
   const x = b.w / 2, y = b.h / 2, z = b.t / 2;
+  // 左側面與右側面：貼圖左緣都在靠近看的人那一側之外，從外面看是正的
+  const left: Face['corners'] = [[-x, y, -z], [-x, y, z], [-x, -y, z], [-x, -y, -z]];
+  const right: Face['corners'] = [[x, y, z], [x, y, -z], [x, -y, -z], [x, -y, z]];
   return [
     { id: 'front', corners: [[-x, y, z], [x, y, z], [x, -y, z], [-x, -y, z]], normal: [0, 0, 1] },
     { id: 'back', corners: [[x, y, -z], [-x, y, -z], [-x, -y, -z], [x, -y, -z]], normal: [0, 0, -1] },
-    { id: 'spine', corners: [[-x, y, -z], [-x, y, z], [-x, -y, z], [-x, -y, -z]], normal: [-1, 0, 0] },
-    { id: 'fore', corners: [[x, y, z], [x, y, -z], [x, -y, -z], [x, -y, z]], normal: [1, 0, 0] },
+    { id: 'spine', corners: b.rtl ? right : left, normal: [b.rtl ? 1 : -1, 0, 0] },
+    { id: 'fore', corners: b.rtl ? left : right, normal: [b.rtl ? -1 : 1, 0, 0] },
     { id: 'head', corners: [[-x, y, -z], [x, y, -z], [x, y, z], [-x, y, z]], normal: [0, 1, 0] },
     { id: 'foot', corners: [[-x, -y, z], [x, -y, z], [x, -y, -z], [-x, -y, -z]], normal: [0, -1, 0] },
   ];
@@ -147,33 +154,35 @@ export const bookCorners = (b: BookBox): Vec3[] => {
  * 場景配置。
  * 立放：書稍微向後倚、斜轉約 40°，同時看到封面與書脊；疊放：三本錯位與角度各不相同；正面：略側。
  * 主燈都在封面那一側，所以書脊會比封面暗一點，像實拍時的側光。
+ * 右翻的書整個場景左右對調（繞 y 軸的轉角、左右位移與燈位取反），書脊仍朝向觀看者。
  */
 export function planScene(scene: MockupScene, b: BookBox): ScenePlan {
   const big = Math.max(b.w, b.h);
+  const m = b.rtl ? -1 : 1;
   let books: Placement[];
   let camera: Camera;
   if (scene === 'stack') {
     // 平放：封面朝上、書脊朝向觀看者、書頭朝左；由下往上三本，錯位與轉角都不一樣
     const lay = (dx: number, dz: number, yaw: number, i: number): Placement => ({
-      rotate: [rotX(-90), rotY(90 + yaw)],
-      offset: [dx, b.t * (i + 0.5), dz],
+      rotate: [rotX(-90), rotY(m * (90 + yaw))],
+      offset: [m * dx, b.t * (i + 0.5), dz],
     });
     books = [lay(-0.045 * b.h, 0.01 * b.w, -2.4, 0), lay(0.03 * b.h, -0.035 * b.w, 3.6, 1), lay(-0.012 * b.h, 0.03 * b.w, -7.5, 2)];
-    camera = { rotate: [rotY(-24), rotX(24)], distance: big * 4.2 };
+    camera = { rotate: [rotY(m * -24), rotX(24)], distance: big * 4.2 };
   } else if (scene === 'front') {
-    books = [{ rotate: [rotY(12)], offset: [0, 0, 0] }];
+    books = [{ rotate: [rotY(m * 12)], offset: [0, 0, 0] }];
     camera = { rotate: [rotX(4)], distance: big * 7 };
   } else {
     // 立放：向後倚 5°、轉 40°；相機從稍高處往下看，看得到書頭的書口
-    books = [{ rotate: [rotX(-5), rotY(40)], offset: [0, 0, 0] }];
+    books = [{ rotate: [rotX(-5), rotY(m * 40)], offset: [0, 0, 0] }];
     camera = { rotate: [rotX(16)], distance: big * 3.6 };
   }
   const floorY = Math.min(...books.flatMap((p) => bookCorners(b).map((c) => toWorld(c, p)[1])));
-  // 倒影最亮處落在最上面那本書封面的左上方
+  // 倒影最亮處落在最上面那本書封面靠書脊的上方
   const top = books[books.length - 1]!;
-  const p = toCamera([-b.w * 0.18, b.h * 0.22, b.t / 2], top, camera);
+  const p = toCamera([m * -b.w * 0.18, b.h * 0.22, b.t / 2], top, camera);
   const n = norm(rotateOnly(camera.rotate, rotateOnly(top.rotate, [0, 0, 1])));
-  const lights: Lights = { key: [big * 1.0, big * 2.1, big * 1.3], fill: [-big * 1.6, big * 0.35, big * 0.9], sheen: reflectView(p, n, camera) };
+  const lights: Lights = { key: [m * big * 1.0, big * 2.1, big * 1.3], fill: [m * -big * 1.6, big * 0.35, big * 0.9], sheen: reflectView(p, n, camera) };
   return { books, camera, floorY, lights };
 }
 

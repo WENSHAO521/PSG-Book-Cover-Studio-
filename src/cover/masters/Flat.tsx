@@ -15,8 +15,8 @@ import type { Ctx, CoverText, Geo, MasterDef, Pal, Part } from './types';
  * 樣張庫的展開面幾何：基準 170×240 mm、書脊 28 mm、勒口 80 mm，
  * 精裝走正式的 effectiveSpec（一般精裝預設：2.5 mm 灰板、3 mm 飄口、8 mm 書槽、15 mm 包邊、3 mm 退讓）。
  */
-export function geo(part: Part, W = 170, H = 240, S = 28, F = 80): Geo {
-  return geoFromSpec(sampleSpec(part, W, H, S, F), part);
+export function geo(part: Part, W = 170, H = 240, S = 28, F = 80, side: 'left' | 'right' = 'left'): Geo {
+  return geoFromSpec(sampleSpec(part, W, H, S, F, side), part);
 }
 
 export function ctxOf(def: MasterDef, g: Geo, t: CoverText, o: { noArt?: boolean; vol?: number; vols?: number; uid: string; book?: Book; pal?: Pal; edits?: ElemEdits; showAll?: boolean }): Ctx {
@@ -103,8 +103,10 @@ function BookArt({ c }: { c: Ctx }) {
   const img = st.art.image;
   let box: { x: number; y: number; w: number; h: number } | null = null;
   if (img) {
-    const fx = g.x.front;
-    const fw = g.W + (g.Ff > 0 ? 0 : b);
+    // 封面外緣（無前勒口時是裁切線）延伸到出血：左翻在右、右翻在左
+    const outer = g.Ff > 0 ? 0 : b;
+    const fx = g.x.front - (g.rtl ? outer : 0);
+    const fw = g.W + outer;
     if (st.art.placement === 'spread') box = { x: -b, y: -b, w: g.total + 2 * b, h: g.H + 2 * b };
     else if (st.art.placement === 'frontTop') box = { x: fx, y: -b, w: fw, h: g.H / 2 + b };
     else if (st.art.placement === 'frontBottom') box = { x: fx, y: g.H * 0.55, w: fw, h: g.H * 0.45 + b };
@@ -157,14 +159,15 @@ export function Flat({ def, c }: { def: MasterDef; c: Ctx }) {
   const refs = useMemo(() => ({ svgBottom: slot('svgBottom'), svgTop: slot('svgTop'), htmlBottom: slot('htmlBottom'), htmlTop: slot('htmlTop') }), [slot]);
   // 面板兩側是裁切線還是折線，供安全區檢查使用
   const edge = (key: string, side: 'l' | 'r') => {
-    const first = g.F > 0 ? 'backFlap' : 'back';
-    const last = g.Ff > 0 ? 'frontFlap' : 'front';
+    const backEnd = g.F > 0 ? 'backFlap' : 'back';
+    const frontEnd = g.Ff > 0 ? 'frontFlap' : 'front';
+    const [first, last] = g.rtl ? [frontEnd, backEnd] : [backEnd, frontEnd];
     return (side === 'l' && key === first) || (side === 'r' && key === last) ? 'trim' : 'fold';
   };
   const credit = g.F > 0 ? 'backFlap' : 'back';
   const panel = (key: string, x: number, w: number, node: ReactNode) =>
     w > 0 ? (
-      <div className="cm-panel" data-panel={key} data-w={w} data-left={edge(key, 'l')} data-right={edge(key, 'r')} data-hinge={g.hinge || undefined}
+      <div className="cm-panel" data-panel={key} data-w={w} data-left={edge(key, 'l')} data-right={edge(key, 'r')} data-hinge={g.hinge || undefined} data-rtl={g.rtl ? '' : undefined}
         style={{ left: x + b + 'mm', top: b + 'mm', width: w + 'mm', height: g.H + 'mm' }}>
         <PanelCtx.Provider value={key}>
           {key === 'front' && !def.ownWatermark && <Watermark c={c} />}
@@ -216,10 +219,8 @@ export function Guides({ g }: { g: Geo }) {
   const b = g.b;
   const W = g.total + 2 * b;
   const H = g.H + 2 * b;
-  const xs = [g.x.back, g.x.spine, g.x.front, g.x.ff].filter((x) => x > 0 && x < g.total);
-  if (g.F > 0) xs.push(g.x.back);
-  if (g.Ff > 0) xs.push(g.x.ff);
-  const hinge = g.hinge ? [g.x.spine - g.hinge, g.x.front + g.hinge] : [];
+  const xs = [g.x.bf, g.x.back, g.x.spine, g.x.front, g.x.ff].filter((x) => x > 0 && x < g.total);
+  const hinge = g.hinge ? [g.x.spine - g.hinge, g.x.spine + g.S + g.hinge] : [];
   return (
     <svg className="cm-guides" width={W + 'mm'} height={H + 'mm'} viewBox={`${-b} ${-b} ${W} ${H}`}>
       <rect x={0} y={0} width={g.total} height={g.H} fill="none" stroke="#e0218a" strokeWidth={0.2} />

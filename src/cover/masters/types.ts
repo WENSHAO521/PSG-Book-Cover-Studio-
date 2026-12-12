@@ -78,7 +78,7 @@ export interface CoverText {
 
 export type Part = 'flapped' | 'paperback' | 'case' | 'jacket';
 
-/** 展開面幾何（毫米）。x 由後勒口左裁切線起算，不含出血。 */
+/** 展開面幾何（毫米）。x 由展開面左裁切線起算（左翻為後勒口、右翻為前勒口），不含出血。 */
 export interface Geo {
   W: number;
   H: number;
@@ -94,6 +94,11 @@ export interface Geo {
   part: Part;
   /** 精裝書殼的書槽寬（只在 case 有值） */
   hinge?: number;
+  /**
+   * 右翻：書脊在封面右側，展開面由左到右是前勒口、封面、書脊、封底、後勒口。
+   * 面板內容不鏡像；封面、勒口的外緣（出血側）與書槽側跟著對調。
+   */
+  rtl?: boolean;
 }
 
 export interface Pal {

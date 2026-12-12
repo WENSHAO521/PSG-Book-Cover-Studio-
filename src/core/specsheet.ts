@@ -1,7 +1,8 @@
 import { plainSetPrice, resolvePricing } from './bookset';
 import { volumePrintSpec } from './colophon';
 import { caseDims, effectiveSpec, hardcoverOf } from './hardcover';
-import { geometry, PAPERS } from './geometry';
+import { geometry } from './geometry';
+import { paperGroupOf, paperOf } from './papers';
 import { authorNames, fullTitle, volumeName } from './project';
 import type { Project, Spec } from './types';
 
@@ -15,7 +16,12 @@ export function signatureFill(pages: number, sheetsPerSheet: number, signatureOv
   return { signature, signatures, blanks: signatures * signature - Math.max(0, pages) };
 }
 
-export const paperLabel = (spec: Spec) => PAPERS.find((p) => Math.abs(p.thickness - spec.paperThickness) < 1e-6)?.label ?? `每張厚 ${spec.paperThickness} mm 的紙`;
+/** 規格單上的內文用紙：紙名，括號註明地區、克重與每張厚度，方便各地印廠對照。 */
+export const paperLabel = (spec: Spec) => {
+  const p = paperOf(spec);
+  if (!p) return `每張厚 ${spec.paperThickness} mm 的紙`;
+  return `${p.label}（${paperGroupOf(p.id)?.label ?? ''}，約 ${p.gsm} g/m²，每張約 ${p.thickness} mm）`;
+};
 
 const BLANK = '＿＿＿＿＿＿';
 
@@ -46,6 +52,8 @@ export function specSheet(p: Project, today = new Date()): string {
     add('內文頁數', s.pages > 0 ? `${s.pages} 頁${fill.blanks ? `（每帖 ${fill.signature} 頁，共 ${fill.signatures} 帖，含 ${fill.blanks} 頁補白）` : `（每帖 ${fill.signature} 頁，共 ${fill.signatures} 帖）`}` : '');
     add('印張', s.pages > 0 ? `${Math.round((print.sheets ?? 0) * 100) / 100}` : '');
     add('內文用紙', paperLabel(s));
+    // 右翻書要讓印廠知道封面、封底在展開面上的位置對調
+    if (s.bindingSide === 'right') add('翻頁方向', '右翻（書脊在封面右側；展開面由左到右為前勒口、封面、書脊、封底、後勒口）');
     const hc = hardcoverOf(s);
     if (hc) {
       const d = caseDims(s, hc);

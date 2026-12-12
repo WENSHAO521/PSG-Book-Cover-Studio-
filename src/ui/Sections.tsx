@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { autoSpineValue, flaps, geometry, PAPERS, SPINE_RANGE, suggestedSpine } from '../core/geometry';
+import { autoSpineValue, flaps, geometry, SPINE_RANGE, suggestedSpine } from '../core/geometry';
+import { PAPER_GROUPS, paperById, paperDetail, paperOf } from '../core/papers';
 import { remapChapterVolumes } from '../core/interior';
 import { applySeries, seriesSeed } from '../core/series';
 import { deleteSeries, listSeries, saveSeries, type SeriesPreset } from '../core/storage';
@@ -55,7 +56,7 @@ export function sectionOf(field: string, hasBackFlap = false): SectionId {
   // 有後勒口時 QR Code 印在出版機構下方，設定也放在「勒口」分頁
   if (field === 'qr' || field.startsWith('qr.')) return hasBackFlap ? 'flaps' : 'back';
   if (field.startsWith('art.') || field === 'style.finishes') return 'style';
-  if (['trimWidth', 'trimHeight', 'spine', 'frontFlap', 'backFlap', 'bleed', 'binding', 'pages', 'paper', 'paperThickness', 'bindingAllowance', 'autoSpine'].includes(field)) return 'spec';
+  if (['trimWidth', 'trimHeight', 'spine', 'frontFlap', 'backFlap', 'bleed', 'binding', 'bindingSide', 'pages', 'paper', 'paperThickness', 'bindingAllowance', 'autoSpine'].includes(field)) return 'spec';
   if (['palette', 'watermarkStyle', 'template', 'logoTone', 'script', 'qjywMark'].includes(field) || field.startsWith('wm.') || field.startsWith('shadow.')) return 'style';
   return 'cover';
 }
@@ -397,12 +398,31 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
       if (auto !== null) x.spec.spine = auto;
     }
   });
-  const paper = PAPERS.find((pp) => pp.thickness === spec.paperThickness);
+  const paper = paperOf(spec);
+  // 選紙：同時記下紙種與紙厚，自動書脊時跟著重算
+  const pickPaper = (pid: string) => {
+    const pp = paperById(pid);
+    if (!pp) return;
+    editVol('spec.paper', (x) => {
+      x.spec.paper = pp.id;
+      x.spec.paperThickness = pp.thickness;
+      if (x.spec.autoSpine) { const auto = autoSpineValue(x.spec); if (auto !== null) x.spec.spine = auto; }
+    });
+  };
   const g = geometry(book.spec, 'print');
   const suggested = suggestedSpine(spec);
   const suggestedOk = suggested !== null && suggested >= SPINE_RANGE.min && suggested <= SPINE_RANGE.max;
   const multi = project.volumes.length > 1;
   const shared = (x: Spec) => JSON.stringify({ ...x, spine: 0, pages: 0 });
+  // 翻頁方向是整套書的事，一次改全部分冊；左翻不寫入檔案（舊書稿沒有這一項就是左翻）
+  const right = spec.bindingSide === 'right';
+  const setSide = (side: 'left' | 'right') => edit('spec.bindingSide', (p) => {
+    p.volumes.forEach((v) => {
+      if (side === 'right') v.spec.bindingSide = 'right';
+      else delete v.spec.bindingSide;
+    });
+  });
+  const verticalBody = project.interior?.layout.direction === 'vertical';
   const same = project.volumes.every((v) => shared(v.spec) === shared(spec));
   return (
     <>
@@ -431,6 +451,19 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
               {(['flapped', 'paperback'] as const).map((b) => (
                 <button key={b} type="button" role="radio" aria-checked={spec.binding === b} className="segment" onClick={() => setSpec('binding', b)}>
                   {b === 'flapped' ? '帶勒口' : '無勒口平裝'}
+                </button>
+              ))}
+            </div>
+          )}
+        </Field>
+        <Field name="bindingSide" label="翻頁方向"
+          hint={right ? '書脊在封面右側，展開面由左到右是前勒口、封面、書脊、封底、後勒口；各款封面版面照原樣，只換位置。'
+            : verticalBody ? '正文是直排，一般做成右翻書（書脊在封面右側）。' : undefined}>
+          {(id) => (
+            <div className="segmented" id={id} role="radiogroup" aria-label="翻頁方向">
+              {(['left', 'right'] as const).map((s) => (
+                <button key={s} type="button" role="radio" aria-checked={(s === 'right') === right} className="segment" onClick={() => setSide(s)}>
+                  {s === 'left' ? '左翻' : '右翻'}
                 </button>
               ))}
             </div>
@@ -473,16 +506,26 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
             hint={spec.pagesManual ? '手動填寫，不跟正文排版同步' : '排版後自動寫入'} />
           <NumberInput name="bindingAllowance" label="裝訂預留" value={spec.bindingAllowance} min={0} max={20} step={0.5} onChange={(v) => setSpec('bindingAllowance', v)} hint="膠裝一般 1 mm" />
         </div>
-        <Field name="paper" label="內文紙張">
+        <Field name="paper" label="內文紙張" hint={paper ? paperDetail(paper) : '自訂紙厚：填入紙廠或印廠提供的每張厚度'}>
           {(id) => (
-            <select id={id} name="paper" className="input" value={paper?.id ?? 'custom'}
-              onChange={(e) => { const pp = PAPERS.find((x) => x.id === e.target.value); if (pp) setSpec('paperThickness', pp.thickness); }}>
-              {PAPERS.map((pp) => <option key={pp.id} value={pp.id}>{pp.label}（每張約 {pp.thickness} mm）</option>)}
+            <select id={id} name="paper" className="input" value={paper?.id ?? 'custom'} onChange={(e) => pickPaper(e.target.value)}>
+              {PAPER_GROUPS.map((grp) => (
+                <optgroup key={grp.id} label={grp.label}>
+                  {grp.papers.map((pp) => <option key={pp.id} value={pp.id}>{`${pp.label}\u3000${pp.thickness} mm`}</option>)}
+                </optgroup>
+              ))}
               <option value="custom" disabled={Boolean(paper)}>自訂紙厚</option>
             </select>
           )}
         </Field>
-        <NumberInput name="paperThickness" label="每張紙厚（兩頁）" value={spec.paperThickness} min={0} max={2} step={0.005} onChange={(v) => setSpec('paperThickness', v)} hint="紙廠或印廠提供的數據最準" />
+        <NumberInput name="paperThickness" label="每張紙厚（兩頁）" value={spec.paperThickness} min={0} max={2} step={0.005}
+          onChange={(v) => editVol('spec.paperThickness', (x) => {
+            x.spec.paperThickness = v;
+            // 手動改了紙厚：和選的紙不一致就不再記紙種
+            if (x.spec.paper && paperById(x.spec.paper)?.thickness !== v) delete x.spec.paper;
+            if (x.spec.autoSpine) { const auto = autoSpineValue(x.spec); if (auto !== null) x.spec.spine = auto; }
+          })}
+          hint="選紙會帶入約值；紙廠或印廠提供的數據最準" />
         <div className="calc">
           <p>
             {suggested === null ? '填入頁數與紙厚後試算書脊厚度。'

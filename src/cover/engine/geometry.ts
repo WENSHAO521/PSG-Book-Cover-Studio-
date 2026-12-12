@@ -30,8 +30,12 @@ export function geoFromSpec(spec: Spec, part: Part): Geo {
   const Ff = flaps ? spec.frontFlap : 0;
   const W = spec.trimWidth;
   const S = spec.spine;
-  const x = { bf: 0, back: F, spine: F + W, front: F + W + S, ff: F + 2 * W + S };
-  return { W, H: spec.trimHeight, S, F, Ff, b: spec.bleed, total: F + 2 * W + S + Ff, x, part, hinge: part === 'case' ? spec.caseHinge : undefined };
+  // 右翻：書脊在封面右側，展開面由左到右是前勒口、封面、書脊、封底、後勒口；各面板內容照原樣，只換位置
+  const rtl = spec.bindingSide === 'right';
+  const x = rtl
+    ? { ff: 0, front: Ff, spine: Ff + W, back: Ff + W + S, bf: Ff + 2 * W + S }
+    : { bf: 0, back: F, spine: F + W, front: F + W + S, ff: F + 2 * W + S };
+  return { W, H: spec.trimHeight, S, F, Ff, b: spec.bleed, total: F + 2 * W + S + Ff, x, part, hinge: part === 'case' ? spec.caseHinge : undefined, ...(rtl ? { rtl: true } : {}) };
 }
 
 /** 書稿某一冊（含精裝部件）的展開面幾何。 */
@@ -41,12 +45,13 @@ export function geoForBook(book: Book): Geo {
 }
 
 /** 樣張庫用：以基準參數組出一份書芯開本，精裝部件走正式的 effectiveSpec（一般精裝預設）。 */
-export function sampleSpec(part: Part, W: number = DESIGN_TRIM.W, H: number = DESIGN_TRIM.H, S = 28, F = 80): Spec {
+export function sampleSpec(part: Part, W: number = DESIGN_TRIM.W, H: number = DESIGN_TRIM.H, S = 28, F = 80, side: Spec['bindingSide'] = 'left'): Spec {
   const hard = part === 'case' || part === 'jacket';
   const block: Spec = {
     trimWidth: W, trimHeight: H, spine: S, frontFlap: F, backFlap: F, bleed: 3,
     binding: part === 'flapped' || part === 'jacket' ? 'flapped' : 'paperback',
     pages: 0, paperThickness: 0, bindingAllowance: 0, autoSpine: false,
+    ...(side === 'right' ? { bindingSide: 'right' as const } : {}),
     ...(hard ? { hardcover: { ...DEFAULT_HARDCOVER, enabled: true } } : {}),
   };
   return hard ? effectiveSpec(block, part) : block;
