@@ -214,12 +214,6 @@ export function monoInheritSelector(selector: string): string | null {
   return parts.length ? `:where(${parts.join(', ')}) .${MONO_CLASS}` : null;
 }
 
-/** 自訂屬性（變數）也要在黑白頁本身重新宣告：變數多半宣告在 .ip-book 上，頁面只是繼承 */
-export function monoVarSelector(selector: string): string | null {
-  const parts = splitTop(selector, ',').map((s) => s.trim()).filter((s) => !PSEUDO_EL.test(s));
-  return parts.length ? `:is(${parts.join(', ')}) .${MONO_CLASS}` : null;
-}
-
 export interface CssDecl { prop: string; value: string; important: boolean }
 /** 樣式表的一條規則（或包著規則的 @media / @supports / @container） */
 export type CssNode = { selector: string; decls: CssDecl[] } | { at: string; children: CssNode[] };
@@ -244,13 +238,18 @@ export function monoStylesheet(nodes: CssNode[]): string {
       }
       const colors: string[] = [];
       const vars: string[] = [];
+      const all: string[] = [];
       const inherited: string[] = [];
       for (const d of n.decls) {
         const prop = d.prop.trim().toLowerCase();
         const imp = d.important ? ' !important' : '';
         if (prop.startsWith('--')) {
+          // 引用其他變數的變數（例如 --cs-color: var(--accent)）在宣告的元素上就算好了，
+          // 黑白頁要重新宣告一次，才會用到黑白版的 --accent
           const out = monoDeclaration(prop, d.value);
-          if (out !== null) vars.push(`${prop}:${out}${imp}`);
+          if (out !== null || /var\(/i.test(d.value)) vars.push(`${prop}:${out ?? d.value}${imp}`);
+          // 頁面自己的變數一律照原值（或黑白版）再寫一次，免得被上面祖先的版本蓋掉
+          all.push(`${prop}:${out ?? d.value}${imp}`);
         } else if (COLOR_PROPS.has(prop) && d.value.trim()) {
           // 用 var() 的顏色也照原值重寫一次：維持同權重規則之間原本的先後
           const decl = `${prop}:${monoDeclaration(prop, d.value) ?? d.value}${imp}`;
@@ -258,11 +257,10 @@ export function monoStylesheet(nodes: CssNode[]): string {
           if (INHERITED.has(prop)) inherited.push(decl);
         }
       }
-      if (colors.length || vars.length) main += `${monoSelector(n.selector)}{${[...vars, ...colors].join(';')}}`;
-      const vs = vars.length ? monoVarSelector(n.selector) : null;
-      if (vs) main += `${vs}{${vars.join(';')}}`;
-      const is = inherited.length ? monoInheritSelector(n.selector) : null;
-      if (is) inherit += `${is}{${inherited.join(';')}}`;
+      if (colors.length || all.length) main += `${monoSelector(n.selector)}{${[...all, ...colors].join(';')}}`;
+      // 祖先上的變數與可繼承顏色：讓黑白頁本身接到黑白版（權重只有 .ip-mono，頁面自己的規則優先）
+      const is = vars.length || inherited.length ? monoInheritSelector(n.selector) : null;
+      if (is) inherit += `${is}{${[...vars, ...inherited].join(';')}}`;
     }
     return [inherit, main];
   };
@@ -275,7 +273,7 @@ export function monoVars(vars: Record<string, string>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(vars)) {
     if (!k.startsWith('--')) continue;
-    const m = monoDeclaration(k, v);
+    const m = monoDeclaration(k, v) ?? (/var\(/i.test(v) ? v : null);
     if (m !== null) out[k] = m;
   }
   for (const k of PAPER_VARS) out[k] = '#ffffff';
@@ -369,6 +367,24 @@ export const initialColorOutput = (): ColorOutputState => ({
 });
 
 /**
+ * 自己指定的彩色頁。全套多冊時，「2:15」「2:3-5」只算第 2 冊；沒寫冊號的頁碼每冊都算
+ * （畫面上多冊的頁碼也寫成「冊:頁」）。
+ */
+export function customPages(text: string, volumeCount: number): (volume: number, page: { index: number; folio: string }) => boolean {
+  const all: string[] = [];
+  const per = new Map<number, string[]>();
+  for (const t of text.split(/[,，、;；\s]+/).filter(Boolean)) {
+    const m = volumeCount > 1 ? /^(\d+)[:：](.+)$/.exec(t) : null;
+    if (!m) { all.push(t); continue; }
+    const v = Number(m[1]) - 1;
+    per.set(v, [...(per.get(v) ?? []), m[2]!]);
+  }
+  const everyVolume = all.length ? pageListMatcher(all.join(',')) : null;
+  const byVolume = new Map([...per].map(([v, list]) => [v, pageListMatcher(list.join(','))]));
+  return (volume, page) => !!everyVolume?.(page) || !!byVolume.get(volume)?.(page);
+}
+
+/**
  * 每一頁要不要轉黑白。pages 是各冊的頁（全套一次輸出時有好幾冊），掃描結果的 index 是攤平後的序號。
  * 混合輸出還沒找完彩色頁時先全部保留原色（輸出按鈕會等找完才開放）；找完後，沒有列為彩色的頁都轉黑白。
  */
@@ -378,12 +394,12 @@ export function monoDecider(state: ColorOutputState, volumes: { pages: { folio: 
   const offsets: number[] = [];
   let n = 0;
   for (const v of volumes) { offsets.push(n); n += v.pages.length; }
-  const custom = state.custom.trim() ? pageListMatcher(state.custom) : null;
+  const custom = state.custom.trim() ? customPages(state.custom, volumes.length) : null;
   const groups = new Map((state.scan?.pages ?? []).map((p) => [p.index, colorGroupOf(p)]));
   return (volume, index) => {
     const page = volumes[volume]?.pages[index];
     if (!page) return false;
-    if (custom) return !custom({ index, folio: page.folio });
+    if (custom) return !custom(volume, { index, folio: page.folio });
     const flat = (offsets[volume] ?? 0) + index;
     if (!groups.has(flat)) return !!state.scan;
     const g = groups.get(flat);

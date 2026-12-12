@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  chromaOf, colorGroupOf, colorsIn, compactFolios, COLOR_PROPS, initialColorOutput, monoDecider, monoPageHTML,
+  chromaOf, colorGroupOf, customPages, colorsIn, compactFolios, COLOR_PROPS, initialColorOutput, monoDecider, monoPageHTML,
   monoSelector, monoStylesheet, monoValue, monoVars, parseColor, type CssNode, type PageColor,
 } from '../src/interior/mono';
 
@@ -119,6 +119,20 @@ describe('黑白輸出的顏色換算', () => {
     expect(sheet).toContain(':is(.ip-page):where(.ip-mono, .ip-mono *){color:var(--ink)}');
   });
 
+  it('引用其他變數的變數在黑白頁重新宣告，才會用到黑白版的強調色', () => {
+    const sheet = monoStylesheet([{ selector: '.ip-book', decls: [{ prop: '--accent', value: '#a8261f', important: false }, { prop: '--cs-color', value: 'var(--accent)', important: false }] }]);
+    expect(sheet).toContain(':where(.ip-book) .ip-mono{--accent:#000000;--cs-color:var(--accent)}');
+    expect(monoVars({ '--cs-color': 'var(--accent)' })['--cs-color']).toBe('var(--accent)');
+  });
+
+  it('頁面自己的變數排在祖先版本之後，不會被蓋掉', () => {
+    const sheet = monoStylesheet([
+      { selector: '.ip-book', decls: [{ prop: '--font', value: 'var(--base)', important: false }] },
+      { selector: '.ip-page', decls: [{ prop: '--font', value: '"Noto Serif JP"', important: false }] },
+    ]);
+    expect(sheet.indexOf(':where(.ip-book) .ip-mono{--font:var(--base)}')).toBeLessThan(sheet.indexOf(':is(.ip-page):where(.ip-mono, .ip-mono *){--font:"Noto Serif JP"}'));
+  });
+
   it('紙色變數在黑白頁一律變白', () => {
     const v = monoVars({ '--ip-paper-color': '#f4ecd8', '--ink': '#1c1917', '--font': '"Noto Serif JP"' });
     expect(v['--ip-paper-color']).toBe('#ffffff');
@@ -179,6 +193,16 @@ describe('彩色黑白混合', () => {
     const volumes = [{ pages: [{ folio: '1' }, { folio: '2' }, { folio: '3' }] }];
     const mono = monoDecider({ ...initialColorOutput(), mode: 'mixed', custom: '2-3', scan: { key: 'k', pages: [] } }, volumes);
     expect([mono(0, 0), mono(0, 1), mono(0, 2)]).toEqual([true, false, false]);
+  });
+
+  it('全套多冊時「冊:頁」只算那一冊，沒寫冊號的每冊都算', () => {
+    const match = customPages('2:3, 2:5-6, iii', 2);
+    expect(match(1, { index: 2, folio: '3' })).toBe(true);
+    expect(match(0, { index: 2, folio: '3' })).toBe(false);
+    expect(match(1, { index: 5, folio: '6' })).toBe(true);
+    expect(match(0, { index: 0, folio: 'iii' })).toBe(true);
+    // 單冊時 2-3 仍是頁碼範圍
+    expect(customPages('2-3', 1)(0, { index: 0, folio: '3' })).toBe(true);
   });
 
   it('原色不轉、全黑白全轉', () => {

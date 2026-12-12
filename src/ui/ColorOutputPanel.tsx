@@ -43,7 +43,7 @@ export function ColorOutputPanel({ state, onChange, onDecide, layout, size, pape
   const volumes = held.results;
   const flat = useMemo(() => volumes.flatMap((res, v) => res.pages.map((p, i) => ({
     html: pageHTML(p, i),
-    folio: volumes.length > 1 ? `${v + 1}-${p.folio}` : p.folio,
+    folio: volumes.length > 1 ? `${v + 1}:${p.folio}` : p.folio,
     v,
     i,
   }))), [volumes]);
@@ -114,7 +114,7 @@ export function ColorOutputPanel({ state, onChange, onDecide, layout, size, pape
               </label>
             ))}
           </fieldset>
-          <TextInput name="colorCustom" label="自己指定彩色頁（留空＝依上方勾選）" value={state.custom} onChange={(v) => set({ custom: v })} placeholder="例如 1, 15-16, iii, #5" />
+          <TextInput name="colorCustom" label="自己指定彩色頁（留空＝依上方勾選）" value={state.custom} onChange={(v) => set({ custom: v })} placeholder={volumes.length > 1 ? '例如 1, 2:15-16, iii（2:15＝第 2 冊第 15 頁）' : '例如 1, 15-16, iii, #5'} />
           <dl className="readout">
             <dt>彩色頁</dt><dd><span className="num">{kept.length}</span> 頁{kept.length ? `：${compactFolios(kept.map((p) => p.folio))}` : ''}</dd>
             <dt>黑白頁</dt><dd><span className="num">{flat.length - kept.length}</span> 頁</dd>
