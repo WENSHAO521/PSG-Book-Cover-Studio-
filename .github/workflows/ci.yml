@@ -97,6 +97,10 @@ jobs:
           curl --fail --retry 30 --retry-connrefused --retry-delay 1 http://localhost:5175/ > /dev/null
           echo "PSG_COLOPHON_BASELINE=http://localhost:5175" >> "$GITHUB_ENV"
       - run: npm run e2e
+        env:
+          # Only the dedicated interior refinement scope permits intentional
+          # interior changes against the base. Same-build theme checks remain strict.
+          PSG_INTERIOR_REFINEMENT: ${{ (startsWith(github.head_ref || github.ref_name, 'fix/interior-template-') || startsWith(github.head_ref || github.ref_name, 'feat/interior-template-')) && '1' || '0' }}
       - name: Upload form layout evidence
         if: always()
         continue-on-error: true
@@ -179,5 +183,60 @@ jobs:
         with:
           name: studio-performance-evidence
           path: test-results/**/performance-*.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Dedicated production-engine sample matrix for interior refinement branches.
+  # No main push CI and no change to Cloudflare production deployment.
+  interior-qc:
+    needs: scope
+    if: ${{ needs.scope.outputs.run_checks == 'true' && (startsWith(github.head_ref || github.ref_name, 'fix/interior-template-') || startsWith(github.head_ref || github.ref_name, 'feat/interior-template-')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Validate all current interior masters in four writing modes
+        env:
+          QC_BASE: http://localhost:5180
+          QC_WORKERS: '2'
+        shell: bash
+        run: |
+          npx vite --port 5180 --strictPort > interior-qc-vite.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --fail --retry 30 --retry-connrefused --retry-delay 1 http://localhost:5180/design/interior/ > /dev/null
+          npm run qc:interior
+      - name: Export and check native PDFs for all current interior masters
+        env:
+          PSG_INTERIOR_MASTER_PDF: '1'
+        run: npx playwright test e2e/interior-master-pdf.spec.ts --project=desktop --workers=2
+      - name: Upload native interior proofs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: interior-native-pdf-proofs
+          path: |
+            test-results/**/psg-*.pdf
+            test-results/**/psg-*.json
+            test-results/**/psg-*-opening.png
+            test-results/**/psg-*-body.png
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload interior matrix report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: interior-master-qc
+          path: |
+            interior-qc.json
+            interior-qc-vite.log
           if-no-files-found: warn
           retention-days: 14
