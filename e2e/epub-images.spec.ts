@@ -18,6 +18,7 @@ const loadedImages = async (page: Page, title: string) => page.frameLocator(`ifr
 const logDiagnostics = async (page: Page, pageErrors: string[]) => {
   const state = await page.evaluate(() => ({
     url: location.href,
+    sinceLoadMs: Math.round(performance.now()),
     dialogs: [...document.querySelectorAll('dialog')].map((d) => ({
       open: d.open, modal: d.matches(':modal'), label: d.getAttribute('aria-labelledby'),
       title: d.querySelector('h2,h3')?.textContent ?? '', display: getComputedStyle(d).display,
@@ -37,7 +38,8 @@ test('EPUB 圖片：正文點陣圖與 SVG 以 PNG 進可重排套件，預覽�
   test.setTimeout(300_000);
   const pageErrors: string[] = [];
   page.on('pageerror', (e) => pageErrors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') pageErrors.push('console: ' + m.text().slice(0, 300)); });
+  page.on('console', (m) => { if (m.type() === 'error' || /vite|reload/i.test(m.text())) pageErrors.push(`console.${m.type()}: ${m.text().slice(0, 300)}`); });
+  page.on('load', () => pageErrors.push(`load ${new Date().toISOString()} ${page.url()}`));
   const id = await newBook(page);
   await confirmIsbns(page, id);
   await page.goto(`/#/p/${id}/manuscript/text`);
