@@ -56,6 +56,9 @@ import { signatureFill } from '../core/specsheet';
 import { saveTypesetCheck, saveTypesetPages } from '../core/storage';
 import { typesetSignature } from '../interior/signature';
 import { extendToBleed } from '../interior/bleed';
+import { ColorOutputPanel } from './ColorOutputPanel';
+import { initialColorOutput, MONO_CLASS, monoPageHTML, monoVars, varsStyle } from '../interior/mono';
+import { ensureMonoStyles } from '../interior/monoDom';
 import { splitVolumesPdf } from './splitVolumes';
 import type { PageTarget } from '../core/pdfboxes';
 import { ScriptConvert } from './ScriptConvert';
@@ -2791,6 +2794,10 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   const [proof, setProof] = useState(false);
   // Preserve the selected paper color in PDF by default; physical-stock printing may opt out.
   const [includePaper, setPaperOutput] = useState(true);
+  // 色彩：原色、全黑白、彩色黑白混合（ColorOutputPanel）；isMono 決定每一頁要不要轉黑白
+  const [color, setColor] = useState(initialColorOutput);
+  const [isMono, setIsMono] = useState<((volume: number, index: number) => boolean) | null>(() => () => false);
+  const onDecide = useCallback((fn: ((volume: number, index: number) => boolean) | null) => setIsMono(() => fn), []);
   const selectedPaper = paperColorOf(layout);
   const [round, setRound] = useState('一校');
   const [range, setRange] = useState('');
@@ -2896,6 +2903,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
           </label>
           <p className="field-hint"><span className="ip-paper-swatch" style={{ backgroundColor: paperOutputColor(layout, includePaper) }} aria-hidden="true" />{includePaper ? `輸出紙色 ${selectedPaper}；如有出血，紙色延伸至出血線。` : '不印紙色，保留實際紙張的自然顏色；章首、圖表及其他設計色彩不受影響。'}{includePaper && selectedPaper !== '#ffffff' && !proof ? ' 全頁底色可能增加印製成本，正式交印請與印廠確認。' : ''}</p>
           <p className="note field-hint">有滿版圖、章首色帶或頁面底圖時打開：貼齊成品邊的圖與色塊會延伸到出血線，裁切後不留白邊。{crop ? '' : `頁面尺寸變成 ${size.width + 6} × ${size.height + 6} mm。`}</p>
+          <ColorOutputPanel state={color} onChange={setColor} onDecide={onDecide} layout={layout} size={size} paper={paperOutputColor(layout, includePaper)} results={ready} ready={allReady} />
           <dl className="readout">
             <dt>範圍</dt><dd>{project.volumes.length > 1 ? volumeName(project, volume) : '全書'}，{proofMatch ? <>校樣印 <span className="num">{proofCount}</span> / {r.pages.length} 頁</> : <>共 <span className="num">{r.pages.length}</span> 頁</>}</dd>
             <dt>頁碼</dt><dd className="num">書前 {r.frontCount} 頁，正文 {r.bodyFirst}–{r.bodyLast}</dd>
@@ -2907,14 +2915,14 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
           <p className="note">列印視窗請選「另存為 PDF」，縮放 100%，關閉頁首頁尾並開啟背景圖形。頁面尺寸已由檔案指定。</p>
           <div className="dialog-actions">
             <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>取消</button>
-            <button type="button" className="btn btn-primary" disabled={!ts.fresh || !allReady || colophonOverflow || colophonErrors.length > 0 || proofCount === 0} onClick={async () => {
+            <button type="button" className="btn btn-primary" disabled={!ts.fresh || !allReady || !isMono || colophonOverflow || colophonErrors.length > 0 || proofCount === 0} onClick={async () => {
               if (onlineFontOutputErrors(project).length) return;
               if (hasColophon) {
                 await loadColophonFonts(project, volume).catch(() => undefined);
                 if (colophonOverflows(project, volume)) return;
               }
               setGo(true);
-            }}>{ts.fresh && allReady ? '列印為 PDF' : '排版中…'}</button>
+            }}>{!ts.fresh || !allReady ? '排版中…' : !isMono ? '正在找彩色頁…' : '列印為 PDF'}</button>
           </div>
           {proof ? <p className="note">校樣只供校對，不做交印的裁切框與書籤；定稿後取消勾選「校樣」再輸出交印 PDF。</p> : all ? <SplitFinish project={project} results={ready} target={{ trimWidth: size.width, trimHeight: size.height, bleed, insets: [bleed, SLUG], label: '內文' }} /> : <PdfFinish
             project={project}
@@ -2935,7 +2943,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
         </form>
       </dialog>
       {all && project.volumes.map((_, i) => i === volume ? null : <VolumeTypesetProbe key={i} project={project} volume={i} onDone={onVolume} />)}
-      {go && <InteriorPrint results={ready} layout={layout} size={size} crop={crop} bleed={bleed} includePaper={includePaper} proof={proof ? { word: layout.script === 'tc' ? '校樣' : '校样', label: `${layout.script === 'tc' ? '校樣' : '校样'}・${new Date().toLocaleDateString('sv-SE')}・${round}`, match: proofMatch } : undefined} />}
+      {go && <InteriorPrint results={ready} layout={layout} size={size} crop={crop} bleed={bleed} includePaper={includePaper} isMono={color.mode === 'color' ? undefined : isMono ?? undefined} proof={proof ? { word: layout.script === 'tc' ? '校樣' : '校样', label: `${layout.script === 'tc' ? '校樣' : '校样'}・${new Date().toLocaleDateString('sv-SE')}・${round}`, match: proofMatch } : undefined} />}
     </>
   );
 }
@@ -2995,7 +3003,7 @@ function SplitFinish({ project, results, target }: { project: Project; results: 
   );
 }
 
-function InteriorPrint({ results, layout, size, crop, bleed, includePaper, proof }: { results: ComposedVolume[]; layout: InteriorLayout; size: { width: number; height: number }; crop: boolean; bleed: number; includePaper: boolean; proof?: { word: string; label: string; match: ((p: { index: number; folio: string }) => boolean) | null } }) {
+function InteriorPrint({ results, layout, size, crop, bleed, includePaper, isMono, proof }: { results: ComposedVolume[]; layout: InteriorLayout; size: { width: number; height: number }; crop: boolean; bleed: number; includePaper: boolean; isMono?: (volume: number, index: number) => boolean; proof?: { word: string; label: string; match: ((p: { index: number; folio: string }) => boolean) | null } }) {
   const host = document.getElementById('print-root');
   const root = useRef<HTMLDivElement>(null);
   // 出血：列印前把貼邊的圖與色塊往外延伸（列印用 DOM 每次重新產生，延伸不會累加）
@@ -3011,12 +3019,18 @@ function InteriorPrint({ results, layout, size, crop, bleed, includePaper, proof
     if (prev === null) box.removeAttribute('style');
     else box.setAttribute('style', prev);
   }, [bleed, size.width, results]);
+  // 黑白頁的覆寫樣式要在列印前放進 <head>
+  useLayoutEffect(() => { if (isMono) ensureMonoStyles(); }, [isMono]);
   if (!host) return null;
   const mark = proof ? `<div class="ip-proofmark" aria-hidden="true"><span>${esc(proof.label)}</span><b>${esc(proof.word)}</b></div>` : '';
+  const paper = paperOutputColor(layout, includePaper);
+  const vars = bookVars(layout, size);
+  const mv = isMono ? monoVars({ ...vars, '--ip-paper-color': paper }) : {};
   const pages = results.flatMap((result, v) => result.pages.flatMap((p, i) => {
     if (proof?.match && !proof.match({ index: i, folio: p.folio })) return [];
     const h = proof ? pageHTML(p, i) : printLinks(pageHTML(p, i), v, i);
-    return [mark ? h.replace(/<\/div>$/, `${mark}</div>`) : h];
+    const html = mark ? h.replace(/<\/div>$/, `${mark}</div>`) : h;
+    return [{ html: isMono?.(v, i) ? monoPageHTML(html, mv) : html, mono: !!isMono?.(v, i) }];
   }));
   const marks = (() => {
     // 裁切線：離成品邊 3 mm 起畫 6 mm
@@ -3031,17 +3045,18 @@ function InteriorPrint({ results, layout, size, crop, bleed, includePaper, proof
       vt(o, o - 9), vt(o + W, o - 9), vt(o, o + H + 3), vt(o + W, o + H + 3),
     ].join('');
   })();
-  const paper = paperOutputColor(layout, includePaper);
   const paintBleed = bleed > 0 && paper !== '#ffffff';
-  const sheetClass = `ip-sheet${paintBleed ? ' ip-paper-bleed' : ''}`;
   const sheetInset = `--ip-paper-bleed-inset:${paperBleedInset(bleed, crop ? SLUG : bleed)}mm;`;
+  // 黑白頁外面的 .ip-sheet 也要是黑白（出血線內的紙色、章首底色畫在 sheet 的 ::before）
+  const sheetClass = (mono: boolean) => `ip-sheet${paintBleed && !mono ? ' ip-paper-bleed' : ''}${mono ? ` ${MONO_CLASS}` : ''}`;
+  const sheetVars = (mono: boolean) => (mono ? `${varsStyle(mv).replace(/"/g, '&quot;')};` : '');
   const body = crop
-    ? pages.map((h) => `<div class="${sheetClass}" style="${sheetInset}width:${size.width + SLUG * 2}mm;height:${size.height + SLUG * 2}mm;padding:${SLUG}mm">${h}<div class="ip-crop">${marks}</div></div>`).join('')
+    ? pages.map((p) => `<div class="${sheetClass(p.mono)}" style="${sheetVars(p.mono)}${sheetInset}width:${size.width + SLUG * 2}mm;height:${size.height + SLUG * 2}mm;padding:${SLUG}mm">${p.html}<div class="ip-crop">${marks}</div></div>`).join('')
     : bleed > 0
-      ? pages.map((h) => `<div class="${sheetClass}" style="${sheetInset}width:${size.width + bleed * 2}mm;height:${size.height + bleed * 2}mm;padding:${bleed}mm;overflow:hidden">${h}</div>`).join('')
-      : pages.join('');
+      ? pages.map((p) => `<div class="${sheetClass(p.mono)}" style="${sheetVars(p.mono)}${sheetInset}width:${size.width + bleed * 2}mm;height:${size.height + bleed * 2}mm;padding:${bleed}mm;overflow:hidden">${p.html}</div>`).join('')
+      : pages.map((p) => p.html).join('');
   return createPortal(
-    <div ref={root} className={`${bookClass(layout)}${bleed > 0 ? ' ip-bleed' : ''}`} lang={bookLang(layout)} style={{ ...bookVars(layout, size), '--ip-paper-color': paper } as CSSProperties} dangerouslySetInnerHTML={{ __html: body }} />,
+    <div ref={root} className={`${bookClass(layout)}${bleed > 0 ? ' ip-bleed' : ''}`} lang={bookLang(layout)} style={{ ...vars, '--ip-paper-color': paper } as CSSProperties} dangerouslySetInnerHTML={{ __html: body }} />,
     host,
   );
 }

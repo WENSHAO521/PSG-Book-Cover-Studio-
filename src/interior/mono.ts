@@ -1,0 +1,369 @@
+import { pageListMatcher } from './overlays';
+
+/**
+ * 正文 PDF 的黑白輸出（全黑白、彩色黑白混合）。
+ *
+ * 各款模板的顏色寫在 template.css、共用樣式、行內變數（配色、古籍版框）與頁面 HTML 裡，
+ * 這裡不逐款改模板，而是在輸出時把「顏色」換成中性的黑與灰：
+ * - 有色彩的深色（主色、色線、色塊）→ 純黑；接近黑的字 → 純黑（印廠與 PDF 檢查軟體只要 RGB 三值不等就算彩色，
+ *   和式縱書的暖黑字 #1c1917 就是這樣被判成彩色）。
+ * - 其他顏色換成同亮度的灰（淺色底、淡灰字保留層次），RGB 三值相等。
+ * - 紙色與章首頁的設計底色改成白：黑白頁不印底色。
+ * - 圖片轉灰階。
+ *
+ * 做法：monoStylesheet() 依目前載入的樣式表，為每條含顏色的規則產生一條同權重、排在最後的規則，
+ * 只在 .ip-mono（黑白頁）裡生效，所以模板以後新增或改色也會自動跟上；混合輸出時只有選成黑白的頁加 .ip-mono。
+ * 本檔是純函式（顏色換算、選擇器、頁面 HTML），讀樣式表與找彩色頁在 monoDom.ts。
+ */
+
+/** 輸出色彩：原色、全黑白、彩色黑白混合 */
+export type ColorOutput = 'color' | 'mono' | 'mixed';
+export const COLOR_OUTPUTS: { id: ColorOutput; name: string; detail: string }[] = [
+  { id: 'color', name: '原色', detail: '照模板與配色輸出' },
+  { id: 'mono', name: '全黑白', detail: '每一頁都只用黑與灰，蓋掉模板的顏色與紙色' },
+  { id: 'mixed', name: '彩色黑白混合', detail: '自動找出有顏色的頁，勾選要保留彩色的，其餘轉黑白' },
+];
+
+/** 黑白頁的 class（加在 .ip-page 與包住它的 .ip-sheet 上） */
+export const MONO_CLASS = 'ip-mono';
+/** 黑白頁一律不印的底色變數 */
+export const PAPER_VARS = ['--ip-paper-color', '--ip-opening-paper-color'];
+
+export type Rgba = [number, number, number, number];
+
+const NAMED: Record<string, string> = {
+  black: '#000000', white: '#ffffff', red: '#ff0000', green: '#008000', blue: '#0000ff', yellow: '#ffff00', orange: '#ffa500',
+  purple: '#800080', gray: '#808080', grey: '#808080', silver: '#c0c0c0', maroon: '#800000', navy: '#000080', teal: '#008080',
+  olive: '#808000', lime: '#00ff00', aqua: '#00ffff', cyan: '#00ffff', fuchsia: '#ff00ff', magenta: '#ff00ff', brown: '#a52a2a',
+  crimson: '#dc143c', firebrick: '#b22222', darkred: '#8b0000', indianred: '#cd5c5c', tomato: '#ff6347', coral: '#ff7f50',
+  gold: '#ffd700', goldenrod: '#daa520', darkgoldenrod: '#b8860b', tan: '#d2b48c', beige: '#f5f5dc', ivory: '#fffff0',
+  linen: '#faf0e6', wheat: '#f5deb3', khaki: '#f0e68c', pink: '#ffc0cb', salmon: '#fa8072', orchid: '#da70d6', violet: '#ee82ee',
+  indigo: '#4b0082', darkblue: '#00008b', royalblue: '#4169e1', steelblue: '#4682b4', skyblue: '#87ceeb', slategray: '#708090',
+  slategrey: '#708090', darkslategray: '#2f4f4f', darkslategrey: '#2f4f4f', darkgreen: '#006400', forestgreen: '#228b22',
+  seagreen: '#2e8b57', darkgray: '#a9a9a9', darkgrey: '#a9a9a9', lightgray: '#d3d3d3', lightgrey: '#d3d3d3', dimgray: '#696969',
+  dimgrey: '#696969', gainsboro: '#dcdcdc', whitesmoke: '#f5f5f5', snow: '#fffafa', ghostwhite: '#f8f8ff', floralwhite: '#fffaf0',
+  oldlace: '#fdf5e6', antiquewhite: '#faebd7', papayawhip: '#ffefd5', cornsilk: '#fff8dc', seashell: '#fff5ee', lavender: '#e6e6fa',
+  mintcream: '#f5fffa', honeydew: '#f0fff0', aliceblue: '#f0f8ff', azure: '#f0ffff', sienna: '#a0522d', chocolate: '#d2691e',
+  peru: '#cd853f', saddlebrown: '#8b4513', rebeccapurple: '#663399', darkorange: '#ff8c00', midnightblue: '#191970',
+};
+const NAMED_RE = new RegExp(`(^|[\\s,(])(${Object.keys(NAMED).join('|')})(?=$|[\\s,)/;])`, 'gi');
+
+const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
+const hexRgba = (h: string): Rgba | null => {
+  const s = h.replace(/^(#|%23)/i, '');
+  const full = s.length <= 4 ? [...s].map((c) => c + c).join('') : s;
+  if (!/^[0-9a-f]{6}([0-9a-f]{2})?$/i.test(full)) return null;
+  const v = (i: number) => parseInt(full.slice(i, i + 2), 16);
+  return [v(0), v(2), v(4), full.length === 8 ? v(6) / 255 : 1];
+};
+const num = (t: string, scale: number) => (t.endsWith('%') ? (parseFloat(t) / 100) * scale : parseFloat(t));
+const hslRgb = (h: number, s: number, l: number): [number, number, number] => {
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return [f(0) * 255, f(8) * 255, f(4) * 255];
+};
+
+/** 讀一個 CSS 顏色（#hex、rgb()、hsl()、color(srgb …)、常用色名）；讀不懂回傳 null */
+export function parseColor(text: string): Rgba | null {
+  const t = text.trim().toLowerCase();
+  if (t === 'transparent') return [0, 0, 0, 0];
+  if (t.startsWith('#') || t.startsWith('%23')) return hexRgba(t);
+  if (NAMED[t]) return hexRgba(NAMED[t]!);
+  const m = /^(rgba?|hsla?|color)\((.*)\)$/.exec(t);
+  if (!m) return null;
+  let body = m[2]!.trim();
+  if (m[1] === 'color') {
+    if (!body.startsWith('srgb ')) return null;
+    body = body.slice(5);
+  }
+  const [main, slash] = body.split('/');
+  const parts = main!.split(/[\s,]+/).filter(Boolean);
+  if (parts.length < 3) return null;
+  let alpha = slash !== undefined ? num(slash.trim(), 1) : parts[3] !== undefined ? num(parts[3], 1) : 1;
+  if (!Number.isFinite(alpha)) alpha = 1;
+  let rgb: [number, number, number];
+  if (m[1] === 'color') rgb = [num(parts[0]!, 1) * 255, num(parts[1]!, 1) * 255, num(parts[2]!, 1) * 255];
+  else if (m[1]!.startsWith('hsl')) rgb = hslRgb(parseFloat(parts[0]!), num(parts[1]!, 1), num(parts[2]!, 1));
+  else rgb = [num(parts[0]!, 255), num(parts[1]!, 255), num(parts[2]!, 255)];
+  if (rgb.some((v) => !Number.isFinite(v))) return null;
+  return [clamp(rgb[0], 0, 255), clamp(rgb[1], 0, 255), clamp(rgb[2], 0, 255), clamp(alpha)];
+}
+
+/** 色彩度：RGB 最大值與最小值的差（0–255）；0 是中性灰 */
+export const chromaOf = (c: Rgba) => Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]);
+const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const gam = (v: number) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
+/** 與原色同亮度（相對亮度）的灰，0–1 */
+export const grayOf = (c: Rgba) => gam(0.2126 * lin(c[0] / 255) + 0.7152 * lin(c[1] / 255) + 0.0722 * lin(c[2] / 255));
+
+/** 看得出顏色的門檻：低於這個色彩度的淺灰、暖黑視為中性 */
+export const VISIBLE_CHROMA = 20;
+
+/** 一個顏色的黑白版：有色彩的深色與接近黑的灰 → 純黑，其餘換成同亮度的中性灰（RGB 三值相等） */
+export function monoRgba(c: Rgba): Rgba {
+  const g = grayOf(c);
+  const v = (chromaOf(c) >= 12 && g < 0.5) || g < 0.2 ? 0 : Math.round(g * 255);
+  return [v, v, v, c[3]];
+}
+
+const hex2 = (v: number) => v.toString(16).padStart(2, '0');
+export const formatRgba = (c: Rgba) => (c[3] >= 1 ? `#${hex2(c[0])}${hex2(c[1])}${hex2(c[2])}` : `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${+c[3].toFixed(3)})`);
+
+const FUNC_RE = /\b(rgba?|hsla?|color)\(\s*(?:srgb\s+)?[-\d.%\s,/]+\)/gi;
+const HEX_RE = /(url\(\s*['"]?)?(#|%23)([0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![0-9a-z_-])/gi;
+
+/**
+ * 把一段 CSS 值裡的顏色都換成黑白版。
+ * named：連色名（red、navy…）也換；字體名稱之類的值不要開（"Red Hat" 不是顏色）。
+ * 引號裡的文字不動，但 SVG data URL 裡的 %23rrggbb 會換（古籍版框的底圖就是這樣帶顏色的）。
+ */
+export function monoValue(value: string, named = false): string {
+  const swap = (m: string) => {
+    const c = parseColor(m);
+    if (!c) return m;
+    const out = formatRgba(monoRgba(c));
+    return m.startsWith('%23') ? out.replace('#', '%23') : out;
+  };
+  let out = value.replace(FUNC_RE, (m) => swap(m)).replace(HEX_RE, (m, url: string | undefined) => (url ? m : swap(m)));
+  if (named) out = out.replace(/("[^"]*"|'[^']*')|(^|[\s,(])([a-z]+)(?=$|[\s,)/;])/gi, (m, quoted: string | undefined, lead: string, word: string) => {
+    if (quoted || !NAMED[word.toLowerCase()]) return m;
+    return lead + formatRgba(monoRgba(hexRgba(NAMED[word.toLowerCase()]!)!));
+  });
+  return out;
+}
+
+/** 值裡出現的所有顏色（找彩色頁用） */
+export function colorsIn(value: string): Rgba[] {
+  const out: Rgba[] = [];
+  for (const m of value.matchAll(FUNC_RE)) { const c = parseColor(m[0]); if (c) out.push(c); }
+  for (const m of value.matchAll(HEX_RE)) { if (!m[1]) { const c = parseColor(m[2]! + m[3]!); if (c) out.push(c); } }
+  for (const m of value.replace(/"[^"]*"|'[^']*'/g, ' ').matchAll(NAMED_RE)) { const c = parseColor(m[2]!); if (c) out.push(c); }
+  return out;
+}
+
+/** 會畫出顏色的屬性（全寫成長屬性，與瀏覽器 CSSOM 給的一樣） */
+export const COLOR_PROPS = new Set([
+  'color', 'background-color', 'background-image', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color',
+  'border-block-start-color', 'border-block-end-color', 'border-inline-start-color', 'border-inline-end-color', 'outline-color',
+  'column-rule-color', 'text-decoration-color', 'text-emphasis-color', '-webkit-text-fill-color', '-webkit-text-stroke-color',
+  'caret-color', 'accent-color', 'fill', 'stroke', 'stop-color', 'flood-color', 'lighting-color', 'box-shadow', 'text-shadow',
+  'list-style-image', 'border-image-source', 'mask-image',
+]);
+/** 可以寫色名的屬性（簡寫也算） */
+const NAMED_OK = new Set([...COLOR_PROPS, 'background', 'border', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-block',
+  'border-inline', 'border-block-start', 'border-block-end', 'border-inline-start', 'border-inline-end', 'border-color', 'outline',
+  'column-rule', 'text-decoration', 'text-emphasis']);
+
+/** 一條宣告的黑白版；不必改（沒有顏色）就回傳 null */
+export function monoDeclaration(prop: string, value: string): string | null {
+  const p = prop.trim().toLowerCase();
+  if (PAPER_VARS.includes(p)) return '#ffffff';
+  const custom = p.startsWith('--');
+  // 自訂屬性只有整個值是色名時才換色名（避免動到字體堆疊）
+  const named = custom ? !!NAMED[value.trim().toLowerCase()] : NAMED_OK.has(p);
+  const out = monoValue(value, named);
+  return out === value ? null : out;
+}
+
+/** 行內 style 字串的黑白版 */
+export function monoStyleText(style: string): string {
+  return splitTop(style, ';').map((d) => {
+    const i = d.indexOf(':');
+    if (i < 0) return d;
+    const out = monoDeclaration(d.slice(0, i), d.slice(i + 1));
+    return out === null ? d : `${d.slice(0, i)}:${out.startsWith(' ') ? '' : ' '}${out}`;
+  }).join(';');
+}
+
+/** 在最外層（括號、引號之外）切開 */
+export function splitTop(text: string, sep: string): string[] {
+  const out: string[] = [];
+  let depth = 0, quote = '', start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    if (quote) { if (ch === '\\') i++; else if (ch === quote) quote = ''; continue; }
+    if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === '(' || ch === '[') depth++;
+    else if (ch === ')' || ch === ']') depth--;
+    else if (ch === sep && depth === 0) { out.push(text.slice(start, i)); start = i + 1; }
+  }
+  out.push(text.slice(start));
+  return out;
+}
+
+const PSEUDO_EL = /((?:::?(?:before|after|first-letter|first-line|marker|placeholder|selection|backdrop)|::[a-z-]+(?:\([^)]*\))?))+$/i;
+const SCOPE = `:where(.${MONO_CLASS}, .${MONO_CLASS} *)`;
+
+/**
+ * 原選擇器 → 只在黑白頁裡生效、權重不變的選擇器：`:is(原選擇器):where(.ip-mono, .ip-mono *)`。
+ * 偽元素不能放進 :is()，要拿出來接在後面。
+ */
+export function monoSelector(selector: string): string {
+  return splitTop(selector, ',').map((s) => {
+    const sel = s.trim();
+    const pe = PSEUDO_EL.exec(sel);
+    const base = pe ? sel.slice(0, pe.index).trim() : sel;
+    return `:is(${base || '*'})${SCOPE}${pe ? pe[0] : ''}`;
+  }).join(', ');
+}
+
+/** 自訂屬性（變數）也要在黑白頁本身重新宣告：變數多半宣告在 .ip-book 上，頁面只是繼承 */
+export function monoVarSelector(selector: string): string | null {
+  const parts = splitTop(selector, ',').map((s) => s.trim()).filter((s) => !PSEUDO_EL.test(s));
+  return parts.length ? `:is(${parts.join(', ')}) .${MONO_CLASS}` : null;
+}
+
+export interface CssDecl { prop: string; value: string; important: boolean }
+/** 樣式表的一條規則（或包著規則的 @media / @supports / @container） */
+export type CssNode = { selector: string; decls: CssDecl[] } | { at: string; children: CssNode[] };
+
+/** 依樣式表產生黑白頁的覆寫規則（同權重、放在最後）；圖片另外轉灰階 */
+export function monoStylesheet(nodes: CssNode[]): string {
+  const walk = (list: CssNode[]): string => list.map((n) => {
+    if ('at' in n) {
+      const inner = walk(n.children);
+      return inner ? `${n.at}{${inner}}` : '';
+    }
+    const colors: string[] = [];
+    const vars: string[] = [];
+    for (const d of n.decls) {
+      const prop = d.prop.trim().toLowerCase();
+      const imp = d.important ? ' !important' : '';
+      if (prop.startsWith('--')) {
+        const out = monoDeclaration(prop, d.value);
+        if (out !== null) vars.push(`${prop}:${out}${imp}`);
+      } else if (COLOR_PROPS.has(prop) && d.value.trim()) {
+        // 用 var() 的顏色也照原值重寫一次：維持同權重規則之間原本的先後
+        colors.push(`${prop}:${monoDeclaration(prop, d.value) ?? d.value}${imp}`);
+      }
+    }
+    let out = '';
+    if (colors.length || vars.length) out += `${monoSelector(n.selector)}{${[...vars, ...colors].join(';')}}`;
+    const vs = vars.length ? monoVarSelector(n.selector) : null;
+    if (vs) out += `${vs}{${vars.join(';')}}`;
+    return out;
+  }).join('');
+  return `${walk(nodes)}.${MONO_CLASS} :is(img, image, video, canvas){filter:grayscale(1) !important}`;
+}
+
+/** 書本根元素上的行內變數（配色、古籍版框、紙色）換成黑白版，放到黑白頁上 */
+export function monoVars(vars: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(vars)) {
+    if (!k.startsWith('--')) continue;
+    const m = monoDeclaration(k, v);
+    if (m !== null) out[k] = m;
+  }
+  for (const k of PAPER_VARS) out[k] = '#ffffff';
+  return out;
+}
+export const varsStyle = (vars: Record<string, string>) => Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(';');
+
+const ATTR_RE = /(\s(style|fill|stroke|stop-color|flood-color|lighting-color|color)\s*=\s*)("([^"]*)"|'([^']*)')/gi;
+const attrEsc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+const attrUnesc = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+
+/** 頁面 HTML 裡的行內顏色（style、SVG 的 fill／stroke…）換成黑白版 */
+export function monoInlineColors(html: string): string {
+  return html.replace(ATTR_RE, (m, lead: string, name: string, _q: string, dq: string | undefined, sq: string | undefined) => {
+    const raw = attrUnesc(dq ?? sq ?? '');
+    const out = name.toLowerCase() === 'style' ? monoStyleText(raw) : monoDeclaration(name, raw);
+    if (out === null || out === raw) return m;
+    return `${lead}"${attrEsc(out)}"`;
+  });
+}
+
+/** 把一頁（或包著頁面的 .ip-sheet）的 HTML 變成黑白頁：最外層加 .ip-mono 與黑白變數，行內顏色換掉 */
+export function monoPageHTML(html: string, vars: Record<string, string>): string {
+  const extra = varsStyle(vars);
+  const marked = html.replace(/^(\s*<div\b)([^>]*)>/, (_m, open: string, attrs: string) => {
+    let a = /\sclass="/.test(attrs) ? attrs.replace(/\sclass="([^"]*)"/, (_c, cls: string) => ` class="${cls} ${MONO_CLASS}"`) : `${attrs} class="${MONO_CLASS}"`;
+    a = /\sstyle="/.test(a) ? a.replace(/\sstyle="([^"]*)"/, (_s, st: string) => ` style="${st}${st.trim() && !st.trim().endsWith(';') ? ';' : ''}${attrEsc(extra)}"`) : `${a} style="${attrEsc(extra)}"`;
+    return `${open}${a}>`;
+  });
+  return monoInlineColors(marked);
+}
+
+/** 混合輸出時一頁的顏色分類 */
+export type ColorGroup = 'opening' | 'image' | 'accent';
+export const COLOR_GROUPS: { id: ColorGroup; name: string; detail: string; keep: boolean }[] = [
+  { id: 'opening', name: '章首頁、編首頁', detail: '章名頁的色塊、底色、插畫', keep: true },
+  { id: 'image', name: '彩色圖片頁', detail: '有彩色照片或圖表的頁', keep: true },
+  { id: 'accent', name: '其他有顏色的頁', detail: '正文裡的色字、色線、色框', keep: false },
+];
+
+/** 一頁找到的顏色（monoDom.scanColorPages 量出來的） */
+export interface PageColor {
+  index: number;
+  folio: string;
+  /** 章首、編首頁 */
+  opening: boolean;
+  /** 非圖片元素裡最大的色彩度（0–255） */
+  chroma: number;
+  /** 有彩色圖片 */
+  image: boolean;
+}
+
+/** 一頁屬於哪一組；中性（看不出顏色）的頁回傳 null */
+export function colorGroupOf(p: PageColor): ColorGroup | null {
+  if (p.opening && (p.chroma >= 6 || p.image)) return 'opening';
+  if (p.image) return 'image';
+  if (p.chroma >= VISIBLE_CHROMA) return 'accent';
+  return null;
+}
+
+/** 頁碼清單縮寫：1, 3–5, 9 */
+export function compactFolios(folios: string[]): string {
+  const out: string[] = [];
+  let run: [number, number, string, string] | null = null;
+  const flush = () => { if (run) out.push(run[0] === run[1] ? run[2] : `${run[2]}–${run[3]}`); run = null; };
+  for (const f of folios) {
+    const n = /^\d+$/.test(f) ? Number(f) : NaN;
+    if (run && Number.isFinite(n) && n === run[1] + 1) { run[1] = n; run[3] = f; continue; }
+    flush();
+    if (Number.isFinite(n)) run = [n, n, f, f];
+    else out.push(f);
+  }
+  flush();
+  return out.join(', ');
+}
+
+/** 輸出對話框裡的色彩設定 */
+export interface ColorOutputState {
+  mode: ColorOutput;
+  /** 混合輸出：各組是否保留彩色 */
+  keep: Record<ColorGroup, boolean>;
+  /** 混合輸出：自己指定保留彩色的頁（留空＝依上方勾選） */
+  custom: string;
+  /** 找彩色頁的結果；key 是當時的頁面與樣式 */
+  scan?: { key: string; pages: PageColor[] };
+}
+export const initialColorOutput = (): ColorOutputState => ({
+  mode: 'color',
+  keep: Object.fromEntries(COLOR_GROUPS.map((g) => [g.id, g.keep])) as Record<ColorGroup, boolean>,
+  custom: '',
+});
+
+/**
+ * 每一頁要不要轉黑白。pages 是各冊的頁（全套一次輸出時有好幾冊），掃描結果的 index 是攤平後的序號。
+ * 混合輸出還沒找完彩色頁時先全部保留原色（輸出按鈕會等找完才開放）；找完後，沒有列為彩色的頁都轉黑白。
+ */
+export function monoDecider(state: ColorOutputState, volumes: { pages: { folio: string }[] }[]): (volume: number, index: number) => boolean {
+  if (state.mode === 'color') return () => false;
+  if (state.mode === 'mono') return () => true;
+  const offsets: number[] = [];
+  let n = 0;
+  for (const v of volumes) { offsets.push(n); n += v.pages.length; }
+  const custom = state.custom.trim() ? pageListMatcher(state.custom) : null;
+  const groups = new Map((state.scan?.pages ?? []).map((p) => [p.index, colorGroupOf(p)]));
+  return (volume, index) => {
+    const page = volumes[volume]?.pages[index];
+    if (!page) return false;
+    if (custom) return !custom({ index, folio: page.folio });
+    const flat = (offsets[volume] ?? 0) + index;
+    if (!groups.has(flat)) return !!state.scan;
+    const g = groups.get(flat);
+    return !(g && state.keep[g]);
+  };
+}
