@@ -126,8 +126,6 @@ for (const template of TEMPLATES) {
     for (const p of pages) expect(p.background, `page ${p.index}`).toMatch(/^rgba?\((\d+), \1, \1/);
     const pdf = await page.pdf({ path: info.outputPath(`${template}-mono.pdf`), printBackground: true, preferCSSPageSize: true, pageRanges: '1-8' });
     expect((await pdfColors(pdf)).flatMap((ops, i) => ops.map((op) => `p${i + 1} ${op}`)).slice(0, 10)).toEqual([]);
-    const opening = pages.find((p) => p.opening);
-    if (template === 'psg-jp-bunko' && opening) await shot(page.locator(`#print-root .ip-page[data-index="${opening.index}"]`), 'opening-mono');
   });
 }
 
@@ -156,9 +154,8 @@ test('和式縱書彩色黑白混合：找出章首頁保留彩色，其餘頁�
   const monoIndex = mono.slice(0, 4).map((p) => p.index + 1).join(',');
   const pdf = await page.pdf({ path: info.outputPath('jp-mixed.pdf'), printBackground: true, preferCSSPageSize: true, pageRanges: monoIndex });
   expect((await pdfColors(pdf)).flat()).toEqual([]);
-  await shot(page.locator(`#print-root .ip-page[data-index="${colour[0]!.index}"]`), 'opening-colour');
 
-  // 不勾章首頁：全部轉黑白
+  // 輸出後對話框會關閉；重新打開時設定回到預設。兩組都不勾：全部轉黑白
   await page.emulateMedia({ media: 'screen' });
   await page.evaluate(() => { window.dispatchEvent(new Event('afterprint')); delete document.body.dataset.monoPrint; });
   if (!(await dialog.isVisible())) await page.getByRole('button', { name: '輸出正文', exact: true }).click();
@@ -166,6 +163,7 @@ test('和式縱書彩色黑白混合：找出章首頁保留彩色，其餘頁�
   if (!(await again.getByRole('radio', { name: /^彩色黑白混合/ }).getAttribute('aria-checked'))?.includes('true')) await again.getByRole('radio', { name: /^彩色黑白混合/ }).click();
   await expect(again.locator('input[name="colorKeep-opening"]')).toBeEnabled({ timeout: 120_000 });
   await again.locator('input[name="colorKeep-opening"]').uncheck();
+  if (await again.locator('input[name="colorKeep-image"]').isEnabled()) await again.locator('input[name="colorKeep-image"]').uncheck();
   await print(page, again);
   expect((await pageColors(page)).filter((p) => !p.mono).map((p) => p.index)).toEqual([]);
 });
