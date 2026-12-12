@@ -41,15 +41,20 @@ export function flaps(spec: Spec) {
   return { back: has ? spec.backFlap : 0, front: has ? spec.frontFlap : 0 };
 }
 
+/** 右翻（書脊在封面右側）：展開面順序反過來。 */
+export const isRightBound = (spec: Pick<Spec, 'bindingSide'>) => spec.bindingSide === 'right';
+
 export function geometry(spec: Spec, mode: OutputMode = 'print'): Geometry {
   const f = flaps(spec);
-  const order: [PanelBox['key'], string, number][] = [
+  const ltr: [PanelBox['key'], string, number][] = [
     ['backFlap', '後勒口', f.back],
     ['back', '封底', spec.trimWidth],
     ['spine', '書脊', spec.spine],
     ['front', '封面', spec.trimWidth],
     ['frontFlap', '前勒口', f.front],
   ];
+  // 面板一律由左到右排列：右翻時是前勒口、封面、書脊、封底、後勒口
+  const order = isRightBound(spec) ? [...ltr].reverse() : ltr;
   let x = 0;
   const panels: PanelBox[] = [];
   for (const [key, label, width] of order) {

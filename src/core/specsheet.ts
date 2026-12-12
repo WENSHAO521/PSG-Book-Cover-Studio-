@@ -46,6 +46,8 @@ export function specSheet(p: Project, today = new Date()): string {
     add('內文頁數', s.pages > 0 ? `${s.pages} 頁${fill.blanks ? `（每帖 ${fill.signature} 頁，共 ${fill.signatures} 帖，含 ${fill.blanks} 頁補白）` : `（每帖 ${fill.signature} 頁，共 ${fill.signatures} 帖）`}` : '');
     add('印張', s.pages > 0 ? `${Math.round((print.sheets ?? 0) * 100) / 100}` : '');
     add('內文用紙', paperLabel(s));
+    // 右翻書要讓印廠知道封面、封底在展開面上的位置對調
+    if (s.bindingSide === 'right') add('翻頁方向', '右翻（書脊在封面右側；展開面由左到右為前勒口、封面、書脊、封底、後勒口）');
     const hc = hardcoverOf(s);
     if (hc) {
       const d = caseDims(s, hc);

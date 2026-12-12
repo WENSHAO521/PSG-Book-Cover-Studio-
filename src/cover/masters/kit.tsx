@@ -1115,8 +1115,10 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
   // 柔化：橫帶上下緣用模糊陰影漸隱（約 10 mm），不出現硬邊
   const fade = o.soft ? 10 : 0;
   // 內容提要的橫帶跟著實際文字高度：用陰影把文字底色向左右延伸到版面邊緣（不影響量測），再裁到封底範圍內
-  const L = x - (c.g.F > 0 ? 0 : -c.g.b);
-  const R = W - x - w;
+  // 封底外緣（無後勒口時是裁切線）：左翻在左、右翻在右，那一側延伸到出血
+  const outer = c.g.F > 0 ? 0 : c.g.b;
+  const L = x + (c.g.rtl ? 0 : outer);
+  const R = W - x - w + (c.g.rtl ? outer : 0);
   const box: CSSProperties | undefined = !o.clear ? undefined : {
     background: textBand,
     boxShadow: `${-L}mm 0 ${fade}mm 6mm ${textBand}, ${R}mm 0 ${fade}mm 6mm ${textBand}, 0 0 ${fade}mm 6mm ${textBand}`,
@@ -1164,13 +1166,14 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
   const codeX = gx + (qrOnBack ? qrS + 3 : 0);
   const ttop = y;
   const textH = Math.max(8, Math.min(o.textBottom ?? Infinity, textBottom) - ttop);
-  // 封底左緣是裁切線（無勒口）時橫帶延伸到出血
-  const bx0 = c.g.F > 0 ? 0 : -c.g.b;
+  // 封底外緣是裁切線（無勒口）時橫帶延伸到出血
+  const bx0 = c.g.rtl ? 0 : -outer;
+  const bx1 = W + (c.g.rtl ? outer : 0);
   return (
     <>
       {o.clear && (
         <>
-          <B x={bx0} y={Math.min(iTop, footTop) - 6 - fade} w={W - bx0} h={H + c.g.b - Math.min(iTop, footTop) + 6 + fade} style={{ background: fade ? `linear-gradient(to bottom, transparent, ${footBand} ${fade}mm)` : footBand }} />
+          <B x={bx0} y={Math.min(iTop, footTop) - 6 - fade} w={bx1 - bx0} h={H + c.g.b - Math.min(iTop, footTop) + 6 + fade} style={{ background: fade ? `linear-gradient(to bottom, transparent, ${footBand} ${fade}mm)` : footBand }} />
         </>
       )}
       <Flow x={x} y={ttop} w={w} h={textH} size={size} min={o.min ?? 5.5} lh={o.lh ?? 1.75} font={font} color={color} align={align} inner={box}>
@@ -1488,28 +1491,23 @@ export function rect(c: Ctx, key: 'all' | 'front' | 'back' | 'spine' | 'ff' | 'b
   const h = g.H + 2 * b;
   const L = (x: number) => (x <= 0 ? -b : x);
   const R = (x: number) => (x >= g.total ? g.total + b : x);
+  // 一段展開面：碰到展開面外緣的一端延伸到出血（左翻、右翻都適用）
+  const seg = (x0: number, x1: number) => ({ x: L(x0), y: top, w: R(x1) - L(x0), h });
   switch (key) {
     case 'all':
       return { x: -b, y: top, w: g.total + 2 * b, h };
-    case 'cover': {
-      const x0 = L(g.x.back);
-      const x1 = R(g.x.front + g.W);
-      return { x: x0, y: top, w: x1 - x0, h };
-    }
-    case 'front': {
-      const x1 = R(g.x.front + g.W);
-      return { x: g.x.front, y: top, w: x1 - g.x.front, h };
-    }
-    case 'back': {
-      const x0 = L(g.x.back);
-      return { x: x0, y: top, w: g.x.back + g.W - x0, h };
-    }
+    case 'cover':
+      return seg(Math.min(g.x.back, g.x.front), Math.max(g.x.back, g.x.front) + g.W);
+    case 'front':
+      return seg(g.x.front, g.x.front + g.W);
+    case 'back':
+      return seg(g.x.back, g.x.back + g.W);
     case 'spine':
       return { x: g.x.spine, y: top, w: g.S, h };
     case 'ff':
-      return { x: g.x.ff, y: top, w: g.Ff + b, h };
+      return seg(g.x.ff, g.x.ff + g.Ff);
     case 'bf':
-      return { x: -b, y: top, w: g.F + b, h };
+      return seg(g.x.bf, g.x.bf + g.F);
   }
 }
 

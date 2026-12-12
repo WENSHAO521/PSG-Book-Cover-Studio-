@@ -146,7 +146,7 @@ export function DeliverWorkspace({ project }: { project: Project }) {
               <dl key={v.id} className="dl-spec" aria-label={multi ? volumeName(project, i) : '本書'}>
                 {multi && <p className="dl-spec-vol">{volumeName(project, i)}</p>}
                 <dt>成品尺寸</dt><dd className="num">{b.block.trimWidth} × {b.block.trimHeight} mm</dd>
-                <dt>裝幀</dt><dd>{b.block.hardcover?.enabled ? '精裝' : BINDING_LABEL[b.block.binding] ?? b.block.binding}</dd>
+                <dt>裝幀</dt><dd>{b.block.hardcover?.enabled ? '精裝' : BINDING_LABEL[b.block.binding] ?? b.block.binding}{b.block.bindingSide === 'right' ? '・右翻' : ''}</dd>
                 <dt>頁數</dt>
                 <dd className="num">
                   {b.block.pages || <span className="muted">未填</span>}

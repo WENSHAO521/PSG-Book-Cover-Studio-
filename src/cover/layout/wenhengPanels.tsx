@@ -65,8 +65,9 @@ export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
   const k = tones(c, col);
   const ty = c.ty;
   const hinge = c.g.hinge ?? 0;
-  const x = 48 * PX;
-  const w = W - 2 * x - hinge;
+  // 書槽在書脊一側：左翻在封底右緣，右翻在左緣
+  const x = 48 * PX + (c.g.rtl ? hinge : 0);
+  const w = W - 2 * 48 * PX - hinge;
   const top = 74 * PX * (ty.backTop / 31);
   const bottom0 = H - 40 * PX;
   const bottom = c.g.F <= 0 && creditsShown(c) ? Math.min(bottom0, creditsTop(c, W - 28 - hinge) - 2) : bottom0;

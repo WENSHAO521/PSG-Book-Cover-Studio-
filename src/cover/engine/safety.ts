@@ -38,8 +38,10 @@ function insets(panel: HTMLElement, m: SafeMargins) {
   const key = panel.dataset.panel!;
   const hinge = Number(panel.dataset.hinge || 0);
   const sp = Math.min(m.spine, spineSafe(Number(panel.dataset.w) || 99));
-  const left = panel.dataset.left === 'trim' ? m.trim : key === 'spine' ? sp : m.fold + (key === 'front' ? hinge : 0);
-  const right = panel.dataset.right === 'trim' ? m.trim : key === 'spine' ? sp : m.fold + (key === 'back' ? hinge : 0);
+  // 書槽在書脊兩側：左翻是封面左緣與封底右緣，右翻反過來
+  const rtl = panel.dataset.rtl !== undefined;
+  const left = panel.dataset.left === 'trim' ? m.trim : key === 'spine' ? sp : m.fold + (key === (rtl ? 'back' : 'front') ? hinge : 0);
+  const right = panel.dataset.right === 'trim' ? m.trim : key === 'spine' ? sp : m.fold + (key === (rtl ? 'front' : 'back') ? hinge : 0);
   return { left, right, top: m.trim, bottom: m.trim };
 }
 
