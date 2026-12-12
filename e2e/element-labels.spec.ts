@@ -37,8 +37,8 @@ for (const [master, zh, expected] of [
     await expect(finish).not.toContainText('deco:');
     await finish.getByRole('rowheader', { name: expected }).scrollIntoViewIfNeeded();
     await finish.screenshot({ path: info.outputPath(`ui-proof-element-labels-finish-${master}.png`), animations: 'disabled' });
-    const rowBox = (await finish.getByRole('rowheader', { name: expected }).boundingBox())!;
-    const shot = await page.screenshot({ type: 'jpeg', quality: 70, animations: 'disabled', clip: { x: Math.max(0, rowBox.x - 16), y: Math.max(0, rowBox.y - 160), width: 520, height: 320 } });
+    const table = finish.getByRole('rowheader', { name: expected }).locator('xpath=ancestor::table[1]');
+    const shot = await table.screenshot({ type: 'jpeg', quality: 70, animations: 'disabled' });
     console.log(`[label-shot] finish-${master} ${shot.toString('base64')}`);
   });
 }
