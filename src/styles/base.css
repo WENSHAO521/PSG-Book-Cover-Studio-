@@ -33,6 +33,17 @@ td.num { font-variant-numeric: tabular-nums; }
 @media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; } }
 @media (prefers-reduced-motion: reduce) {
 *:not(.keep-motion), *:not(.keep-motion)::before, *:not(.keep-motion)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+/* Publication roots must never inherit the workspace's color scheme or
+   caret tint. Keep the existing light-paper defaults independent of UI theme;
+   authored colors and master-specific declarations still take precedence. */
+:where(.psg-cover-engine, .psg-sheet, .ip-book, .cp-page) {
+  color-scheme: light;
+  caret-color: #4a746e;
+}
+:where(.psg-cover-engine, .psg-sheet) {
+  color: #233330;
+}
+
 /* photographs: natural sat=-12 con=10 */
 
 /* 列印：只印 #print-root（封面、正文、版權頁成品），畫面上不顯示。 */

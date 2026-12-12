@@ -49,8 +49,11 @@
 .ip-notes { flex: none; position: relative; margin-top: 0.7em; padding-top: 0.5em; font-size: 0.78em; line-height: 1.55; }
 .ip-notes:empty { display: none; }
 .ip-notes::before { content: ""; position: absolute; top: 0; left: 0; width: 28%; border-top: var(--hair) solid var(--ink); }
-.ip-note { margin: 0; padding-left: 1.8em; text-indent: -1.8em; text-align: justify; }
-.ip-nl { display: inline-block; width: 1.8em; text-indent: 0; }
+/* A real label track prevents long note numbers and master-specific brackets
+ * from overlapping the text, including in vertical and marginal settings. */
+.ip-note { margin: 0; padding: 0; text-indent: 0; text-align: justify; display: grid; grid-template-columns: fit-content(35%) minmax(0,1fr); column-gap: .35em; align-items: start; }
+.ip-nl { display: inline-block; inline-size: auto; min-inline-size: 1.45em; text-indent: 0; text-align: start; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ip-note-text { min-inline-size: 0; overflow-wrap: anywhere; text-indent: 0; }
 .ip-fnref { position: relative; top: -0.55em; font-size: 0.62em; line-height: 0; vertical-align: baseline; margin: 0 0.05em; font-family: var(--f-body); }
 
 /* 段落 */
@@ -75,7 +78,7 @@
 .ip-p.ip-endnote { position: relative; padding-left: 2.2em; text-indent: 0; font-size: 0.86em; line-height: 1.65; }
 .ip-endnote .ip-mk { left: 0; width: 1.6em; text-align: right; }
 .ip-endnote + .ip-endnote { margin-top: 0.15em; }
-.ip-p.ip-ref { padding-left: 2em; text-indent: -2em; }
+.ip-p.ip-ref { padding-inline-start: 2em; text-indent: -2em; overflow-wrap: anywhere; }
 .ip-p.ip-ref.ip-cont { text-indent: 0; }
 .ip-ref + .ip-ref { margin-top: 0.2em; }
 .ip-book em { font-style: normal; font-family: var(--f-kai); }
@@ -101,8 +104,8 @@
 /* 圖 */
 .ip-fig { margin: 0.9em 0; text-align: center; }
 .ip-fig img { display: block; margin: 0 auto; height: auto; max-width: 100%; }
-.ip-fig figcaption { margin-top: 0.5em; font-size: max(0.88em, 8pt); line-height: 1.5; text-indent: 0; text-align: center; }
-.ip-cl { font-weight: 700; margin-right: 0.8em; }
+.ip-fig figcaption { margin-top: 0.5em; font-size: max(0.88em, 8pt); line-height: 1.5; text-indent: 0; text-align: center; overflow-wrap: anywhere; }
+.ip-cl { font-weight: 700; margin-inline-end: 0.8em; overflow-wrap: anywhere; }
 /* 圖文繞排：圖靠一側，段落從圖旁排起；標題、表格、方框、其他圖另起在圖下方 */
 .ip-book:not(.is-vertical) .ip-fig.is-wrap { margin-block: .25em .6em; }
 .ip-book:not(.is-vertical) .ip-fig.is-wrap-left { float: inline-start; margin-inline: 0 1.2em; }
@@ -133,7 +136,7 @@
 .ip-tbl .ip-cm { display: block; inline-size: fit-content; max-inline-size: 100%; margin-inline: auto; text-align: center; text-wrap: pretty; }
 /* 表注：表下靠左、與表格同號 */
 .ip-tnote { margin-block-start: 0.4em; padding-inline: 0.25em; text-align: justify; text-align-last: start; }
-.ip-tnote p { margin: 0; text-indent: 0; }
+.ip-tnote p { margin: 0; text-indent: 0; overflow-wrap: anywhere; }
 /* 寬表放不進單欄時跨欄排在頁首 */
 .ip-span .ip-tbl:first-child { margin-block-start: 0; }
 
@@ -147,6 +150,9 @@
 .ip-cnum { margin: 0 0 0.6em; font-family: var(--f-head); font-size: 1.05em; letter-spacing: 0.25em; line-height: 1.3; }
 .ip-cnum-n { display: none; }
 .ip-ctitle { margin: 0; font-family: var(--f-head); font-size: 1.95em; font-weight: 700; line-height: 1.35; letter-spacing: 0.02em; text-wrap: balance; }
+/* Long unbroken chapter and section titles must wrap within their assigned
+ * text area. Preserve existing whitespace and language-specific line breaking. */
+.ip-book :is(.ip-ctitle, .ip-h, .ip-cnum-t) { min-inline-size: 0; overflow-wrap: anywhere; }
 /* 目錄類標題疏排（目　次）：兩字空一字、三字空半字；直排橫排都用行內方向的外距 */
 .ip-book .ip-tsp { margin-inline-end: 1em; }
 .ip-book .ip-tsp.is-sp3 { margin-inline-end: 0.5em; }
@@ -157,7 +163,7 @@
 .ip-rh { position: absolute; top: max(3mm, calc(var(--mt) - 9mm)); height: 6mm; display: flex; align-items: flex-end; padding-bottom: 1.2mm; border-bottom: var(--hair) solid var(--ink); font-size: 7.5pt; line-height: 1.2; letter-spacing: 0.08em; color: var(--ink); white-space: nowrap; overflow: hidden; }
 .is-recto > .ip-rh { left: var(--mi); right: var(--mo); justify-content: flex-end; }
 .is-verso > .ip-rh { left: var(--mo); right: var(--mi); justify-content: flex-start; }
-.ip-rh-t { overflow: hidden; text-overflow: ellipsis; }
+.ip-rh-t { min-inline-size: 0; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; }
 .ip-folio { position: absolute; bottom: max(4mm, calc(var(--mb) - 12mm)); font-size: 8.5pt; line-height: 1; font-variant-numeric: tabular-nums; }
 .folio-bottom-center .ip-folio { left: 0; right: 0; text-align: center; }
 .folio-bottom-outer .is-recto > .ip-folio { right: var(--mo); }
@@ -177,7 +183,9 @@
 .ip-t-sub { margin: 1.2em 0 0; font-size: 1.05em; line-height: 1.6; color: var(--soft); max-width: 80%; }
 .ip-t-vol { margin: 1.6em 0 0; font-family: var(--f-head); font-size: 1.25em; letter-spacing: 0.2em; }
 .ip-t-authors { margin: auto 0 0; font-size: 1.15em; letter-spacing: 0.08em; }
-.ip-t-role { margin-left: 0.9em; }
+.ip-t-role { margin-inline-start: 0.9em; }
+.ip-t-role.is-prefix { margin-inline-start: 0; margin-inline-end: 0.45em; }
+.ip-t-role-short { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
 .ip-t-pub { margin: 1.3em 0 4%; font-size: 0.95em; letter-spacing: 0.15em; }
 
 /* 版權頁：排法在 src/styles/colophon.css，與封面工作區共用 */
@@ -191,10 +199,10 @@
 .ip-toc-vol { margin-top: 1.1em; font-family: var(--f-head); font-weight: 700; font-size: 1.12em; letter-spacing: 0.08em; padding-bottom: 0.15em; }
 .ip-frame > .ip-toc-vol:first-child { margin-top: 0; }
 .ip-toc-vol + .ip-toc.l1 { margin-top: 0.35em; }
-.ip-toc-n { flex: none; margin-right: 0.35em; }
-.ip-toc-t { flex: 0 1 auto; min-width: 0; }
+.ip-toc-n { flex: 0 1 auto; min-inline-size: 0; max-inline-size: 40%; overflow-wrap: anywhere; margin-inline-end: 0.35em; }
+.ip-toc-t { flex: 0 1 auto; min-inline-size: 0; }
 .ip-toc-d { flex: 1 1 0; min-width: 1.5em; align-self: baseline; height: 0.2em; background: radial-gradient(circle, currentColor 0.06em, transparent 0.075em) left center / 0.5em 0.2em repeat-x; opacity: 0.7; }
-.ip-toc-p { flex: none; font-weight: 400; min-width: 1.5em; text-align: right; font-variant-numeric: tabular-nums; }
+.ip-toc-p { flex: none; font-weight: 400; min-inline-size: 1.5em; text-align: end; font-variant-numeric: tabular-nums; }
 
 /* ============ 模板 ============ */
 
@@ -304,8 +312,8 @@
 .ip-frame > .ip-ixg:first-child { margin-top: 0; }
 .ip-ix-note { margin: 0 0 0.6em; font-size: 0.9em; color: var(--ip-muted, #555); text-indent: 0; }
 .ip-ixp-new { margin-inline-start: 0.4em; color: var(--ip-muted, #555); }
-.ip-ixe { margin: 0; padding-left: 1.5em; text-indent: -1.5em; text-align: left; }
-.ip-ixe.l2 { padding-left: 2.5em; }
+.ip-ixe { --ix-indent: 1.5em; margin: 0; padding-inline-start: var(--ix-indent); text-indent: -1.5em; text-align: start; overflow-wrap: anywhere; }
+.ip-ixe.l2 { --ix-indent: 2.5em; }
 .ip-ixt { margin-right: 0.8em; }
 .ip-ixp { font-variant-numeric: tabular-nums; }
 .ip-ixs { font-style: normal; color: var(--soft); }
@@ -350,8 +358,8 @@
 /* 頁下注：在頁面左端，以短直線隔開 */
 .ip-book.is-vertical .ip-notes { margin: 0; margin-block-start: 1em; padding: 0; padding-block-start: 0.7em; }
 .ip-book.is-vertical .ip-notes::before { top: 0; left: auto; right: 0; width: 0; height: 28%; border-top: 0; border-right: var(--hair) solid var(--ink); }
-.ip-book.is-vertical .ip-note { padding: 0; padding-inline-start: 1.8em; text-indent: -1.8em; }
-.ip-book.is-vertical .ip-nl { width: auto; inline-size: 1.8em; }
+.ip-book.is-vertical .ip-note { padding: 0; text-indent: 0; }
+.ip-book.is-vertical .ip-nl { inline-size: auto; }
 .ip-book.is-vertical .ip-fnref { position: static; top: auto; margin: 0; font-size: 0.6em; line-height: 1; vertical-align: super; text-combine-upright: all; }
 
 /* 圖：圖片不旋轉，圖說直排在左 */
@@ -394,13 +402,13 @@
 .ip-book.is-vertical .ip-toc-vol { margin: 0; margin-block-start: 1.1em; margin-block-end: 0.35em; padding: 0; padding-block-end: 0.3em; border: 0; }
 .ip-book.is-vertical .ip-frame > .ip-toc-vol:first-child { margin-block-start: 0; }
 .ip-book.is-vertical .ip-toc-n { margin: 0; margin-inline-end: 0.35em; }
-.ip-book.is-vertical .ip-toc-d { align-self: stretch; width: auto; height: auto; min-width: 0; min-height: 1.5em; background: radial-gradient(circle, currentColor 0.06em, transparent 0.075em) center top / 0.2em 0.5em repeat-y; }
-.ip-book.is-vertical .ip-toc-p { min-width: 0; min-height: 1.5em; text-align: end; }
+.ip-book.is-vertical .ip-toc-t { min-inline-size: 1em; }
+.ip-book.is-vertical .ip-toc-d { align-self: stretch; width: auto; height: auto; min-width: 0; min-inline-size: 0; background: radial-gradient(circle, currentColor 0.06em, transparent 0.075em) center top / 0.2em 0.5em repeat-y; }
+.ip-book.is-vertical .ip-toc-p { min-block-size: 0; min-inline-size: 1.5em; text-align: end; }
 
 /* 索引 */
 .ip-book.is-vertical .ip-ixg { margin: 0; margin-block: 0.9em 0.3em; }
-.ip-book.is-vertical .ip-ixe { padding: 0; padding-inline-start: 1.5em; text-indent: -1.5em; text-align: start; }
-.ip-book.is-vertical .ip-ixe.l2 { padding-inline-start: 2.5em; }
+.ip-book.is-vertical .ip-ixe { padding-inline-start: var(--ix-indent); text-indent: -1.5em; text-align: start; }
 .ip-book.is-vertical .ip-ixt { margin: 0; margin-inline-end: 0.8em; }
 
 /* 扉頁：書名直書在右，作者與出版社在左 */
@@ -409,7 +417,6 @@
 .ip-book.is-vertical .ip-t-sub { margin: 0; margin-block-start: 1.2em; padding-inline-start: 22%; max-width: none; max-height: 70%; }
 .ip-book.is-vertical .ip-t-vol { margin: 0; margin-block-start: 1.4em; padding-inline-start: 22%; }
 .ip-book.is-vertical .ip-t-authors { margin: 0; margin-block-start: auto; padding-inline-start: 36%; }
-.ip-book.is-vertical .ip-t-role { margin: 0; margin-inline-start: 0.9em; }
 .ip-book.is-vertical .ip-t-pub { margin: 0; margin-block: 1.6em 8%; padding-inline-start: 52%; }
 /* 版權頁仍橫排（書號、數字多） */
 .ip-book.is-vertical .kind-colophon > .ip-body { writing-mode: horizontal-tb; }
@@ -473,9 +480,17 @@
 .folio-top-inner .is-verso > .ip-folio { right: var(--mi); }
 .folio-top-inner .ip-rh { justify-content: center !important; }
 .folio-top-inner .kind-opening > .ip-folio, .folio-top-inner .kind-toc-first > .ip-folio { display: none; }
+/* 頂部頁碼與書眉在同一水平帶：保留對稱的頁碼安全區，不截斷書眉飾線。
+   只在真正有頁碼的橫排頁面生效，底部頁碼與獨立章首頁維持原版。 */
+.ip-book:not(.is-vertical):is(.folio-top-inner, .folio-top-outer) .ip-page:not(.kind-opening, .kind-toc-first):has(> .ip-folio) > .ip-rh {
+  padding-inline: min(14mm, 18%);
+}
 .ip-book.is-vertical.folio-bottom-inner .is-recto > .ip-folio, .ip-book.is-vertical.folio-top-inner .is-recto > .ip-folio { right: var(--mi); left: auto; }
 .ip-book.is-vertical.folio-bottom-inner .is-verso > .ip-folio, .ip-book.is-vertical.folio-top-inner .is-verso > .ip-folio { left: var(--mi); right: auto; }
 .ip-book.is-vertical.folio-top-inner .is-recto > .ip-rh, .ip-book.is-vertical.folio-top-inner .is-verso > .ip-rh { top: calc(var(--mt) + 2mm); }
+/* 直排書眉的文字須是可裁切的區塊；inline span 不會可靠顯示省略號。 */
+.ip-book.is-vertical .ip-rh-t { display: block; max-inline-size: calc(var(--ph) - var(--mt) - var(--mb)); }
+.ip-book.is-vertical:is(.folio-top-inner, .folio-top-outer) .ip-rh-t { max-inline-size: max(0mm, calc(var(--ph) - var(--mt) - var(--mb) - 2mm)); }
 
 /* ============ 學術區塊（TS-4） ============
    每段各自畫框線與底色：區塊跨頁時，兩頁的部分都完整，不靠外層容器。 */
@@ -483,7 +498,7 @@
 .ip-box.is-box-first { margin-block-start: 0.7em; padding-block-start: 0.45em; }
 .ip-box.is-box-last { margin-block-end: 0.7em; padding-block-end: 0.45em; }
 .ip-p.ip-box.is-box-first { text-indent: 0; }
-.ip-box-l { font-family: var(--f-head); font-weight: 700; color: var(--accent); margin-inline-end: 0.7em; }
+.ip-box-l { font-family: var(--f-head); font-weight: 700; color: var(--accent); margin-inline-end: 0.7em; max-inline-size: 100%; overflow-wrap: anywhere; }
 .ip-box-l.has-authored-gap { margin-inline-end: 0; }
 .ip-box-t { font-family: var(--f-head); font-weight: 700; margin-inline-end: 0.7em; }
 .ip-box-t::before { content: "（"; } .ip-box-t::after { content: "）"; }
@@ -573,8 +588,12 @@
 }
 .ip-book.psg-v3 .is-verso .is-margin-notes > .ip-cols { grid-column: 2; }
 .ip-book.psg-v3 .is-verso .is-margin-notes > .ip-notes { grid-column: 1; }
-.ip-book.psg-v3 .is-margin-notes > .ip-notes::before { content: none; }
-.ip-book.psg-v3 .is-margin-notes .ip-note + .ip-note { margin-top: 0.5em; }
+.ip-book.psg-v3 .is-margin-notes > .ip-notes::before, .ip-book.psg-v3 .ip-note-probe.is-note-rail::before { content: none; }
+.ip-book.psg-v3 .ip-note-probe.is-note-rail { margin: 0; padding: 0; }
+.ip-book.psg-v3 .is-margin-notes .ip-note + .ip-note { margin-block-start: 0.5em; }
+/* Narrow note rails use stacked labels, leaving the full rail for the text. */
+.ip-book.psg-v3 :is(.is-margin-notes, .is-note-rail) .ip-note { grid-template-columns: minmax(0,1fr); row-gap: .15em; }
+.ip-book.psg-v3 :is(.is-margin-notes, .is-note-rail) .ip-note .ip-nl { justify-self: start; }
 
 /* R4 case rail: measured separately from main text and ordinary footnotes.
  * Only chapters with eligible real manuscript boxes reserve this grid. */
@@ -637,9 +656,9 @@
 
 /* Dedicated continuation leaves reproduce the note probe's typography. */
 .ip-note-cont-title { margin: 0 0 .65em; font-weight: 600; text-indent: 0; }
-.ip-note-next { font-size: .9em; font-weight: 500; white-space: nowrap; }
+.ip-note-next { font-size: .9em; font-weight: 500; white-space: normal; overflow-wrap: anywhere; }
 .ip-note-continuation { overflow-wrap: anywhere; }
-.ip-span > .ip-note-cont-page { width: 100%; box-sizing: border-box; }
+.ip-span > .ip-note-cont-page { inline-size: 100%; box-sizing: border-box; }
 
 /* Semantic editorial components: restrained grayscale-readable structures. */
 .ip-box-policy-brief { border-inline-start: 1.2pt solid var(--accent); background: var(--box-bg); }
@@ -752,7 +771,7 @@
 /* R6: two levels of contents retain visible locators, even for part headings.
  * Scope travels with every entry, including continuation leaves. */
 .ip-toc-t { overflow-wrap: anywhere; word-break: normal; line-break: strict; text-align: start; }
-.ip-book:not(.is-vertical) .ip-toc-p { min-width: 2.6em; text-align: end; }
+.ip-book:not(.is-vertical) .ip-toc-p { min-inline-size: 2.6em; text-align: end; }
 /* Contents headings are independent of chapter-opening decoration. */
 .ip-book:not(.is-vertical) .ip-chead.kind-toc { border: 0; margin: 0; padding: 10mm 0 7mm; text-align: center; background: none; box-shadow: none; }
 .ip-book:not(.is-vertical) .ip-chead.kind-toc .ip-ctitle { border: 0; padding: 0; margin: 0; min-width: 0; font-size: 1.65em; font-weight: 700; letter-spacing: .08em; }
@@ -762,15 +781,17 @@
 .ip-toc[data-toc-scope="set"].in-part.l1 { font-weight: 400; }
 .ip-toc[data-toc-scope="volume"].l2,
 .ip-toc[data-toc-scope="volume"].l3 { font-weight: 400; }
-.ip-book:not(.is-vertical) .ip-toc[data-toc-scope="set"] .ip-toc-p { min-width: 2.6em; }
+.ip-book:not(.is-vertical) .ip-toc[data-toc-scope="set"] .ip-toc-p { min-inline-size: 2.6em; }
 
 /* R6.2: master-specific contents layout, with real folios and visible
  * leaders on both scopes and every continuation leaf. */
 
 /* R6.3 print title leaves: series typography and logical spacing. */
-.ip-book:not(.is-vertical) .ip-title { min-height: 0; padding-top: 0; padding-block-start: 12%; }
-.ip-book:not(.is-vertical) .ip-title :is(.ip-t-main,.ip-t-sub,.ip-t-vol,.ip-t-authors,.ip-t-pub) { max-inline-size: 100%; overflow-wrap: anywhere; }
-.ip-book:not(.is-vertical) .ip-title .ip-t-main { font-size: 2.2em; letter-spacing: .035em; }
+/* Main-title composition defaults must not override the selected master.
+ * Keep preliminary leaves and explicit editorial styles independent. */
+:where(.ip-book:not(.is-vertical)) .ip-title { min-height: 0; padding-block-start: 12%; }
+:where(.ip-book:not(.is-vertical)) .ip-title :is(.ip-t-main,.ip-t-sub,.ip-t-vol,.ip-t-authors,.ip-t-pub) { max-inline-size: 100%; overflow-wrap: anywhere; }
+:where(.ip-book:not(.is-vertical)) .ip-title .ip-t-main { font-size: 2.2em; letter-spacing: .035em; }
 .ip-book:not(.is-vertical) .ip-title .ip-t-authors { line-height: 1.65; }
 .ip-book:not(.is-vertical) .ip-title.ip-title-preliminary { padding-block-start: 26%; }
 .ip-book:not(.is-vertical) .ip-title-preliminary .ip-t-main { font-size: 1.65em; border: 0; padding: 0; }
@@ -826,14 +847,12 @@
 
 /* R6.7: deeper index levels use bounded logical indentation, leaving enough
  * width for long locators in narrow columns and vertical text. */
-.ip-ixe.l3 { padding-left: 3.5em; }
-.ip-ixe.l4 { padding-left: 4.5em; }
-.ip-book.is-vertical .ip-ixe.l3 { padding-inline-start: 3.5em; }
-.ip-book.is-vertical .ip-ixe.l4 { padding-inline-start: 4.5em; }
+.ip-ixe.l3 { --ix-indent: 3.5em; }
+.ip-ixe.l4 { --ix-indent: 4.5em; }
 .ip-ixe .ip-ixs, .ip-ixe .ip-ixp { overflow-wrap: anywhere; }
 .ip-ixs + .ip-ixs::before { content: "；"; }
 
-/* Contents 3: semantic chapter hierarchy across all 48 masters and both writing directions. */
+/* Contents 3: semantic chapter hierarchy across all current masters and both writing directions. */
 .ip-book .ip-toc.is-chapter-bold:not(.is-part) :is(.ip-toc-n,.ip-toc-t) { font-weight:600; }
 .ip-book .ip-toc.is-part-intro :is(.ip-toc-n,.ip-toc-t) { font-weight:400; }
 .ip-book .ip-toc .ip-toc-p { font-weight:400; }
@@ -850,7 +869,7 @@
 .pv-stage.show-guides .ip-rh, .pv-stage.show-guides .ip-folio { outline: 0.5px dashed rgb(230 130 0 / 0.85); background: rgb(230 130 0 / 0.06); }
 .pv-stage.show-guides figure, .pv-stage.show-guides .ip-tbl { outline: 0.5px dotted rgb(40 150 60 / 0.8); }
 /* {place=page} 單獨成頁的圖：在版心裡垂直置中 */
-.ip-fig-page { height: 100%; display: flex; flex-direction: column; justify-content: center; }
+.ip-fig-page { block-size: 100%; display: flex; flex-direction: column; justify-content: center; }
 .ip-fig-page > .ip-fig { margin-top: 0; margin-bottom: 0; }
 
 /* 頁面圖片：獨立於文字排版的一層，以中心點定位；下層在書眉、版心之下，上層在最上面。 */
@@ -954,8 +973,8 @@
 /* 參考文獻保持懸掛縮排：條目首段 -2em，續排片段 0（比上面兩條通用規則更具體） */
 .ip-book.is-latin.is-indent .ip-p.ip-ref:not(.ip-cont) { text-indent: -2em; }
 /* 拉丁、西里爾、希臘字母：章首與標題、圖表、引文之後的第一段齊頭（西文書慣例），段中續排照常縮排 */
-.ip-book.script-fam-western.is-indent .ip-frame > :is(.ip-h, .ip-tbl, .ip-fig, .ip-math, .ip-quote, .ip-epigraph, .ip-box, .ip-rule) + .ip-p:not(.ip-cont, .ip-box, .ip-li, .ip-quote),
-.ip-book.script-fam-western.is-indent .kind-opening .ip-frame:first-child > .ip-p:first-child:not(.ip-cont) { text-indent: 0; }
+.ip-book.script-fam-western.is-indent .ip-frame > :is(.ip-h, .ip-tbl, .ip-fig, .ip-math, .ip-quote, .ip-epigraph, .ip-box, .ip-rule) + .ip-p:not(.ip-cont, .ip-box, .ip-li, .ip-quote, .ip-ref),
+.ip-book.script-fam-western.is-indent .kind-opening .ip-frame:first-child > .ip-p:first-child:not(.ip-cont, .ip-ref) { text-indent: 0; }
 .ip-book.is-latin .ip-h4 { padding-left: 0; }
 
 /* 字距不可調的文字（阿拉伯文連寫、天城文連字、泰緬高棉藏文的疊字）：任何字距都會拆開字形，一律歸零；
@@ -981,7 +1000,7 @@
 .ip-book.is-rtl:is(.folio-bottom-inner, .folio-top-inner) .is-recto > .ip-folio { right: var(--mi); left: auto; }
 .ip-book.is-rtl:is(.folio-bottom-inner, .folio-top-inner) .is-verso > .ip-folio { left: var(--mi); right: auto; }
 .ip-book.is-rtl .ip-notes::before { left: auto; right: 0; }
-.ip-book.is-rtl .ip-note { padding-left: 0; padding-inline-start: 1.8em; }
+.ip-book.is-rtl .ip-note { padding: 0; text-indent: 0; }
 .ip-book.is-rtl .ip-li { padding-left: 0; padding-inline-start: calc(2em + var(--depth, 0) * 1.6em); }
 .ip-book.is-rtl .ip-mk { left: auto; inset-inline-start: calc(var(--depth, 0) * 1.6em); }
 .ip-book.is-rtl .ip-p.ip-endnote { padding-left: 0; padding-inline-start: 2.2em; }
@@ -992,7 +1011,7 @@
 .ip-book.is-rtl .ip-toc.in-part.l1 { padding-left: 0; padding-inline-start: 2em; }
 .ip-book.is-rtl .ip-toc.in-part.l2 { padding-left: 0; padding-inline-start: 4em; }
 .ip-book.is-rtl .ip-toc-n, .ip-book.is-rtl .ip-hn, .ip-book.is-rtl .ip-cl, .ip-book.is-rtl .ip-ixt { margin-right: 0; margin-inline-end: 0.6em; }
-.ip-book.is-rtl .ip-ixe { padding-left: 0; padding-inline-start: 1.5em; text-align: start; }
+.ip-book.is-rtl .ip-ixe { padding-inline-start: var(--ix-indent); text-align: start; }
 .ip-book.is-rtl .ip-code { border-left: 0; border-inline-start: 1.5pt solid #c9c9c4; direction: ltr; text-align: left; }
 /* 公式、網址、程式碼一律由左至右，放在由右至左的段落裡自成一段方向 */
 .ip-book.is-rtl :is(.ip-math, .ip-mi, .ip-url, code) { direction: ltr; unicode-bidi: isolate; }

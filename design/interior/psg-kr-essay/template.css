@@ -46,7 +46,7 @@
 .psg-v3.tpl-psg-kr-essay .ip-toc.is-part { font-weight: 500; font-size: .86em; color: var(--soft); letter-spacing: .2em; margin-block-start: 1.2em; }
 .psg-v3.tpl-psg-kr-essay .ip-toc.l2 { font-size: .9em; color: #4b5563; padding-inline-start: 1.6em !important; }
 .psg-v3.tpl-psg-kr-essay .ip-toc-p { font-weight: 400; color: var(--slate); }
-.psg-v3.tpl-psg-kr-essay .ip-toc-n { min-inline-size: 4.4em; }
+.psg-v3.tpl-psg-kr-essay .ip-toc-n { min-inline-size: min(4.4em, 40%); }
 
 /* ── 正文標題：黑體；節號冷灰藍 ── */
 .psg-v3.tpl-psg-kr-essay .ip-h { font-family: var(--f-sans); }
@@ -82,6 +82,6 @@
 .psg-v3.tpl-psg-kr-essay .ip-notes::before { inline-size: 18%; border-block-start: .6pt solid var(--ink); }
 
 /* ── 書眉、頁碼：黑體細小、無線、淡灰 ── */
-.psg-v3.tpl-psg-kr-essay .ip-rh { border: 0; font-family: var(--f-sans); font-size: 7pt; letter-spacing: .1em; color: #9ca3af; }
+.psg-v3.tpl-psg-kr-essay .ip-rh { border: 0; font-family: var(--f-sans); font-size: 7pt; letter-spacing: .1em; color: #64748b; }
 .psg-v3.tpl-psg-kr-essay .ip-folio { font-family: var(--f-sans); font-size: 8pt; color: #6b7280; }
 .psg-v3.tpl-psg-kr-essay .ip-page:is(.kind-body, .kind-opening) .ip-li .ip-mk { color: var(--slate); }
