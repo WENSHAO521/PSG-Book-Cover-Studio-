@@ -489,7 +489,7 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
             <select id={id} name="paper" className="input" value={paper?.id ?? 'custom'} onChange={(e) => pickPaper(e.target.value)}>
               {PAPER_GROUPS.map((grp) => (
                 <optgroup key={grp.id} label={grp.label}>
-                  {grp.papers.map((pp) => <option key={pp.id} value={pp.id}>{`${pp.label}\u3000每張約 ${pp.thickness} mm`}</option>)}
+                  {grp.papers.map((pp) => <option key={pp.id} value={pp.id}>{`${pp.label}\u3000${pp.thickness} mm`}</option>)}
                 </optgroup>
               ))}
               <option value="custom" disabled={Boolean(paper)}>自訂紙厚</option>
