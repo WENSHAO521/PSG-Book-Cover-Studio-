@@ -1,7 +1,8 @@
 import { plainSetPrice, resolvePricing } from './bookset';
 import { volumePrintSpec } from './colophon';
 import { caseDims, effectiveSpec, hardcoverOf } from './hardcover';
-import { geometry, PAPERS } from './geometry';
+import { geometry } from './geometry';
+import { paperGroupOf, paperOf } from './papers';
 import { authorNames, fullTitle, volumeName } from './project';
 import type { Project, Spec } from './types';
 
@@ -15,7 +16,12 @@ export function signatureFill(pages: number, sheetsPerSheet: number, signatureOv
   return { signature, signatures, blanks: signatures * signature - Math.max(0, pages) };
 }
 
-export const paperLabel = (spec: Spec) => PAPERS.find((p) => Math.abs(p.thickness - spec.paperThickness) < 1e-6)?.label ?? `每張厚 ${spec.paperThickness} mm 的紙`;
+/** 規格單上的內文用紙：紙名，括號註明地區、克重與每張厚度，方便各地印廠對照。 */
+export const paperLabel = (spec: Spec) => {
+  const p = paperOf(spec);
+  if (!p) return `每張厚 ${spec.paperThickness} mm 的紙`;
+  return `${p.label}（${paperGroupOf(p.id)?.label ?? ''}，約 ${p.gsm} g/m²，每張約 ${p.thickness} mm）`;
+};
 
 const BLANK = '＿＿＿＿＿＿';
 

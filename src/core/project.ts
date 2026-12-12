@@ -2,6 +2,7 @@ import { joinTitle, parseSpineTitleLayout } from '../cover/engine/spineLayout';
 import { DEPOSIT_STATES, type LegalDepositRecord } from './publishingRules';
 import { electronicPrice, parseBookSet, resolvePricing, setInfoOf } from './bookset';
 import { SPINE_RANGE } from './geometry';
+import { paperById } from './papers';
 import { effectiveSpec, hardcoverOf, parseHardcover } from './hardcover';
 import { parseInterior } from './interior';
 import { defaultArt, defaultColophon, defaultQr, defaultSpineArt, parseArt, parseColophon, parseQr, parseSpineArt } from './extras';
@@ -500,6 +501,7 @@ function parseSpec(s: Record<string, unknown>): Spec {
     ...(s.bindingSide === 'right' ? { bindingSide: 'right' as const } : {}),
     pages: num(s.pages, 0, 0, 5000),
     paperThickness: num(s.paperThickness, d.paperThickness, 0, 2),
+    ...(typeof s.paper === 'string' && paperById(s.paper) ? { paper: s.paper } : {}),
     bindingAllowance: num(s.bindingAllowance, d.bindingAllowance, 0, 20),
     autoSpine: s.autoSpine === true,
     ...(s.pagesManual === true ? { pagesManual: true } : {}),
