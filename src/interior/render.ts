@@ -525,7 +525,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       const style = b.depth ? ` style="--depth:${b.depth}"` : '';
       const marker = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>` : '';
       const mk = b.box?.first && !cont && b.box.label ? `<span class="ip-box-l${b.box.authoredGap ? ' has-authored-gap' : ''}">${textHTML(b.box.label, ctx.vertical)}</span>${b.box.title?.length ? `<span class="ip-box-t">${runsHTML(b.box.title, ctx.label, ctx.vertical, ctx.deco)}</span>` : ''}` : '';
-      if (herbs) return `<p class="${cls.join(' ')}"${style}${b.id ? ` id="${esc(b.id)}"` : ''}>${mk}${herbCells(b.runs.map((r) => r.t).join('')).map((t) => `<span class="ip-herb">${textHTML(t, ctx.vertical)}</span>`).join('')}</p>`;
+      if (herbs) return `<p class="${cls.join(' ')}"${style}${b.id ? ` id="${esc(b.id)}"` : ''}>${mk}${herbCells(b.runs.map((r) => r.t).join('')).map((t, i) => `<span class="ip-herb">${i ? '' : marker}${textHTML(t, ctx.vertical)}</span>`).join('')}</p>`;
       return `<p class="${cls.join(' ')}"${style}${b.id && !cont ? ` id="${esc(b.id)}"` : ''}${b.noteSource && !cont ? ` data-note-source="${esc(b.noteSource)}"` : ''}>${mk}${marker}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical, ctx.deco, ctx.deco?.paren && from > 0 ? parenDepth(sliceRuns(b.runs, 0, from)) : 0)}</p>`;
     }
     case 'figure': {

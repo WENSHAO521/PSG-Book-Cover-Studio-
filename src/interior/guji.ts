@@ -129,6 +129,8 @@ const PAD = 1.5;
 export const GUJI_LEADING = 1.42;
 /** 古籍刻本的字級上限（pt）：大字本的字比一般正文大，其他模板仍是 16 pt */
 export const GUJI_MAX_FONT = 28;
+/** 字級下限（pt，與 LAYOUT_RANGE.fontSize.min 相同）：版框縮得太小時字會小過這個值 */
+export const GUJI_MIN_FONT = 7;
 /** 版式邊距上限（與 LAYOUT_RANGE.margin.max 相同） */
 const MARGIN_MAX = 50;
 
@@ -195,9 +197,10 @@ export function gujiFit(p: GujiParams, trim: { width: number; height: number }):
 }
 
 /**
- * 版框太小時（相對開本），邊距會超過版式上限 50 mm，排版只能把多出來的空間給版心，
+ * 版框太小時（相對開本；半頁已到最多行數時連界行寬一起放大），邊距會超過版式上限 50 mm，排版只能把多出來的空間給版心，
  * 實際行數與框高就和設定不一樣。這裡把框高與半頁行數提高到這個開本排得出的最小值，
- * 讓面板、書內版框和匯出的整葉 SVG／PDF 三者一致。版框太大的情況由 gujiFit 整體縮小處理。
+ * 讓面板、書內版框和匯出的整葉 SVG／PDF 三者一致。版框太大的情況由 gujiFit 整體縮小處理，
+ * 但只縮到字級不小於下限；再大就把框高與行數降到這個開本能保住下限字級的大小。
  */
 export function gujiHonor(p: GujiParams, trim: { width: number; height: number }): GujiParams {
   const L = GUJI_LIMITS;
@@ -207,9 +210,52 @@ export function gujiHonor(p: GujiParams, trim: { width: number; height: number }
   const restWMax = Math.min((MARGIN_MAX - sx) / 0.55, (MARGIN_MAX - sx - p.heart) / 0.45);
   const minHeight = Math.ceil((trim.height - restHMax) * 10) / 10;
   const minRows = Math.ceil((trim.width - restWMax - p.heart - 2 * sx) / p.pitch - 1e-9);
-  const height = Math.min(L.height[1], Math.max(p.height, minHeight));
-  const rows = Math.min(L.rows[1], Math.max(p.rows, minRows));
-  return height === p.height && rows === p.rows ? p : { ...p, height, rows };
+  // 版框太大時 gujiFit 會整體縮小，縮到字小於字級下限就存不回版式；框高與行數最多只到字還有下限大的程度
+  const sNeed = (GUJI_MIN_FONT * GUJI_LEADING * 25.4) / 72 / p.pitch + 1e-6;
+  const maxHeight = Math.floor(((trim.height - 14 - 10) / sNeed) * 10) / 10;
+  const maxRows = Math.floor(((trim.width - 2 * 8) / sNeed - p.heart - 2 * sx) / p.pitch);
+  let q: GujiParams = {
+    ...p,
+    height: Math.max(L.height[0], Math.min(L.height[1], maxHeight, Math.max(p.height, minHeight))),
+    rows: Math.max(L.rows[0], Math.min(L.rows[1], maxRows, Math.max(p.rows, minRows))),
+  };
+  // 上面的估算當版框整體縮小時不準（縮小後版框變窄、邊距又超過上限）；逐步微調到排得剛好
+  for (let i = 0; i < 400; i++) {
+    const v = gujiStrain(q, trim);
+    if (!v) break;
+    const next = { ...q };
+    if (v === 'small') { if (q.rows > L.rows[0] && widthBinds(q, trim)) next.rows--; else if (q.height > L.height[0]) next.height = +(q.height - 1).toFixed(1); else if (q.rows > L.rows[0]) next.rows--; }
+    else if (v === 'wide') {
+      if (q.rows < L.rows[1]) next.rows++;
+      else if (scaleOf(q, trim) < 1 && q.height > L.height[0] && !widthBinds(q, trim)) next.height = +(q.height - 1).toFixed(1);
+      else if (q.pitch < L.pitch[1]) next.pitch = +(q.pitch + 0.5).toFixed(1);
+    }
+    else if (v === 'tall') { if (q.height < L.height[1] && scaleOf(q, trim) >= 1) next.height = +(q.height + 1).toFixed(1); else if (q.rows > L.rows[0] && widthBinds(q, trim)) next.rows--; }
+    if (next.rows === q.rows && next.height === q.height && next.pitch === q.pitch) break;
+    q = next;
+  }
+  return q.height === p.height && q.rows === p.rows && q.pitch === p.pitch ? p : q;
+}
+
+function scaleOf(p: GujiParams, trim: { width: number; height: number }) {
+  const f = gujiPageFrameSize(p);
+  return Math.min(1, (trim.width - 2 * 8) / f.width, (trim.height - 14 - 10) / f.height);
+}
+/** 縮小倍數是不是被寬度卡住 */
+function widthBinds(p: GujiParams, trim: { width: number; height: number }) {
+  const f = gujiPageFrameSize(p);
+  return (trim.width - 2 * 8) / f.width <= (trim.height - 14 - 10) / f.height;
+}
+/** 版框放進開本後哪裡不合：字小過下限（small）、左右或上下邊距超過上限（wide／tall）；都合就回 null */
+function gujiStrain(p: GujiParams, trim: { width: number; height: number }): 'small' | 'wide' | 'tall' | null {
+  const f = gujiPageFrameSize(p);
+  const s = Math.max(0.2, scaleOf(p, trim));
+  if ((s * p.pitch * 72) / 25.4 / GUJI_LEADING < GUJI_MIN_FONT - 0.005) return 'small';
+  const sx = sideThickness(p, 'x'), sy = sideThickness(p, 'y') + PAD;
+  const restW = trim.width - f.width * s, restH = trim.height - f.height * s;
+  if (restW * 0.55 > MARGIN_MAX - s * sx + 1e-6 || restW * 0.45 > MARGIN_MAX - s * (sx + p.heart) + 1e-6) return 'wide';
+  if (restH * 0.6 > MARGIN_MAX - s * sy + 1e-6 || restH * 0.4 > MARGIN_MAX - s * sy + 1e-6) return 'tall';
+  return null;
 }
 
 /** 套用到版式的欄位（邊距、字級、行距、直排）；版框先依開本調到排得出的大小 */

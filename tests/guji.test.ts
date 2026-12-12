@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { layoutFor, parseInterior } from '../src/core/interior';
+import { LAYOUT_RANGE, layoutFor, parseInterior } from '../src/core/interior';
+import { ALL_TRIMS } from '../src/core/trimSizes';
 import { bookVars } from '../src/interior/engine';
-import { DEFAULT_GUJI, GUJI_PRESETS, GUJI_TEMPLATE, gujiFit, gujiLayoutPatch, gujiLeafSVG, gujiLeafSize, gujiPage, gujiPageFrameSize, sanitizeGuji } from '../src/interior/guji';
+import { DEFAULT_GUJI, GUJI_MIN_FONT, GUJI_PRESETS, GUJI_TEMPLATE, gujiFit, gujiLayoutPatch, gujiLeafSVG, gujiLeafSize, gujiPage, gujiPageFrameSize, sanitizeGuji } from '../src/interior/guji';
 import { parseChapter } from '../src/interior/markdown';
-import { herbItems, herbSegments, herbCells } from '../src/interior/render';
+import { blockHTML, herbItems, herbSegments, herbCells } from '../src/interior/render';
 import { interiorTemplate } from '../src/interior/templates';
 
 const rects = (svg: string) => (svg.match(/<rect /g) ?? []).length;
@@ -71,6 +72,28 @@ describe('古籍版式參數', () => {
     expect(gujiLayoutPatch(DEFAULT_GUJI, trim).guji).toEqual(DEFAULT_GUJI);
   });
 
+  it('版框對開本太大時，框高與行數降到字級不小於下限，存檔重開後行數不變', () => {
+    expect(GUJI_MIN_FONT).toBe(LAYOUT_RANGE.fontSize.min);
+    // 105 × 148 mm、界行 6 mm、半頁 14 行：原本會排出 6.75 pt，重開被夾成 7 pt 後只剩 13 行
+    const small = { width: 105, height: 148 };
+    const p = sanitizeGuji({ ...DEFAULT_GUJI, pitch: 6, rows: 14 });
+    const patch = gujiLayoutPatch(p, small);
+    expect(patch.fontSize).toBeGreaterThanOrEqual(GUJI_MIN_FONT);
+    expect(gujiPage(patch.guji, { ...small, ...patch }, 'left').rows).toBe(patch.guji.rows);
+    for (const t of ALL_TRIMS) {
+      const trim = { width: t.W, height: t.H };
+      for (const tweak of [{}, { pitch: 6, rows: 14, height: 320 }, { pitch: 25, rows: 14, height: 320 }, { pitch: 6, rows: 4, height: 80 }]) {
+        const q = gujiLayoutPatch(sanitizeGuji({ ...DEFAULT_GUJI, ...tweak }), trim);
+        const tag = `${t.id} ${JSON.stringify(tweak)}`;
+        expect(q.fontSize, tag).toBeGreaterThanOrEqual(GUJI_MIN_FONT);
+        // 存檔重開：字級在範圍內，不會被夾，書內行數仍等於面板行數
+        const back = parseInterior({ layout: { ...layoutFor(GUJI_TEMPLATE, 'tc'), template: GUJI_TEMPLATE, ...q } }, 'tc', 1)!.layout;
+        expect([back.fontSize, back.leading, back.marginTop, back.marginBottom, back.marginInner, back.marginOuter], tag).toEqual([q.fontSize, q.leading, q.marginTop, q.marginBottom, q.marginInner, q.marginOuter]);
+        expect(gujiPage(q.guji, { ...trim, ...q }, 'left').rows, tag).toBe(q.guji.rows);
+      }
+    }
+  });
+
   it('每頁的版框依實際版式畫：行數、欄線與版心在切口一側', () => {
     const p = GUJI_PRESETS[0]!.params;
     const page = { width: 170, height: 240, ...gujiLayoutPatch(p, { width: 170, height: 240 }) };
@@ -131,6 +154,11 @@ describe('處方框', () => {
       expect(seg.map((g) => g.s).join('')).toBe(t);
       expect(seg.filter((g) => g.herb)).toHaveLength(herbItems([{ t }])!.length);
     }
+    // 清單項目的編號放在第一格裡，不丟、也不另佔一格
+    const li = { type: 'para', role: 'li', marker: '1.', runs: [{ t: '柴胡12g、黃芩10g、半夏9g、甘草6g' }], box: { kind: 'formula' } } as unknown as Parameters<typeof blockHTML>[0];
+    const html = blockHTML(li, { images: [], script: 'tc', en: false, label: () => '1', vertical: false });
+    expect(html).toContain('is-herbs');
+    expect(html).toMatch(/^<p[^>]*><span class="ip-herb"><span class="ip-mk">1\.<\/span>柴胡12g、<\/span>/);
     // 每格一味藥，分隔跟在格內，不另佔格線網格的一格
     expect(herbCells('柴胡12g、黃芩10g、半夏9g、甘草6g')).toEqual(['柴胡12g、', '黃芩10g、', '半夏9g、', '甘草6g']);
     expect(herbCells('柴胡 12g　黃芩 10g').join('')).toBe('柴胡 12g　黃芩 10g');
