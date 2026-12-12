@@ -50,6 +50,7 @@ export function InfoWorkbench({ project, panel }: { project: Project; panel: For
 
 /** 欄位名稱關鍵字 → 這一欄會印在哪些地方。 */
 const USES: [RegExp, string[]][] = [
+  [/^shadow\./, ['封面書影']],
   [/^title|^subtitle|pinyin|connector/i, ['封面', '書脊', '扉頁', '版權頁', 'EPUB', 'ONIX']],
   [/contributor|author|role/i, ['封面', '書脊', '扉頁', '版權頁', 'EPUB', 'ONIX']],
   [/^isbn|epubIsbn|pdfIsbn/i, ['封底條碼', '版權頁', 'ONIX']],

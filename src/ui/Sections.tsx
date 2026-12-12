@@ -43,6 +43,7 @@ export const SECTION_LABEL: Record<SectionId, string> = {
 
 /** 畫布上被點選的元素屬於哪一個編輯分頁。 */
 export function sectionOf(field: string, hasBackFlap = false): SectionId {
+  if (['shadow.text', 'shadow.chapter', 'shadow.source'].includes(field)) return 'book';
   if (field.startsWith('panel:')) {
     const k = field.slice(6);
     return k === 'front' ? 'cover' : k === 'spine' ? 'spine' : k === 'back' ? 'back' : 'flaps';
@@ -283,6 +284,7 @@ function BiblioSection({ project, book }: { project: Project; book: Book }) {
         <ListInput name="abstract" label="段落" items={c.abstract} rows={5} addLabel="新增段落" onChange={(v) => set('abstract', v)} onReorder={(v) => set('abstract', v, true)} hint="印在封底" />
         <ListInput name="keywords" label="關鍵詞" items={c.keywords} single addLabel="新增關鍵詞" onChange={(v) => set('keywords', v)} onReorder={(v) => set('keywords', v, true)} />
       </Group>
+      <BookShadowPanel project={project} book={book} content />
     </>
   );
 }
@@ -551,12 +553,14 @@ function PairingGroup({ project }: { project: Project }) {
   );
 }
 
-function BookShadowPanel({ project, book }: { project: Project; book: Book }) {
+function BookShadowPanel({ project, book, content = false }: { project: Project; book: Book; content?: boolean }) {
+  const select = useEditor((s) => s.select);
   const edit = useEditor((s) => s.edit);
   const [chapter, setChapter] = useState('');
   const id = project.style.template;
   const quote = id === 'pcm-i-shenlin';
-  if (!quote && !['pcm-i-cangcui', 'pcm-i-dianqing', 'pcm-i-danzhe', 'pcm-i-xuanhu'].includes(id)) return null;
+  const supported = quote || ['pcm-i-cangcui', 'pcm-i-dianqing', 'pcm-i-danzhe', 'pcm-i-xuanhu'].includes(id);
+  if (!content && !supported) return null;
   const s = project.style.coverType?.bookShadow ?? {};
   const update = (patch?: BookShadowSettings) => edit('style.coverType.bookShadow.' + (Object.keys(patch ?? {})[0] ?? 'reset'), (p) => {
     const type = { ...p.style.coverType };
@@ -571,41 +575,15 @@ function BookShadowPanel({ project, book }: { project: Project; book: Book }) {
   });
   const setText = (text: string) => update({ text, source: 'custom' });
   const styled = [s.font, s.columns, s.size, s.opacity, s.rules, s.ruleOpacity].some((v) => v !== undefined);
-  const chapters = project.interior?.chapters.filter((ch) => ch.volume === book.volumeIndex && ch.kind === 'body') ?? [];
-  const selected = chapters.find((ch) => ch.id === chapter) ?? chapters[0];
-  const excerpt = selected?.md.split(/\r?\n/).map((line) => line.trim())
-    .find((line) => line && !/^(?:#|!\[|\x60{3}|\||<|\[\^)/.test(line))
-    ?.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*|__|^>\s*/g, '');
-  return (
-    <>
-      <Group title="書影內容">
-        <label className="toggle toggle-field">
-          <input type="checkbox" name="shadow.visible" checked={s.visible !== false} onChange={(e) => update({ visible: e.target.checked })} />
-          顯示書影
-        </label>
-        <TextArea name="shadow.text" label="自訂書影內容" value={s.text ?? ''} rows={5} onChange={setText}
-          hint={`${Array.from(s.text ?? '').length} / 2000 字。輸入即選用自訂內容，全書各冊共用，不改動提要或正文。${s.visible === false ? '書影目前已隱藏。' : ''}`} />
-        {s.source !== 'custom' && !s.text && <button type="button" className="btn btn-outline btn-sm"
-          onClick={() => setText(bookShadowText(coverTextFromBook(book), s, quote))}>複製目前書影文字到輸入框</button>}
-        <Field name="shadow.source" label="封面採用的內容" hint="切換來源會保留自訂文字。書影右起直排，僅顯示版框容納的文字。">
-          {(key) => <select id={key} className="input" name="shadow.source" value={s.source ?? 'auto'} onChange={(e) => update({ source: e.target.value as BookShadowSettings['source'] })}>
-            <option value="auto">自動（{quote ? '引文優先' : '提要優先'}）</option>
-            <option value="abstract">內容提要</option>
-            <option value="title">主副書名</option>
-            <option value="custom">自訂書影內容</option>
-          </select>}
-        </Field>
-        {selected && <details className="ty-group">
-          <summary>從正文摘錄</summary>
-          <Field name="shadow.chapter" label="本冊正文章節">
-            {(key) => <select id={key} className="input" name="shadow.chapter" value={selected.id} onChange={(e) => setChapter(e.target.value)}>
-              {chapters.map((ch, i) => <option key={ch.id} value={ch.id}>{ch.importTitle || ch.md.slice(0, 60).replace(/^#+\s*/, '').split('\n')[0] || '章節 ' + (i + 1)}</option>)}
-            </select>}
-          </Field>
-          <button type="button" className="btn btn-outline btn-sm" disabled={!excerpt} onClick={() => excerpt && setText(excerpt)}>以本章首段替換自訂內容</button>
-        </details>}
-      </Group>
-      {s.visible !== false && <Group title="書影樣式">
+  if (!content) return (
+    <Group title="書影樣式">
+      <label className="toggle toggle-field">
+        <input type="checkbox" name="shadow.visible" checked={s.visible !== false} onChange={(e) => update({ visible: e.target.checked })} />
+        顯示書影
+      </label>
+      <a className="btn btn-outline btn-sm" href={routeHref(projectRoute(project.id, 'info', 'book'))}
+        onClick={() => select('shadow.text')}>在出版資訊編輯書影內容</a>
+      {s.visible !== false && <>
         <Field name="shadow.font" label="書影字體">
           {(key) => <select id={key} className="input" name="shadow.font" value={s.font ?? 'serif'} onChange={(e) => update({ font: e.target.value === 'kai' ? 'kai' : 'serif' })}>
             <option value="serif">宋體</option><option value="kai">楷體</option>
@@ -620,8 +598,41 @@ function BookShadowPanel({ project, book }: { project: Project; book: Book }) {
         </label>
         {s.rules !== false && <RangeInput name="shadow.ruleOpacity" label="界欄線不透明度" min={0} max={100} step={1} value={s.ruleOpacity ?? (quote ? 33 : 12)} onChange={(ruleOpacity) => update({ ruleOpacity })} />}
         <button type="button" className="btn btn-quiet btn-sm" disabled={!styled} onClick={() => update()}>恢復書影樣式預設</button>
-      </Group>}
-    </>
+      </>}
+    </Group>
+  );
+
+  const chapters = project.interior?.chapters.filter((ch) => ch.volume === book.volumeIndex && ch.kind === 'body') ?? [];
+  const selected = chapters.find((ch) => ch.id === chapter) ?? chapters[0];
+  const excerpt = selected?.md.split(/\r?\n/).map((line) => line.trim())
+    .find((line) => line && !/^(?:#|!\[|\x60{3}|\||<|\[\^)/.test(line))
+    ?.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*|__|^>\s*/g, '');
+  return (
+    <Group title="書影內容">
+      {!supported && <p className="field-hint">可先填寫內容，選用 I1、I2、I3、I6 或 I10 封面後顯示。</p>}
+      <TextArea name="shadow.text" label="自訂書影內容" value={s.text ?? ''} rows={5} onChange={setText}
+        hint={`${Array.from(s.text ?? '').length} / 2000 字。輸入即選用自訂內容，全書各冊共用，不改動提要或正文。${s.visible === false ? '書影目前已隱藏。' : ''}`} />
+      {s.source !== 'custom' && !s.text && <button type="button" className="btn btn-outline btn-sm"
+        onClick={() => setText(bookShadowText(coverTextFromBook(book), s, quote))}>複製目前書影文字到輸入框</button>}
+      <Field name="shadow.source" label="封面採用的內容" hint="切換來源會保留自訂文字。書影右起直排，僅顯示版框容納的文字。">
+        {(key) => <select id={key} className="input" name="shadow.source" value={s.source ?? 'auto'} onChange={(e) => update({ source: e.target.value as BookShadowSettings['source'] })}>
+          <option value="auto">自動（{quote ? '引文優先' : '提要優先'}）</option>
+          <option value="abstract">內容提要</option>
+          <option value="title">主副書名</option>
+          <option value="custom">自訂書影內容</option>
+        </select>}
+      </Field>
+      {selected && <details className="ty-group">
+        <summary>從正文摘錄</summary>
+        <Field name="shadow.chapter" label="本冊正文章節">
+          {(key) => <select id={key} className="input" name="shadow.chapter" value={selected.id} onChange={(e) => setChapter(e.target.value)}>
+            {chapters.map((ch, i) => <option key={ch.id} value={ch.id}>{ch.importTitle || ch.md.slice(0, 60).replace(/^#+\s*/, '').split('\n')[0] || '章節 ' + (i + 1)}</option>)}
+          </select>}
+        </Field>
+        <button type="button" className="btn btn-outline btn-sm" disabled={!excerpt} onClick={() => excerpt && setText(excerpt)}>以本章首段替換自訂內容</button>
+      </details>}
+      {supported && <a className="btn btn-outline btn-sm" href={routeHref(projectRoute(project.id, 'cover', 'style'))}>查看封面與書影樣式</a>}
+    </Group>
   );
 }
 

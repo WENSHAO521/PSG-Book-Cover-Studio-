@@ -178,8 +178,6 @@ export function Canvas({ book, onPick, onPickElement, lead }: { book: Book; onPi
               e.clientY >= rect.top && e.clientY <= rect.bottom &&
               !(e.target as Element).closest('[data-field]')) {
             onPick('shadow.text');
-            const input = document.querySelector<HTMLTextAreaElement>('textarea[name="shadow.text"]');
-            input?.focus();
             return;
           }
           const target = (e.target as HTMLElement).closest<HTMLElement>('[data-field], [data-panel]');
