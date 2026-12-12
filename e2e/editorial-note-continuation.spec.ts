@@ -103,6 +103,6 @@ test('note labels and content do not overlap in horizontal, vertical and margina
     }
     return out;
   });
-  expect(rows).toHaveLength(33);
+  expect(rows).toHaveLength(39); // 13 masters × 3 modes
   for(const row of rows) expect(row.separated&&row.complete&&row.bounded,row.label).toBe(true);
 });

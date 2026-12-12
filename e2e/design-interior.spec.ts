@@ -31,7 +31,7 @@ for (const id of ['psg-cn-gb', 'psg-tw-wenku', 'psg-jp-bunko', 'psg-kr-essay', '
       'psg-cn-gb': 2.3, 'psg-tw-wenku': 2.5, 'psg-jp-bunko': 2.2,
       'psg-kr-essay': 2.3, 'psg-uk-penguin': 2.1, 'psg-us-chicago': 2.5,
       'psg-de-bauhaus': 2.6, 'psg-fr-gallimard': 2.2, 'psg-ch-swiss': 2.6,
-      'psg-se-nordic': 2.3, 'psg-cn-songya': 4.2,
+      'psg-se-nordic': 2.3, 'psg-cn-songya': 4.2, 'psg-cn-yian': 3.4,
     };
     if (!(await book.evaluate(el => el.classList.contains('is-vertical')))) {
       const fullTitle = book.locator('.kind-title .ip-title:not(.ip-title-preliminary) .ip-t-main').first();
