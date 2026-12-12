@@ -1,5 +1,17 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { newBook } from './helpers';
+
+/** 把某一列捲到畫面中央，截它所在面板的一段（上下各留幾列），轉成 JPEG 寫進 CI 日誌。 */
+async function logShot(page: Page, name: string, row: Locator, panel: Locator) {
+  await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const r = (await row.boundingBox())!;
+  const p = (await panel.boundingBox())!;
+  const vp = page.viewportSize()!;
+  const x = Math.max(0, p.x), y = Math.max(0, r.y - 140);
+  const clip = { x, y, width: Math.min(p.width, vp.width - x), height: Math.min(300, vp.height - y) };
+  const shot = await page.screenshot({ type: 'jpeg', quality: 72, animations: 'disabled', clip });
+  console.log(`[label-shot] ${name} ${shot.toString('base64')}`);
+}
 
 /**
  * 專業編輯的圖層清單與特殊工藝的元素表，不把元素代碼（例如 deco:shadow、deco:print）原樣顯示。
@@ -29,7 +41,7 @@ for (const [master, zh, expected] of [
     await row.scrollIntoViewIfNeeded();
     await layers.screenshot({ path: info.outputPath(`ui-proof-element-labels-layers-${master}.png`), animations: 'disabled' });
     // 截圖縮圖寫進 CI 日誌（artifact 下載不到時也能在 PR 裡附圖）
-    console.log(`[label-shot] layers-${master} ${(await layers.screenshot({ type: 'jpeg', quality: 70, animations: 'disabled' })).toString('base64')}`);
+    await logShot(page, `layers-${master}`, row, layers);
 
     const finish = page.getByRole('group', { name: '特殊工藝' });
     await finish.getByRole('radio', { name: '自訂特殊工藝' }).click();
@@ -37,8 +49,7 @@ for (const [master, zh, expected] of [
     await expect(finish).not.toContainText('deco:');
     await finish.getByRole('rowheader', { name: expected }).scrollIntoViewIfNeeded();
     await finish.screenshot({ path: info.outputPath(`ui-proof-element-labels-finish-${master}.png`), animations: 'disabled' });
-    const table = finish.getByRole('rowheader', { name: expected }).locator('xpath=ancestor::table[1]');
-    const shot = await table.screenshot({ type: 'jpeg', quality: 70, animations: 'disabled' });
-    console.log(`[label-shot] finish-${master} ${shot.toString('base64')}`);
+    const head = finish.getByRole('rowheader', { name: expected });
+    await logShot(page, `finish-${master}`, head, head.locator('xpath=ancestor::table[1]'));
   });
 }
