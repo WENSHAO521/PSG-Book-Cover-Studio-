@@ -93,7 +93,7 @@ for (const theme of ['light', 'dark'] as const) {
     const canonical=theme==='light'?after:opposite;
     const interiorRefinement=process.env.PSG_INTERIOR_REFINEMENT==='1';
     compareSnapshots(canonical,before,theme+' canonical light-paper base comparison',interiorRefinement?['cover','sheet','colophon']:Object.keys(canonical));
-    if(interiorRefinement)console.log('[ui-isolation] Intentional interior changes: validated by 44-mode QC, native PDFs and same-build theme comparison.');
+    if(interiorRefinement)console.log('[ui-isolation] Intentional interior changes: validated by interior QC / publication acceptance, native PDFs and same-build theme comparison.');
   });
 }
 
