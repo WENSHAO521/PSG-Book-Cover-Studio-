@@ -96,7 +96,17 @@ jobs:
           ./node_modules/.bin/vite --port 5175 --strictPort > "$RUNNER_TEMP/colophon-base.log" 2>&1 &
           curl --fail --retry 30 --retry-connrefused --retry-delay 1 http://localhost:5175/ > /dev/null
           echo "PSG_COLOPHON_BASELINE=http://localhost:5175" >> "$GITHUB_ENV"
-      - run: npm run e2e
+      - name: Run end-to-end tests
+        shell: bash
+        run: |
+          npm run e2e 2>&1 | tee "$RUNNER_TEMP/e2e.log"
+      - name: Summarize failed Playwright checks
+        if: failure()
+        shell: bash
+        run: |
+          if [[ -f "$RUNNER_TEMP/e2e.log" ]]; then
+            grep -E '::error|failed|Error:|Expected:|Received:' "$RUNNER_TEMP/e2e.log" | cut -c1-400 | tail -50 >> "$GITHUB_STEP_SUMMARY" || true
+          fi
         env:
           # Only the dedicated interior refinement scope permits intentional
           # interior changes against the base. Same-build theme checks remain strict.
