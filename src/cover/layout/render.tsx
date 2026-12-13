@@ -1,4 +1,4 @@
-import { useContext, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { watermarkStyle } from '../../core/project';
 import { titleWeightOf } from '../engine/coverType';
@@ -170,6 +170,17 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
       setK((x) => Math.round(x * 0.93 * 1000) / 1000);
     } else setStackOver(v && over);
   });
+  // 裡面的 Fit 自己縮字後不會讓這一層重新渲染；尺寸一變就重量一次，免得留下過時的溢出標記
+  const [, remeasure] = useReducer((x: number) => x + 1, 0);
+  useEffect(() => {
+    const b = box.current;
+    const i = inner.current;
+    if (!b || !i || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => remeasure());
+    ro.observe(b);
+    ro.observe(i);
+    return () => ro.disconnect();
+  }, []);
   // 書名造型（F 系列）另外排書名；冊次改成文字區的第一塊
   const order0 = (T.order ?? DEFAULT_ORDER).filter((b) => (by || !T0.byline || b !== 'authors') && !(L.glyph && b === 'title'));
   const order = L.glyph && !by && !order0.includes('volume') ? (['volume', ...order0] as Block[]) : order0;

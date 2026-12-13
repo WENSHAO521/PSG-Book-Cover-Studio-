@@ -877,7 +877,7 @@ export const jLiebo: LayoutSpec = {
   id: 'j-liebo', zh: '裂帛分題', note: '朱紅面紙右上撕到左緣，露出底紙字行與古畫，反白毛筆書名分題',
   art: [{ box: { x: 0, y: 140, w: 176, h: 110 }, bleed: { l: true, r: true, b: true }, multiply: true, mineral: 'zhu', opacity: 0.5, fade: 'y' }],
   glyph: { mode: 'split', box: { x: 34, y: 26, w: 124, h: 116 }, dir: 'v', scale: 1, min: 9, fallback: { x: 112, y: 26, w: 46, h: 180 } },
-  text: { box: { x: 72, y: 134, w: 34, h: 94 }, align: 'right', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 18, y: 28, w: 12, h: 72 }, align: 'left', valign: 'top', dir: 'v' } },
+  text: { box: { x: 72, y: 142, w: 34, h: 86 }, align: 'right', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 18, y: 28, w: 12, h: 72 }, align: 'left', valign: 'top', dir: 'v' } },
   press: { x: 112, y: 230, w: 46, align: 'right', s: 5.5, pt: 7 },
   type: { ...BASE, titleFont: 'bakudai', titleWeight: 400, titleSize: 120, gapTitle: 4, gapSub: 6, subSize: 20, subTracking: 0.06, authorSize: 10, authorTracking: 0.3 },
   decor: (c, m) => tornReveal(c, m, m.tone('mute'), '#fbefdc', 19),
