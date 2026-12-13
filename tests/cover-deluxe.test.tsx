@@ -72,6 +72,18 @@ describe('J 典藏特裝', () => {
     }
   });
 
+  it('石刻上的刻字取自書名、副書名與關鍵詞，換書就跟著換', () => {
+    const book = sampleBook({ masterId: 'pcm-j-shike', preset: 'std', part: 'jacket', own: true });
+    book.content.titleLine1 = '敦煌遺書考';
+    book.content.titleLine2 = '';
+    book.content.subtitle = '';
+    book.content.keywords = [];
+    const html = renderToStaticMarkup(<MasterCover book={book} palette="book" />);
+    const svg = html.split('data-el="deco:stone"')[1]!.split('</svg>')[0]!;
+    const chars = new Set(Array.from(svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g), (x) => x[1]));
+    expect([...chars].sort()).toEqual([...'敦煌遺書考'].sort());
+  });
+
   it('裂帛的壓凹只做裂口線：deco:tear 只有線條，面紙與底紙的填色留在 deco:torn', () => {
     const html = render('pcm-j-liebo', true);
     const tear = html.split('data-el="deco:tear"')[1]!.split('</svg>')[0]!;

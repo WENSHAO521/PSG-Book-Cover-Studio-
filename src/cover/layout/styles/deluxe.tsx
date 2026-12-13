@@ -238,8 +238,16 @@ function dryBrush(m: Mapper, tone: string, seed: number): ReactNode {
  * 石刻長卷：一道橫過版面的巨石山岩，金線描上下輪廓（上緣雙線）、層理與裂紋，
  * 石面上散落十來個空心刻字（取《千字文》字），石腳幾道地平線與草叢。
  */
-function stoneOutline(m: Mapper, b: Box, tone: string, seed: number): ReactNode {
+/** 書稿自己的字（書名、副書名、關鍵詞）裡的漢字，去掉重複；不足 4 字回到千字文。 */
+function bookHan(c: Ctx): string[] {
+  const src = [c.t.title, c.t.subtitle, ...c.t.keywords].join('');
+  const han = Array.from(new Set(Array.from(src).filter((ch) => /\p{Script=Han}/u.test(ch))));
+  return han.length >= 4 ? han : Array.from(QIANZI);
+}
+
+function stoneOutline(c: Ctx, m: Mapper, b: Box, tone: string, seed: number): ReactNode {
   const r = rand(seed);
+  const pool = bookHan(c);
   const { w, h } = b;
   const N = 48;
   const top: [number, number][] = [];
@@ -283,7 +291,7 @@ function stoneOutline(m: Mapper, b: Box, tone: string, seed: number): ReactNode 
     const y1 = bot[j]![1];
     const s = 6 + r() * 6;
     const y = y0 + s * 0.7 + r() * Math.max(0, y1 - y0 - s * 1.6);
-    chars.push(<text key={i} x={f(x)} y={f(y)} fontSize={f(s)} transform={`rotate(${f((r() - 0.5) * 10)} ${f(x)} ${f(y)})`} {...font}>{QIANZI[Math.floor(r() * QIANZI.length)]}</text>);
+    chars.push(<text key={i} x={f(x)} y={f(y)} fontSize={f(s)} transform={`rotate(${f((r() - 0.5) * 10)} ${f(x)} ${f(y)})`} {...font}>{pool[i % pool.length]}</text>);
   }
   const grass: ReactNode[] = [];
   for (let i = 0; i < 14; i++) {
@@ -589,9 +597,9 @@ export const jShike: LayoutSpec = {
   text: { box: { x: 22, y: 30, w: 70, h: 10 }, align: 'center', valign: 'top', order: ['subtitle'], byline: { box: { x: 98, y: 44, w: 12, h: 52 }, align: 'left', valign: 'top', dir: 'v' } },
   press: { x: 18, y: 230, w: 140, align: 'center', s: 5.5, pt: 7 },
   type: { ...BASE, titleFont: 'bakudai', titleWeight: 400, titleSize: 64, gapTitle: 4, gapSub: 4, subSize: 12, subTracking: 0.3, authorSize: 10, authorTracking: 0.3 },
-  decor: (_c, m) => [
+  decor: (c, m) => [
     dryBrush(m, m.tone('mute'), 23),
-    stoneOutline(m, { x: 0, y: 96, w: 176, h: 110 }, m.tone('accent'), 5),
+    stoneOutline(c, m, { x: 0, y: 96, w: 176, h: 110 }, m.tone('accent'), 5),
     lianzhu(m, { x: 0, y: 214, w: 176, h: 4.2 }, m.tone('accent'), 0.75, 'pearl'),
   ],
   spineBand: 'accent',
