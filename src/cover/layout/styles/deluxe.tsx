@@ -835,7 +835,8 @@ export const jBianju: LayoutSpec = {
   id: 'j-bianju', zh: '海帆變局', note: '寶藍淡線山水，金色書名兩行錯落橫排，下方設色帆船（可換城樓、駝隊、山水亭台）',
   art: [{ box: { x: 0, y: 118, w: 176, h: 70 }, bleed: { l: true, r: true }, mineral: 'qing', multiply: true, opacity: 0.6, fade: 'xy' }],
   glyph: { mode: 'rows', box: { x: 22, y: 40, w: 100, h: 66 }, scale: 1, maxLines: 2, minLines: 2, stagger: 1, min: 9, gap: 0.08, align: 'left', valign: 'top', tone: 'accent', fallback: { x: 22, y: 40, w: 100, h: 90 } },
-  text: { box: { x: 24, y: 110, w: 10, h: 40 }, align: 'left', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 130, y: 44, w: 14, h: 80 }, align: 'left', valign: 'top', dir: 'v' } },
+  // 副書名直排在書名左下；框留兩欄寬、往下到圖案上緣，長副書名在小開本也排得下
+  text: { box: { x: 22, y: 108, w: 14, h: 46 }, align: 'left', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 130, y: 44, w: 14, h: 80 }, align: 'left', valign: 'top', dir: 'v' } },
   press: { x: 18, y: 230, w: 140, align: 'center', s: 5.5, pt: 7 },
   type: { ...BASE, titleFont: 'bakudai', titleWeight: 400, titleSize: 64, gapTitle: 4, gapSub: 6, subSize: 10, subTracking: 0.2, authorSize: 10.5, authorTracking: 0.3 },
   decor: (c, m) => [
