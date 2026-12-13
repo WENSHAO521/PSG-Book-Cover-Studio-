@@ -46,6 +46,7 @@ function measure(pages: Locator): Promise<PageData[]> {
     const lineSig = (el: Element, vertical: boolean) => {
       const counts: number[] = [];
       let last: number | null = null;
+      let lineSize = 0;
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       for (let n: Node | null; (n = walker.nextNode());) {
         const t = n as Text;
@@ -58,9 +59,15 @@ function measure(pages: Locator): Promise<PageData[]> {
           if (!r || !r.width || !r.height) continue;
           const key = vertical ? r.left + r.width / 2 : r.top + r.height / 2;
           const size = vertical ? r.width : r.height;
-          if (last !== null && Math.abs(key - last) < size * 0.6) counts[counts.length - 1] = (counts[counts.length - 1] ?? 0) + 1;
-          else counts.push(1);
-          last = key;
+          // 直排裡橫躺的拉丁字比漢字窄、中心也偏：同一行的門檻用這行最寬的字，行的位置也跟著最寬的字走
+          if (last !== null && Math.abs(key - last) < Math.max(size, lineSize) * 0.6) {
+            counts[counts.length - 1] = (counts[counts.length - 1] ?? 0) + 1;
+            if (size >= lineSize) { lineSize = size; last = key; }
+          } else {
+            counts.push(1);
+            last = key;
+            lineSize = size;
+          }
         }
       }
       return counts.join('.');
@@ -70,14 +77,28 @@ function measure(pages: Locator): Promise<PageData[]> {
       const body = page.querySelector('.ip-body');
       const frames = [...page.querySelectorAll<HTMLElement>('.ip-frame')];
       const vertical = getComputedStyle(body ?? page).writingMode.startsWith('vertical');
-      const frameOverflow = frames.filter((f) => {
+      // 版框溢出只算真的被裁掉的字：scrollHeight 也會算進最後一段的下邊距，那不會少印任何東西
+      const scale = R.width / ((page as HTMLElement).offsetWidth || R.width);
+      const frameOverflow = frames.flatMap((f) => {
         const cs = getComputedStyle(f);
-        if (cs.overflow === 'visible' && cs.overflowX === 'visible' && cs.overflowY === 'visible' && !f.clientHeight) return false;
-        return f.scrollHeight > f.clientHeight + 1 || f.scrollWidth > f.clientWidth + 1;
-      }).map((f) => {
-        const cs = getComputedStyle(f);
-        // 記下溢出多少、會不會被裁掉，判斷是量測誤差還是真的少一行
-        return `${(f.textContent ?? '').trim().slice(0, 16)}（高 +${f.scrollHeight - f.clientHeight}px 寬 +${f.scrollWidth - f.clientWidth}px，行高 ${cs.lineHeight}，overflow ${cs.overflowX}/${cs.overflowY}）`;
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible') return [];
+        const F = f.getBoundingClientRect();
+        const ftol = Math.max(1, 1.5 * scale);
+        let worst = 0;
+        let sample = '';
+        const walker = document.createTreeWalker(f, NodeFilter.SHOW_TEXT);
+        for (let n: Node | null; (n = walker.nextNode());) {
+          const t = n as Text;
+          if (!t.data.trim() || t.parentElement?.closest(SKIP)) continue;
+          range.selectNodeContents(t);
+          for (const r of range.getClientRects()) {
+            if (!r.width || !r.height) continue;
+            const over = Math.max(r.bottom - F.bottom, F.top - r.top, r.right - F.right, F.left - r.left);
+            if (over > ftol && over > worst) { worst = over; sample = t.data.trim().slice(0, 16); }
+          }
+        }
+        if (!worst) return [];
+        return [`${sample}（被版框裁掉 ${(worst / scale).toFixed(1)}px；scroll 高 +${f.scrollHeight - f.clientHeight}px 寬 +${f.scrollWidth - f.clientWidth}px，行高 ${cs.lineHeight}）`];
       });
       const outside: string[] = [];
       const leaves = [...page.querySelectorAll(SEL)].filter((el) => !el.querySelector(SEL) && (el.textContent ?? '').trim() && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');

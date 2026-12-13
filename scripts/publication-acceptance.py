@@ -254,6 +254,12 @@ def interior(root: Path, tmp: Path):
             sheet.paste(t, (x, 0))
             x += t.width + 12
         shot(f"interior-{master}", sheet, 1200)
+        # 有溢出或出界的頁：PDF 那一頁也附圖，看字是不是真的被裁掉
+        for prob in rep["problems"][:2]:
+            [png] = render(d / "colour.pdf", 110, tmp / f"{master}-problem-{prob['page']}", first=prob["page"])
+            with Image.open(png) as im:
+                shot(f"interior-{master}-p{prob['page']}", im.convert("RGB").copy(), 700)
+            png.unlink()
         for name in ("colour", "mono", "mixed"):
             (d / f"{name}.pdf").unlink()
         results.append(row)
