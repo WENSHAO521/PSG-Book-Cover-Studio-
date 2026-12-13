@@ -1,15 +1,15 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { watermarkStyle } from '../../core/project';
 import { titleWeightOf } from '../engine/coverType';
 import { sideFontOf } from '../engine/titleFonts';
 import { designScale } from '../engine/geometry';
 import { img } from '../masters/artworks';
-import { Fit, FONT, fontCss, slotFace, hasVolMark, isDark, Plate, Press, SecondaryCredits, Span, StdSpine, TitleText, useElem, elemProps, useFontsVersion, volText } from '../masters/kit';
+import { Fit, FONT, fontCss, slotFace, hasVolMark, isDark, Plate, Press, SecondaryCredits, Span, StdSpine, TitleText, useElem, elemProps, useFontsVersion, volText, EditCtx, type ElemRef } from '../masters/kit';
 import type { Ctx, MasterDef } from '../masters/types';
 import { WhBack, WhFlapB, WhFlapF } from './wenhengPanels';
 import { glyphLayout, hiIndex } from './glyph';
-import type { ArtSpec, BigSpec, Bleed, Block, Box, LayoutSpec, Mapper, MasterSpec, Mineral, PatternKind, ShapeSpec, Tone } from './spec';
+import type { ArtSpec, BigSpec, Bleed, Block, Box, DecoProps, LayoutSpec, Mapper, MasterSpec, Mineral, PatternKind, ShapeSpec, Tone } from './spec';
 
 /**
  * 版式引擎：把版式描述（spec.ts）畫成封面。
@@ -34,6 +34,22 @@ export function toneOf(c: Ctx, t: Tone): string {
 /** 半透明版本（#rrggbb → #rrggbbaa） */
 const alpha = (hex: string, a: number) => (/^#[0-9a-f]{6}$/i.test(hex) ? hex + Math.round(a * 255).toString(16).padStart(2, '0') : hex);
 
+/**
+ * 裝飾外框（Mapper.Deco）：裝飾畫在圖像層，不在面板裡，所以鍵就是 deco:<名稱>，直接查編輯設定。
+ * 使用者的隱藏設定優先；沒設定時照母版的 hide（預設隱藏，打開「顯示全部」時照常畫出）。
+ */
+function DecoBox({ el, hide, className, style, children }: DecoProps) {
+  const ed = useContext(EditCtx);
+  const e = el && ed ? ed.edits[el] : undefined;
+  const ref: ElemRef | null = el && ed ? { key: el, field: el, e, hidden: e?.hidden ?? (!!hide && !ed.showAll), defHidden: !!hide } : null;
+  const p = elemProps(ref);
+  const hidden = ref ? ref.hidden : !!hide;
+  return (
+    <div {...p.attrs} className={className} data-el={el} data-hidden={hidden ? '' : undefined} data-default-hidden={hide ? '' : undefined}
+      style={{ ...style, ...p.style, ...(hidden ? { visibility: 'hidden' as const } : {}) }}>{children}</div>
+  );
+}
+
 export function mapper(c: Ctx): Mapper {
   const X = kx(c);
   const Y = ky(c);
@@ -43,7 +59,7 @@ export function mapper(c: Ctx): Mapper {
   // 右翻時版面不鏡像，左緣成了外緣、右緣貼著書脊
   const outer = Ff > 0 ? 0 : b;
   return {
-    X, Y, fx,
+    X, Y, fx, Deco: DecoBox,
     x: (v) => fx + v * X,
     y: (v) => v * Y,
     box: (r: Box, bl: Bleed = {}) => {

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentType, CSSProperties, ReactNode } from 'react';
 import type { CoverType } from '../engine/coverType';
 import type { SpineOpts } from '../masters/kit';
 import type { Ctx, Pal, SeriesId } from '../masters/types';
@@ -238,6 +238,20 @@ export interface Mapper {
   box(b: Box, bleed?: Bleed): Box;
   /** 顏色 */
   tone(t: Tone): string;
+  /**
+   * 裝飾的外框：帶 el 的裝飾接上專業編輯的隱藏、透明度與位移；hide 為母版預設隱藏。
+   * 由 render 提供（它本來就引用 kit），版式檔不必 import kit。
+   */
+  Deco?: ComponentType<DecoProps>;
+}
+
+/** Mapper.Deco 的屬性。 */
+export interface DecoProps {
+  el?: string;
+  hide?: boolean;
+  className: string;
+  style: CSSProperties;
+  children: ReactNode;
 }
 
 export interface LayoutSpec {

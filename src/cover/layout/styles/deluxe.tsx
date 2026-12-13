@@ -1,6 +1,4 @@
-import { useContext } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { EditCtx, elemProps, type ElemRef } from '../../masters/kit';
 import type { Ctx } from '../../masters/types';
 import type { Box, LayoutSpec, Mapper } from '../spec';
 import { ridge } from './classic';
@@ -15,7 +13,7 @@ import { ridge } from './classic';
 
 const BASE = { titleTracking: 0, titleAccent2: false, pinyinUpper: true, pinyinSize: 6.5, pinyinTracking: 0.5 } as const;
 
-/** 字族（同 kit 的寫法） */
+/** 字族（同 kit 的寫法；不 import kit，免得版式檔與母版登記互相引用） */
 const SERIF = "var(--cm-serif, 'Noto Serif TC', 'Noto Serif SC', serif)";
 const MASA = "'QJ Xingshu', var(--cm-serif, 'Noto Serif TC', 'Noto Serif SC', serif)";
 const MAOBI = "'QJ Maobi', var(--cm-serif, 'Noto Serif TC', 'Noto Serif SC', serif)";
@@ -34,29 +32,20 @@ function rand(seed: number) {
 
 const f = (v: number) => v.toFixed(2);
 
-/** 放一張 SVG 在展開面座標的方框裡（viewBox 用 B5 毫米，跟著開本伸縮）。 */
 /**
- * 裝飾的外框。帶 el 的裝飾接上專業編輯：隱藏、透明度與位移都照使用者的設定；
+ * 放一張 SVG 在展開面座標的方框裡（viewBox 用 B5 毫米，跟著開本伸縮）。帶 el 的裝飾透過 m.Deco 接上專業編輯：隱藏、透明度與位移都照使用者的設定；
  * hide 為母版預設隱藏（例如海帆變局下方可換的城樓、駝隊、亭台），使用者可在專業編輯打開。
  */
-function DecoBox({ el, hide, style, children }: { el?: string; hide?: boolean; style: CSSProperties; children: ReactNode }) {
-  const ed = useContext(EditCtx);
-  const e = el && ed ? ed.edits[el] : undefined;
-  const ref: ElemRef | null = el && ed ? { key: el, field: el, e, hidden: e?.hidden ?? (!!hide && !ed.showAll), defHidden: !!hide } : null;
-  const p = elemProps(ref);
-  const hidden = ref ? ref.hidden : !!hide;
-  return (
-    <div {...p.attrs} className="cm-b cm-l-svg" data-el={el} data-hidden={hidden ? '' : undefined} data-default-hidden={hide ? '' : undefined}
-      style={{ ...style, ...p.style, ...(hidden ? { visibility: 'hidden' as const } : {}) }}>{children}</div>
-  );
-}
-
 function svgBox(m: Mapper, b: Box, key: string, children: ReactNode, extra?: { el?: string; bleed?: Parameters<Mapper['box']>[1]; keep?: string; hide?: boolean }) {
   const r = m.box(b, extra?.bleed);
+  const style: CSSProperties = { left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm' };
+  const svg = <svg viewBox={`0 0 ${b.w} ${b.h}`} preserveAspectRatio={extra?.keep ?? 'none'} width="100%" height="100%" style={{ display: 'block', overflow: 'visible' }}>{children}</svg>;
+  const D = m.Deco;
+  if (D) return <D key={key} el={extra?.el} hide={extra?.hide} className="cm-b cm-l-svg" style={style}>{svg}</D>;
+  const hide = !!extra?.hide;
   return (
-    <DecoBox key={key} el={extra?.el} hide={extra?.hide} style={{ left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm' }}>
-      <svg viewBox={`0 0 ${b.w} ${b.h}`} preserveAspectRatio={extra?.keep ?? 'none'} width="100%" height="100%" style={{ display: 'block', overflow: 'visible' }}>{children}</svg>
-    </DecoBox>
+    <div key={key} className="cm-b cm-l-svg" data-el={extra?.el} data-hidden={hide ? '' : undefined} data-default-hidden={hide ? '' : undefined}
+      style={hide ? { ...style, visibility: 'hidden' } : style}>{svg}</div>
   );
 }
 
@@ -631,7 +620,7 @@ const MOTIF_WORDS: [Motif, RegExp][] = [
   ['pavilion', /山水|園|园|亭|林泉|隱|隐|江南|詩|诗/],
 ];
 
-export function motifOf(c: Ctx): Motif {
+function motifOf(c: Ctx): Motif {
   const src = [c.t.title, c.t.subtitle, ...c.t.keywords].join(' ');
   return MOTIF_WORDS.find(([, re]) => re.test(src))?.[0] ?? 'ships';
 }
