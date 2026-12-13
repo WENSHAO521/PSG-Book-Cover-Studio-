@@ -10,6 +10,8 @@ export interface TrimSize {
   H: number;
   /** 補充說明（用途或別名） */
   note?: string;
+  /** PSG 專屬規格的英文名稱。 */
+  labelEn?: string;
 }
 
 export interface TrimGroup {
@@ -20,7 +22,23 @@ export interface TrimGroup {
 
 const inch = (v: number) => Math.round(v * 254) / 10;
 
+/** PSG 出版開本規範 V1.0：企業自訂成品尺寸，不是地區法定開本。 */
+export const PSG_TRIM_GROUP: TrimGroup = {
+  id: 'psg', label: 'PSG · 全景出版規格',
+  sizes: [
+    { id: 'psg-01', label: 'PSG-01 · 袖珍本', labelEn: 'Pocket', W: 105, H: 148 },
+    { id: 'psg-02', label: 'PSG-02 · 輕便文庫本', labelEn: 'Compact', W: 120, H: 180 },
+    { id: 'psg-03', label: 'PSG-03 · 文學本', labelEn: 'Literary', W: 130, H: 190 },
+    { id: 'psg-04', label: 'PSG-04 · 標準出版型', labelEn: 'Standard', W: 148, H: 210 },
+    { id: 'psg-05', label: 'PSG-05 · 學術專著型', labelEn: 'Academic', W: 150, H: 230 },
+    { id: 'psg-06', label: 'PSG-06 · 典藏文獻型', labelEn: 'Heritage', W: 170, H: 240 },
+    { id: 'psg-07', label: 'PSG-07 · 大型學術型', labelEn: 'Large Academic', W: 176, H: 250 },
+    { id: 'psg-08', label: 'PSG-08 · 大型出版型', labelEn: 'Large Format', W: 210, H: 297 },
+  ],
+};
+
 export const TRIM_GROUPS: TrimGroup[] = [
+  PSG_TRIM_GROUP,
   {
     id: 'cn', label: '中國大陸（GB／ISO）',
     sizes: [
@@ -88,11 +106,23 @@ export const TRIM_GROUPS: TrimGroup[] = [
 ];
 
 /** 開本按鈕列的常用尺寸（其他從下拉選單選）。 */
-export const QUICK_TRIMS = ['b5', '16k', 'd16k', 'a5', 'd32k', 'us6x9'];
+export const QUICK_TRIMS = ['psg-04', 'psg-05', 'psg-06', 'b5', '16k', 'd16k', 'a5', 'd32k', 'us6x9'];
 
 export const ALL_TRIMS: TrimSize[] = TRIM_GROUPS.flatMap((g) => g.sizes);
 
 export const trimById = (id: string) => ALL_TRIMS.find((t) => t.id === id);
 
-/** 目前寬高對應的常用尺寸（同尺寸多個名稱時取第一個）。 */
-export const matchTrim = (W: number, H: number) => ALL_TRIMS.find((t) => Math.abs(t.W - W) < 0.05 && Math.abs(t.H - H) < 0.05);
+/** 明確選取的開本 ID 必須與成品寬高一致；不由名稱反推或修改尺寸。 */
+export function validatedTrimId(id: unknown, W: number, H: number): string | undefined {
+  const t = typeof id === 'string' ? trimById(id) : undefined;
+  return t && t.W === W && t.H === H ? t.id : undefined;
+}
+
+/** 舊書稿沒有 ID 時沿用原來地區順序，不將既有相同尺寸自動改成 PSG 規格。 */
+const LEGACY_TRIMS = TRIM_GROUPS.filter((g) => g.id !== 'psg').flatMap((g) => g.sizes);
+
+export function matchTrim(W: number, H: number, id?: string): TrimSize | undefined {
+  const explicit = validatedTrimId(id, W, H);
+  if (explicit) return trimById(explicit);
+  return LEGACY_TRIMS.find((t) => Math.abs(t.W - W) < 0.05 && Math.abs(t.H - H) < 0.05);
+}

@@ -3,6 +3,7 @@ import { DEPOSIT_STATES, type LegalDepositRecord } from './publishingRules';
 import { electronicPrice, parseBookSet, resolvePricing, setInfoOf } from './bookset';
 import { SPINE_RANGE } from './geometry';
 import { paperById } from './papers';
+import { validatedTrimId } from './trimSizes';
 import { effectiveSpec, hardcoverOf, parseHardcover } from './hardcover';
 import { parseInterior } from './interior';
 import { defaultArt, defaultColophon, defaultQr, defaultSpineArt, parseArt, parseColophon, parseQr, parseSpineArt } from './extras';
@@ -490,9 +491,14 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
 
 function parseSpec(s: Record<string, unknown>): Spec {
   const d = DEFAULT_SPEC;
+  const trimWidth = num(s.trimWidth, d.trimWidth, 80, 400);
+  const trimHeight = num(s.trimHeight, d.trimHeight, 100, 500);
+  const trimPresetId = s.trimWidth === trimWidth && s.trimHeight === trimHeight
+    ? validatedTrimId(s.trimPresetId, trimWidth, trimHeight) : undefined;
   return {
-    trimWidth: num(s.trimWidth, d.trimWidth, 80, 400),
-    trimHeight: num(s.trimHeight, d.trimHeight, 100, 500),
+    trimWidth,
+    trimHeight,
+    ...(trimPresetId ? { trimPresetId } : {}),
     spine: num(s.spine, d.spine, SPINE_RANGE.min, SPINE_RANGE.max),
     frontFlap: num(s.frontFlap, d.frontFlap, 0, 200),
     backFlap: num(s.backFlap, d.backFlap, 0, 200),

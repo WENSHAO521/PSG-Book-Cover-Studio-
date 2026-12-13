@@ -60,6 +60,8 @@ export function effectiveSpec(spec: Spec, part: 'jacket' | 'case' = spec.binding
   if (!hc) return spec;
   const d = caseDims(spec, hc);
   const base = { ...spec, trimWidth: d.panel, trimHeight: d.boardHeight, spine: d.spine, hardcover: undefined, autoSpine: false };
+  // 此為由書芯推算的書殼／護封尺寸，不是原開本預設。
+  delete base.trimPresetId;
   if (part === 'jacket' && spec.binding === 'flapped') return { ...base, caseHinge: undefined };
   return { ...base, binding: 'paperback', frontFlap: 0, backFlap: 0, bleed: hc.wrap, caseHinge: hc.hinge, caseBoard: hc.board };
 }

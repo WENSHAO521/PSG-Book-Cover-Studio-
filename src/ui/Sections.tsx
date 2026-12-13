@@ -347,11 +347,11 @@ function FlapsSection({ project, book }: { project: Project; book: Book }) {
 }
 
 /** 常用開本：一鍵帶入寬高（勒口、出血不變），之後只需核對書脊。 */
-function TrimPresets({ W, H, onPick }: { W: number; H: number; onPick: (W: number, H: number) => void }) {
-  const cur = matchTrim(W, H);
+export function TrimPresets({ W, H, presetId, onPick }: { W: number; H: number; presetId?: string; onPick: (W: number, H: number, id: string) => void }) {
+  const cur = matchTrim(W, H, presetId);
   const pick = (id: string) => {
     const t = trimById(id);
-    if (t) onPick(t.W, t.H);
+    if (t) onPick(t.W, t.H, t.id);
   };
   return (
     <>
@@ -361,8 +361,8 @@ function TrimPresets({ W, H, onPick }: { W: number; H: number; onPick: (W: numbe
             {QUICK_TRIMS.map((q) => {
               const t = trimById(q)!;
               return (
-                <button key={q} type="button" role="radio" aria-checked={cur?.W === t.W && cur?.H === t.H} className="segment" onClick={() => pick(q)} title={`${t.W}×${t.H} mm`}>
-                  {t.label}
+                <button key={q} type="button" role="radio" aria-checked={cur?.id === t.id} className="segment" onClick={() => pick(q)} title={`${t.label} · ${t.W}×${t.H} mm`}>
+                  {q.startsWith('psg-') ? q.toUpperCase() : t.label}
                 </button>
               );
             })}
@@ -436,10 +436,11 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
         </div>
       )}
       <Group title="成品尺寸">
-        <TrimPresets W={spec.trimWidth} H={spec.trimHeight}
-          onPick={(W, H) => editVol('spec.trim', (x) => {
+        <TrimPresets W={spec.trimWidth} H={spec.trimHeight} presetId={spec.trimPresetId}
+          onPick={(W, H, id) => editVol('spec.trim', (x) => {
             x.spec.trimWidth = W;
             x.spec.trimHeight = H;
+            x.spec.trimPresetId = id;
           })} />
         <div className="field-pair">
           <NumberInput name="trimWidth" label="寬" value={spec.trimWidth} min={80} max={400} onChange={(v) => setSpec('trimWidth', v)} />

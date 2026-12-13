@@ -10,6 +10,8 @@ export type WatermarkStyleId = 'longcang' | 'zhimang' | 'liujian' | 'wenkai' | '
 export interface Spec {
   trimWidth: number;
   trimHeight: number;
+  /** 明確選取的開本 ID（選填；舊書稿以尺寸識別）。寬高仍為輸出依據。 */
+  trimPresetId?: string;
   spine: number;
   frontFlap: number;
   backFlap: number;
