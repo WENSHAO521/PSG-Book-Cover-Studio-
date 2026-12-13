@@ -41,6 +41,23 @@ for (const theme of ['light', 'dark'] as const) {
     const board = page.locator('input[name="hc.board"]');
     const hinge = page.locator('input[name="hc.hinge"]');
     await expect(printer).toHaveValue('std');
+    await expect(printer.locator('optgroup')).toHaveCount(2);
+    await expect(printer.locator('optgroup').nth(0).locator('option')).toHaveCount(5);
+    await expect(printer.locator('optgroup').nth(1).locator('option')).toHaveCount(3);
+    for (const [key, boardValue, hingeValue] of [
+      ['light', '1.5', '6'], ['heavy', '3', '9'], ['academic', '2.5', '8'],
+      ['collector', '3.5', '11'], ['art', '3', '10'],
+    ]) {
+      await printer.selectOption(key!);
+      await expect(printer).toHaveValue(key!);
+      await expect(board).toHaveValue(boardValue!);
+      await expect(hinge).toHaveValue(hingeValue!);
+      if (key === 'collector') {
+        const extra = page.locator('input[name="hc.roundExtra"]');
+        await expect(extra).toHaveValue('4');
+        await expect(page.getByRole('button', { name: '套用建議補償值' })).toBeVisible();
+      }
+    }
     await printer.selectOption('thin');
     await expect(printer).toHaveValue('thin');
     await expect(board).toHaveValue('2');

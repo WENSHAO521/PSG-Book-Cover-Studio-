@@ -14,12 +14,30 @@ import type { Hardcover, Spec } from './types';
 
 export const DEFAULT_HARDCOVER: Hardcover = { enabled: false, board: 2.5, square: 3, hinge: 8, wrap: 15, setback: 3, shape: 'square', roundExtra: 0 };
 
-/** 常見印廠參數（可存成自己的範本）。 */
-export const HARDCOVER_PRESETS: { id: string; label: string; values: Omit<Hardcover, 'enabled'> }[] = [
-  { id: 'std', label: '一般精裝（2.5 mm 灰板，方脊）', values: { board: 2.5, square: 3, hinge: 8, wrap: 15, setback: 3, shape: 'square', roundExtra: 0 } },
-  { id: 'thin', label: '薄板精裝（2 mm 灰板）', values: { board: 2, square: 3, hinge: 7, wrap: 15, setback: 3, shape: 'square', roundExtra: 0 } },
-  { id: 'round', label: '圓脊精裝（3 mm 灰板）', values: { board: 3, square: 3, hinge: 10, wrap: 18, setback: 3, shape: 'round', roundExtra: 3 } },
+/** 常規與 PSG 專業精裝：印廠打樣的起始值，並非通用交印標準。 */
+export interface HardcoverPreset {
+  id: string;
+  label: string;
+  labelEn: string;
+  values: Omit<Hardcover, 'enabled'>;
+}
+
+export const HARDCOVER_PRESET_GROUPS: { id: string; label: string; presets: HardcoverPreset[] }[] = [
+  { id: 'general', label: '常規精裝', presets: [
+    { id: 'light', label: '輕型精裝（1.5 mm 灰板）', labelEn: 'Lightweight Hardcover', values: { board: 1.5, square: 2, hinge: 6, wrap: 15, setback: 2, shape: 'square', roundExtra: 0 } },
+    { id: 'thin', label: '薄板精裝（2 mm 灰板）', labelEn: 'Thin-board Hardcover', values: { board: 2, square: 3, hinge: 7, wrap: 15, setback: 3, shape: 'square', roundExtra: 0 } },
+    { id: 'std', label: '標準精裝（2.5 mm 灰板，方脊）', labelEn: 'Standard Hardcover', values: { board: 2.5, square: 3, hinge: 8, wrap: 15, setback: 3, shape: 'square', roundExtra: 0 } },
+    { id: 'heavy', label: '厚板精裝（3 mm 灰板）', labelEn: 'Heavy-board Hardcover', values: { board: 3, square: 3, hinge: 9, wrap: 18, setback: 3, shape: 'square', roundExtra: 0 } },
+    { id: 'round', label: '標準圓脊精裝（3 mm 灰板）', labelEn: 'Rounded Hardcover', values: { board: 3, square: 3, hinge: 10, wrap: 18, setback: 3, shape: 'round', roundExtra: 3 } },
+  ] },
+  { id: 'psg', label: 'PSG · 專業出版精裝', presets: [
+    { id: 'academic', label: '學術精裝（2.5 mm 灰板）', labelEn: 'Academic Hardcover', values: { board: 2.5, square: 3, hinge: 8, wrap: 18, setback: 3, shape: 'square', roundExtra: 0 } },
+    { id: 'collector', label: '典藏圓脊精裝（3.5 mm 灰板）', labelEn: 'Collector’s Hardcover', values: { board: 3.5, square: 4, hinge: 11, wrap: 20, setback: 4, shape: 'round', roundExtra: 4 } },
+    { id: 'art', label: '大型畫冊精裝（3 mm 灰板）', labelEn: 'Large-format Hardcover', values: { board: 3, square: 4, hinge: 10, wrap: 20, setback: 4, shape: 'square', roundExtra: 0 } },
+  ] },
 ];
+
+export const HARDCOVER_PRESETS = HARDCOVER_PRESET_GROUPS.flatMap(g => g.presets);
 
 /** 由現行有效參數推導預設；不新增持久化欄位。方脊不使用圓脊弧度補償。 */
 export function matchHardcoverPreset(hc: Hardcover): (typeof HARDCOVER_PRESETS)[number] | undefined {
