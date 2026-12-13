@@ -573,13 +573,13 @@ function pavilion(m: Mapper, b: Box, tone: string, fill: Fill, hide: boolean): R
     const n = Math.max(3, Math.round(rx / 2.4));
     const step = (rx * 2) / n;
     let d = `M${f(cx - rx)} ${f(cy)}`;
-    for (let i = 0; i < n; i++) d += `Q${f(cx - rx + step * (i + 0.5))} ${f(cy - rx * 0.42)} ${f(cx - rx + step * (i + 1))} ${f(cy)}`;
-    d += `Q${f(cx)} ${f(cy + rx * 0.16)} ${f(cx - rx)} ${f(cy)}Z`;
+    for (let i = 0; i < n; i++) d += `Q${f(cx - rx + step * (i + 0.5))} ${f(cy - rx * 0.75)} ${f(cx - rx + step * (i + 1))} ${f(cy)}`;
+    d += `Q${f(cx)} ${f(cy + rx * 0.42)} ${f(cx - rx)} ${f(cy)}Z`;
     needles.push(<path key={k} d={d} strokeWidth={0.3} fill={fill.hull} />);
     for (let i = 0; i < n; i++) {
       const px = cx - rx + step * (i + 0.5);
-      const py = cy - rx * 0.2;
-      for (let a = -2; a <= 2; a++) needles.push(<line key={`${k}${i}${a}`} x1={f(px)} y1={f(py)} x2={f(px + a * step * 0.18)} y2={f(py - step * 0.45)} strokeWidth={0.18} />);
+      const py = cy - rx * 0.34;
+      for (let a = -2; a <= 2; a++) needles.push(<line key={`${k}${i}${a}`} x1={f(px)} y1={f(py)} x2={f(px + a * step * 0.18)} y2={f(py - step * 0.4)} strokeWidth={0.18} />);
     }
   };
   clump(14, 24, 9, 'n1');
