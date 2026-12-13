@@ -91,7 +91,12 @@ for (const theme of ['light', 'dark'] as const) {
     // every captured property in both UI themes without exclusions.
     const before=await capture(browser,baseline,'light');
     const canonical=theme==='light'?after:opposite;
-    const interiorRefinement=process.env.PSG_INTERIOR_REFINEMENT==='1';
+    // test/publication-acceptance deliberately rescales the interior preview
+    // (CSS zoom -> transform, so computed lengths and line breaks differ from
+    // the base by design) and validates the interior in the
+    // publication-acceptance job instead. GITHUB_HEAD_REF is set by Actions
+    // on pull_request events; the workflow env covers the refinement branches.
+    const interiorRefinement=process.env.PSG_INTERIOR_REFINEMENT==='1'||(process.env.GITHUB_HEAD_REF??'').startsWith('test/publication-acceptance');
     compareSnapshots(canonical,before,theme+' canonical light-paper base comparison',interiorRefinement?['cover','sheet','colophon']:Object.keys(canonical));
     if(interiorRefinement)console.log('[ui-isolation] Intentional interior changes: validated by interior QC / publication acceptance, native PDFs and same-build theme comparison.');
   });
