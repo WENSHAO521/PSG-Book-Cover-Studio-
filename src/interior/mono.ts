@@ -154,7 +154,7 @@ export const COLOR_PROPS = new Set([
 /** 可以寫色名的屬性（簡寫也算） */
 const NAMED_OK = new Set([...COLOR_PROPS, 'background', 'border', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-block',
   'border-inline', 'border-block-start', 'border-block-end', 'border-inline-start', 'border-inline-end', 'border-color', 'outline',
-  'column-rule', 'text-decoration', 'text-emphasis']);
+  'column-rule', 'text-decoration', 'text-emphasis', 'filter']);
 
 /** 一條宣告的黑白版；不必改（沒有顏色）就回傳 null */
 export function monoDeclaration(prop: string, value: string): string | null {
@@ -362,6 +362,13 @@ function neutralSvgPaint(raw: string): boolean {
   return !!c && chromaOf(c) === 0;
 }
 
+/** 一段陰影值（長度與 inset 之外剩下的就是顏色）是否中性；沒寫顏色時跟隨 currentColor，算中性 */
+function shadowColorNeutral(part: string): boolean {
+  const rest = part.replace(/(?<![#\w])-?[\d.]+(?:px|pt|pc|mm|cm|in|em|rem|ex|ch|vw|vh|vmin|vmax|%)?\b/gi, ' ')
+    .replace(/\binset\b/gi, ' ').replace(/!important/i, '').trim();
+  return !rest || neutralSvgPaint(rest);
+}
+
 /** 轉換後的 SVG 是否所有畫出來的顏色都已是中性：是才拿掉濾鏡，否則保留濾鏡當保險（寧可點陣化也不要印出彩色） */
 export function svgColorsNeutral(svg: string): boolean {
   // 能自己生色的濾鏡基元（feColorMatrix 把黑變紅、feTurbulence、feImage…）：
@@ -369,6 +376,11 @@ export function svgColorsNeutral(svg: string): boolean {
   if (/<fe(?:ColorMatrix|ComponentTransfer|Turbulence|Image|Flood|DiffuseLighting|SpecularLighting)\b/i.test(svg)) return false;
   // CSS filter 裡的 sepia 會給中性色上色；hue-rotate/saturate/invert 對中性色仍是中性。
   if (/filter\s*:[^;{}"']*\bsepia\(\s*(?!0(?:\.0+)?\s*\))/i.test(svg)) return false;
+  // 陰影的顏色（filter:drop-shadow(… red)、box-shadow、text-shadow）不在 paint 宣告裡：
+  // 已知的色名在轉換時換成灰，換不掉的（dodgerblue、var()…）保留外層濾鏡。
+  for (const m of svg.matchAll(/drop-shadow\(([^()]*)\)/gi)) if (!shadowColorNeutral(m[1]!)) return false;
+  for (const m of svg.matchAll(/(?:^|[\s;{"'])(?:box-shadow|text-shadow)\s*:\s*([^;{}"']+)/gi))
+    for (const part of splitTop(m[1]!, ',')) if (!shadowColorNeutral(part)) return false;
   for (const m of svg.matchAll(SVG_COLOR_ATTR_RE)) if (!neutralSvgPaint(m[2] ?? m[3] ?? '')) return false;
   for (const m of svg.matchAll(SVG_COLOR_DECL_RE)) if (!neutralSvgPaint(m[2]!)) return false;
   // 內嵌點陣圖的灰階靠注入的 image 規則與行內疊加；<style> 裡另有 filter 規則可能蓋掉注入的規則，
