@@ -103,3 +103,27 @@ describe('圖像有效輪廓的解析度', () => {
     trim.remove();
   });
 });
+
+describe('巢狀圖版的解析度', () => {
+  it('四邊淡出圖版的圖在內層，局部 UV 仍要查得到解析度', () => {
+    const p = createProject('sample', 'pcm-d-qiwu');
+    const g = geometry(p.volumes[0]!.spec, 'print');
+    const front = g.panels.find((x) => x.key === 'front')!;
+    p.style.finishes = fin({ [elTarget('art.main')]: ['uv'] });
+    const trim = document.createElement('div');
+    trim.getBoundingClientRect = () => ({ left: 0, top: 0, right: g.trim.width, bottom: g.trim.height, width: g.trim.width, height: g.trim.height, x: 0, y: 0, toJSON() {} }) as DOMRect;
+    const outer = document.createElement('div');
+    outer.setAttribute('data-el', 'art.main');
+    const inner = document.createElement('div');
+    inner.style.backgroundImage = 'url("art.jpg")';
+    outer.append(inner);
+    // 寬 100 mm、原圖 400 px：約 102 dpi，低於門檻
+    outer.getBoundingClientRect = () => ({ left: front.x, top: 10, right: front.x + 100, bottom: 110, width: 100, height: 100, x: front.x, y: 10, toJSON() {} }) as DOMRect;
+    Object.defineProperty(outer, 'offsetWidth', { value: 100 });
+    trim.append(outer);
+    document.body.append(trim);
+    const found = finishPreflight(trim, p.style, g, new Map([['art.jpg', { w: 400, h: 400 }]]));
+    expect(found.map((f) => f.id)).toContain('fx-dpi-art.main');
+    trim.remove();
+  });
+});
