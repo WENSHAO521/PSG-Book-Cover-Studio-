@@ -491,7 +491,7 @@ select:is(.input, .vol-select, .ms-role, .select, .chip):disabled { cursor: not-
 .dialog-body > .segmented .segment { min-height: var(--ui-control-height); }
 .mode[aria-checked="true"] { box-shadow: none; background: var(--ui-selected); color: var(--ui-on-selected); border-color: var(--ui-selected-border); font-weight: 500; }
 .chip { min-height: 30px; padding: 0 12px; border: 1px solid transparent; border-radius: 999px; background: var(--ui-track); color: var(--color-ink-2); font: 400 var(--text-xs)/1 var(--font-body); cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
-.chip:hover:not(:disabled) { background: var(--ui-track); color: var(--ui-primary); }
+.chip:hover:not(:disabled) { background: var(--ui-track); border-color: var(--ui-primary); color: var(--color-ink); }
 .chip:is([aria-checked="true"], [aria-pressed="true"]) { background: var(--ui-selected); border-color: var(--ui-selected-border); color: var(--ui-on-selected); font-weight: 500; }
 .chip:active:not(:disabled) { background: var(--ui-selection-pressed); color: var(--ui-on-selected); }
 .tab:hover { color: var(--ui-primary); }

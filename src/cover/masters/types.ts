@@ -132,7 +132,7 @@ export interface Ctx {
   ty: import('../engine/coverType').CoverType;
 }
 
-export type SeriesId = 'brand' | 'pure' | 'serieskit' | 'oriental' | 'image' | 'geometric' | 'glyph' | 'literary' | 'classic' | 'academic';
+export type SeriesId = 'brand' | 'pure' | 'serieskit' | 'oriental' | 'image' | 'geometric' | 'glyph' | 'literary' | 'classic' | 'academic' | 'deluxe';
 
 export interface MasterDef {
   id: string;

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentType, CSSProperties, ReactNode } from 'react';
 import type { CoverType } from '../engine/coverType';
 import type { SpineOpts } from '../masters/kit';
 import type { Ctx, Pal, SeriesId } from '../masters/types';
@@ -120,6 +120,9 @@ export interface PanelSpec {
 }
 
 /** 圖區：放母版的第 n 張館藏圖（預設 0）。 */
+/** 敦煌壁畫的礦物色調（見 ArtSpec.mineral）。 */
+export type Mineral = 'qing' | 'lu' | 'zhu' | 'zhe' | 'jin';
+
 export interface ArtSpec {
   box: Box;
   bleed?: Bleed;
@@ -135,6 +138,11 @@ export interface ArtSpec {
   round?: boolean;
   /** 去色（灰階）：讓圖退成底色，不搶書名 */
   gray?: boolean;
+  /**
+   * 敦煌礦物色：先去色再染成單一礦物色調（石青 qing、石綠 lu、土紅 zhu、赭石 zhe、泥金 jin），
+   * 古畫讀起來像壁畫的設色；設了就不必再設 gray。
+   */
+  mineral?: Mineral;
   /** 透明度 0–1 */
   opacity?: number;
   /** 邊緣淡出：x 左右、y 上下、xy 四邊（圖與底色融在一起，不留硬邊） */
@@ -230,6 +238,20 @@ export interface Mapper {
   box(b: Box, bleed?: Bleed): Box;
   /** 顏色 */
   tone(t: Tone): string;
+  /**
+   * 裝飾的外框：帶 el 的裝飾接上專業編輯的隱藏、透明度與位移；hide 為母版預設隱藏。
+   * 由 render 提供（它本來就引用 kit），版式檔不必 import kit。
+   */
+  Deco?: ComponentType<DecoProps>;
+}
+
+/** Mapper.Deco 的屬性。 */
+export interface DecoProps {
+  el?: string;
+  hide?: boolean;
+  className: string;
+  style: CSSProperties;
+  children: ReactNode;
 }
 
 export interface LayoutSpec {

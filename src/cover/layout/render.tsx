@@ -1,15 +1,15 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { watermarkStyle } from '../../core/project';
 import { titleWeightOf } from '../engine/coverType';
 import { sideFontOf } from '../engine/titleFonts';
 import { designScale } from '../engine/geometry';
 import { img } from '../masters/artworks';
-import { Fit, FONT, fontCss, slotFace, hasVolMark, isDark, Plate, Press, SecondaryCredits, Span, StdSpine, TitleText, useElem, elemProps, useFontsVersion, volText } from '../masters/kit';
+import { Fit, FONT, fontCss, slotFace, hasVolMark, isDark, Plate, Press, SecondaryCredits, Span, StdSpine, TitleText, useElem, elemProps, useFontsVersion, volText, EditCtx, type ElemRef } from '../masters/kit';
 import type { Ctx, MasterDef } from '../masters/types';
 import { WhBack, WhFlapB, WhFlapF } from './wenhengPanels';
 import { glyphLayout, hiIndex } from './glyph';
-import type { ArtSpec, BigSpec, Bleed, Block, Box, LayoutSpec, Mapper, MasterSpec, PatternKind, ShapeSpec, Tone } from './spec';
+import type { ArtSpec, BigSpec, Bleed, Block, Box, DecoProps, LayoutSpec, Mapper, MasterSpec, Mineral, PatternKind, ShapeSpec, Tone } from './spec';
 
 /**
  * 版式引擎：把版式描述（spec.ts）畫成封面。
@@ -34,6 +34,22 @@ export function toneOf(c: Ctx, t: Tone): string {
 /** 半透明版本（#rrggbb → #rrggbbaa） */
 const alpha = (hex: string, a: number) => (/^#[0-9a-f]{6}$/i.test(hex) ? hex + Math.round(a * 255).toString(16).padStart(2, '0') : hex);
 
+/**
+ * 裝飾外框（Mapper.Deco）：裝飾畫在圖像層，不在面板裡，所以鍵就是 deco:<名稱>，直接查編輯設定。
+ * 使用者的隱藏設定優先；沒設定時照母版的 hide（預設隱藏，打開「顯示全部」時照常畫出）。
+ */
+function DecoBox({ el, hide, className, style, children }: DecoProps) {
+  const ed = useContext(EditCtx);
+  const e = el && ed ? ed.edits[el] : undefined;
+  const ref: ElemRef | null = el && ed ? { key: el, field: el, e, hidden: e?.hidden ?? (!!hide && !ed.showAll), defHidden: !!hide } : null;
+  const p = elemProps(ref);
+  const hidden = ref ? ref.hidden : !!hide;
+  return (
+    <div {...p.attrs} className={className} data-el={el} data-hidden={hidden ? '' : undefined} data-default-hidden={hide ? '' : undefined}
+      style={{ ...style, ...p.style, ...(hidden ? { visibility: 'hidden' as const } : {}) }}>{children}</div>
+  );
+}
+
 export function mapper(c: Ctx): Mapper {
   const X = kx(c);
   const Y = ky(c);
@@ -43,7 +59,7 @@ export function mapper(c: Ctx): Mapper {
   // 右翻時版面不鏡像，左緣成了外緣、右緣貼著書脊
   const outer = Ff > 0 ? 0 : b;
   return {
-    X, Y, fx,
+    X, Y, fx, Deco: DecoBox,
     x: (v) => fx + v * X,
     y: (v) => v * Y,
     box: (r: Box, bl: Bleed = {}) => {
@@ -98,6 +114,25 @@ function HTitle({ c, accent }: { c: Ctx; accent: string }) {
 
 const DEFAULT_ORDER: Block[] = ['pinyin', 'title', 'subtitle', 'authors'];
 
+/**
+ * 直排文字區是否超出：量各塊實際排出的位置（含塊內往左溢出的列），不量外層 flex 的寬。
+ * 直排塊放在橫排 flex 裡時，瀏覽器算外層寬度會用另一個假設的列高，常比各塊實際寬很多，量它會誤報溢出。
+ */
+function colsOver(b: HTMLElement, i: HTMLElement) {
+  const kids = [...i.children].filter((e): e is HTMLElement => e instanceof HTMLElement && !e.classList.contains('cm-l-slipbg'));
+  if (!kids.length) return Math.max(i.offsetWidth, i.scrollWidth) > b.clientWidth + 1;
+  const br = b.getBoundingClientRect();
+  const s = b.clientWidth ? br.width / b.clientWidth : 1;
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const e of kids) {
+    const r = e.getBoundingClientRect();
+    lo = Math.min(lo, r.left - Math.max(0, e.scrollWidth - e.clientWidth) * s);
+    hi = Math.max(hi, r.right);
+  }
+  return lo < br.left - s || hi > br.right + s;
+}
+
 /** 封面文字區：依版式順序排出版元素，塊與塊之間用樣式表的間距；放不下時逐步縮小書名。 */
 function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
   const T0 = L.text;
@@ -147,13 +182,24 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
     const b = box.current;
     const i = inner.current;
     if (!b || !i || b.getClientRects().length === 0) return;
-    const over = v ? Math.max(i.offsetWidth, i.scrollWidth) > b.clientWidth + 1 : i.offsetHeight > b.clientHeight + 1;
+    const over = v ? (T.slip ? Math.max(i.offsetWidth, i.scrollWidth) > b.clientWidth + 1 : colsOver(b, i)) : i.offsetHeight > b.clientHeight + 1;
     // Fit measures each block separately; the stack must also fit their combined width.
     if (over && k > 0.56) {
       setStackOver(false);
       setK((x) => Math.round(x * 0.93 * 1000) / 1000);
     } else setStackOver(v && over);
   });
+  // 裡面的 Fit 自己縮字後不會讓這一層重新渲染；尺寸一變就重量一次，免得留下過時的溢出標記
+  const [, remeasure] = useReducer((x: number) => x + 1, 0);
+  useEffect(() => {
+    const b = box.current;
+    const i = inner.current;
+    if (!b || !i || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => remeasure());
+    ro.observe(b);
+    ro.observe(i);
+    return () => ro.disconnect();
+  }, []);
   // 書名造型（F 系列）另外排書名；冊次改成文字區的第一塊
   const order0 = (T.order ?? DEFAULT_ORDER).filter((b) => (by || !T0.byline || b !== 'authors') && !(L.glyph && b === 'title'));
   const order = L.glyph && !by && !order0.includes('volume') ? (['volume', ...order0] as Block[]) : order0;
@@ -538,6 +584,15 @@ function SeriesMark({ c, L }: { c: Ctx; L: LayoutSpec }) {
   );
 }
 
+/** 敦煌礦物色：灰階 → 棕褐 → 轉色相、調飽和與明度，暗部仍是墨色，亮部是礦物色的淺調。 */
+const MINERAL: Record<Mineral, string> = {
+  qing: 'grayscale(1) sepia(1) hue-rotate(170deg) saturate(1.5) brightness(0.85)',
+  lu: 'grayscale(1) sepia(1) hue-rotate(110deg) saturate(1.2) brightness(0.85)',
+  zhu: 'grayscale(1) sepia(1) hue-rotate(-25deg) saturate(1.9) brightness(0.85)',
+  zhe: 'grayscale(1) sepia(1) hue-rotate(-10deg) saturate(1.3) brightness(0.9)',
+  jin: 'grayscale(1) sepia(1) hue-rotate(2deg) saturate(1.6) brightness(0.95)',
+};
+
 function ArtZone({ c, a, src, focus, i }: { c: Ctx; a: ArtSpec; src: ReturnType<typeof img>; focus?: string; i: number }) {
   const m = mapper(c);
   const r = m.box(a.box, a.bleed);
@@ -547,7 +602,7 @@ function ArtZone({ c, a, src, focus, i }: { c: Ctx; a: ArtSpec; src: ReturnType<
       {a.frame && <div data-fx={`art.${id}.frame`} className="cm-b cm-l-frame" style={{ left: r.x - 1.5 + 'mm', top: r.y - 1.5 + 'mm', width: r.w + 3 + 'mm', height: r.h + 3 + 'mm', border: `0.25mm solid ${m.tone(a.frame)}`, boxSizing: 'border-box' }} />}
       <Plate id={id} src={src} x={r.x} y={r.y} w={r.w} h={r.h} pos={focus ?? 'center'} fade={a.fade} cut={a.cut ?? (a.multiply ? 'ink' : a.fit === 'contain' ? 'object' : undefined)} style={{
         ...(a.multiply ? { mixBlendMode: 'multiply' } : {}), ...(a.fit === 'contain' ? { backgroundSize: 'contain' } : {}),
-        ...(a.round ? { borderRadius: '50%' } : {}), ...(a.gray ? { filter: 'grayscale(1)', '--fx-pre': 'grayscale(1)' } as CSSProperties : {}), ...(a.opacity !== undefined ? { opacity: a.opacity } : {}),
+        ...(a.round ? { borderRadius: '50%' } : {}), ...(a.mineral ? { filter: MINERAL[a.mineral], '--fx-pre': MINERAL[a.mineral] } as CSSProperties : a.gray ? { filter: 'grayscale(1)', '--fx-pre': 'grayscale(1)' } as CSSProperties : {}), ...(a.opacity !== undefined ? { opacity: a.opacity } : {}),
       }} />
     </>
   );

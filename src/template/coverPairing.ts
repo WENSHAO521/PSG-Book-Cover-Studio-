@@ -18,6 +18,7 @@ const BY_SERIES: Record<CoverSeriesId, { series: SeriesId[]; prefer: string[] }>
   literary: { series: ['b'], prefer: ['psg-jp-bunko', 'psg-fr-gallimard'] },
   classic: { series: ['a'], prefer: ['psg-cn-guji', 'psg-cn-yian', 'psg-tw-wenku'] },
   academic: { series: ['a'], prefer: ['psg-cn-gb', 'psg-cn-yian', 'psg-tw-wenku'] },
+  deluxe: { series: ['a'], prefer: ['psg-cn-yian', 'psg-cn-guji', 'psg-tw-wenku'] },
 };
 
 export interface Pairing {
