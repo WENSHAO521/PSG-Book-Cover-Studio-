@@ -525,7 +525,7 @@ export const jYutu: LayoutSpec = {
  */
 export const jShike: LayoutSpec = {
   id: 'j-shike', zh: '石刻金線', note: '深藍刷痕底，金線巨石，金色毛筆書名橫排在上',
-  art: [{ box: { x: 26, y: 150, w: 124, h: 62 }, gray: true, multiply: true, opacity: 0.7, fade: 'xy' }],
+  art: [{ box: { x: 26, y: 150, w: 124, h: 62 }, gray: true, opacity: 0.32, fade: 'xy' }],
   glyph: { mode: 'rows', box: { x: 30, y: 42, w: 110, h: 72 }, scale: 1, maxLines: 2, min: 9, gap: 0.08, align: 'center', valign: 'top', tone: 'accent' },
   text: { box: { x: 30, y: 28, w: 110, h: 12 }, align: 'center', valign: 'top', order: ['subtitle'], byline: { box: { x: 150, y: 42, w: 12, h: 96 }, align: 'right', valign: 'top', dir: 'v' } },
   rules: [{ x1: 146, y1: 42, x2: 146, y2: 138, tone: 'accent', w: 0.3 }],
@@ -596,7 +596,7 @@ export const jLiebo: LayoutSpec = {
  */
 export const jZhuanyin: LayoutSpec = {
   id: 'j-zhuanyin', zh: '印框巨字', note: '赭黃布面，方框白色巨字直排佔右半，小書名在左上',
-  art: [{ box: { x: 16, y: 146, w: 66, h: 76 }, multiply: true, opacity: 0.75, fade: 'xy' }],
+  art: [{ box: { x: 18, y: 152, w: 60, h: 66 }, frame: 'accent', multiply: true }],
   text: { box: { x: 16, y: 26, w: 66, h: 112 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'authors'], titleLines: 3 },
   press: { x: 16, y: 232, w: 66, align: 'left', s: 5.5, pt: 7 },
   spine: { font: 'serif' },
