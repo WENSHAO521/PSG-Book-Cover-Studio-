@@ -36,10 +36,11 @@ const f = (v: number) => v.toFixed(2);
  * 放一張 SVG 在展開面座標的方框裡（viewBox 用 B5 毫米，跟著開本伸縮）。帶 el 的裝飾透過 m.Deco 接上專業編輯：隱藏、透明度與位移都照使用者的設定；
  * hide 為母版預設隱藏（例如海帆變局下方可換的城樓、駝隊、亭台），使用者可在專業編輯打開。
  */
-function svgBox(m: Mapper, b: Box, key: string, children: ReactNode, extra?: { el?: string; bleed?: Parameters<Mapper['box']>[1]; keep?: string; hide?: boolean }) {
+function svgBox(m: Mapper, b: Box, key: string, children: ReactNode, extra?: { el?: string; bleed?: Parameters<Mapper['box']>[1]; keep?: string; hide?: boolean; view?: { w: number; h: number } }) {
   const r = m.box(b, extra?.bleed);
   const style: CSSProperties = { left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm' };
-  const svg = <svg viewBox={`0 0 ${b.w} ${b.h}`} preserveAspectRatio={extra?.keep ?? 'none'} width="100%" height="100%" style={{ display: 'block', overflow: 'visible' }}>{children}</svg>;
+  const vb = extra?.view ?? b;
+  const svg = <svg viewBox={`0 0 ${vb.w} ${vb.h}`} preserveAspectRatio={extra?.keep ?? 'none'} width="100%" height="100%" style={{ display: 'block', overflow: 'visible' }}>{children}</svg>;
   const D = m.Deco;
   if (D) return <D key={key} el={extra?.el} hide={extra?.hide} className="cm-b cm-l-svg" style={style}>{svg}</D>;
   const hide = !!extra?.hide;
@@ -51,6 +52,10 @@ function svgBox(m: Mapper, b: Box, key: string, children: ReactNode, extra?: { e
 
 /** 設色線描的兩個填色：深色（船身、屋頂）與淺色（帆、牆面）。 */
 type Fill = { hull: string; sail: string };
+
+/** 海帆變局下方圖案的繪圖座標（寬 136、高 70）；放進較窄的框時等比縮小、靠右下，不變形。 */
+const MOTIF = { w: 136, h: 70 } as const;
+const MOTIF_FIT = { view: MOTIF, keep: 'xMaxYMax meet' };
 
 const ALL = { l: true, r: true, t: true, b: true } as const;
 const FULL: Box = { x: 0, y: 0, w: 176, h: 250 };
@@ -387,7 +392,7 @@ function lineScape(m: Mapper, tone: string, seed: number): ReactNode {
 
 /** 帆船：三大一小四艘帆船（船身、桅杆、帶橫骨的硬帆、索具與旗），可填色成設色帆船；底下幾道浪紋。 */
 function junks(m: Mapper, b: Box, tone: string, fill?: Fill, hide?: boolean): ReactNode {
-  const { w, h } = b;
+  const { w, h } = MOTIF;
   const ship = (x: number, y: number, s: number, k: string) => {
     const hull = `M${f(x - s)} ${f(y - s * 0.12)}Q${f(x)} ${f(y + s * 0.32)} ${f(x + s * 1.05)} ${f(y - s * 0.22)}L${f(x + s * 0.8)} ${f(y - s * 0.05)}L${f(x - s * 0.8)} ${f(y - s * 0.02)}Z`;
     const sail = (mx: number, top: number, sw: number, sk: string) => {
@@ -432,7 +437,7 @@ function junks(m: Mapper, b: Box, tone: string, fill?: Fill, hide?: boolean): Re
       <g opacity={0.6}>{ship(w * 0.42, h * 0.5, 5, 's4')}</g>
       {waves}
     </g>
-  ), { el: 'deco:ships', hide });
+  ), { el: 'deco:ships', hide, ...MOTIF_FIT });
 }
 
 /** 水岸的細波紋（城樓的護城河、亭台下的溪水）。 */
@@ -476,7 +481,7 @@ function storey(x: number, y: number, w: number, h: number, cols: number, fill: 
 
 /** 城樓：雉堞城牆與磚縫，圓拱城門，牆上重簷城樓與兩座角樓，旗幟，牆下護城河。 */
 function cityGate(m: Mapper, b: Box, tone: string, fill: Fill, hide: boolean): ReactNode {
-  const { w } = b;
+  const { w } = MOTIF;
   const top = 40;
   const base = 60;
   const bricks: ReactNode[] = [];
@@ -512,12 +517,12 @@ function cityGate(m: Mapper, b: Box, tone: string, fill: Fill, hide: boolean): R
       <path d="M100 22q4 1 7 0.2q-2 2.2 0 4.6q-3.5 0.8 -7 -0.4Z" strokeWidth={0.3} fill={fill.hull} />
       {ripples(w, 63, 3, 2)}
     </g>
-  ), { el: 'deco:gate', hide });
+  ), { el: 'deco:gate', hide, ...MOTIF_FIT });
 }
 
 /** 駝隊：沙丘起伏，四峰雙峰駝負貨相連而行，牽駝人在前，遠方一輪落日。 */
 function caravan(m: Mapper, b: Box, tone: string, fill: Fill, hide: boolean): ReactNode {
-  const { w } = b;
+  const { w } = MOTIF;
   // 一隻朝右走的駱駝，(x, y) 為後蹄著地處，s 為比例；身長約 16s，高約 15s
   const camel = (x: number, y: number, s: number, k: string) => {
     const P = (px: number, py: number) => `${f(x + px * s)} ${f(y + py * s)}`;
@@ -561,12 +566,12 @@ function caravan(m: Mapper, b: Box, tone: string, fill: Fill, hide: boolean): Re
       {guide(lx, 52.5)}
       {sand}
     </g>
-  ), { el: 'deco:caravan', hide });
+  ), { el: 'deco:caravan', hide, ...MOTIF_FIT });
 }
 
 /** 山水亭台：遠山，溪上六角亭與欄杆，左側一株橫枝古松，右側拱橋，水紋。 */
 function pavilion(m: Mapper, b: Box, tone: string, fill: Fill, hide: boolean): ReactNode {
-  const { w } = b;
+  const { w } = MOTIF;
   // 古松：橫向的扁平松針叢，上緣是一排小弧，弧頂畫出放射的松針；樹幹是收窄的深色塊，枝幹橫伸
   const needles: ReactNode[] = [];
   const clump = (cx: number, cy: number, rx: number, k: string) => {
@@ -615,7 +620,7 @@ function pavilion(m: Mapper, b: Box, tone: string, fill: Fill, hide: boolean): R
       {[100, 106, 112, 118, 124].map((x) => <line key={x} x1={x} y1={f(52.2 + Math.abs(x - 112) * 0.22)} x2={x} y2={f(49.5 + Math.abs(x - 112) * 0.22)} strokeWidth={0.2} />)}
       {ripples(w, 61, 3, 1)}
     </g>
-  ), { el: 'deco:pavilion', hide });
+  ), { el: 'deco:pavilion', hide, ...MOTIF_FIT });
 }
 
 type Motif = 'ships' | 'gate' | 'caravan' | 'pavilion';
@@ -781,7 +786,7 @@ export const jYingzi: LayoutSpec = {
   id: 'j-yingzi', zh: '布面影字', note: '深青藍布面，宋體書名橫排在左，行書影字直排鋪右半',
   art: [{ box: { x: 60, y: 0, w: 116, h: 70 }, bleed: { t: true, r: true }, mineral: 'qing', opacity: 0.55, fade: 'xy' }],
   mark: { box: { x: 20, y: 24, w: 46, h: 6 }, text: '#dfe9f4' },
-  text: { box: { x: 20, y: 84, w: 84, h: 112 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'authors'], titleLines: 3 },
+  text: { box: { x: 20, y: 84, w: 84, h: 112 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'authors'], titleLines: 4 },
   press: { x: 20, y: 228, w: 80, align: 'left', s: 5.5, pt: 7 },
   spine: { font: 'serif' },
   type: { ...BASE, titleFont: 'chironsung', titleWeight: 600, titleSize: 40, gapTitle: 5, gapSub: 4, subSize: 10, subTracking: 0.12, authorSize: 10, authorTracking: 0.2 },
@@ -801,7 +806,7 @@ export const jYutu: LayoutSpec = {
   id: 'j-yutu', zh: '輿圖題字', note: '綠底密排古地圖，金黃毛筆大字一欄直排，作者直排在右',
   shapes: [{ kind: 'rect', box: { x: 18, y: 20, w: 8, h: 8 }, tone: '#b8322a' }],
   glyph: { mode: 'cols', box: { x: 52, y: 34, w: 34, h: 176 }, scale: 1, maxLines: 1, min: 9, gap: 0.08, align: 'center', valign: 'top', tone: 'accent', fallback: { x: 40, y: 34, w: 64, h: 176 } },
-  text: { box: { x: 36, y: 36, w: 12, h: 60 }, align: 'right', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 118, y: 40, w: 26, h: 120 }, align: 'right', valign: 'top', dir: 'v' } },
+  text: { box: { x: 36, y: 36, w: 12, h: 120 }, align: 'right', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 118, y: 40, w: 26, h: 120 }, align: 'right', valign: 'top', dir: 'v' } },
   press: { x: 18, y: 230, w: 140, align: 'center', s: 5.5, pt: 7 },
   type: { ...BASE, titleFont: 'bakudai', titleWeight: 400, titleSize: 76, gapTitle: 4, gapSub: 6, subSize: 10, subTracking: 0.2, authorSize: 10.5, authorTracking: 0.3 },
   decor: (c, m) => oldMap(c, m, { line: m.tone('mute'), band: '#5cb867', label: m.tone('mute'), hot: '#e8902e', seed: 11 }),
@@ -835,13 +840,13 @@ export const jBianju: LayoutSpec = {
   id: 'j-bianju', zh: '海帆變局', note: '寶藍淡線山水，金色書名兩行錯落橫排，下方設色帆船（可換城樓、駝隊、山水亭台）',
   art: [{ box: { x: 0, y: 118, w: 176, h: 70 }, bleed: { l: true, r: true }, mineral: 'qing', multiply: true, opacity: 0.6, fade: 'xy' }],
   glyph: { mode: 'rows', box: { x: 22, y: 40, w: 100, h: 66 }, scale: 1, maxLines: 2, minLines: 2, stagger: 1, min: 9, gap: 0.08, align: 'left', valign: 'top', tone: 'accent', fallback: { x: 22, y: 40, w: 100, h: 90 } },
-  // 副書名直排在書名左下；框留兩欄寬、往下到圖案上緣，長副書名在小開本也排得下
-  text: { box: { x: 22, y: 108, w: 14, h: 46 }, align: 'left', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 130, y: 44, w: 14, h: 80 }, align: 'left', valign: 'top', dir: 'v' } },
+  // 副書名直排在書名左下；框留兩欄寬、往下到底部紋帶，長副書名在 32 開也排得下（下方圖案因此靠右）
+  text: { box: { x: 22, y: 108, w: 14, h: 100 }, align: 'left', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 130, y: 44, w: 14, h: 80 }, align: 'left', valign: 'top', dir: 'v' } },
   press: { x: 18, y: 230, w: 140, align: 'center', s: 5.5, pt: 7 },
   type: { ...BASE, titleFont: 'bakudai', titleWeight: 400, titleSize: 64, gapTitle: 4, gapSub: 6, subSize: 10, subTracking: 0.2, authorSize: 10.5, authorTracking: 0.3 },
   decor: (c, m) => [
     lineScape(m, m.tone('mute'), 51),
-    ...bottomMotifs(c, m, { x: 22, y: 140, w: 136, h: 70 }, m.tone('accent'), { hull: '#3b2716', sail: '#efe4c6' }),
+    ...bottomMotifs(c, m, { x: 38, y: 140, w: 120, h: 70 }, m.tone('accent'), { hull: '#3b2716', sail: '#efe4c6' }),
     juancao(m, { x: 0, y: 214, w: 176, h: 8 }, m.tone('accent'), 0.65, 'vine'),
   ],
   spineBand: 'accent',
@@ -853,7 +858,7 @@ export const jBianju: LayoutSpec = {
  */
 export const jTazi: LayoutSpec = {
   id: 'j-tazi', zh: '拓字巨書', note: '橘黃布面，銀白拓片巨字直排佔左半，小書名在右上',
-  text: { box: { x: 92, y: 34, w: 64, h: 100 }, align: 'right', valign: 'top', order: ['title', 'subtitle', 'authors'], titleLines: 3 },
+  text: { box: { x: 92, y: 34, w: 64, h: 100 }, align: 'right', valign: 'top', order: ['title', 'subtitle', 'authors'], titleLines: 4 },
   press: { x: 18, y: 230, w: 140, align: 'center', s: 5.5, pt: 7 },
   spine: { font: 'serif' },
   type: { ...BASE, titleFont: 'chironsung', titleWeight: 700, titleSize: 26, gapTitle: 4, gapSub: 4, subSize: 9.5, subTracking: 0.1, authorSize: 9.5, authorTracking: 0.2 },
@@ -872,7 +877,7 @@ export const jLiebo: LayoutSpec = {
   id: 'j-liebo', zh: '裂帛分題', note: '朱紅面紙右上撕到左緣，露出底紙字行與古畫，反白毛筆書名分題',
   art: [{ box: { x: 0, y: 140, w: 176, h: 110 }, bleed: { l: true, r: true, b: true }, multiply: true, mineral: 'zhu', opacity: 0.5, fade: 'y' }],
   glyph: { mode: 'split', box: { x: 34, y: 26, w: 124, h: 116 }, dir: 'v', scale: 1, min: 9, fallback: { x: 112, y: 26, w: 46, h: 180 } },
-  text: { box: { x: 76, y: 142, w: 30, h: 70 }, align: 'right', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 18, y: 28, w: 12, h: 72 }, align: 'left', valign: 'top', dir: 'v' } },
+  text: { box: { x: 76, y: 142, w: 30, h: 80 }, align: 'right', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 18, y: 28, w: 12, h: 72 }, align: 'left', valign: 'top', dir: 'v' } },
   press: { x: 112, y: 230, w: 46, align: 'right', s: 5.5, pt: 7 },
   type: { ...BASE, titleFont: 'bakudai', titleWeight: 400, titleSize: 120, gapTitle: 4, gapSub: 6, subSize: 20, subTracking: 0.12, authorSize: 10, authorTracking: 0.3 },
   decor: (c, m) => tornReveal(c, m, m.tone('mute'), '#fbefdc', 19),
@@ -885,7 +890,7 @@ export const jLiebo: LayoutSpec = {
  */
 export const jZhuanyin: LayoutSpec = {
   id: 'j-zhuanyin', zh: '素白巨字', note: '赭黃布面，素白宋體巨字直排佔左半，小書名在右上',
-  text: { box: { x: 92, y: 34, w: 64, h: 100 }, align: 'right', valign: 'top', order: ['title', 'subtitle', 'authors'], titleLines: 3 },
+  text: { box: { x: 92, y: 34, w: 64, h: 100 }, align: 'right', valign: 'top', order: ['title', 'subtitle', 'authors'], titleLines: 4 },
   press: { x: 18, y: 230, w: 140, align: 'center', s: 5.5, pt: 7 },
   spine: { font: 'serif' },
   type: { ...BASE, titleFont: 'chironsung', titleWeight: 700, titleSize: 26, gapTitle: 4, gapSub: 4, subSize: 9.5, subTracking: 0.1, authorSize: 9.5, authorTracking: 0.2 },
