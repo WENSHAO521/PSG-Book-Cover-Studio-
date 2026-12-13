@@ -395,7 +395,11 @@ export function svgColorsNeutral(svg: string): boolean {
   // 只看 paint 宣告保證不了輸出中性，保留外層濾鏡。模糊、位移等不生色的不在此列。
   if (/<fe(?:ColorMatrix|ComponentTransfer|Turbulence|Image|Flood|DiffuseLighting|SpecularLighting)\b/i.test(svg)) return false;
   // CSS filter 裡的 sepia 會給中性色上色；hue-rotate/saturate/invert 對中性色仍是中性。
-  if (/filter\s*:[^;{}"']*\bsepia\(\s*(?!0(?:\.0+)?\s*\))/i.test(svg)) return false;
+  // SVG 屬性、行內樣式和樣式表都可能間接引用會上色的濾鏡。
+  // 略過 CSS 註解後檢查整條濾鏡鏈，包括 url('#…') 後面的函式。
+  const filters = svg.replace(/\/\*[\s\S]*?\*\//g, '');
+  if (/\bsepia\(\s*(?!0(?:\.0+)?\s*\))/i.test(filters)) return false;
+  if (/\bfilter\s*(?::|=\s*["'])[^;{}<>]*\b(?:var|env|attr)\(/i.test(filters)) return false;
   // 陰影的顏色（filter:drop-shadow(… red)、box-shadow、text-shadow）不在 paint 宣告裡：
   // 已知的色名在轉換時換成灰，換不掉的（dodgerblue、var()…）保留外層濾鏡。
   if (!dropShadowsNeutral(svg)) return false;

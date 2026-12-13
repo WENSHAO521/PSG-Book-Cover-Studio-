@@ -242,6 +242,20 @@ describe('黑白輸出的顏色換算', () => {
     expect(image(`${first} drop-shadow(rgba(255, 0, 0, 0.5) -2px 4px)`)).toContain(MONO_SVG_ATTR);
   });
 
+  it('向量圖的濾鏡透過變數取值時保留外層灰階', () => {
+    for (const content of [
+      '<rect fill="#888" style="--tone:sepia(1);filter:var(--tone)" width="40" height="40"/>',
+      '<style>rect{filter:var(--tone)}</style><rect/>',
+      '<rect filter="var(--tone)"/>',
+      '<rect filter="sepia(1)"/>',
+      '<rect style="filter:blur(1px) var(--tone)"/>',
+    ]) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg">${content}</svg>`;
+      expect(svgColorsNeutral(monoSvgText(svg))).toBe(false);
+    }
+    expect(svgColorsNeutral('<svg><rect style="filter:blur(1px)"/></svg>')).toBe(true);
+  });
+
   it('和式縱書的覆寫樣式把配色變數與章首底色都改掉', () => {
     const css = readFileSync('design/interior/psg-jp-bunko/template.css', 'utf8') + readFileSync('design/interior/_shared/v3-base.css', 'utf8');
     const sheet = monoStylesheet(parse(css));
