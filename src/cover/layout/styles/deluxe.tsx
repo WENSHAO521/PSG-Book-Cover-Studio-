@@ -124,123 +124,97 @@ function bigColumn(c: Ctx, m: Mapper, b: Box, key: string, o: { tone: string; op
   ), { el: o.el, keep: o.side === 'right' ? 'xMaxYMin meet' : 'xMinYMin meet' });
 }
 
-/** 古地圖：雙線河道、山形記號、雙框地名格（格裡只畫短線，不寫字）、虛線界線，滿版鋪底。 */
-function oldMap(c: Ctx, m: Mapper, line: string, box: string, seed: number, hole?: Box): ReactNode {
-  const r = rand(seed);
+/** 古地圖地名（歷代常見州郡縣名，兩字一組，只當紋樣用，不對應真實位置）。 */
+const PLACES = '長安洛陽汴梁臨安金陵成都襄陽江陵幽州涼州太原揚州蘇州錢塘番禺會稽豫章長沙漢中南陽許昌鄴城晉陽雲中敦煌酒泉張掖武威隴西天水巴郡蜀郡南海遼東邯鄲臨淄彭城下邳壽春合肥九江廬江丹陽吳郡吳興句章鄱陽宜春零陵桂陽武陵黔中滇池永昌牂牁朔方上郡北地安定扶風馮翊弘農河內河東上黨代郡漁陽右平遼西樂浪濟南東萊琅琊東海泰山魯國梁國陳留潁川汝南沛郡廣陵九真日南';
+const NAMES = Array.from({ length: PLACES.length / 2 }, (_, i) => PLACES.slice(i * 2, i * 2 + 2));
+/** 《千字文》開頭幾句（公有領域），裂帛底紙的淡墨字行與石刻的刻字用。 */
+const QIANZI = '天地玄黃宇宙洪荒日月盈昃辰宿列張寒來暑往秋收冬藏閏餘成歲律呂調陽雲騰致雨露結為霜金生麗水玉出崑岡劍號巨闕珠稱夜光果珍李柰菜重芥薑海鹹河淡鱗潛羽翔';
+
+/**
+ * 古地圖：滿版密排的輿圖。兩道寬河（雙線河道，中間淺一階）、多條支流，
+ * 八十來個直排小地名（部分加方框、部分用橙色），方城、山形、等高線與兩道虛線界。
+ */
+function oldMap(_c: Ctx, m: Mapper, o: { line: string; band: string; label: string; hot: string; seed: number }): ReactNode {
+  const r = rand(o.seed);
   const { w, h } = FULL;
   const parts: ReactNode[] = [];
-  // 河道：從上往下蜿蜒，主河雙線、支流單線
-  const river = (x0: number, amp: number, ph: number, k: number) => {
-    const pts: string[] = [];
-    for (let i = 0; i <= 40; i++) {
-      const y = -4 + (i / 40) * (h + 8);
-      pts.push(`${f(x0 + Math.sin(i * 0.35 + ph) * amp + Math.sin(i * 0.9 + ph * 2) * amp * 0.3)} ${f(y)}`);
+  const curve = (pts: [number, number][]) => {
+    let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const [x, y] = pts[i];
+      const [nx, ny] = pts[i + 1];
+      d += `Q${f(x)} ${f(y)} ${f((x + nx) / 2)} ${f((y + ny) / 2)}`;
     }
-    return <path key={'rv' + k} d={'M' + pts.join('L')} fill="none" />;
+    const [lx, ly] = pts[pts.length - 1];
+    return d + `L${f(lx)} ${f(ly)}`;
   };
-  parts.push(<g key="rivers" stroke={line} strokeWidth={0.9} opacity={0.55}>{[river(40, 14, 0.4, 0), river(128, 18, 2.1, 1)]}</g>);
-  parts.push(<g key="rivers2" stroke={line} strokeWidth={0.9} opacity={0.55} transform="translate(2.2 0)">{[river(40, 14, 0.4, 0), river(128, 18, 2.1, 1)]}</g>);
-  const tribs: ReactNode[] = [];
-  for (let k = 0; k < 9; k++) {
-    const x = r() * w;
-    const y = r() * h;
-    const dx = (r() - 0.5) * 50;
-    const dy = 18 + r() * 30;
-    tribs.push(<path key={k} d={`M${f(x)} ${f(y)}q${f(dx * 0.6)} ${f(dy * 0.3)} ${f(dx)} ${f(dy)}t${f(dx * 0.4)} ${f(dy * 0.6)}`} fill="none" />);
+  // 寬河：先畫一道寬橙線，再蓋一道略窄的淺色，成雙線河道
+  const rivers = [
+    curve([[-6, 40], [24, 28], [52, 34], [84, 20], [118, 26], [150, 12], [184, 18]]),
+    curve([[184, 96], [150, 104], [128, 124], [138, 150], [112, 172], [84, 168], [58, 196], [30, 204], [-6, 230]]),
+  ];
+  for (const [i, d] of rivers.entries()) {
+    parts.push(<path key={'rb' + i} d={d} fill="none" stroke={o.hot} strokeWidth={5.6} strokeLinecap="round" opacity={0.9} />);
+    parts.push(<path key={'rf' + i} d={d} fill="none" stroke={o.band} strokeWidth={4.6} strokeLinecap="round" />);
+    parts.push(<path key={'rc' + i} d={d} fill="none" stroke={o.hot} strokeWidth={0.18} strokeDasharray="1.4 1.1" opacity={0.6} />);
   }
-  parts.push(<g key="tribs" stroke={line} strokeWidth={0.45} opacity={0.5}>{tribs}</g>);
-  // 山形記號：三五成群的小「人」字山
+  const tribs: ReactNode[] = [];
+  for (let k = 0; k < 16; k++) {
+    let x = r() * w;
+    let y = r() * h;
+    const pts: [number, number][] = [[x, y]];
+    for (let i = 0; i < 4; i++) {
+      x += (r() - 0.5) * 30;
+      y += 8 + r() * 14;
+      pts.push([x, y]);
+    }
+    tribs.push(<path key={k} d={curve(pts)} fill="none" />);
+  }
+  parts.push(<g key="tribs" stroke={o.hot} strokeWidth={0.4} opacity={0.75}>{tribs}</g>);
+  // 等高線與山形
   const hills: ReactNode[] = [];
-  for (let g = 0; g < 14; g++) {
+  for (let g = 0; g < 22; g++) {
     const cx = r() * w;
     const cy = r() * h;
     const n = 3 + Math.floor(r() * 4);
     for (let i = 0; i < n; i++) {
-      const x = cx + (r() - 0.5) * 16;
-      const y = cy + (r() - 0.5) * 10;
-      const s = 2.2 + r() * 2.2;
-      hills.push(<path key={`${g}-${i}`} d={`M${f(x - s)} ${f(y + s * 0.7)}Q${f(x - s * 0.3)} ${f(y)} ${f(x)} ${f(y - s * 0.5)}Q${f(x + s * 0.3)} ${f(y)} ${f(x + s)} ${f(y + s * 0.7)}`} fill="none" />);
-    }
-  }
-  parts.push(<g key="hills" stroke={line} strokeWidth={0.4} opacity={0.6}>{hills}</g>);
-  // 等高線：幾處山頭外圍兩三圈不規則細環
-  const rings: ReactNode[] = [];
-  for (let g = 0; g < 6; g++) {
-    const cx = 10 + r() * (w - 20);
-    const cy = 10 + r() * (h - 20);
-    for (let k = 0; k < 3; k++) {
-      const rr = 4 + k * 3.2;
-      const pts: string[] = [];
-      for (let i = 0; i < 18; i++) {
-        const a = (i / 18) * Math.PI * 2;
-        const q = rr * (0.85 + r() * 0.3);
-        pts.push(`${f(cx + Math.cos(a) * q * 1.4)} ${f(cy + Math.sin(a) * q)}`);
-      }
-      rings.push(<path key={`${g}-${k}`} d={'M' + pts.join('L') + 'Z'} fill="none" />);
-    }
-  }
-  parts.push(<g key="rings" stroke={line} strokeWidth={0.22} opacity={0.45} strokeLinejoin="round">{rings}</g>);
-  // 樹記號：細桿頂一個小傘形，成片點在河岸
-  const trees: ReactNode[] = [];
-  for (let g = 0; g < 10; g++) {
-    const cx = r() * w;
-    const cy = r() * h;
-    for (let i = 0; i < 5; i++) {
       const x = cx + (r() - 0.5) * 14;
       const y = cy + (r() - 0.5) * 8;
-      trees.push(<path key={`${g}-${i}`} d={`M${f(x)} ${f(y + 1.8)}v${f(-1.8)}M${f(x - 1.2)} ${f(y + 0.2)}Q${f(x)} ${f(y - 1.9)} ${f(x + 1.2)} ${f(y + 0.2)}`} fill="none" />);
+      const s = 1.8 + r() * 1.8;
+      hills.push(<path key={`${g}-${i}`} d={`M${f(x - s)} ${f(y + s * 0.6)}Q${f(x - s * 0.3)} ${f(y)} ${f(x)} ${f(y - s * 0.5)}Q${f(x + s * 0.3)} ${f(y)} ${f(x + s)} ${f(y + s * 0.6)}`} fill="none" />);
     }
   }
-  parts.push(<g key="trees" stroke={line} strokeWidth={0.3} opacity={0.6}>{trees}</g>);
-  // 城郭：方城加雉堞，城中十字街
+  parts.push(<g key="hills" stroke={o.line} strokeWidth={0.35} opacity={0.8}>{hills}</g>);
+  // 界線：兩道橙色虛線
+  parts.push(<path key="b1" d={curve([[-6, 120], [40, 98], [76, 118], [120, 84], [184, 70]])} fill="none" stroke={o.hot} strokeWidth={0.45} strokeDasharray="2.2 1.2" opacity={0.85} />);
+  parts.push(<path key="b2" d={curve([[30, -6], [44, 60], [22, 120], [40, 180], [24, 256]])} fill="none" stroke={o.hot} strokeWidth={0.45} strokeDasharray="0.6 1" opacity={0.85} />);
+  // 方城
   const towns: ReactNode[] = [];
-  for (let i = 0; i < 4; i++) {
-    const s = 6 + r() * 4;
-    const x = 8 + r() * (w - 16 - s);
-    const y = 8 + r() * (h - 16 - s);
-    const teeth: string[] = [];
-    for (let t = 0.8; t < s - 0.4; t += 1.6) teeth.push(`M${f(x + t)} ${f(y)}v${f(-0.8)}h0.7v0.8`);
-    towns.push(
-      <g key={i}>
-        <rect x={f(x)} y={f(y)} width={f(s)} height={f(s)} fill="none" strokeWidth={0.45} />
-        <path d={teeth.join('')} fill="none" strokeWidth={0.25} />
-        <path d={`M${f(x + s / 2)} ${f(y)}v${f(s)}M${f(x)} ${f(y + s / 2)}h${f(s)}`} strokeWidth={0.2} strokeDasharray="0.8 0.6" />
+  for (let i = 0; i < 9; i++) {
+    const s = 3.6 + r() * 3;
+    const x = 6 + r() * (w - 12 - s);
+    const y = 6 + r() * (h - 12 - s);
+    towns.push(<g key={i}><rect x={f(x)} y={f(y)} width={f(s)} height={f(s)} /><rect x={f(x + 0.7)} y={f(y + 0.7)} width={f(s - 1.4)} height={f(s - 1.4)} strokeWidth={0.18} /></g>);
+  }
+  parts.push(<g key="towns" fill="none" stroke={o.hot} strokeWidth={0.4} opacity={0.9}>{towns}</g>);
+  // 地名：直排兩字，大小不一；三成加框、兩成橙色
+  const labels: ReactNode[] = [];
+  const font = { fontFamily: SERIF, fontWeight: 600, textAnchor: 'middle', dominantBaseline: 'central' } as const;
+  for (let i = 0; i < 84; i++) {
+    const name = NAMES[Math.floor(r() * NAMES.length)];
+    const s = 2.1 + r() ** 2 * 1.8;
+    const x = 3 + r() * (w - 6);
+    const y = 3 + r() * (h - 3 - s * 2.2);
+    const hot = r() < 0.2;
+    const framed = r() < 0.3;
+    labels.push(
+      <g key={i} fill={hot ? o.hot : o.label}>
+        {framed && <rect x={f(x - s * 0.62)} y={f(y - s * 0.62)} width={f(s * 1.24)} height={f(s * 2.3)} fill="none" stroke={o.hot} strokeWidth={0.22} />}
+        {[...name].map((ch, k) => <text key={k} x={f(x)} y={f(y + k * s * 1.05)} fontSize={f(s)} {...font}>{ch}</text>)}
       </g>,
     );
   }
-  parts.push(<g key="towns" stroke={box} opacity={0.7}>{towns}</g>);
-  // 地名格：雙框，格裡兩三道短直線代表字跡
-  const cells: ReactNode[] = [];
-  for (let i = 0; i < 22; i++) {
-    const x = r() * (w - 10);
-    const y = r() * (h - 14);
-    const vert = r() > 0.35;
-    const bw = vert ? 4.6 : 9 + r() * 6;
-    const bh = vert ? 9 + r() * 6 : 4.6;
-    const ticks: ReactNode[] = [];
-    const nt = 2 + Math.floor(r() * 2);
-    for (let t = 0; t < nt; t++) {
-      ticks.push(vert
-        ? <line key={t} x1={f(x + bw / 2 - 1)} y1={f(y + 1.6 + (t * (bh - 3.2)) / nt)} x2={f(x + bw / 2 + 1)} y2={f(y + 1.6 + (t * (bh - 3.2)) / nt + 1.4)} />
-        : <line key={t} x1={f(x + 1.6 + (t * (bw - 3.2)) / nt)} y1={f(y + bh / 2 - 1)} x2={f(x + 1.6 + (t * (bw - 3.2)) / nt + 1.4)} y2={f(y + bh / 2 + 1)} />);
-    }
-    cells.push(
-      <g key={i}>
-        <rect x={f(x)} y={f(y)} width={f(bw)} height={f(bh)} fill="none" strokeWidth={0.5} />
-        <rect x={f(x + 0.8)} y={f(y + 0.8)} width={f(bw - 1.6)} height={f(bh - 1.6)} fill="none" strokeWidth={0.2} />
-        <g strokeWidth={0.35}>{ticks}</g>
-      </g>,
-    );
-  }
-  parts.push(<g key="cells" stroke={box} opacity={0.75}>{cells}</g>);
-  // 界線：一道虛線斜過
-  parts.push(<path key="border" d={`M-4 ${f(h * 0.3)}C${f(w * 0.3)} ${f(h * 0.18)},${f(w * 0.55)} ${f(h * 0.62)},${f(w + 4)} ${f(h * 0.5)}`} fill="none" stroke={line} strokeWidth={0.5} strokeDasharray="2.4 1.6" opacity={0.6} />);
-  // 館藏圖的小框裡不畫地圖線（框外留 3 mm）
-  if (hole && !c.noArt) {
-    const id = `${c.uid}-jmap`;
-    const d = `M-10 -10H${w + 10}V${h + 10}H-10Z M${f(hole.x - 3)} ${f(hole.y - 3)}h${f(hole.w + 6)}v${f(hole.h + 6)}h${f(-hole.w - 6)}Z`;
-    return svgBox(m, FULL, 'map', <><defs><clipPath id={id}><path d={d} clipRule="evenodd" /></clipPath></defs><g clipPath={`url(#${id})`}>{parts}</g></>, { el: 'deco:map', bleed: ALL });
-  }
+  parts.push(<g key="labels" opacity={0.85}>{labels}</g>);
   return svgBox(m, FULL, 'map', <>{parts}</>, { el: 'deco:map', bleed: ALL });
 }
 
@@ -259,71 +233,75 @@ function dryBrush(m: Mapper, tone: string, seed: number): ReactNode {
   return svgBox(m, FULL, 'brush', <g stroke={tone}>{strokes}</g>, { el: 'deco:brush', bleed: ALL });
 }
 
-/** 石刻線描：一塊不規則巨石的輪廓與裂紋，石面上幾行短刻痕（代表銘文，不寫真字），石腳幾道地平線。 */
+/**
+ * 石刻長卷：一道橫過版面的巨石山岩，金線描上下輪廓（上緣雙線）、層理與裂紋，
+ * 石面上散落十來個空心刻字（取《千字文》字），石腳幾道地平線與草叢。
+ */
 function stoneOutline(m: Mapper, b: Box, tone: string, seed: number): ReactNode {
   const r = rand(seed);
   const { w, h } = b;
-  const cx = w * 0.5;
-  const cy = h * 0.52;
-  const pts: string[] = [];
-  const N = 22;
-  for (let i = 0; i < N; i++) {
-    const a = (i / N) * Math.PI * 2;
-    const k = 0.82 + r() * 0.22;
-    pts.push(`${f(cx + Math.cos(a) * w * 0.4 * k)} ${f(cy + Math.sin(a) * h * 0.42 * k)}`);
+  const N = 48;
+  const top: [number, number][] = [];
+  const bot: [number, number][] = [];
+  for (let i = 0; i <= N; i++) {
+    const x = -4 + (i / N) * (w + 8);
+    const t = i / N;
+    top.push([x, h * (0.34 - 0.22 * Math.sin(t * Math.PI * 1.1 + 0.3)) + (r() - 0.5) * 4 + (i % 4 === 0 ? -r() * 5 : 0)]);
+    bot.push([x, h * (0.8 + 0.08 * Math.sin(t * 5 + 1)) + (r() - 0.5) * 2.4]);
   }
-  const rock = 'M' + pts.join('L') + 'Z';
+  const line = (p: [number, number][]) => 'M' + p.map(([x, y]) => `${f(x)} ${f(y)}`).join('L');
+  // 層理：上下輪廓之間幾道順著石勢的細線
+  const strata: ReactNode[] = [];
+  for (let k = 1; k < 5; k++) {
+    const q = k / 5;
+    const pts = top.map(([x, y], i) => [x, y + (bot[i][1] - y) * q + (r() - 0.5) * 2] as [number, number]).filter((_, i) => i % 2 === 0);
+    const from = Math.floor(r() * 6);
+    strata.push(<path key={k} d={line(pts.slice(from, pts.length - Math.floor(r() * 6)))} />);
+  }
   const cracks: ReactNode[] = [];
-  for (let i = 0; i < 7; i++) {
-    let x = cx + (r() - 0.5) * w * 0.6;
-    let y = cy + (r() - 0.5) * h * 0.6;
+  for (let i = 0; i < 12; i++) {
+    const j = 2 + Math.floor(r() * (N - 4));
+    let [x, y] = top[j];
     const d = [`M${f(x)} ${f(y)}`];
-    for (let k = 0; k < 4; k++) {
-      x += (r() - 0.5) * 14;
-      y += 3 + r() * 7;
-      d.push(`L${f(x)} ${f(y)}`);
+    const end = bot[j][1];
+    while (y < end - 4) {
+      x += (r() - 0.5) * 6;
+      y += 3 + r() * 6;
+      d.push(`L${f(x)} ${f(Math.min(y, end))}`);
     }
-    cracks.push(<path key={i} d={d.join('')} fill="none" />);
+    cracks.push(<path key={i} d={d.join('')} />);
   }
-  const ins: ReactNode[] = [];
-  const colW = 4.2;
-  const x0 = cx + colW * 3;
-  for (let col = 0; col < 7; col++) {
-    const x = x0 - col * colW;
-    const n = 5 + Math.floor(r() * 4);
-    for (let i = 0; i < n; i++) {
-      const y = cy - h * 0.22 + i * 4.2;
-      ins.push(<path key={`${col}-${i}`} d={`M${f(x - 1.1)} ${f(y)}h${f(2.2)}M${f(x)} ${f(y - 1)}v${f(1.6 + r() * 1.2)}${r() > 0.5 ? `M${f(x - 1)} ${f(y + 1.4)}l${f(2)} ${f(0.6)}` : ''}`} fill="none" />);
-    }
+  // 空心刻字：分三列散在石面
+  const chars: ReactNode[] = [];
+  const font = { fontFamily: MAOBI, textAnchor: 'middle', dominantBaseline: 'central' } as const;
+  for (let i = 0; i < 16; i++) {
+    const t = (i + 0.5 + (r() - 0.5) * 0.6) / 16;
+    const j = Math.min(N, Math.round(t * N));
+    const x = top[j][0];
+    const y0 = top[j][1];
+    const y1 = bot[j][1];
+    const s = 6 + r() * 6;
+    const y = y0 + s * 0.7 + r() * Math.max(0, y1 - y0 - s * 1.6);
+    chars.push(<text key={i} x={f(x)} y={f(y)} fontSize={f(s)} transform={`rotate(${f((r() - 0.5) * 10)} ${f(x)} ${f(y)})`} {...font}>{QIANZI[Math.floor(r() * QIANZI.length)]}</text>);
   }
-  // 皴紋：石身左下半一叢叢短斜線（斧劈皴），右上留白
-  const hatch: ReactNode[] = [];
-  for (let i = 0; i < 26; i++) {
-    const a = Math.PI * (0.55 + r() * 0.75);
-    const q = 0.55 + r() * 0.3;
-    const hx = cx + Math.cos(a) * w * 0.4 * q;
-    const hy = cy + Math.sin(a) * h * 0.42 * q;
-    const n = 3 + Math.floor(r() * 3);
-    for (let k = 0; k < n; k++) hatch.push(<path key={`${i}-${k}`} d={`M${f(hx + k * 1.1)} ${f(hy - k * 0.3)}l${f(1.6 + r())} ${f(3 + r() * 2)}`} />);
-  }
-  // 石腳草叢
   const grass: ReactNode[] = [];
-  for (let i = 0; i < 9; i++) {
-    const gx = w * (0.12 + r() * 0.76);
-    const gy = h * (0.9 + r() * 0.04);
+  for (let i = 0; i < 14; i++) {
+    const j = Math.floor(r() * N);
+    const [gx, gy] = bot[j];
     grass.push(<path key={i} d={`M${f(gx)} ${f(gy)}q-0.8 -2.4 -2.2 -3.2M${f(gx)} ${f(gy)}q0.2 -2.8 0.6 -3.8M${f(gx)} ${f(gy)}q1 -2 2.4 -2.6`} />);
   }
   const ground: ReactNode[] = [];
-  for (let k = 0; k < 3; k++) ground.push(<path key={k} d={ridge(w, h, h * (0.92 + k * 0.03), [[w * 0.2, 2, w * 0.1], [w * 0.75, 3, w * 0.12]], 31 + k, false)} fill="none" />);
+  for (let k = 0; k < 3; k++) ground.push(<path key={k} d={ridge(w, h, h * (0.88 + k * 0.04), [[w * 0.2, 2, w * 0.1], [w * 0.75, 3, w * 0.12]], 31 + k, false)} />);
   return svgBox(m, b, 'stone', (
-    <g stroke={tone} fill="none">
-      <path d={rock} strokeWidth={0.6} strokeLinejoin="round" />
-      <path d={rock} strokeWidth={0.25} transform={`translate(${f(cx * 0.04)} ${f(cy * 0.05)}) scale(0.96)`} />
-      <g strokeWidth={0.3}>{cracks}</g>
-      <g strokeWidth={0.35} opacity={0.85}>{ins}</g>
-      <g strokeWidth={0.3}>{ground}</g>
-      <g strokeWidth={0.18} opacity={0.6} strokeLinecap="round">{hatch}</g>
-      <g strokeWidth={0.22} opacity={0.75} strokeLinecap="round">{grass}</g>
+    <g stroke={tone} fill="none" strokeLinejoin="round">
+      <path d={line(top)} strokeWidth={0.55} />
+      <path d={line(top)} strokeWidth={0.22} transform="translate(0 1.6)" opacity={0.8} />
+      <path d={line(bot)} strokeWidth={0.4} />
+      <g strokeWidth={0.2} opacity={0.75}>{strata}</g>
+      <g strokeWidth={0.28} opacity={0.85}>{cracks}</g>
+      <g strokeWidth={0.28} opacity={0.9}>{chars}</g>
+      <g strokeWidth={0.25}>{ground}</g>
+      <g strokeWidth={0.22} opacity={0.8} strokeLinecap="round">{grass}</g>
     </g>
   ), { el: 'deco:stone', bleed: { l: true, r: true } });
 }
@@ -388,8 +366,8 @@ function lineScape(m: Mapper, tone: string, seed: number): ReactNode {
   return svgBox(m, FULL, 'scape', <g stroke={tone} fill="none">{parts}</g>, { el: 'deco:landscape', bleed: ALL });
 }
 
-/** 帆船：三艘帆船的線描（船身、桅杆、帶橫骨的硬帆），底下幾道浪紋。 */
-function junks(m: Mapper, b: Box, tone: string): ReactNode {
+/** 帆船：三大一小四艘帆船（船身、桅杆、帶橫骨的硬帆、索具與旗），可填色成設色帆船；底下幾道浪紋。 */
+function junks(m: Mapper, b: Box, tone: string, fill?: { hull: string; sail: string }): ReactNode {
   const { w, h } = b;
   const ship = (x: number, y: number, s: number, k: string) => {
     const hull = `M${f(x - s)} ${f(y - s * 0.12)}Q${f(x)} ${f(y + s * 0.32)} ${f(x + s * 1.05)} ${f(y - s * 0.22)}L${f(x + s * 0.8)} ${f(y - s * 0.05)}L${f(x - s * 0.8)} ${f(y - s * 0.02)}Z`;
@@ -399,7 +377,7 @@ function junks(m: Mapper, b: Box, tone: string): ReactNode {
       return (
         <g key={sk}>
           <line x1={f(mx)} y1={f(top - s * 0.08)} x2={f(mx)} y2={f(y)} strokeWidth={0.4} />
-          <path d={`M${f(mx - sw * 0.5)} ${f(top)}L${f(mx + sw * 0.5)} ${f(top - 0.6)}L${f(mx + sw * 0.55)} ${f(y - s * 0.12)}L${f(mx - sw * 0.55)} ${f(y - s * 0.12)}Z`} strokeWidth={0.45} />
+          <path d={`M${f(mx - sw * 0.5)} ${f(top)}L${f(mx + sw * 0.5)} ${f(top - 0.6)}L${f(mx + sw * 0.55)} ${f(y - s * 0.12)}L${f(mx - sw * 0.55)} ${f(y - s * 0.12)}Z`} strokeWidth={0.45} fill={fill?.sail ?? 'none'} />
           <g strokeWidth={0.22}>{ribs}</g>
         </g>
       );
@@ -409,7 +387,7 @@ function junks(m: Mapper, b: Box, tone: string): ReactNode {
     const planks = [0.08, 0.16].map((q) => `M${f(x - s * 0.88)} ${f(y - s * 0.04 + s * q * 0.4)}Q${f(x)} ${f(y + s * q)} ${f(x + s * 0.92)} ${f(y - s * 0.14 + s * q * 0.4)}`);
     return (
       <g key={k}>
-        <path d={hull} strokeWidth={0.55} />
+        <path d={hull} strokeWidth={0.55} fill={fill?.hull ?? 'none'} />
         <path d={planks.join('')} strokeWidth={0.2} />
         <path d={`M${f(x - s * 0.98)} ${f(y - s * 0.12)}v${f(-s * 0.22)}h${f(s * 0.32)}v${f(s * 0.2)}M${f(x - s * 0.92)} ${f(y - s * 0.24)}h${f(s * 0.2)}`} strokeWidth={0.3} />
         {sail(x - s * 0.35, y - s * 0.95, s * 0.5, 'a')}
@@ -439,171 +417,170 @@ function junks(m: Mapper, b: Box, tone: string): ReactNode {
 }
 
 /**
- * 裂帛：一道斜過版面的撕裂口，口內露出底下一層深色紙，紙上有界行與淡墨山影（有館藏圖時口內透出古畫，口外蓋回紙色）；
- * 撕口兩緣一道淺色紙纖維。
+ * 裂帛：面紙從右上撕到左緣，左上一片完整的面紙，撕口外露出底下一層紙：
+ * 底紙上有界行與淡墨《千字文》字行（上半），下半透出館藏古畫。撕口一道淺色紙纖維與一道陰影。
  */
-function tornReveal(c: Ctx, m: Mapper, b: Box, under: string, fiber: string, seed: number): ReactNode {
+function tornReveal(c: Ctx, m: Mapper, under: string, fiber: string, seed: number): ReactNode {
   const r = rand(seed);
-  const { w, h } = b;
-  const edge = (ya: number, yb: number) => {
-    const pts: [number, number][] = [];
-    const n = 46;
-    for (let i = 0; i <= n; i++) {
-      const x = -4 + (i / n) * (w + 8);
-      pts.push([x, ya + ((yb - ya) * i) / n + (r() - 0.5) * 5 + (i % 3 === 0 ? (r() - 0.5) * 4 : 0)]);
-    }
-    return pts;
-  };
-  const top = edge(h * 0.18, h * 0.42);
-  const bot = edge(h * 0.6, h * 0.88);
-  const line = (p: [number, number][]) => 'M' + p.map(([x, y]) => `${f(x)} ${f(y)}`).join('L');
-  const area = line(top) + 'L' + [...bot].reverse().map(([x, y]) => `${f(x)} ${f(y)}`).join('L') + 'Z';
+  const { w, h } = FULL;
+  const pts: [number, number][] = [];
+  const n = 40;
+  const a: [number, number] = [w * 0.58, -4];
+  const z: [number, number] = [-4, h * 0.7];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const bow = Math.sin(t * Math.PI) * 18;
+    pts.push([a[0] + (z[0] - a[0]) * t - bow * 0.4 + (r() - 0.5) * 4, a[1] + (z[1] - a[1]) * t + bow * 0.6 + (r() - 0.5) * 4 + (i % 3 === 0 ? (r() - 0.5) * 5 : 0)]);
+  }
+  const edge = 'M' + pts.map(([x, y]) => `${f(x)} ${f(y)}`).join('L');
+  const sheet = edge + `L-8 -8Z`;
+  const rest = edge + `L-8 ${f(h + 8)}L${f(w + 8)} ${f(h + 8)}L${f(w + 8)} -8Z`;
   const id = `${c.uid}-jtorn`;
   const cols: ReactNode[] = [];
-  for (let x = 6; x < w; x += 9) cols.push(<line key={x} x1={x} y1={0} x2={x} y2={h} />);
-  // 有館藏圖時，口外蓋回紙色，古畫只從撕口透出（遮片不掛元素標籤，工藝只認撕口本身）
-  const mask = c.noArt ? null : svgBox(m, b, 'torn-mask', <path d={`M-6 -6H${f(w + 6)}V${f(h + 6)}H-6Z` + area} fill={m.tone('paper')} fillRule="evenodd" />, { bleed: { l: true, r: true } });
-  return [mask, svgBox(m, b, 'torn', (
+  const text: ReactNode[] = [];
+  const font = { fontFamily: SERIF, fontWeight: 500, textAnchor: 'middle', dominantBaseline: 'central' } as const;
+  let k = 0;
+  for (let x = w - 8; x > 0; x -= 11) {
+    cols.push(<line key={x} x1={f(x)} y1={-4} x2={f(x)} y2={f(h * 0.62)} />);
+    const s = 4.4;
+    const n2 = 5 + Math.floor(r() * 8);
+    for (let i = 0; i < n2; i++) text.push(<text key={`${x}-${i}`} x={f(x - 5.5)} y={f(8 + i * s * 1.15)} fontSize={s} {...font}>{QIANZI[k++ % QIANZI.length]}</text>);
+  }
+  return svgBox(m, FULL, 'torn', (
     <>
-      <defs><clipPath id={id}><path d={area} /></clipPath></defs>
-      <path d={area} fill={under} fillOpacity={c.noArt ? 1 : 0.45} />
+      <defs><clipPath id={id}><path d={rest} /></clipPath></defs>
       <g clipPath={`url(#${id})`}>
-        <g stroke={fiber} strokeWidth={0.2} opacity={0.22}>{cols}</g>
-        <path d={ridge(w, h, h * 0.78, [[w * 0.3, h * 0.3, w * 0.14], [w * 0.7, h * 0.22, w * 0.12]], seed, true)} fill={fiber} opacity={0.08} />
-        <path d={ridge(w, h, h * 0.86, [[w * 0.12, h * 0.18, w * 0.1], [w * 0.55, h * 0.26, w * 0.16]], seed + 1, true)} fill={fiber} opacity={0.1} />
+        <rect x={-8} y={-8} width={w + 16} height={h + 16} fill={under} opacity={0.35} />
+        <g stroke={fiber} strokeWidth={0.2} opacity={0.28}>{cols}</g>
+        <g fill={fiber} opacity={0.13}>{text}</g>
+        <path d={edge} fill="none" stroke="#000" strokeWidth={2.4} opacity={0.16} transform="translate(1.2 1.6)" />
       </g>
+      <path d={sheet} fill={m.tone('paper')} />
       <g fill="none" stroke={fiber} strokeLinejoin="round">
-        <path d={line(top)} strokeWidth={0.9} opacity={0.55} />
-        <path d={line(bot)} strokeWidth={0.9} opacity={0.55} />
-        <path d={line(top)} strokeWidth={0.25} opacity={0.4} transform="translate(0 -1.2)" />
-        <path d={line(bot)} strokeWidth={0.25} opacity={0.4} transform="translate(0 1.2)" />
+        <path d={edge} strokeWidth={0.8} opacity={0.75} />
+        <path d={edge} strokeWidth={0.25} opacity={0.45} transform="translate(-0.6 -0.9)" />
       </g>
     </>
-  ), { el: 'deco:torn', bleed: { l: true, r: true } })];
+  ), { el: 'deco:torn', bleed: ALL });
 }
 
 /* ───────── 版式 ───────── */
 
 /**
- * J1 青布影字（人物傳記）：青藍布面，左上一條深色書系條，宋體書名橫排在左側中段，
- * 書名放大成淡淡的行書影字直排鋪在右半（白字低透明度，換底色時跟著變成淺一階的同色），出版社在左下。
+ * J1 青布影字（人物傳記）：深青藍布面，左上叢書名，宋體書名橫排在左側中段，作者在下，出版社在左下；
+ * 書名放大成淡淡的行書影字直排鋪在右半，天頭一抹淡墨山水。
  */
 export const jYingzi: LayoutSpec = {
-  id: 'j-yingzi', zh: '布面影字', note: '青藍布面，宋體書名橫排在左，行書影字直排鋪右半',
-  art: [{ box: { x: 0, y: 30, w: 176, h: 60 }, bleed: { l: true, r: true }, gray: true, multiply: true, opacity: 0.45, fade: 'y' }],
-  mark: { box: { x: 18, y: 18, w: 64, h: 7 }, text: 'paper' },
-  text: { box: { x: 18, y: 96, w: 80, h: 112 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'rule', 'authors'], titleLines: 3 },
-  press: { x: 18, y: 230, w: 80, align: 'left', s: 5.5, pt: 7 },
+  id: 'j-yingzi', zh: '布面影字', note: '深青藍布面，宋體書名橫排在左，行書影字直排鋪右半',
+  art: [{ box: { x: 60, y: 0, w: 116, h: 70 }, bleed: { t: true, r: true }, gray: true, multiply: true, opacity: 0.35, fade: 'xy' }],
+  mark: { box: { x: 20, y: 24, w: 46, h: 6 }, text: '#dfe9f4' },
+  text: { box: { x: 20, y: 84, w: 84, h: 112 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'authors'], titleLines: 3 },
+  press: { x: 20, y: 228, w: 80, align: 'left', s: 5.5, pt: 7 },
   spine: { font: 'serif' },
-  type: { ...BASE, titleFont: 'chironsung', titleWeight: 700, titleSize: 44, gapTitle: 4, gapSub: 5, subSize: 11, subTracking: 0.12, authorSize: 10, authorTracking: 0.3 },
+  type: { ...BASE, titleFont: 'chironsung', titleWeight: 600, titleSize: 40, gapTitle: 5, gapSub: 4, subSize: 10, subTracking: 0.12, authorSize: 10, authorTracking: 0.2 },
   decor: (c, m) => [
-    cloth(c, m, m.tone('ink'), 0.12, 3),
-    bigColumn(c, m, { x: 102, y: 16, w: 60, h: 218 }, 'ghost', { tone: '#ffffff', opacity: 0.26, font: MASA, weight: 400, el: 'deco:ghost', maxPer: 4, side: 'right' }),
+    cloth(c, m, '#0c1c2e', 0.16, 3),
+    bigColumn(c, m, { x: 104, y: 22, w: 58, h: 206 }, 'ghost', { tone: '#cfe2f5', opacity: 0.2, font: MASA, weight: 400, el: 'deco:ghost', maxPer: 4, side: 'right' }),
   ],
-  spineBand: 'accent',
+  spineBand: 'mute',
 };
 
 /**
- * J2 輿圖題字（歷史地理）：亮綠紙面滿版程式畫的古地圖（河道、山形、地名格），
- * 金黃毛筆大字書名直排居中偏左，副書名小字直排在左，作者直排在右下，左上一方朱色小印。
+ * J2 輿圖題字（歷史地理）：亮綠紙面滿版密排古地圖（雙線寬河、支流、方城、直排小地名），
+ * 金黃毛筆大字書名一欄直排居中偏左，副書名小字直排在書名左上，作者兩行直排在右，左上一方小印。
  */
 export const jYutu: LayoutSpec = {
-  id: 'j-yutu', zh: '輿圖題字', note: '綠底滿版古地圖，金黃毛筆大字直排，左上一方小印',
-  art: [{ box: { x: 124, y: 22, w: 36, h: 66 }, frame: 'accent' }],
-  shapes: [{ kind: 'rect', box: { x: 18, y: 18, w: 9, h: 9 }, tone: '#b8322a' }],
-  glyph: { mode: 'cols', box: { x: 58, y: 34, w: 56, h: 156 }, scale: 1, maxLines: 2, min: 9, gap: 0.1, align: 'center', valign: 'top', tone: 'accent', fallback: { x: 44, y: 34, w: 80, h: 156 } },
-  text: { box: { x: 36, y: 40, w: 14, h: 100 }, align: 'right', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 128, y: 100, w: 30, h: 110 }, align: 'right', valign: 'top', dir: 'v' } },
-  press: { x: 18, y: 232, w: 100, align: 'left', s: 5.5, pt: 7 },
-  type: { ...BASE, titleFont: 'bakudai', titleWeight: 400, titleSize: 118, gapTitle: 4, gapSub: 6, subSize: 11, subTracking: 0.2, authorSize: 10, authorTracking: 0.3 },
-  decor: (c, m) => oldMap(c, m, m.tone('mute'), '#d9782f', 11, { x: 124, y: 22, w: 36, h: 66 }),
+  id: 'j-yutu', zh: '輿圖題字', note: '綠底密排古地圖，金黃毛筆大字一欄直排，作者直排在右',
+  shapes: [{ kind: 'rect', box: { x: 18, y: 20, w: 8, h: 8 }, tone: '#b8322a' }],
+  glyph: { mode: 'cols', box: { x: 52, y: 34, w: 34, h: 176 }, scale: 1, maxLines: 1, min: 9, gap: 0.08, align: 'center', valign: 'top', tone: 'accent', fallback: { x: 40, y: 34, w: 64, h: 176 } },
+  text: { box: { x: 36, y: 36, w: 12, h: 60 }, align: 'right', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 118, y: 40, w: 26, h: 120 }, align: 'right', valign: 'top', dir: 'v' } },
+  press: { x: 18, y: 230, w: 140, align: 'center', s: 5.5, pt: 7 },
+  type: { ...BASE, titleFont: 'bakudai', titleWeight: 400, titleSize: 76, gapTitle: 4, gapSub: 6, subSize: 10, subTracking: 0.2, authorSize: 10.5, authorTracking: 0.3 },
+  decor: (c, m) => oldMap(c, m, { line: m.tone('mute'), band: '#5cb867', label: m.tone('mute'), hot: '#e8902e', seed: 11 }),
   spineBand: 'mute',
 };
 
 /**
- * J3 石刻金線（考古、邊疆）：深藍紙面滿版淺藍乾筆刷痕，下半一塊金線描的巨石，石面幾行刻痕；
- * 金色毛筆書名橫排在上方，副書名一行小字壓在書名上，作者直排在右緣一道金線旁。
+ * J3 石刻金線（考古、邊疆）：深藍紙面滿版淺藍乾筆刷痕，中段一道橫過版面的金線石刻長卷，石面散落空心刻字；
+ * 金色毛筆書名兩行橫排在左上，副書名一行小字在書名上方，作者直排在書名右側。
  */
 export const jShike: LayoutSpec = {
-  id: 'j-shike', zh: '石刻金線', note: '深藍刷痕底，金線巨石，金色毛筆書名橫排在上',
-  art: [{ box: { x: 26, y: 150, w: 124, h: 62 }, gray: true, opacity: 0.32, fade: 'xy' }],
-  glyph: { mode: 'rows', box: { x: 30, y: 42, w: 110, h: 72 }, scale: 1, maxLines: 2, min: 9, gap: 0.08, align: 'center', valign: 'top', tone: 'accent' },
-  text: { box: { x: 30, y: 28, w: 110, h: 12 }, align: 'center', valign: 'top', order: ['subtitle'], byline: { box: { x: 150, y: 42, w: 12, h: 96 }, align: 'right', valign: 'top', dir: 'v' } },
-  rules: [{ x1: 146, y1: 42, x2: 146, y2: 138, tone: 'accent', w: 0.3 }],
-  press: { x: 18, y: 232, w: 140, align: 'center', s: 5.5, pt: 7 },
-  type: { ...BASE, titleFont: 'bakudai', titleWeight: 400, titleSize: 100, gapTitle: 4, gapSub: 4, subSize: 12, subTracking: 0.3, authorSize: 10, authorTracking: 0.3 },
+  id: 'j-shike', zh: '石刻金線', note: '深藍刷痕底，橫過版面的金線石刻長卷，金色毛筆書名在左上',
+  art: [{ box: { x: 0, y: 96, w: 176, h: 96 }, bleed: { l: true, r: true }, gray: true, opacity: 0.22, fade: 'xy' }],
+  glyph: { mode: 'rows', box: { x: 22, y: 42, w: 70, h: 52 }, scale: 1, maxLines: 2, min: 9, gap: 0.06, align: 'left', valign: 'top', tone: 'accent', fallback: { x: 22, y: 42, w: 120, h: 52 } },
+  text: { box: { x: 22, y: 30, w: 70, h: 10 }, align: 'center', valign: 'top', order: ['subtitle'], byline: { box: { x: 98, y: 44, w: 12, h: 52 }, align: 'left', valign: 'top', dir: 'v' } },
+  press: { x: 18, y: 230, w: 140, align: 'center', s: 5.5, pt: 7 },
+  type: { ...BASE, titleFont: 'bakudai', titleWeight: 400, titleSize: 64, gapTitle: 4, gapSub: 4, subSize: 12, subTracking: 0.3, authorSize: 10, authorTracking: 0.3 },
   decor: (_c, m) => [
     dryBrush(m, m.tone('mute'), 23),
-    stoneOutline(m, { x: 10, y: 132, w: 156, h: 94 }, m.tone('accent'), 5),
+    stoneOutline(m, { x: 0, y: 96, w: 176, h: 110 }, m.tone('accent'), 5),
   ],
   spineBand: 'accent',
 };
 
 /**
- * J4 海帆變局（斷代史）：寶藍紙面滿版淡線山水（水波、山脊、樓閣屋頂），
- * 金色書名兩欄直排在右、第二欄往下錯一格，作者與副書名直排在左隔一道金線，下方一列金線帆船。
+ * J4 海帆變局（斷代史）：寶藍紙面滿版淡線山水，天際一抹淡墨長卷；金色毛筆書名兩行橫排、第二行往右錯開，
+ * 副書名直排在書名左下，作者直排在右；下方一列設色帆船，出版社在底部置中。
  */
 export const jBianju: LayoutSpec = {
-  id: 'j-bianju', zh: '海帆變局', note: '寶藍淡線山水，金色書名錯落兩欄直排，下方金線帆船',
-  art: [{ box: { x: 0, y: 100, w: 176, h: 64 }, bleed: { l: true, r: true }, gray: true, multiply: true, opacity: 0.6, fade: 'xy' }],
-  glyph: { mode: 'cols', box: { x: 98, y: 22, w: 62, h: 140 }, scale: 1, maxLines: 2, minLines: 2, stagger: 1, min: 9, gap: 0.08, align: 'right', valign: 'top', tone: 'accent', fallback: { x: 70, y: 22, w: 90, h: 140 } },
-  text: { box: { x: 40, y: 28, w: 12, h: 100 }, align: 'left', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 18, y: 28, w: 14, h: 112 }, align: 'left', valign: 'top', dir: 'v' } },
-  rules: [{ x1: 36, y1: 28, x2: 36, y2: 140, tone: 'accent', w: 0.3 }],
-  press: { x: 18, y: 232, w: 140, align: 'center', s: 5.5, pt: 7 },
-  type: { ...BASE, titleFont: 'iming', titleWeight: 400, titleSize: 96, gapTitle: 4, gapSub: 6, subSize: 11, subTracking: 0.2, authorSize: 10, authorTracking: 0.3 },
+  id: 'j-bianju', zh: '海帆變局', note: '寶藍淡線山水，金色書名兩行錯落橫排，下方設色帆船',
+  art: [{ box: { x: 0, y: 118, w: 176, h: 70 }, bleed: { l: true, r: true }, gray: true, multiply: true, opacity: 0.5, fade: 'xy' }],
+  glyph: { mode: 'rows', box: { x: 22, y: 40, w: 100, h: 66 }, scale: 1, maxLines: 2, minLines: 2, stagger: 1, min: 9, gap: 0.08, align: 'left', valign: 'top', tone: 'accent', fallback: { x: 22, y: 40, w: 100, h: 90 } },
+  text: { box: { x: 24, y: 110, w: 10, h: 40 }, align: 'left', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 130, y: 44, w: 14, h: 80 }, align: 'left', valign: 'top', dir: 'v' } },
+  press: { x: 18, y: 230, w: 140, align: 'center', s: 5.5, pt: 7 },
+  type: { ...BASE, titleFont: 'bakudai', titleWeight: 400, titleSize: 64, gapTitle: 4, gapSub: 6, subSize: 10, subTracking: 0.2, authorSize: 10.5, authorTracking: 0.3 },
   decor: (_c, m) => [
     lineScape(m, m.tone('mute'), 51),
-    junks(m, { x: 28, y: 166, w: 120, h: 54 }, m.tone('accent')),
+    junks(m, { x: 34, y: 150, w: 112, h: 58 }, m.tone('accent'), { hull: '#3b2716', sail: '#efe4c6' }),
   ],
   spineBand: 'accent',
 };
 
 /**
- * J5 拓字巨書（帝王傳記）：橘紅布面，書名放大成反白拓片巨字直排佔滿左半，字裡有剝落斑點；
- * 小宋體書名、副書名、作者橫排在右上，出版社在右下。
+ * J5 拓字巨書（帝王傳記）：橘黃布面，書名放大成銀白拓片巨字直排佔左半，字裡有剝落斑點；
+ * 小宋體書名與作者橫排在右上，出版社在底部置中。
  */
 export const jTazi: LayoutSpec = {
-  id: 'j-tazi', zh: '拓字巨書', note: '橘紅布面，反白拓片巨字直排佔左半，小書名在右上',
-  art: [{ box: { x: 104, y: 150, w: 54, h: 54 }, round: true }],
-  text: { box: { x: 94, y: 26, w: 66, h: 112 }, align: 'right', valign: 'top', order: ['title', 'subtitle', 'authors'], titleLines: 3 },
-  press: { x: 94, y: 232, w: 66, align: 'right', s: 5.5, pt: 7 },
+  id: 'j-tazi', zh: '拓字巨書', note: '橘黃布面，銀白拓片巨字直排佔左半，小書名在右上',
+  text: { box: { x: 92, y: 34, w: 64, h: 100 }, align: 'right', valign: 'top', order: ['title', 'subtitle', 'authors'], titleLines: 3 },
+  press: { x: 18, y: 230, w: 140, align: 'center', s: 5.5, pt: 7 },
   spine: { font: 'serif' },
-  type: { ...BASE, titleFont: 'chironsung', titleWeight: 700, titleSize: 28, gapTitle: 3, gapSub: 4, subSize: 10, subTracking: 0.1, authorSize: 9.5, authorTracking: 0.2 },
+  type: { ...BASE, titleFont: 'chironsung', titleWeight: 700, titleSize: 26, gapTitle: 4, gapSub: 4, subSize: 9.5, subTracking: 0.1, authorSize: 9.5, authorTracking: 0.2 },
   decor: (c, m) => [
     cloth(c, m, m.tone('ink'), 0.1, 7),
-    bigColumn(c, m, { x: 12, y: 14, w: 74, h: 222 }, 'rubbing', { tone: '#fffaf2', opacity: 0.96, font: MAOBI, weight: 400, el: 'deco:rubbing', maxPer: 4, side: 'left', rub: m.tone('paper'), seed: 13 }),
+    bigColumn(c, m, { x: 18, y: 32, w: 52, h: 188 }, 'rubbing', { tone: '#ece6da', opacity: 0.95, font: MAOBI, weight: 400, el: 'deco:rubbing', maxPer: 4, side: 'left', rub: m.tone('paper'), seed: 13 }),
   ],
   spineBand: 'accent',
 };
 
 /**
- * J6 裂帛分題（亂世史）：朱紅紙面一道斜撕口，口內露出深紅底紙的界行與山影；
- * 反白毛筆書名一分為二，前半在左上、後半在右下，副書名金色直排在中間，作者橫排在左下。
+ * J6 裂帛分題（亂世史）：朱紅面紙從右上撕到左緣，撕口外露出底紙的界行、淡墨字行與古畫；
+ * 反白毛筆書名一分為二，前半在左上、後半在右中，金色副書名直排在後半左下，作者直排在左緣。
  */
 export const jLiebo: LayoutSpec = {
-  id: 'j-liebo', zh: '裂帛分題', note: '朱紅紙斜撕口露出深紅底紙，反白毛筆書名左上右下分題',
-  art: [{ box: { x: 0, y: 40, w: 176, h: 170 }, bleed: { l: true, r: true }, multiply: true }],
-  glyph: { mode: 'split', box: { x: 20, y: 22, w: 136, h: 178 }, dir: 'v', scale: 1, min: 9, fallback: { x: 104, y: 22, w: 56, h: 178 } },
-  text: { box: { x: 82, y: 40, w: 14, h: 110 }, align: 'center', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 18, y: 204, w: 84, h: 20 }, align: 'left', valign: 'bottom' } },
-  press: { x: 96, y: 232, w: 64, align: 'right', s: 5.5, pt: 7 },
-  type: { ...BASE, titleFont: 'bakudai', titleWeight: 400, titleSize: 130, gapTitle: 4, gapSub: 6, subSize: 12, subTracking: 0.24, authorSize: 10, authorTracking: 0.3 },
-  decor: (c, m) => tornReveal(c, m, { x: 0, y: 40, w: 176, h: 170 }, m.tone('mute'), m.tone('ink'), 19),
+  id: 'j-liebo', zh: '裂帛分題', note: '朱紅面紙右上撕到左緣，露出底紙字行與古畫，反白毛筆書名分題',
+  art: [{ box: { x: 0, y: 140, w: 176, h: 110 }, bleed: { l: true, r: true, b: true }, multiply: true, gray: true, opacity: 0.4, fade: 'y' }],
+  glyph: { mode: 'split', box: { x: 34, y: 26, w: 124, h: 116 }, dir: 'v', scale: 1, min: 9, fallback: { x: 112, y: 26, w: 46, h: 180 } },
+  text: { box: { x: 76, y: 142, w: 30, h: 70 }, align: 'right', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 18, y: 28, w: 12, h: 72 }, align: 'left', valign: 'top', dir: 'v' } },
+  press: { x: 112, y: 230, w: 46, align: 'right', s: 5.5, pt: 7 },
+  type: { ...BASE, titleFont: 'bakudai', titleWeight: 400, titleSize: 120, gapTitle: 4, gapSub: 6, subSize: 20, subTracking: 0.12, authorSize: 10, authorTracking: 0.3 },
+  decor: (c, m) => tornReveal(c, m, m.tone('mute'), '#fbefdc', 19),
   spineBand: 'mute',
 };
 
 /**
- * J7 篆印巨字（人物傳記）：赭黃布面，書名逐字放進方框成白色印面巨字，直排佔滿右半，字裡有剝落斑點；
- * 小宋體書名、副書名、作者橫排在左上，出版社在左下。與 J5 左右對調，一套兩本並排時對稱。
+ * J7 篆印巨字（人物傳記）：赭黃布面，書名放大成素白宋體巨字直排佔左半；
+ * 小宋體書名與作者橫排在右上，出版社在底部置中。與 J5 同一套排法、換字體與底色，一套兩本並排時成對。
  */
 export const jZhuanyin: LayoutSpec = {
-  id: 'j-zhuanyin', zh: '印框巨字', note: '赭黃布面，方框白色巨字直排佔右半，小書名在左上',
-  art: [{ box: { x: 18, y: 152, w: 60, h: 66 }, frame: 'accent', multiply: true }],
-  text: { box: { x: 16, y: 26, w: 66, h: 112 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'authors'], titleLines: 3 },
-  press: { x: 16, y: 232, w: 66, align: 'left', s: 5.5, pt: 7 },
+  id: 'j-zhuanyin', zh: '素白巨字', note: '赭黃布面，素白宋體巨字直排佔左半，小書名在右上',
+  text: { box: { x: 92, y: 34, w: 64, h: 100 }, align: 'right', valign: 'top', order: ['title', 'subtitle', 'authors'], titleLines: 3 },
+  press: { x: 18, y: 230, w: 140, align: 'center', s: 5.5, pt: 7 },
   spine: { font: 'serif' },
-  type: { ...BASE, titleFont: 'chironsung', titleWeight: 700, titleSize: 28, gapTitle: 3, gapSub: 4, subSize: 10, subTracking: 0.1, authorSize: 9.5, authorTracking: 0.2 },
+  type: { ...BASE, titleFont: 'chironsung', titleWeight: 700, titleSize: 26, gapTitle: 4, gapSub: 4, subSize: 9.5, subTracking: 0.1, authorSize: 9.5, authorTracking: 0.2 },
   decor: (c, m) => [
-    cloth(c, m, m.tone('ink'), 0.1, 17),
-    bigColumn(c, m, { x: 90, y: 14, w: 74, h: 222 }, 'stamp', { tone: '#fffaf2', opacity: 0.96, font: SERIF, weight: 900, el: 'deco:stamp', maxPer: 4, side: 'right', rub: m.tone('paper'), frame: true, seed: 29 }),
+    cloth(c, m, m.tone('ink'), 0.12, 17),
+    bigColumn(c, m, { x: 16, y: 30, w: 60, h: 192 }, 'stamp', { tone: '#fbf8f0', opacity: 0.97, font: SERIF, weight: 400, el: 'deco:stamp', maxPer: 4, side: 'left' }),
   ],
   spineBand: 'accent',
 };

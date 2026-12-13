@@ -273,7 +273,7 @@ export const DECO_LABEL: Record<string, string> = {
   ships: '帆船',
   skyline: '網點城影',
   slip: '直排題簽',
-  stamp: '印框巨字',
+  stamp: '素白巨字',
   stone: '石刻線描',
   table: '表格',
   torn: '裂帛',

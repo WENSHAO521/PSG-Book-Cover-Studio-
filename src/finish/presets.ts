@@ -107,7 +107,7 @@ export const FINISH_PRESETS: FinishPreset[] = [
   P('pcm-j-haifan', ['gold', 'emboss'], [it('gold', [...TITLE, 'deco:ships', ...SPINE_TITLE], '書名與帆船燙金'), it('emboss', ['deco:ships'], '帆船擊凸')]),
   P('pcm-j-tazi', ['uv', 'emboss'], [it('uv', ['deco:rubbing'], '拓字巨字局部 UV'), it('emboss', TITLE, '書名擊凸')]),
   P('pcm-j-liebo', ['gold', 'deboss'], [it('gold', ['front.subtitle', ...SPINE_TITLE], '副書名燙金'), it('deboss', ['deco:torn'], '裂口壓凹')]),
-  P('pcm-j-zhuanyin', ['emboss', 'antiqueGold'], [it('emboss', ['deco:stamp'], '印框巨字擊凸'), it('gold', [...TITLE, ...SPINE_TITLE], '書名古銅金')], { material: { gold: 'antique' } }),
+  P('pcm-j-zhuanyin', ['emboss', 'antiqueGold'], [it('emboss', ['deco:stamp'], '素白巨字擊凸'), it('gold', [...TITLE, ...SPINE_TITLE], '書名古銅金')], { material: { gold: 'antique' } }),
 ];
 
 export const LOOK_LABEL: Record<FinishLook, string> = { gold: '燙金', silver: '燙銀', uv: '局部 UV', emboss: '擊凸', deboss: '壓凹', matteGold: '啞金', antiqueGold: '古銅金', oldGold: '古金' };
