@@ -36,6 +36,8 @@ export interface FinishPreset {
 
 const TITLE = ['front.title', 'front.title1', 'front.title2', 'front.connector'];
 const SPINE_TITLE = ['spine.title', 'spine.spineTitle'];
+/** 海帆變局下方可換的圖案：哪一種顯示就加工哪一種（隱藏的不算在內）。 */
+const MOTIFS = ['deco:ships', 'deco:gate', 'deco:caravan', 'deco:pavilion'];
 
 const P = (master: string, looks: [FinishLook, FinishLook], items: PresetItem[], extra: Partial<FinishPreset> = {}): FinishPreset => ({ master, looks, items, ...extra });
 const it = (process: FinishProcess, keys: string[], note?: string): PresetItem => ({ process, keys, ...(note ? { note } : {}) });
@@ -104,7 +106,7 @@ export const FINISH_PRESETS: FinishPreset[] = [
   P('pcm-j-qingbu', ['deboss', 'gold'], [it('deboss', ['deco:ghost'], '行書影字壓凹'), it('gold', [...TITLE, ...SPINE_TITLE], '宋體書名燙金')]),
   P('pcm-j-yutu', ['gold', 'uv'], [it('gold', [...TITLE, ...SPINE_TITLE], '毛筆書名燙金'), it('uv', ['deco:map'], '古地圖局部 UV')]),
   P('pcm-j-shike', ['gold', 'deboss'], [it('gold', [...TITLE, 'deco:stone', ...SPINE_TITLE], '書名與石刻線描燙金'), it('deboss', ['deco:brush'], '刷痕壓凹')]),
-  P('pcm-j-haifan', ['gold', 'emboss'], [it('gold', [...TITLE, 'deco:ships', ...SPINE_TITLE], '書名與帆船燙金'), it('emboss', ['deco:ships'], '帆船擊凸')]),
+  P('pcm-j-haifan', ['gold', 'emboss'], [it('gold', [...TITLE, ...MOTIFS, ...SPINE_TITLE], '書名與下方圖案燙金'), it('emboss', MOTIFS, '下方圖案擊凸')]),
   P('pcm-j-tazi', ['uv', 'emboss'], [it('uv', ['deco:rubbing'], '拓字巨字局部 UV'), it('emboss', TITLE, '書名擊凸')]),
   P('pcm-j-liebo', ['gold', 'deboss'], [it('gold', ['front.subtitle', ...SPINE_TITLE], '副書名燙金'), it('deboss', ['deco:tear'], '裂口壓凹')]),
   P('pcm-j-zhuanyin', ['emboss', 'antiqueGold'], [it('emboss', ['deco:stamp'], '素白巨字擊凸'), it('gold', [...TITLE, ...SPINE_TITLE], '書名古銅金')], { material: { gold: 'antique' } }),

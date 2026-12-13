@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+import { useContext } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { EditCtx, elemProps, type ElemRef } from '../../masters/kit';
 import type { Ctx } from '../../masters/types';
 import type { Box, LayoutSpec, Mapper } from '../spec';
 import { ridge } from './classic';
@@ -13,7 +15,7 @@ import { ridge } from './classic';
 
 const BASE = { titleTracking: 0, titleAccent2: false, pinyinUpper: true, pinyinSize: 6.5, pinyinTracking: 0.5 } as const;
 
-/** 字族（同 kit 的寫法；不 import kit，免得版式檔與母版登記互相引用） */
+/** 字族（同 kit 的寫法） */
 const SERIF = "var(--cm-serif, 'Noto Serif TC', 'Noto Serif SC', serif)";
 const MASA = "'QJ Xingshu', var(--cm-serif, 'Noto Serif TC', 'Noto Serif SC', serif)";
 const MAOBI = "'QJ Maobi', var(--cm-serif, 'Noto Serif TC', 'Noto Serif SC', serif)";
@@ -33,14 +35,33 @@ function rand(seed: number) {
 const f = (v: number) => v.toFixed(2);
 
 /** 放一張 SVG 在展開面座標的方框裡（viewBox 用 B5 毫米，跟著開本伸縮）。 */
-function svgBox(m: Mapper, b: Box, key: string, children: ReactNode, extra?: { el?: string; bleed?: Parameters<Mapper['box']>[1]; keep?: string }) {
-  const r = m.box(b, extra?.bleed);
+/**
+ * 裝飾的外框。帶 el 的裝飾接上專業編輯：隱藏、透明度與位移都照使用者的設定；
+ * hide 為母版預設隱藏（例如海帆變局下方可換的城樓、駝隊、亭台），使用者可在專業編輯打開。
+ */
+function DecoBox({ el, hide, style, children }: { el?: string; hide?: boolean; style: CSSProperties; children: ReactNode }) {
+  const ed = useContext(EditCtx);
+  const e = el && ed ? ed.edits[el] : undefined;
+  const ref: ElemRef | null = el && ed ? { key: el, field: el, e, hidden: e?.hidden ?? (!!hide && !ed.showAll), defHidden: !!hide } : null;
+  const p = elemProps(ref);
+  const hidden = ref ? ref.hidden : !!hide;
   return (
-    <div key={key} className="cm-b cm-l-svg" data-el={extra?.el} style={{ left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm' }}>
-      <svg viewBox={`0 0 ${b.w} ${b.h}`} preserveAspectRatio={extra?.keep ?? 'none'} width="100%" height="100%" style={{ display: 'block', overflow: 'visible' }}>{children}</svg>
-    </div>
+    <div {...p.attrs} className="cm-b cm-l-svg" data-el={el} data-hidden={hidden ? '' : undefined} data-default-hidden={hide ? '' : undefined}
+      style={{ ...style, ...p.style, ...(hidden ? { visibility: 'hidden' as const } : {}) }}>{children}</div>
   );
 }
+
+function svgBox(m: Mapper, b: Box, key: string, children: ReactNode, extra?: { el?: string; bleed?: Parameters<Mapper['box']>[1]; keep?: string; hide?: boolean }) {
+  const r = m.box(b, extra?.bleed);
+  return (
+    <DecoBox key={key} el={extra?.el} hide={extra?.hide} style={{ left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm' }}>
+      <svg viewBox={`0 0 ${b.w} ${b.h}`} preserveAspectRatio={extra?.keep ?? 'none'} width="100%" height="100%" style={{ display: 'block', overflow: 'visible' }}>{children}</svg>
+    </DecoBox>
+  );
+}
+
+/** 設色線描的兩個填色：深色（船身、屋頂）與淺色（帆、牆面）。 */
+type Fill = { hull: string; sail: string };
 
 const ALL = { l: true, r: true, t: true, b: true } as const;
 const FULL: Box = { x: 0, y: 0, w: 176, h: 250 };
@@ -376,7 +397,7 @@ function lineScape(m: Mapper, tone: string, seed: number): ReactNode {
 }
 
 /** 帆船：三大一小四艘帆船（船身、桅杆、帶橫骨的硬帆、索具與旗），可填色成設色帆船；底下幾道浪紋。 */
-function junks(m: Mapper, b: Box, tone: string, fill?: { hull: string; sail: string }): ReactNode {
+function junks(m: Mapper, b: Box, tone: string, fill?: Fill, hide?: boolean): ReactNode {
   const { w, h } = b;
   const ship = (x: number, y: number, s: number, k: string) => {
     const hull = `M${f(x - s)} ${f(y - s * 0.12)}Q${f(x)} ${f(y + s * 0.32)} ${f(x + s * 1.05)} ${f(y - s * 0.22)}L${f(x + s * 0.8)} ${f(y - s * 0.05)}L${f(x - s * 0.8)} ${f(y - s * 0.02)}Z`;
@@ -422,7 +443,208 @@ function junks(m: Mapper, b: Box, tone: string, fill?: { hull: string; sail: str
       <g opacity={0.6}>{ship(w * 0.42, h * 0.5, 5, 's4')}</g>
       {waves}
     </g>
-  ), { el: 'deco:ships' });
+  ), { el: 'deco:ships', hide });
+}
+
+/** 水岸的細波紋（城樓的護城河、亭台下的溪水）。 */
+function ripples(w: number, y0: number, n: number, k0: number): ReactNode[] {
+  const out: ReactNode[] = [];
+  for (let k = 0; k < n; k++) {
+    const y = y0 + k * 3;
+    const pts: string[] = [];
+    for (let x = 0; x <= w; x += 3) pts.push(`${f(x)} ${f(y + Math.sin(x * 0.5 + k + k0) * 0.7)}`);
+    out.push(<path key={`rp${k}`} d={'M' + pts.join('L')} strokeWidth={0.25} />);
+  }
+  return out;
+}
+
+/** 起翹的屋頂：簷口兩端上揚，填深色；cx 為中線，w 為簷寬，top 為屋脊高度，eave 為簷口高度。 */
+function roof(cx: number, w: number, top: number, eave: number, fill: string, k: string): ReactNode {
+  const l = cx - w / 2;
+  const r = cx + w / 2;
+  const rw = w * 0.36;
+  const d = `M${f(l)} ${f(eave - 1.4)}Q${f(l + w * 0.12)} ${f(eave - 0.2)} ${f(l + w * 0.2)} ${f(eave - 1.6)}L${f(cx - rw / 2)} ${f(top)}L${f(cx + rw / 2)} ${f(top)}L${f(r - w * 0.2)} ${f(eave - 1.6)}Q${f(r - w * 0.12)} ${f(eave - 0.2)} ${f(r)} ${f(eave - 1.4)}Q${f(r - w * 0.1)} ${f(eave + 0.6)} ${f(r - w * 0.16)} ${f(eave + 0.4)}L${f(l + w * 0.16)} ${f(eave + 0.4)}Q${f(l + w * 0.1)} ${f(eave + 0.6)} ${f(l)} ${f(eave - 1.4)}Z`;
+  return (
+    <g key={k}>
+      <path d={d} strokeWidth={0.4} fill={fill} />
+      <path d={`M${f(cx - rw / 2 - 1)} ${f(top)}h${f(rw + 2)}M${f(cx - rw / 2 - 1)} ${f(top)}l-0.4 -1.2M${f(cx + rw / 2 + 1)} ${f(top)}l0.4 -1.2`} strokeWidth={0.45} />
+    </g>
+  );
+}
+
+/** 一層樓身：淺色牆面，等距立柱，上下兩道枋。 */
+function storey(x: number, y: number, w: number, h: number, cols: number, fill: string, k: string): ReactNode {
+  const posts: ReactNode[] = [];
+  for (let i = 0; i <= cols; i++) posts.push(<line key={i} x1={f(x + (i * w) / cols)} y1={f(y)} x2={f(x + (i * w) / cols)} y2={f(y + h)} strokeWidth={0.35} />);
+  return (
+    <g key={k}>
+      <rect x={f(x)} y={f(y)} width={f(w)} height={f(h)} strokeWidth={0.4} fill={fill} />
+      {posts}
+      <path d={`M${f(x)} ${f(y + 1.2)}h${f(w)}M${f(x)} ${f(y + h - 1)}h${f(w)}`} strokeWidth={0.22} />
+    </g>
+  );
+}
+
+/** 城樓：雉堞城牆與磚縫，圓拱城門，牆上重簷城樓與兩座角樓，旗幟，牆下護城河。 */
+function cityGate(m: Mapper, b: Box, tone: string, fill: Fill, hide: boolean): ReactNode {
+  const { w } = b;
+  const top = 40;
+  const base = 60;
+  const bricks: ReactNode[] = [];
+  for (let row = 0, y = top + 4; y < base; row++, y += 4) {
+    bricks.push(<line key={`h${row}`} x1={12} y1={f(y)} x2={124} y2={f(y)} strokeWidth={0.15} />);
+    for (let x = 14 + (row % 2) * 4; x < 124; x += 8) if (x < 58 || x > 78) bricks.push(<line key={`v${row}-${x}`} x1={x} y1={f(y)} x2={x} y2={f(y + 4)} strokeWidth={0.15} />);
+  }
+  const merlons: ReactNode[] = [];
+  for (let x = 12; x < 124; x += 4.4) merlons.push(<rect key={x} x={f(x)} y={f(top - 2.6)} width={2.6} height={2.6} strokeWidth={0.25} fill={fill.sail} />);
+  const corner = (cx: number, k: string) => (
+    <g key={k}>
+      {storey(cx - 6, 29, 12, 9, 3, fill.sail, `${k}s`)}
+      {roof(cx, 20, 24, 30, fill.hull, `${k}r`)}
+    </g>
+  );
+  return svgBox(m, b, 'gate', (
+    <g stroke={tone} fill="none">
+      <path d={`M12 ${top}L10 ${base}H126L124 ${top}Z`} strokeWidth={0.5} fill={fill.sail} />
+      {merlons}
+      <g opacity={0.7}>{bricks}</g>
+      <path d={`M59 ${base}V51A9 9 0 0 1 77 51V${base}Z`} strokeWidth={0.5} fill={fill.hull} />
+      <path d={`M57 ${base}V51A11 11 0 0 1 79 51V${base}`} strokeWidth={0.3} />
+      {storey(48, 26, 40, 11, 7, fill.sail, 'lo')}
+      <path d={`M44 ${top - 2.6}h48`} strokeWidth={0.4} />
+      {roof(68, 58, 19, 27, fill.hull, 'r1')}
+      {storey(54, 11, 28, 9, 5, fill.sail, 'up')}
+      {roof(68, 44, 3, 12, fill.hull, 'r2')}
+      {corner(20, 'cl')}
+      {corner(116, 'cr')}
+      <line x1={36} y1={top - 2.6} x2={36} y2={20} strokeWidth={0.35} />
+      <path d="M36 20q4 1 7 0.2q-2 2.2 0 4.6q-3.5 0.8 -7 -0.4Z" strokeWidth={0.3} fill={fill.hull} />
+      <line x1={100} y1={top - 2.6} x2={100} y2={22} strokeWidth={0.35} />
+      <path d="M100 22q4 1 7 0.2q-2 2.2 0 4.6q-3.5 0.8 -7 -0.4Z" strokeWidth={0.3} fill={fill.hull} />
+      {ripples(w, 63, 3, 2)}
+    </g>
+  ), { el: 'deco:gate', hide });
+}
+
+/** 駝隊：沙丘起伏，四峰雙峰駝負貨相連而行，牽駝人在前，遠方一輪落日。 */
+function caravan(m: Mapper, b: Box, tone: string, fill: Fill, hide: boolean): ReactNode {
+  const { w } = b;
+  // 一隻朝右走的駱駝，(x, y) 為後蹄著地處，s 為比例；身長約 16s，高約 15s
+  const camel = (x: number, y: number, s: number, k: string) => {
+    const P = (px: number, py: number) => `${f(x + px * s)} ${f(y + py * s)}`;
+    const body = `M${P(0, -7)}Q${P(0, -9.2)} ${P(2, -9.6)}Q${P(3.6, -13.4)} ${P(5.2, -10.2)}Q${P(6.8, -13.8)} ${P(8.4, -10.2)}Q${P(9.8, -9.8)} ${P(10.8, -9.2)}L${P(13, -14)}Q${P(13.6, -15.8)} ${P(15.2, -15.2)}L${P(16.3, -14.4)}Q${P(15, -13.8)} ${P(14.2, -13.4)}L${P(11.8, -7.4)}Q${P(10.4, -5.8)} ${P(8.4, -5.9)}L${P(2, -6)}Q${P(0, -6)} ${P(0, -7)}Z`;
+    const legs = `M${P(1.6, -6)}L${P(1.2, -3)}L${P(1.5, 0)}M${P(3, -6)}L${P(3.4, -3)}L${P(3.8, 0)}M${P(8, -6)}L${P(7.6, -3)}L${P(7.9, 0)}M${P(9.6, -6.4)}L${P(10, -3)}L${P(10.6, 0)}`;
+    return (
+      <g key={k}>
+        <path d={body} strokeWidth={0.45} fill={fill.sail} />
+        <path d={legs} strokeWidth={0.55 * Math.min(1, s)} />
+        <path d={`M${P(0.1, -8)}q${f(-0.9 * s)} ${f(1.6 * s)} ${f(-0.5 * s)} ${f(3.4 * s)}`} strokeWidth={0.3} />
+        <path d={`M${P(3.2, -10.6)}L${P(7.6, -10.6)}L${P(8.2, -7.2)}L${P(2.6, -7.2)}Z`} strokeWidth={0.3} fill={fill.hull} />
+        <path d={`M${P(3, -8.8)}h${f(5.4 * s)}M${P(5.4, -10.6)}v${f(3.4 * s)}`} strokeWidth={0.2} stroke={fill.sail} />
+        <circle cx={f(x + 15 * s)} cy={f(y - 14.8 * s)} r={f(0.25 * s)} fill={tone} strokeWidth={0} />
+      </g>
+    );
+  };
+  const herd: [number, number, number][] = [[6, 59, 1.45], [34, 57, 1.4], [62, 55, 1.35], [90, 53.5, 1.3]];
+  const rope = herd.slice(1).map(([x, y], i) => {
+    const [px, py, ps] = herd[i]!;
+    return `M${f(px + 15.4 * ps)} ${f(py - 14 * ps)}Q${f((px + 15.4 * ps + x) / 2)} ${f(Math.max(py - 9 * ps, y - 5))} ${f(x + 0.2)} ${f(y - 8 * (herd[i + 1]![2]))}`;
+  }).join('');
+  const guide = (x: number, y: number) => (
+    <g key="guide">
+      <circle cx={f(x)} cy={f(y - 15)} r={1.4} strokeWidth={0.35} fill={fill.hull} />
+      <path d={`M${f(x - 2.2)} ${f(y - 13.6)}Q${f(x)} ${f(y - 15.8)} ${f(x + 2.2)} ${f(y - 13.6)}`} strokeWidth={0.35} />
+      <path d={`M${f(x - 1.4)} ${f(y - 13.4)}L${f(x - 2.6)} ${f(y - 4)}H${f(x + 2.4)}L${f(x + 1.4)} ${f(y - 13.4)}Z`} strokeWidth={0.35} fill={fill.sail} />
+      <path d={`M${f(x - 1.2)} ${f(y - 4)}l-0.6 4M${f(x + 1)} ${f(y - 4)}l1.2 4M${f(x + 1.6)} ${f(y - 12)}l3.2 3.4M${f(x + 4.8)} ${f(y - 18)}V${f(y)}`} strokeWidth={0.35} />
+    </g>
+  );
+  const sand: ReactNode[] = [];
+  for (let k = 0; k < 3; k++) sand.push(<path key={k} d={`M${f(-2)} ${f(63 + k * 2.6)}Q${f(w * 0.3)} ${f(60 + k * 2.6)} ${f(w * 0.55)} ${f(63.5 + k * 2.6)}T${f(w + 2)} ${f(62 + k * 2.6)}`} strokeWidth={0.22} />);
+  const lx = herd[3]![0] + 15.4 * herd[3]![2] + 8;
+  return svgBox(m, b, 'caravan', (
+    <g stroke={tone} fill="none">
+      <circle cx={112} cy={12} r={7} strokeWidth={0.35} opacity={0.75} />
+      <path d="M96 12h-10M128 12h8M100 16h-16" strokeWidth={0.2} opacity={0.6} />
+      <path d={`M-2 46Q18 34 40 42T84 36T138 40`} strokeWidth={0.3} opacity={0.55} />
+      <path d={`M-2 61Q30 52 58 56T104 52T138 50`} strokeWidth={0.4} />
+      <path d={rope} strokeWidth={0.22} />
+      {herd.map(([x, y, s], i) => camel(x, y, s, `c${i}`))}
+      {guide(lx, 52.5)}
+      {sand}
+    </g>
+  ), { el: 'deco:caravan', hide });
+}
+
+/** 山水亭台：遠山，溪上六角亭與欄杆，左側一株橫枝古松，右側拱橋，水紋。 */
+function pavilion(m: Mapper, b: Box, tone: string, fill: Fill, hide: boolean): ReactNode {
+  const { w } = b;
+  const needles: ReactNode[] = [];
+  const clump = (cx: number, cy: number, rx: number, k: string) => {
+    needles.push(<ellipse key={k} cx={f(cx)} cy={f(cy)} rx={f(rx)} ry={f(rx * 0.3)} strokeWidth={0.35} fill={fill.hull} />);
+    for (let i = -3; i <= 3; i++) needles.push(<line key={`${k}${i}`} x1={f(cx + i * rx * 0.28)} y1={f(cy - rx * 0.3)} x2={f(cx + i * rx * 0.3)} y2={f(cy - rx * 0.48)} strokeWidth={0.2} />);
+  };
+  clump(16, 24, 9, 'n1');
+  clump(32, 19, 8, 'n2');
+  clump(42, 28, 7, 'n3');
+  clump(22, 34, 6, 'n4');
+  const rails: ReactNode[] = [];
+  for (let x = 52; x <= 84; x += 2.6) rails.push(<line key={x} x1={f(x)} y1={45.5} x2={f(x)} y2={50} strokeWidth={0.2} />);
+  return svgBox(m, b, 'pavilion', (
+    <g stroke={tone} fill="none">
+      <g opacity={0.5} strokeWidth={0.3}>
+        <path d="M60 40L72 22L78 28L88 12L98 26L104 22L116 38" />
+        <path d="M84 20l2 6M90 18l1 5M100 28l-2 4" strokeWidth={0.2} />
+      </g>
+      <path d="M24 62Q22 48 26 38Q30 28 36 22M26 40Q18 36 14 30M28 34Q36 30 42 30M30 30Q26 24 22 22" strokeWidth={0.7} />
+      <path d="M22 62Q24 50 25 44" strokeWidth={0.4} />
+      {needles}
+      <path d="M2 62Q4 54 10 55Q14 50 20 56Q24 54 30 62Z" strokeWidth={0.4} fill={fill.sail} />
+      <path d="M8 58q3 -1 5 1M16 58q2 -1 4 1" strokeWidth={0.2} />
+      <path d="M48 56Q50 52 56 53Q64 50 76 52Q84 51 88 56Z" strokeWidth={0.4} fill={fill.sail} />
+      <rect x={50} y={50} width={36} height={3} strokeWidth={0.4} fill={fill.sail} />
+      <path d="M50 45.5H86" strokeWidth={0.35} />
+      {rails}
+      {[56, 64, 72, 80].map((x) => <line key={x} x1={x} y1={34} x2={x} y2={50} strokeWidth={0.5} />)}
+      <path d="M53 36.5H83" strokeWidth={0.3} />
+      {roof(68, 48, 22, 35, fill.hull, 'pr')}
+      <path d="M68 22V15" strokeWidth={0.4} />
+      <circle cx={68} cy={14} r={1} strokeWidth={0.3} fill={fill.hull} />
+      <path d="M94 60Q112 44 132 60" strokeWidth={0.5} />
+      <path d="M100 60Q112 51 126 60" strokeWidth={0.35} />
+      <path d="M95 57.5Q112 42.5 131 57.5" strokeWidth={0.25} />
+      {[100, 106, 112, 118, 124].map((x) => <line key={x} x1={x} y1={f(52.2 + Math.abs(x - 112) * 0.22)} x2={x} y2={f(49.5 + Math.abs(x - 112) * 0.22)} strokeWidth={0.2} />)}
+      {ripples(w, 61, 3, 1)}
+    </g>
+  ), { el: 'deco:pavilion', hide });
+}
+
+type Motif = 'ships' | 'gate' | 'caravan' | 'pavilion';
+
+/**
+ * 海帆變局下方的圖案隨書而定：書名、副書名或關鍵詞提到海船用帆船（「海上絲路」也算海），
+ * 絲路西域用駝隊，城闕宮室用城樓，山水園林用亭台；都沒有就用帆船。
+ */
+const MOTIF_WORDS: [Motif, RegExp][] = [
+  ['ships', /海|船|帆|航|港|洋|漕|舟/],
+  ['caravan', /絲路|丝路|西域|駝|驼|沙漠|大漠|邊塞|边塞|敦煌|河西|商隊|商队|胡商/],
+  ['gate', /城|京|宮|宫|闕|阙|樓|楼|關|关|帝都|王朝/],
+  ['pavilion', /山水|園|园|亭|林泉|隱|隐|江南|詩|诗/],
+];
+
+export function motifOf(c: Ctx): Motif {
+  const src = [c.t.title, c.t.subtitle, ...c.t.keywords].join(' ');
+  return MOTIF_WORDS.find(([, re]) => re.test(src))?.[0] ?? 'ships';
+}
+
+/** 四種可換的下方圖案疊在同一框裡，只顯示一種；其他預設隱藏，可在專業編輯打開。 */
+function bottomMotifs(c: Ctx, m: Mapper, b: Box, tone: string, fill: Fill): ReactNode[] {
+  const on = motifOf(c);
+  return [
+    junks(m, b, tone, fill, on !== 'ships'),
+    cityGate(m, b, tone, fill, on !== 'gate'),
+    caravan(m, b, tone, fill, on !== 'caravan'),
+    pavilion(m, b, tone, fill, on !== 'pavilion'),
+  ];
 }
 
 /**
@@ -610,15 +832,15 @@ export const jShike: LayoutSpec = {
  * 副書名直排在書名左下，作者直排在右；下方一列設色帆船，出版社在底部置中。
  */
 export const jBianju: LayoutSpec = {
-  id: 'j-bianju', zh: '海帆變局', note: '寶藍淡線山水，金色書名兩行錯落橫排，下方設色帆船',
+  id: 'j-bianju', zh: '海帆變局', note: '寶藍淡線山水，金色書名兩行錯落橫排，下方設色帆船（可換城樓、駝隊、山水亭台）',
   art: [{ box: { x: 0, y: 118, w: 176, h: 70 }, bleed: { l: true, r: true }, mineral: 'qing', multiply: true, opacity: 0.6, fade: 'xy' }],
   glyph: { mode: 'rows', box: { x: 22, y: 40, w: 100, h: 66 }, scale: 1, maxLines: 2, minLines: 2, stagger: 1, min: 9, gap: 0.08, align: 'left', valign: 'top', tone: 'accent', fallback: { x: 22, y: 40, w: 100, h: 90 } },
   text: { box: { x: 24, y: 110, w: 10, h: 40 }, align: 'left', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 130, y: 44, w: 14, h: 80 }, align: 'left', valign: 'top', dir: 'v' } },
   press: { x: 18, y: 230, w: 140, align: 'center', s: 5.5, pt: 7 },
   type: { ...BASE, titleFont: 'bakudai', titleWeight: 400, titleSize: 64, gapTitle: 4, gapSub: 6, subSize: 10, subTracking: 0.2, authorSize: 10.5, authorTracking: 0.3 },
-  decor: (_c, m) => [
+  decor: (c, m) => [
     lineScape(m, m.tone('mute'), 51),
-    junks(m, { x: 22, y: 140, w: 136, h: 70 }, m.tone('accent'), { hull: '#3b2716', sail: '#efe4c6' }),
+    ...bottomMotifs(c, m, { x: 22, y: 140, w: 136, h: 70 }, m.tone('accent'), { hull: '#3b2716', sail: '#efe4c6' }),
     juancao(m, { x: 0, y: 214, w: 176, h: 8 }, m.tone('accent'), 0.65, 'vine'),
   ],
   spineBand: 'accent',

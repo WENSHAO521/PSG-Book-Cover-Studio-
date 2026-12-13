@@ -22,7 +22,7 @@ const DECO: Record<string, string[]> = {
   'pcm-j-qingbu': ['deco:cloth', 'deco:ghost', 'deco:vine'],
   'pcm-j-yutu': ['deco:map'],
   'pcm-j-shike': ['deco:brush', 'deco:stone', 'deco:pearl'],
-  'pcm-j-haifan': ['deco:landscape', 'deco:ships', 'deco:vine'],
+  'pcm-j-haifan': ['deco:landscape', 'deco:ships', 'deco:gate', 'deco:caravan', 'deco:pavilion', 'deco:vine'],
   'pcm-j-tazi': ['deco:cloth', 'deco:rubbing'],
   'pcm-j-liebo': ['deco:torn', 'deco:tear'],
   'pcm-j-zhuanyin': ['deco:cloth', 'deco:stamp'],
@@ -82,6 +82,32 @@ describe('J 典藏特裝', () => {
     const svg = html.split('data-el="deco:stone"')[1]!.split('</svg>')[0]!;
     const chars = new Set(Array.from(svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g), (x) => x[1]));
     expect([...chars].sort()).toEqual([...'敦煌遺書考'].sort());
+  });
+
+  it('海帆變局下方圖案可換：帆船、城樓、駝隊、亭台都在，只顯示一種，隨書名與關鍵詞挑；燙金擊凸跟著顯示的那一種', () => {
+    const MOTIFS = ['deco:ships', 'deco:gate', 'deco:caravan', 'deco:pavilion'];
+    const shown = (title: string, keywords: string[]) => {
+      const book = sampleBook({ masterId: 'pcm-j-haifan', preset: 'std', part: 'jacket', own: true });
+      book.content.titleLine1 = title;
+      book.content.titleLine2 = '';
+      book.content.subtitle = '';
+      book.content.keywords = keywords;
+      const html = renderToStaticMarkup(<MasterCover book={book} palette="book" />);
+      return MOTIFS.filter((k) => {
+        const tag = html.split(`data-el="${k}"`)[0]!;
+        const open = tag.slice(tag.lastIndexOf('<div'));
+        const rest = html.split(`data-el="${k}"`)[1]!.split('>')[0]!;
+        expect(open + rest, k).toContain('cm-l-svg');
+        return !(open + rest).includes('data-hidden');
+      });
+    };
+    expect(shown('宋元之變', [])).toEqual(['deco:ships']);
+    expect(shown('長安城志', [])).toEqual(['deco:gate']);
+    expect(shown('西域商道', ['絲路'])).toEqual(['deco:caravan']);
+    expect(shown('園林小記', [])).toEqual(['deco:pavilion']);
+    for (const k of MOTIFS) expect(DECO_LABEL[k.slice(5)], k).toBeTruthy();
+    const gold = presetFor('pcm-j-haifan')!.items.find((i) => i.process === 'gold')!;
+    expect(MOTIFS.every((k) => gold.keys.includes(k))).toBe(true);
   });
 
   it('裂帛的壓凹只做裂口線：deco:tear 只有線條，面紙與底紙的填色留在 deco:torn', () => {
