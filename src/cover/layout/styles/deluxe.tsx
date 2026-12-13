@@ -553,7 +553,7 @@ export const jYingzi: LayoutSpec = {
   type: { ...BASE, titleFont: 'chironsung', titleWeight: 600, titleSize: 40, gapTitle: 5, gapSub: 4, subSize: 10, subTracking: 0.12, authorSize: 10, authorTracking: 0.2 },
   decor: (c, m) => [
     cloth(c, m, '#0c1c2e', 0.16, 3),
-    bigColumn(c, m, { x: 104, y: 22, w: 58, h: 206 }, 'ghost', { tone: '#cfe2f5', opacity: 0.2, font: MASA, weight: 400, el: 'deco:ghost', maxPer: 4, side: 'right' }),
+    bigColumn(c, m, { x: 106, y: 66, w: 54, h: 162 }, 'ghost', { tone: '#cfe2f5', opacity: 0.2, font: MASA, weight: 400, el: 'deco:ghost', maxPer: 4, side: 'right' }),
     juancao(m, { x: 0, y: 212, w: 176, h: 8 }, '#d6bf86', 0.6, 'vine'),
   ],
   spineBand: 'mute',
@@ -599,7 +599,7 @@ export const jShike: LayoutSpec = {
  */
 export const jBianju: LayoutSpec = {
   id: 'j-bianju', zh: '海帆變局', note: '寶藍淡線山水，金色書名兩行錯落橫排，下方設色帆船',
-  art: [{ box: { x: 0, y: 118, w: 176, h: 70 }, bleed: { l: true, r: true }, mineral: 'jin', opacity: 0.4, fade: 'xy' }],
+  art: [{ box: { x: 0, y: 118, w: 176, h: 70 }, bleed: { l: true, r: true }, mineral: 'qing', multiply: true, opacity: 0.6, fade: 'xy' }],
   glyph: { mode: 'rows', box: { x: 22, y: 40, w: 100, h: 66 }, scale: 1, maxLines: 2, minLines: 2, stagger: 1, min: 9, gap: 0.08, align: 'left', valign: 'top', tone: 'accent', fallback: { x: 22, y: 40, w: 100, h: 90 } },
   text: { box: { x: 24, y: 110, w: 10, h: 40 }, align: 'left', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 130, y: 44, w: 14, h: 80 }, align: 'left', valign: 'top', dir: 'v' } },
   press: { x: 18, y: 230, w: 140, align: 'center', s: 5.5, pt: 7 },
