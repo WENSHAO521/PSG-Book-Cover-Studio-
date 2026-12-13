@@ -82,11 +82,35 @@ export async function renderToImage(element: ReactElement, opts: ImageOptions): 
  * relying on a patched node_modules installation. This also preserves the
  * inherited language of CJK and Latin text in the isolated foreignObject.
  */
+/** -webkit-mask-composite 的舊關鍵字 → 標準 mask-composite */
+export function normalizeMaskComposite(value: string): string {
+  const map: Record<string, string> = { 'source-over': 'add', 'source-in': 'intersect', 'source-out': 'exclude', xor: 'exclude' };
+  return value.split(',').map((v) => map[v.trim()] ?? v.trim()).join(', ');
+}
+
+const MASK_PROPS = ['mask-image', 'mask-position', 'mask-size', 'mask-repeat', 'mask-origin', 'mask-clip', 'mask-mode'] as const;
+
+/**
+ * 漸層遮罩（圖區邊緣淡出）在序列化後要還原成長屬性：html-to-image 逐項複製計算樣式時，
+ * mask 簡寫的計算值帶著 -webkit 的 source-in，寫進標準 mask 簡寫不合法，整條宣告被丟掉，淡出就消失了。
+ * 只還原漸層遮罩；url() 遮罩的資源已由 html-to-image 內嵌進簡寫，不能換回未內嵌的計算值。
+ */
+function gradientMask(cs: CSSStyleDeclaration): [string, string][] | null {
+  const image = cs.getPropertyValue('mask-image');
+  if (!image || image === 'none' || /url\(/i.test(image)) return null;
+  const out: [string, string][] = MASK_PROPS.map((p) => [p, cs.getPropertyValue(p)] as [string, string]).filter(([, v]) => v);
+  out.push(['mask-composite', normalizeMaskComposite(cs.getPropertyValue('mask-composite'))]);
+  return out;
+}
+
 export async function fixedLayoutSvg(node: HTMLElement, opts: NonNullable<Parameters<typeof toSvg>[1]>): Promise<string> {
   const marker = 'data-psg-snapshot-font-size';
   const entries = [node, ...node.querySelectorAll<HTMLElement | SVGElement>('*')].filter(
     (el): el is HTMLElement | SVGElement => el instanceof HTMLElement || el instanceof SVGElement,
-  ).map((el) => ({ el, old: el.getAttribute(marker), size: getComputedStyle(el).fontSize }));
+  ).map((el) => {
+    const cs = getComputedStyle(el);
+    return { el, old: el.getAttribute(marker), size: cs.fontSize, mask: gradientMask(cs) };
+  });
   const lang = node.closest('[lang]')?.getAttribute('lang') ?? document.documentElement.lang;
   let uri: string;
   try {
@@ -117,6 +141,13 @@ export async function fixedLayoutSvg(node: HTMLElement, opts: NonNullable<Parame
       style.setProperty('font-size', entry.size, 'important');
     }
     if (style) snapLayoutSizes(style);
+    if (entry.mask && style) {
+      style.removeProperty('mask');
+      style.removeProperty('-webkit-mask');
+      style.removeProperty('-webkit-mask-image');
+      style.removeProperty('-webkit-mask-composite');
+      for (const [prop, value] of entry.mask) style.setProperty(prop, value, 'important');
+    }
     el.removeAttribute(marker);
     restored.add(index);
   }
