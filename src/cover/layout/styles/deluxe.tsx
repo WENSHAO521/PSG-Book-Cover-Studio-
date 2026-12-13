@@ -519,7 +519,7 @@ function tornReveal(c: Ctx, m: Mapper, under: string, fiber: string, seed: numbe
     const n2 = 5 + Math.floor(r() * 8);
     for (let i = 0; i < n2; i++) text.push(<text key={`${x}-${i}`} x={f(x - 5.5)} y={f(8 + i * s * 1.15)} fontSize={s} {...font}>{QIANZI[k++ % QIANZI.length]}</text>);
   }
-  return svgBox(m, FULL, 'torn', (
+  const paper = svgBox(m, FULL, 'torn', (
     <>
       <defs><clipPath id={id}><path d={rest} /></clipPath></defs>
       <g clipPath={`url(#${id})`}>
@@ -529,12 +529,16 @@ function tornReveal(c: Ctx, m: Mapper, under: string, fiber: string, seed: numbe
         <path d={edge} fill="none" stroke="#000" strokeWidth={2.4} opacity={0.16} transform="translate(1.2 1.6)" />
       </g>
       <path d={sheet} fill={m.tone('paper')} />
-      <g fill="none" stroke={fiber} strokeLinejoin="round">
-        <path d={edge} strokeWidth={0.8} opacity={0.75} />
-        <path d={edge} strokeWidth={0.25} opacity={0.45} transform="translate(-0.6 -0.9)" />
-      </g>
     </>
   ), { el: 'deco:torn', bleed: ALL });
+  // 撕口的纖維線獨立成一個元素：壓凹、燙金只取這道裂口，不會把整片面紙與底紙一起做進版
+  const tear = svgBox(m, FULL, 'tear', (
+    <g fill="none" stroke={fiber} strokeLinejoin="round">
+      <path d={edge} strokeWidth={0.8} opacity={0.75} />
+      <path d={edge} strokeWidth={0.25} opacity={0.45} transform="translate(-0.6 -0.9)" />
+    </g>
+  ), { el: 'deco:tear', bleed: ALL });
+  return [paper, tear];
 }
 
 /* ───────── 版式 ───────── */

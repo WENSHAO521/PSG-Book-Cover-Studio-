@@ -47,7 +47,7 @@ test('J 典藏特裝：7 款封面在樣張庫裡排得下，布紋、古地圖�
   await page.getByRole('button', { name: 'J 典藏特裝' }).click();
   await expect(page.locator('.card')).toHaveCount(7);
   await page.evaluate(() => document.fonts.ready);
-  for (const key of ['deco:cloth', 'deco:ghost', 'deco:map', 'deco:brush', 'deco:stone', 'deco:landscape', 'deco:ships', 'deco:rubbing', 'deco:torn', 'deco:stamp']) {
+  for (const key of ['deco:cloth', 'deco:ghost', 'deco:map', 'deco:brush', 'deco:stone', 'deco:landscape', 'deco:ships', 'deco:rubbing', 'deco:torn', 'deco:tear', 'deco:stamp']) {
     await expect(page.locator(`[data-el="${key}"]`).first()).toBeVisible();
   }
   await expect(page.locator('[data-over]')).toHaveCount(0);

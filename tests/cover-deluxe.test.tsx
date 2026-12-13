@@ -19,12 +19,12 @@ const render = (id: string, own = true, rtl = false) => {
 
 /** 每款畫在封面上的裝飾鍵（程式畫成，不用參考照片的圖） */
 const DECO: Record<string, string[]> = {
-  'pcm-j-qingbu': ['deco:cloth', 'deco:ghost'],
+  'pcm-j-qingbu': ['deco:cloth', 'deco:ghost', 'deco:vine'],
   'pcm-j-yutu': ['deco:map'],
-  'pcm-j-shike': ['deco:brush', 'deco:stone'],
-  'pcm-j-haifan': ['deco:landscape', 'deco:ships'],
+  'pcm-j-shike': ['deco:brush', 'deco:stone', 'deco:pearl'],
+  'pcm-j-haifan': ['deco:landscape', 'deco:ships', 'deco:vine'],
   'pcm-j-tazi': ['deco:cloth', 'deco:rubbing'],
-  'pcm-j-liebo': ['deco:torn'],
+  'pcm-j-liebo': ['deco:torn', 'deco:tear'],
   'pcm-j-zhuanyin': ['deco:cloth', 'deco:stamp'],
 };
 
@@ -70,6 +70,16 @@ describe('J 典藏特裝', () => {
       for (const k of keys) expect(DECO_LABEL[k.slice(5)], k).toBeTruthy();
       expect(presetFor(id), id).toBeTruthy();
     }
+  });
+
+  it('裂帛的壓凹只做裂口線：deco:tear 只有線條，面紙與底紙的填色留在 deco:torn', () => {
+    const html = render('pcm-j-liebo', true);
+    const tear = html.split('data-el="deco:tear"')[1]!.split('</svg>')[0]!;
+    expect(tear).toContain('<path');
+    expect(tear).not.toMatch(/<(rect|text)/);
+    expect(Array.from(tear.matchAll(/fill="([^"]*)"/g), (x) => x[1])).toEqual(['none']);
+    const deboss = presetFor('pcm-j-liebo')!.items.find((i) => i.process === 'deboss')!;
+    expect(deboss.keys).toEqual(['deco:tear']);
   });
 
   it('拓字、印框、影字巨字取自書名欄位，換書名就跟著換', () => {

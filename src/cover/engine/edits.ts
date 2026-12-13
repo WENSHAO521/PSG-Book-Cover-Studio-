@@ -277,6 +277,7 @@ export const DECO_LABEL: Record<string, string> = {
   stamp: '素白巨字',
   stone: '石刻線描',
   table: '表格',
+  tear: '裂口',
   torn: '裂帛',
   vine: '卷草紋',
 };
