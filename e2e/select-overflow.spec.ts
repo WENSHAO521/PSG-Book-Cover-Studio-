@@ -214,7 +214,9 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/#/p/' + encodeURIComponent(id) + '/info/spec');
     const group = page.getByRole('radiogroup', { name: '常用開本' });
     const buttons = group.getByRole('radio');
-    await expect(buttons).toHaveCount(6);
+    const expectedQuickLabels = ['PSG-04', 'PSG-05', 'PSG-06', 'B5', '16 開', '大 16 開', 'A5', '大 32 開', '6×9 in'];
+    await expect(buttons).toHaveCount(expectedQuickLabels.length);
+    await expect(buttons).toHaveText(expectedQuickLabels);
     await expect(group).toHaveCSS('display', 'grid');
     for (const width of [240, 320, 400]) {
       await group.evaluate((el, w) => { el.style.width = w + 'px'; }, width);
@@ -233,9 +235,13 @@ for (const theme of ['light', 'dark'] as const) {
       expect(geometry.fits).toBe(true);
       expect(geometry.inside).toBe(true);
       expect(geometry.columns).toBe(geometry.width >= 274 ? 3 : geometry.width >= 184 ? 2 : 1);
-      expect(geometry.rowCount).toBe(Math.ceil(6 / geometry.columns));
+      expect(geometry.rowCount).toBe(Math.ceil(expectedQuickLabels.length / geometry.columns));
       await page.screenshot({ path: info.outputPath('ui-proof-trim-quick-' + theme + '-' + width + '.png'), animations: 'disabled' });
     }
+    await group.getByRole('radio', { name: 'PSG-04', exact: true }).click();
+    await expect(group.getByRole('radio', { name: 'PSG-04', exact: true })).toHaveAttribute('aria-checked', 'true');
+    await expect(group.getByRole('radio', { name: 'A5', exact: true })).toHaveAttribute('aria-checked', 'false');
+    await expect(page.locator('select[name="trimAll"]')).toHaveValue('psg-04');
     await group.getByRole('radio', { name: 'A5', exact: true }).click();
     await expect(group.getByRole('radio', { name: 'A5', exact: true })).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('select[name="trimAll"]')).toHaveValue('a5');
