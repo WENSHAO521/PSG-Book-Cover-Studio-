@@ -387,6 +387,7 @@ export const jYingzi: LayoutSpec = {
  */
 export const jYutu: LayoutSpec = {
   id: 'j-yutu', zh: '輿圖題字', note: '綠底滿版古地圖，金黃毛筆大字直排，左上一方小印',
+  ownWatermark: true,
   shapes: [{ kind: 'rect', box: { x: 18, y: 18, w: 9, h: 9 }, tone: '#b8322a' }],
   glyph: { mode: 'cols', box: { x: 58, y: 34, w: 56, h: 156 }, scale: 1, maxLines: 2, min: 9, gap: 0.1, align: 'center', valign: 'top', tone: 'accent', fallback: { x: 44, y: 34, w: 80, h: 156 } },
   text: { box: { x: 36, y: 40, w: 14, h: 100 }, align: 'right', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 128, y: 100, w: 30, h: 110 }, align: 'right', valign: 'top', dir: 'v' } },
@@ -402,6 +403,7 @@ export const jYutu: LayoutSpec = {
  */
 export const jShike: LayoutSpec = {
   id: 'j-shike', zh: '石刻金線', note: '深藍刷痕底，金線巨石，金色毛筆書名橫排在上',
+  ownWatermark: true,
   glyph: { mode: 'rows', box: { x: 30, y: 42, w: 110, h: 72 }, scale: 1, maxLines: 2, min: 9, gap: 0.08, align: 'center', valign: 'top', tone: 'accent' },
   text: { box: { x: 30, y: 28, w: 110, h: 12 }, align: 'center', valign: 'top', order: ['subtitle'], byline: { box: { x: 150, y: 42, w: 12, h: 96 }, align: 'right', valign: 'top', dir: 'v' } },
   rules: [{ x1: 146, y1: 42, x2: 146, y2: 138, tone: 'accent', w: 0.3 }],
@@ -420,6 +422,7 @@ export const jShike: LayoutSpec = {
  */
 export const jBianju: LayoutSpec = {
   id: 'j-bianju', zh: '海帆變局', note: '寶藍淡線山水，金色書名錯落兩欄直排，下方金線帆船',
+  ownWatermark: true,
   glyph: { mode: 'cols', box: { x: 98, y: 22, w: 62, h: 140 }, scale: 1, maxLines: 2, minLines: 2, stagger: 1, min: 9, gap: 0.08, align: 'right', valign: 'top', tone: 'accent', fallback: { x: 70, y: 22, w: 90, h: 140 } },
   text: { box: { x: 40, y: 28, w: 12, h: 100 }, align: 'left', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 18, y: 28, w: 14, h: 112 }, align: 'left', valign: 'top', dir: 'v' } },
   rules: [{ x1: 36, y1: 28, x2: 36, y2: 140, tone: 'accent', w: 0.3 }],
@@ -456,6 +459,7 @@ export const jTazi: LayoutSpec = {
  */
 export const jLiebo: LayoutSpec = {
   id: 'j-liebo', zh: '裂帛分題', note: '朱紅紙斜撕口露出深紅底紙，反白毛筆書名左上右下分題',
+  ownWatermark: true,
   glyph: { mode: 'split', box: { x: 20, y: 22, w: 136, h: 178 }, dir: 'v', scale: 1, min: 9, fallback: { x: 104, y: 22, w: 56, h: 178 } },
   text: { box: { x: 82, y: 40, w: 14, h: 110 }, align: 'center', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 18, y: 204, w: 84, h: 20 }, align: 'left', valign: 'bottom' } },
   press: { x: 96, y: 232, w: 64, align: 'right', s: 5.5, pt: 7 },

@@ -77,9 +77,13 @@ describe('J 典藏特裝', () => {
       const svg = html.split(`data-el="${key}"`)[1]!.split('</svg>')[0]!;
       const chars = Array.from(svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g), (x) => x[1]).join('');
       expect(chars.startsWith('測試題名'), id).toBe(true);
-      // 巨字已是書名，封面不再疊書稿的書法水印
-      expect(LAYOUT_MASTERS.find((m) => m.id === id)?.ownWatermark, id).toBe(true);
     }
+  });
+
+  it('七款的書名都排成巨字或造型，封面不再疊書稿的書法水印', () => {
+    const js = LAYOUT_MASTERS.filter((m) => m.series === 'deluxe');
+    expect(js).toHaveLength(7);
+    for (const m of js) expect(m.ownWatermark, m.id).toBe(true);
   });
 
   it('右翻：七款都能排，面板由左到右是前勒口、封面、書脊、封底、後勒口，裝飾照畫', () => {

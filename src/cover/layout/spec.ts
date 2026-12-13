@@ -244,7 +244,7 @@ export interface LayoutSpec {
   pattern?: PatternSpec[];
   shapes?: ShapeSpec[];
   big?: BigSpec[];
-  /** 版式自己用書名排了巨字（J 典藏特裝的影字、拓字、印框），封面不再疊書稿的書法水印 */
+  /** 版式自己用書名排了巨字或書名造型（J 典藏特裝），封面不再疊書稿的書法水印 */
   ownWatermark?: boolean;
   /** 書名造型（有它時文字區不排書名，改由造型排；冊次用 volume 塊排在文字區） */
   glyph?: GlyphSpec;
