@@ -368,6 +368,7 @@ function tornReveal(c: Ctx, m: Mapper, b: Box, under: string, fiber: string, see
  */
 export const jYingzi: LayoutSpec = {
   id: 'j-yingzi', zh: '布面影字', note: '青藍布面，宋體書名橫排在左，行書影字直排鋪右半',
+  ownWatermark: true,
   mark: { box: { x: 18, y: 18, w: 64, h: 7 }, text: 'paper' },
   text: { box: { x: 18, y: 96, w: 80, h: 112 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'rule', 'authors'], titleLines: 3 },
   press: { x: 18, y: 230, w: 80, align: 'left', s: 5.5, pt: 7 },
@@ -437,6 +438,7 @@ export const jBianju: LayoutSpec = {
  */
 export const jTazi: LayoutSpec = {
   id: 'j-tazi', zh: '拓字巨書', note: '橘紅布面，反白拓片巨字直排佔左半，小書名在右上',
+  ownWatermark: true,
   text: { box: { x: 94, y: 26, w: 66, h: 112 }, align: 'right', valign: 'top', order: ['title', 'subtitle', 'authors'], titleLines: 3 },
   press: { x: 94, y: 232, w: 66, align: 'right', s: 5.5, pt: 7 },
   spine: { font: 'serif' },
@@ -468,6 +470,7 @@ export const jLiebo: LayoutSpec = {
  */
 export const jZhuanyin: LayoutSpec = {
   id: 'j-zhuanyin', zh: '印框巨字', note: '赭黃布面，方框白色巨字直排佔右半，小書名在左上',
+  ownWatermark: true,
   text: { box: { x: 16, y: 26, w: 66, h: 112 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'authors'], titleLines: 3 },
   press: { x: 16, y: 232, w: 66, align: 'left', s: 5.5, pt: 7 },
   spine: { font: 'serif' },
