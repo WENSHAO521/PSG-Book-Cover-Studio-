@@ -364,6 +364,11 @@ function neutralSvgPaint(raw: string): boolean {
 
 /** 轉換後的 SVG 是否所有畫出來的顏色都已是中性：是才拿掉濾鏡，否則保留濾鏡當保險（寧可點陣化也不要印出彩色） */
 export function svgColorsNeutral(svg: string): boolean {
+  // 能自己生色的濾鏡基元（feColorMatrix 把黑變紅、feTurbulence、feImage…）：
+  // 只看 paint 宣告保證不了輸出中性，保留外層濾鏡。模糊、位移等不生色的不在此列。
+  if (/<fe(?:ColorMatrix|ComponentTransfer|Turbulence|Image|Flood|DiffuseLighting|SpecularLighting)\b/i.test(svg)) return false;
+  // CSS filter 裡的 sepia 會給中性色上色；hue-rotate/saturate/invert 對中性色仍是中性。
+  if (/filter\s*:[^;{}"']*\bsepia\(\s*(?!0(?:\.0+)?\s*\))/i.test(svg)) return false;
   for (const m of svg.matchAll(SVG_COLOR_ATTR_RE)) if (!neutralSvgPaint(m[2] ?? m[3] ?? '')) return false;
   for (const m of svg.matchAll(SVG_COLOR_DECL_RE)) if (!neutralSvgPaint(m[2]!)) return false;
   // 內嵌點陣圖的灰階靠注入的 image 規則與行內疊加；<style> 裡另有 filter 規則可能蓋掉注入的規則，
