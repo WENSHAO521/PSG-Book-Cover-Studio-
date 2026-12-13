@@ -207,6 +207,17 @@ describe('黑白輸出的顏色換算', () => {
     expect(svgColorsNeutral(monoSvgText(varSvg))).toBe(false);
   });
 
+  it('能自己生色的 SVG 濾鏡基元保留外層濾鏡', () => {
+    // feColorMatrix 把黑矩形變紅：paint 宣告全是中性，輸出卻是彩色
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><defs><filter id="r"><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/></filter></defs><rect width="4" height="4" fill="#000" filter="url(#r)"/></svg>';
+    expect(svgColorsNeutral(monoSvgText(svg))).toBe(false);
+    const html = monoPageHTML(`<div class="ip-page"><img src="${svgDataUrl(svg)}" alt=""></div>`, {});
+    expect(html).not.toContain(MONO_SVG_ATTR);
+    // 不生色的基元（模糊）不影響中性判定
+    const blur = '<svg xmlns="http://www.w3.org/2000/svg"><defs><filter id="b"><feGaussianBlur stdDeviation="1"/></filter></defs><rect width="4" height="4" fill="#333" filter="url(#b)"/></svg>';
+    expect(svgColorsNeutral(monoSvgText(blur))).toBe(true);
+  });
+
   it('和式縱書的覆寫樣式把配色變數與章首底色都改掉', () => {
     const css = readFileSync('design/interior/psg-jp-bunko/template.css', 'utf8') + readFileSync('design/interior/_shared/v3-base.css', 'utf8');
     const sheet = monoStylesheet(parse(css));
