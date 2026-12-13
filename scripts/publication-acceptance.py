@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """出版驗收：核對 e2e/publication-acceptance-*.spec.ts 留下的 PDF。
 
-cover    每款封面 × 左翻／右翻：原生 PDF 與 CMYK PDF 用 Poppler 點陣化，逐面板以互相關找出
-         最佳對位位移，量位移（版面幾何）與遮罩重疊率（含色調、反鋸齒與圖片重採樣的影響）。
+cover    每款封面 × 左翻／右翻：原生 PDF 與 CMYK PDF 用 Poppler 點陣化成 RGB 再轉亮度
+         （Poppler 的 -gray 對 CMYK 與 RGB 的換算不同，飽和色會差幾十階，不能直接比），
+         逐面板以互相關找出最佳對位位移，量位移（版面幾何）與細節對不上比例。
 interior 每款正文母版的長篇書稿：PDF 每頁的文字與列印版面相符；全黑白 PDF 每頁都是中性灰；
          混合 PDF 中轉黑白的頁是中性灰；原色 PDF 列出帶彩色的頁。
 
@@ -27,8 +28,16 @@ from PIL import Image
 
 MAX_SHIFT_MM = 0.25
 SEARCH_MM = 1.5
-MISMATCH_TOL_MM = 0.25  # 反鋸齒與點陣化的容許範圍
 MAX_MISMATCH = 0.03
+# 細節比對：先縮到 1/4（約 75 dpi），再取與局部平均差超過 DETAIL_DELTA 階的像素。
+# 不能直接比「墨跡遮罩」：大片平坦的中間色（底色、淡入的圖區）在 CMYK 轉換後亮度
+# 只要跨過二值化門檻，整片就被算成對不上（實測焚金封面 11%、山居封面在 RGB 亮度下
+# 甚至 43–51%，版面其實一模一樣）；照片紋理在原生嵌入圖與 CMYK 點陣快照之間的
+# 銳利度也不同，全解析度逐像素比紋理同樣會誤報。縮小後紋理先被平均掉，剩下的
+# 局部對比主要是字形與圖形邊緣，字被擠壞、漏字、多字仍會拉高 mismatch。
+DETAIL_DOWNSCALE = 4
+DETAIL_DELTA = 14
+DETAIL_TOL_MM = 0.68  # 細節邊緣的容許範圍（縮小後約 2 px）
 TEXT_MIN = 0.95
 CHROMA = 8  # 0–255；中性灰的 Poppler 點陣 R=G=B，留一點餘裕給反鋸齒
 
@@ -100,6 +109,24 @@ def mismatch(m: np.ndarray, n: np.ndarray, r: int) -> float:
     return out
 
 
+def box_mean(a: np.ndarray, r: int) -> np.ndarray:
+    """積分圖盒式模糊，半徑 r 像素，邊界外不計。"""
+    p = np.pad(a.astype(np.float64), ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+    h, w = a.shape
+    y0, y1 = np.clip(np.arange(h) - r, 0, h), np.clip(np.arange(h) + r + 1, 0, h)
+    x0, x1 = np.clip(np.arange(w) - r, 0, w), np.clip(np.arange(w) + r + 1, 0, w)
+    s = p[np.ix_(y1, x1)] - p[np.ix_(y0, x1)] - p[np.ix_(y1, x0)] + p[np.ix_(y0, x0)]
+    return s / np.outer(y1 - y0, x1 - x0)
+
+
+def detail(a: np.ndarray, scale: float) -> np.ndarray:
+    """縮小後的局部對比遮罩：與周圍平均差夠大的像素（字形、圖形邊緣）。scale 是縮小後的 px/mm。"""
+    f = DETAIL_DOWNSCALE
+    h, w = a.shape[0] // f * f, a.shape[1] // f * f
+    small = a[:h, :w].reshape(h // f, f, w // f, f).mean(axis=(1, 3))
+    return np.abs(small - box_mean(small, max(2, round(0.45 * scale)))) > DETAIL_DELTA
+
+
 def ink_runs(m: np.ndarray, axis: int) -> int:
     rows = m.any(axis=axis)
     return int(np.count_nonzero(rows[1:] & ~rows[:-1]) + (1 if rows.size and rows[0] else 0))
@@ -113,7 +140,7 @@ def cover(root: Path, tmp: Path):
         dpi, expected = meta["dpi"], (meta["width"], meta["height"])
         images = {}
         for name in ("native", "cmyk"):
-            [png] = render(d / f"{name}.pdf", dpi, tmp / f"{d.name}-{name}", gray=True)
+            [png] = render(d / f"{name}.pdf", dpi, tmp / f"{d.name}-{name}")
             with Image.open(png) as src:
                 if any(abs(x - y) > 8 for x, y in zip(src.size, expected)):
                     failures.append(f"{d.name}: {name} 點陣尺寸 {src.size} 與預期 {expected} 不符")
@@ -133,10 +160,13 @@ def cover(root: Path, tmp: Path):
             dy, dx = best_shift(m, n, radius)
             zero, best = iou(m, n), iou(m, shifted(n, dy, dx))
             mm = float(np.hypot(dx, dy) / scale)
+            small_scale = scale / DETAIL_DOWNSCALE
+            da, db = detail(a, small_scale), detail(b, small_scale)
             info = {"shiftMm": round(mm, 3), "dx": dx, "dy": dy, "iouZero": None if zero is None else round(zero, 4),
                     "iouBest": None if best is None else round(best, 4),
                     "linesNative": ink_runs(m, 1), "linesCmyk": ink_runs(n, 1),
-                    "mismatch": round(mismatch(m, shifted(n, dy, dx), max(1, round(MISMATCH_TOL_MM * scale))), 4)}
+                    "mismatch": round(mismatch(da, shifted(db, round(dy / DETAIL_DOWNSCALE), round(dx / DETAIL_DOWNSCALE)),
+                                               max(1, round(DETAIL_TOL_MM * small_scale))), 4)}
             row["panels"][panel["key"]] = info
             if info["mismatch"] > MAX_MISMATCH:
                 failures.append(f"{d.name} {panel['key']}：原生與 CMYK 的墨跡有 {info['mismatch']:.1%} 對不上（字形或圖形不同）")
