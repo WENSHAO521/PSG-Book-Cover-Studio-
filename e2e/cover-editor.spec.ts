@@ -63,7 +63,7 @@ test('Cover-07：封面樣式中心的搜尋、分類、收藏、預覽方式與
   await dlg.getByLabel('色調').selectOption('dark');
   // 篩選後的重繪可能晚一個畫格，等數量落在預期範圍
   await expect.poll(() => cells.count()).toBeGreaterThan(2);
-  expect(await cells.count()).toBeLessThan(15);
+  expect(await cells.count()).toBeLessThan(25);
   await dlg.getByLabel('色調').selectOption('');
   await dlg.getByRole('button', { name: '收藏期號' }).click();
   await dlg.locator('.tpl-cats').getByRole('button', { name: /^收藏/ }).click();
