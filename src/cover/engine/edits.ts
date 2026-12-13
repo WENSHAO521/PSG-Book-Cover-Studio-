@@ -264,6 +264,7 @@ export const DECO_LABEL: Record<string, string> = {
   landscape: '山水',
   map: '古地圖',
   panel: '斜切色塊',
+  pearl: '聯珠紋',
   pattern: '雲雷紋',
   print: '版畫山',
   quote: '引文框',
@@ -277,6 +278,7 @@ export const DECO_LABEL: Record<string, string> = {
   stone: '石刻線描',
   table: '表格',
   torn: '裂帛',
+  vine: '卷草紋',
 };
 
 /** 封面上的結構元素（data-fx）名稱。 */

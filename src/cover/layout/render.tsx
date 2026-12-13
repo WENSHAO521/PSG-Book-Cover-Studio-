@@ -9,7 +9,7 @@ import { Fit, FONT, fontCss, slotFace, hasVolMark, isDark, Plate, Press, Seconda
 import type { Ctx, MasterDef } from '../masters/types';
 import { WhBack, WhFlapB, WhFlapF } from './wenhengPanels';
 import { glyphLayout, hiIndex } from './glyph';
-import type { ArtSpec, BigSpec, Bleed, Block, Box, LayoutSpec, Mapper, MasterSpec, PatternKind, ShapeSpec, Tone } from './spec';
+import type { ArtSpec, BigSpec, Bleed, Block, Box, LayoutSpec, Mapper, MasterSpec, Mineral, PatternKind, ShapeSpec, Tone } from './spec';
 
 /**
  * 版式引擎：把版式描述（spec.ts）畫成封面。
@@ -538,6 +538,15 @@ function SeriesMark({ c, L }: { c: Ctx; L: LayoutSpec }) {
   );
 }
 
+/** 敦煌礦物色：灰階 → 棕褐 → 轉色相、調飽和與明度，暗部仍是墨色，亮部是礦物色的淺調。 */
+const MINERAL: Record<Mineral, string> = {
+  qing: 'grayscale(1) sepia(1) hue-rotate(170deg) saturate(1.5) brightness(0.85)',
+  lu: 'grayscale(1) sepia(1) hue-rotate(110deg) saturate(1.2) brightness(0.85)',
+  zhu: 'grayscale(1) sepia(1) hue-rotate(-25deg) saturate(1.9) brightness(0.85)',
+  zhe: 'grayscale(1) sepia(1) hue-rotate(-10deg) saturate(1.3) brightness(0.9)',
+  jin: 'grayscale(1) sepia(1) hue-rotate(2deg) saturate(1.6) brightness(0.95)',
+};
+
 function ArtZone({ c, a, src, focus, i }: { c: Ctx; a: ArtSpec; src: ReturnType<typeof img>; focus?: string; i: number }) {
   const m = mapper(c);
   const r = m.box(a.box, a.bleed);
@@ -547,7 +556,7 @@ function ArtZone({ c, a, src, focus, i }: { c: Ctx; a: ArtSpec; src: ReturnType<
       {a.frame && <div data-fx={`art.${id}.frame`} className="cm-b cm-l-frame" style={{ left: r.x - 1.5 + 'mm', top: r.y - 1.5 + 'mm', width: r.w + 3 + 'mm', height: r.h + 3 + 'mm', border: `0.25mm solid ${m.tone(a.frame)}`, boxSizing: 'border-box' }} />}
       <Plate id={id} src={src} x={r.x} y={r.y} w={r.w} h={r.h} pos={focus ?? 'center'} fade={a.fade} cut={a.cut ?? (a.multiply ? 'ink' : a.fit === 'contain' ? 'object' : undefined)} style={{
         ...(a.multiply ? { mixBlendMode: 'multiply' } : {}), ...(a.fit === 'contain' ? { backgroundSize: 'contain' } : {}),
-        ...(a.round ? { borderRadius: '50%' } : {}), ...(a.gray ? { filter: 'grayscale(1)', '--fx-pre': 'grayscale(1)' } as CSSProperties : {}), ...(a.opacity !== undefined ? { opacity: a.opacity } : {}),
+        ...(a.round ? { borderRadius: '50%' } : {}), ...(a.mineral ? { filter: MINERAL[a.mineral], '--fx-pre': MINERAL[a.mineral] } as CSSProperties : a.gray ? { filter: 'grayscale(1)', '--fx-pre': 'grayscale(1)' } as CSSProperties : {}), ...(a.opacity !== undefined ? { opacity: a.opacity } : {}),
       }} />
     </>
   );

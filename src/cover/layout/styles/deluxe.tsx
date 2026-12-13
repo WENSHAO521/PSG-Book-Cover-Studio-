@@ -418,6 +418,78 @@ function junks(m: Mapper, b: Box, tone: string, fill?: { hull: string; sail: str
 }
 
 /**
+ * 敦煌卷草紋：一條起伏的主藤橫過色帶，每個波峰向內捲出一圈漸收的渦卷，藤上點兩片葉、渦心一顆小花苞。
+ * 全是程式算的細線，不取自任何壁畫圖檔。
+ */
+function juancao(m: Mapper, b: Box, tone: string, opacity: number, key: string): ReactNode {
+  const { w, h } = b;
+  const mid = h / 2;
+  const A = h * 0.26;
+  const P = h * 3;
+  const stem: string[] = [];
+  for (let x = 0; x <= w + 0.01; x += 0.6) stem.push(`${x === 0 ? 'M' : 'L'}${f(x)} ${f(mid - A * Math.sin((2 * Math.PI * x) / P))}`);
+  const curls: ReactNode[] = [];
+  for (let k = 0; P / 4 + (k * P) / 2 < w + P / 2; k++) {
+    const xp = P / 4 + (k * P) / 2;
+    const up = k % 2 === 0;
+    const yp = mid + (up ? -A : A);
+    const cx = xp + P * 0.17;
+    const cy = mid + (up ? -A * 0.15 : A * 0.15);
+    const R = h * 0.27;
+    const pts: string[] = [];
+    const a0 = Math.atan2(yp - cy, xp - cx);
+    const turns = 1.55;
+    for (let i = 0; i <= 60; i++) {
+      const t = i / 60;
+      const a = a0 + (up ? 1 : -1) * t * turns * 2 * Math.PI;
+      const r = R * (1 - 0.82 * t);
+      pts.push(`${i === 0 ? 'M' : 'L'}${f(cx + r * Math.cos(a))} ${f(cy + r * Math.sin(a))}`);
+    }
+    const lx = xp - P * 0.14;
+    const ly = mid - A * Math.sin((2 * Math.PI * lx) / P);
+    const dir = up ? -1 : 1;
+    const leaf = (sx: number, sy: number, ex: number, ey: number) => `M${f(sx)} ${f(sy)}Q${f((sx + ex) / 2 - (ey - sy) * 0.45)} ${f((sy + ey) / 2 + (ex - sx) * 0.45)} ${f(ex)} ${f(ey)}Q${f((sx + ex) / 2 + (ey - sy) * 0.45)} ${f((sy + ey) / 2 - (ex - sx) * 0.45)} ${f(sx)} ${f(sy)}Z`;
+    curls.push(
+      <g key={k}>
+        <path d={pts.join('')} fill="none" />
+        <path d={leaf(lx, ly, lx - h * 0.16, ly + dir * h * 0.3) + leaf(lx + h * 0.04, ly, lx + h * 0.22, ly + dir * h * 0.26)} strokeWidth={0.22} fill={tone} fillOpacity={0.25} />
+        <circle cx={f(cx)} cy={f(cy)} r={f(h * 0.045)} fill={tone} stroke="none" />
+      </g>,
+    );
+  }
+  return svgBox(m, b, key, (
+    <g stroke={tone} strokeWidth={0.32} fill="none" strokeLinecap="round" opacity={opacity}>
+      <line x1={0} y1={0.25} x2={w} y2={0.25} strokeWidth={0.22} />
+      <line x1={0} y1={h - 0.25} x2={w} y2={h - 0.25} strokeWidth={0.22} />
+      <path d={stem.join('')} strokeWidth={0.42} />
+      {curls}
+    </g>
+  ), { el: 'deco:vine', bleed: { l: true, r: true } });
+}
+
+/** 敦煌聯珠紋：上下兩道細線夾一列圓珠，珠內一點，珠間一顆小方勝。 */
+function lianzhu(m: Mapper, b: Box, tone: string, opacity: number, key: string): ReactNode {
+  const { w, h } = b;
+  const r = (h - 1.4) / 2;
+  const step = r * 2 + r * 0.9;
+  const beads: ReactNode[] = [];
+  for (let x = r + 0.4, i = 0; x < w; x += step, i++) {
+    beads.push(<circle key={'b' + i} cx={f(x)} cy={f(h / 2)} r={f(r)} />);
+    beads.push(<circle key={'d' + i} cx={f(x)} cy={f(h / 2)} r={f(r * 0.28)} fill={tone} stroke="none" />);
+    const dx = x + step / 2;
+    const d = r * 0.32;
+    beads.push(<path key={'s' + i} d={`M${f(dx)} ${f(h / 2 - d)}L${f(dx + d)} ${f(h / 2)}L${f(dx)} ${f(h / 2 + d)}L${f(dx - d)} ${f(h / 2)}Z`} fill={tone} stroke="none" />);
+  }
+  return svgBox(m, b, key, (
+    <g stroke={tone} strokeWidth={0.28} fill="none" opacity={opacity}>
+      <line x1={0} y1={0.2} x2={w} y2={0.2} />
+      <line x1={0} y1={h - 0.2} x2={w} y2={h - 0.2} />
+      {beads}
+    </g>
+  ), { el: 'deco:pearl', bleed: { l: true, r: true } });
+}
+
+/**
  * 裂帛：面紙從右上撕到左緣，左上一片完整的面紙，撕口外露出底下一層紙：
  * 底紙上有界行與淡墨《千字文》字行（上半），下半透出館藏古畫。撕口一道淺色紙纖維與一道陰影。
  */
@@ -473,7 +545,7 @@ function tornReveal(c: Ctx, m: Mapper, under: string, fiber: string, seed: numbe
  */
 export const jYingzi: LayoutSpec = {
   id: 'j-yingzi', zh: '布面影字', note: '深青藍布面，宋體書名橫排在左，行書影字直排鋪右半',
-  art: [{ box: { x: 60, y: 0, w: 116, h: 70 }, bleed: { t: true, r: true }, gray: true, multiply: true, opacity: 0.35, fade: 'xy' }],
+  art: [{ box: { x: 60, y: 0, w: 116, h: 70 }, bleed: { t: true, r: true }, mineral: 'qing', opacity: 0.55, fade: 'xy' }],
   mark: { box: { x: 20, y: 24, w: 46, h: 6 }, text: '#dfe9f4' },
   text: { box: { x: 20, y: 84, w: 84, h: 112 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'authors'], titleLines: 3 },
   press: { x: 20, y: 228, w: 80, align: 'left', s: 5.5, pt: 7 },
@@ -482,6 +554,7 @@ export const jYingzi: LayoutSpec = {
   decor: (c, m) => [
     cloth(c, m, '#0c1c2e', 0.16, 3),
     bigColumn(c, m, { x: 104, y: 22, w: 58, h: 206 }, 'ghost', { tone: '#cfe2f5', opacity: 0.2, font: MASA, weight: 400, el: 'deco:ghost', maxPer: 4, side: 'right' }),
+    juancao(m, { x: 0, y: 212, w: 176, h: 8 }, '#d6bf86', 0.6, 'vine'),
   ],
   spineBand: 'mute',
 };
@@ -507,7 +580,7 @@ export const jYutu: LayoutSpec = {
  */
 export const jShike: LayoutSpec = {
   id: 'j-shike', zh: '石刻金線', note: '深藍刷痕底，橫過版面的金線石刻長卷，金色毛筆書名在左上',
-  art: [{ box: { x: 0, y: 96, w: 176, h: 96 }, bleed: { l: true, r: true }, gray: true, opacity: 0.22, fade: 'xy' }],
+  art: [{ box: { x: 0, y: 96, w: 176, h: 96 }, bleed: { l: true, r: true }, mineral: 'lu', opacity: 0.32, fade: 'xy' }],
   glyph: { mode: 'rows', box: { x: 22, y: 42, w: 70, h: 52 }, scale: 1, maxLines: 2, min: 9, gap: 0.06, align: 'left', valign: 'top', tone: 'accent', fallback: { x: 22, y: 42, w: 120, h: 52 } },
   text: { box: { x: 22, y: 30, w: 70, h: 10 }, align: 'center', valign: 'top', order: ['subtitle'], byline: { box: { x: 98, y: 44, w: 12, h: 52 }, align: 'left', valign: 'top', dir: 'v' } },
   press: { x: 18, y: 230, w: 140, align: 'center', s: 5.5, pt: 7 },
@@ -515,6 +588,7 @@ export const jShike: LayoutSpec = {
   decor: (_c, m) => [
     dryBrush(m, m.tone('mute'), 23),
     stoneOutline(m, { x: 0, y: 96, w: 176, h: 110 }, m.tone('accent'), 5),
+    lianzhu(m, { x: 0, y: 214, w: 176, h: 4.2 }, m.tone('accent'), 0.75, 'pearl'),
   ],
   spineBand: 'accent',
 };
@@ -525,14 +599,15 @@ export const jShike: LayoutSpec = {
  */
 export const jBianju: LayoutSpec = {
   id: 'j-bianju', zh: '海帆變局', note: '寶藍淡線山水，金色書名兩行錯落橫排，下方設色帆船',
-  art: [{ box: { x: 0, y: 118, w: 176, h: 70 }, bleed: { l: true, r: true }, gray: true, multiply: true, opacity: 0.5, fade: 'xy' }],
+  art: [{ box: { x: 0, y: 118, w: 176, h: 70 }, bleed: { l: true, r: true }, mineral: 'jin', opacity: 0.4, fade: 'xy' }],
   glyph: { mode: 'rows', box: { x: 22, y: 40, w: 100, h: 66 }, scale: 1, maxLines: 2, minLines: 2, stagger: 1, min: 9, gap: 0.08, align: 'left', valign: 'top', tone: 'accent', fallback: { x: 22, y: 40, w: 100, h: 90 } },
   text: { box: { x: 24, y: 110, w: 10, h: 40 }, align: 'left', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 130, y: 44, w: 14, h: 80 }, align: 'left', valign: 'top', dir: 'v' } },
   press: { x: 18, y: 230, w: 140, align: 'center', s: 5.5, pt: 7 },
   type: { ...BASE, titleFont: 'bakudai', titleWeight: 400, titleSize: 64, gapTitle: 4, gapSub: 6, subSize: 10, subTracking: 0.2, authorSize: 10.5, authorTracking: 0.3 },
   decor: (_c, m) => [
     lineScape(m, m.tone('mute'), 51),
-    junks(m, { x: 34, y: 150, w: 112, h: 58 }, m.tone('accent'), { hull: '#3b2716', sail: '#efe4c6' }),
+    junks(m, { x: 22, y: 140, w: 136, h: 70 }, m.tone('accent'), { hull: '#3b2716', sail: '#efe4c6' }),
+    juancao(m, { x: 0, y: 214, w: 176, h: 8 }, m.tone('accent'), 0.65, 'vine'),
   ],
   spineBand: 'accent',
 };
@@ -560,7 +635,7 @@ export const jTazi: LayoutSpec = {
  */
 export const jLiebo: LayoutSpec = {
   id: 'j-liebo', zh: '裂帛分題', note: '朱紅面紙右上撕到左緣，露出底紙字行與古畫，反白毛筆書名分題',
-  art: [{ box: { x: 0, y: 140, w: 176, h: 110 }, bleed: { l: true, r: true, b: true }, multiply: true, gray: true, opacity: 0.4, fade: 'y' }],
+  art: [{ box: { x: 0, y: 140, w: 176, h: 110 }, bleed: { l: true, r: true, b: true }, multiply: true, mineral: 'zhu', opacity: 0.5, fade: 'y' }],
   glyph: { mode: 'split', box: { x: 34, y: 26, w: 124, h: 116 }, dir: 'v', scale: 1, min: 9, fallback: { x: 112, y: 26, w: 46, h: 180 } },
   text: { box: { x: 76, y: 142, w: 30, h: 70 }, align: 'right', valign: 'top', dir: 'v', order: ['subtitle'], byline: { box: { x: 18, y: 28, w: 12, h: 72 }, align: 'left', valign: 'top', dir: 'v' } },
   press: { x: 112, y: 230, w: 46, align: 'right', s: 5.5, pt: 7 },
