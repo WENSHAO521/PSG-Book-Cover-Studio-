@@ -139,13 +139,14 @@ function oldMap(_c: Ctx, m: Mapper, o: { line: string; band: string; label: stri
   const { w, h } = FULL;
   const parts: ReactNode[] = [];
   const curve = (pts: [number, number][]) => {
-    let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+    const [sx, sy] = pts[0]!;
+    let d = `M${f(sx)} ${f(sy)}`;
     for (let i = 1; i < pts.length - 1; i++) {
-      const [x, y] = pts[i];
-      const [nx, ny] = pts[i + 1];
+      const [x, y] = pts[i]!;
+      const [nx, ny] = pts[i + 1]!;
       d += `Q${f(x)} ${f(y)} ${f((x + nx) / 2)} ${f((y + ny) / 2)}`;
     }
-    const [lx, ly] = pts[pts.length - 1];
+    const [lx, ly] = pts[pts.length - 1]!;
     return d + `L${f(lx)} ${f(ly)}`;
   };
   // 寬河：先畫一道寬橙線，再蓋一道略窄的淺色，成雙線河道
@@ -201,7 +202,7 @@ function oldMap(_c: Ctx, m: Mapper, o: { line: string; band: string; label: stri
   const labels: ReactNode[] = [];
   const font = { fontFamily: SERIF, fontWeight: 600, textAnchor: 'middle', dominantBaseline: 'central' } as const;
   for (let i = 0; i < 84; i++) {
-    const name = NAMES[Math.floor(r() * NAMES.length)];
+    const name = NAMES[Math.floor(r() * NAMES.length)] ?? '';
     const s = 2.1 + r() ** 2 * 1.8;
     const x = 3 + r() * (w - 6);
     const y = 3 + r() * (h - 3 - s * 2.2);
@@ -254,16 +255,16 @@ function stoneOutline(m: Mapper, b: Box, tone: string, seed: number): ReactNode 
   const strata: ReactNode[] = [];
   for (let k = 1; k < 5; k++) {
     const q = k / 5;
-    const pts = top.map(([x, y], i) => [x, y + (bot[i][1] - y) * q + (r() - 0.5) * 2] as [number, number]).filter((_, i) => i % 2 === 0);
+    const pts = top.map(([x, y], i) => [x, y + (bot[i]![1] - y) * q + (r() - 0.5) * 2] as [number, number]).filter((_, i) => i % 2 === 0);
     const from = Math.floor(r() * 6);
     strata.push(<path key={k} d={line(pts.slice(from, pts.length - Math.floor(r() * 6)))} />);
   }
   const cracks: ReactNode[] = [];
   for (let i = 0; i < 12; i++) {
     const j = 2 + Math.floor(r() * (N - 4));
-    let [x, y] = top[j];
+    let [x, y] = top[j]!;
     const d = [`M${f(x)} ${f(y)}`];
-    const end = bot[j][1];
+    const end = bot[j]![1];
     while (y < end - 4) {
       x += (r() - 0.5) * 6;
       y += 3 + r() * 6;
@@ -277,9 +278,9 @@ function stoneOutline(m: Mapper, b: Box, tone: string, seed: number): ReactNode 
   for (let i = 0; i < 16; i++) {
     const t = (i + 0.5 + (r() - 0.5) * 0.6) / 16;
     const j = Math.min(N, Math.round(t * N));
-    const x = top[j][0];
-    const y0 = top[j][1];
-    const y1 = bot[j][1];
+    const x = top[j]![0];
+    const y0 = top[j]![1];
+    const y1 = bot[j]![1];
     const s = 6 + r() * 6;
     const y = y0 + s * 0.7 + r() * Math.max(0, y1 - y0 - s * 1.6);
     chars.push(<text key={i} x={f(x)} y={f(y)} fontSize={f(s)} transform={`rotate(${f((r() - 0.5) * 10)} ${f(x)} ${f(y)})`} {...font}>{QIANZI[Math.floor(r() * QIANZI.length)]}</text>);
@@ -287,7 +288,7 @@ function stoneOutline(m: Mapper, b: Box, tone: string, seed: number): ReactNode 
   const grass: ReactNode[] = [];
   for (let i = 0; i < 14; i++) {
     const j = Math.floor(r() * N);
-    const [gx, gy] = bot[j];
+    const [gx, gy] = bot[j]!;
     grass.push(<path key={i} d={`M${f(gx)} ${f(gy)}q-0.8 -2.4 -2.2 -3.2M${f(gx)} ${f(gy)}q0.2 -2.8 0.6 -3.8M${f(gx)} ${f(gy)}q1 -2 2.4 -2.6`} />);
   }
   const ground: ReactNode[] = [];
