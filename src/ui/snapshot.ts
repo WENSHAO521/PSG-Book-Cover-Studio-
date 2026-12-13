@@ -132,7 +132,7 @@ const SIZE_PROPS = ['width', 'height', 'min-width', 'min-height', 'max-width', '
  * getComputedStyle prints used sizes to three decimals, but Chromium lays out in
  * 1/64 px units: 221.65625px comes back as "221.656px", which lays out one unit
  * short (221.640625px). A vertical spine author block sized to its longest line
- * then wraps that line in the raster copy, squashing 「陳霏霏　編著」 into an extra
+ * then wraps that line in the raster copy, squashing 「陳霏霏 編著」 into an extra
  * column. Every computed px value is within 0.0005px of a layout unit, so
  * rounding to the nearest 1/64 px restores the exact size.
  */
