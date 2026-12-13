@@ -116,12 +116,35 @@ export async function fixedLayoutSvg(node: HTMLElement, opts: NonNullable<Parame
       if (!style) throw Error('封面點陣化字級無法恢復');
       style.setProperty('font-size', entry.size, 'important');
     }
+    if (style) snapLayoutSizes(style);
     el.removeAttribute(marker);
     restored.add(index);
   }
   // Never silently export a different text tree.
   if (restored.size !== entries.length) throw Error('封面點陣化版面複製不完整');
   return prefix + encodeURIComponent(new XMLSerializer().serializeToString(xml.documentElement));
+}
+
+/** Box sizes html-to-image copies from getComputedStyle. */
+const SIZE_PROPS = ['width', 'height', 'min-width', 'min-height', 'max-width', 'max-height', 'inline-size', 'block-size', 'min-inline-size', 'min-block-size', 'max-inline-size', 'max-block-size'];
+
+/**
+ * getComputedStyle prints used sizes to three decimals, but Chromium lays out in
+ * 1/64 px units: 221.65625px comes back as "221.656px", which lays out one unit
+ * short (221.640625px). A vertical spine author block sized to its longest line
+ * then wraps that line in the raster copy, squashing 「陳霏霏　編著」 into an extra
+ * column. Every computed px value is within 0.0005px of a layout unit, so
+ * rounding to the nearest 1/64 px restores the exact size.
+ */
+export function snapLayoutSizes(style: CSSStyleDeclaration): void {
+  for (const prop of SIZE_PROPS) {
+    const value = style.getPropertyValue(prop).trim();
+    const m = /^(-?\d+(?:\.\d+)?)px$/.exec(value);
+    if (!m) continue;
+    const exact = Math.round(Number(m[1]) * 64) / 64;
+    const text = `${exact}px`;
+    if (text !== value) style.setProperty(prop, text, style.getPropertyPriority(prop));
+  }
 }
 
 /**
