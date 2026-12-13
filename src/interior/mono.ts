@@ -311,6 +311,30 @@ export function monoSvgText(svg: string): string {
   return out;
 }
 
+const SVG_COLOR_KEYWORDS = new Set(['none', 'transparent', 'currentcolor', 'inherit', 'initial', 'unset', 'revert', 'context-fill', 'context-stroke']);
+const SVG_COLOR_ATTR_RE = /\s(fill|stroke|stop-color|flood-color|lighting-color|color)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+const SVG_COLOR_DECL_RE = /(?:^|[\s;{"'])(fill|stroke|stop-color|flood-color|lighting-color|color|background-color|background)\s*:\s*([^;{}"']+)/gi;
+
+/** 一個 SVG 顏色值是否已是中性（或不畫色）；讀不懂的值（少見色名、display-p3、var()…）一律算不是 */
+function neutralSvgPaint(raw: string): boolean {
+  let v = attrUnesc(raw).replace(/!important/i, '').trim().toLowerCase();
+  const url = /^url\(\s*['"]?#[^)'"]*['"]?\s*\)\s*/.exec(v);
+  if (url) {
+    v = v.slice(url[0].length).trim();
+    if (!v) return true;
+  }
+  if (SVG_COLOR_KEYWORDS.has(v)) return true;
+  const c = parseColor(v);
+  return !!c && chromaOf(c) === 0;
+}
+
+/** 轉換後的 SVG 是否所有畫出來的顏色都已是中性：是才拿掉濾鏡，否則保留濾鏡當保險（寧可點陣化也不要印出彩色） */
+export function svgColorsNeutral(svg: string): boolean {
+  for (const m of svg.matchAll(SVG_COLOR_ATTR_RE)) if (!neutralSvgPaint(m[2] ?? m[3] ?? '')) return false;
+  for (const m of svg.matchAll(SVG_COLOR_DECL_RE)) if (!neutralSvgPaint(m[2]!)) return false;
+  return true;
+}
+
 const SVG_IMG_RE = /<img\b([^>]*?)\ssrc="(data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+)"([^>]*)>/gi;
 
 /** 頁面 HTML 裡的 SVG 圖片換成黑白版的向量圖，取代會讓列印點陣化的濾鏡 */
@@ -318,7 +342,8 @@ export function monoSvgImages(html: string): string {
   return html.replace(SVG_IMG_RE, (m, before: string, src: string, after: string) => {
     const text = svgText(src);
     if (text === null) return m;
-    return `<img${before} src="${svgDataUrl(monoSvgText(text))}" ${MONO_SVG_ATTR}=""${after}>`;
+    const mono = monoSvgText(text);
+    return `<img${before} src="${svgDataUrl(mono)}"${svgColorsNeutral(mono) ? ` ${MONO_SVG_ATTR}=""` : ''}${after}>`;
   });
 }
 

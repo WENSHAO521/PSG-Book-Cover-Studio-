@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { svgDataUrl, svgText } from '../src/core/imageAssets';
 import {
   chromaOf, colorGroupOf, customPages, colorsIn, compactFolios, COLOR_PROPS, initialColorOutput, monoDecider, monoPageHTML,
-  monoSelector, monoStylesheet, monoSvgText, monoValue, monoVars, MONO_SVG_ATTR, parseColor, type CssNode, type PageColor,
+  monoSelector, monoStylesheet, monoSvgText, monoValue, svgColorsNeutral, monoVars, MONO_SVG_ATTR, parseColor, type CssNode, type PageColor,
 } from '../src/interior/mono';
 
 /** 很小的 CSS 解析器：只為了在 Node 裡模擬瀏覽器 CSSOM 給 monoStylesheet 的規則 */
@@ -164,6 +164,16 @@ describe('黑白輸出的顏色換算', () => {
     expect(colorsIn(out).every((c) => chromaOf(c) === 0)).toBe(true);
     // 黑白頁的濾鏡不套在已轉灰的 SVG 上
     expect(monoStylesheet([])).toContain(`img:not([${MONO_SVG_ATTR}])`);
+  });
+
+  it('SVG 裡有轉不了的顏色時保留灰階濾鏡，不印出彩色', () => {
+    for (const fill of ['dodgerblue', 'color(display-p3 1 0 0)', 'var(--c)']) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg"><path fill="${fill}" d="M0 0h1v1z"/></svg>`;
+      const html = monoPageHTML(`<div class="ip-page"><img src="${svgDataUrl(svg)}" alt=""></div>`, {});
+      expect(html).not.toContain(MONO_SVG_ATTR);
+    }
+    const ok = '<svg xmlns="http://www.w3.org/2000/svg"><path fill="none" stroke="currentColor" style="fill:url(#g) #c00"/></svg>';
+    expect(svgColorsNeutral(monoSvgText(ok))).toBe(true);
   });
 
   it('SVG 裡內嵌的點陣圖只對那張小圖套灰階濾鏡', () => {
