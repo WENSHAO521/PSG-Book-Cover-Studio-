@@ -21,6 +21,14 @@ export const HARDCOVER_PRESETS: { id: string; label: string; values: Omit<Hardco
   { id: 'round', label: '圓脊精裝（3 mm 灰板）', values: { board: 3, square: 3, hinge: 10, wrap: 18, setback: 3, shape: 'round', roundExtra: 3 } },
 ];
 
+/** 由現行有效參數推導預設；不新增持久化欄位。方脊不使用圓脊弧度補償。 */
+export function matchHardcoverPreset(hc: Hardcover): (typeof HARDCOVER_PRESETS)[number] | undefined {
+  return HARDCOVER_PRESETS.find(({ values: v }) =>
+    hc.board === v.board && hc.square === v.square && hc.hinge === v.hinge &&
+    hc.wrap === v.wrap && hc.setback === v.setback && hc.shape === v.shape &&
+    (hc.shape === 'square' || hc.roundExtra === v.roundExtra));
+}
+
 export interface CaseDims {
   boardWidth: number;
   boardHeight: number;
