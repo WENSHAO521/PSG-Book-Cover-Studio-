@@ -567,15 +567,25 @@ function caravan(m: Mapper, b: Box, tone: string, fill: Fill, hide: boolean): Re
 /** 山水亭台：遠山，溪上六角亭與欄杆，左側一株橫枝古松，右側拱橋，水紋。 */
 function pavilion(m: Mapper, b: Box, tone: string, fill: Fill, hide: boolean): ReactNode {
   const { w } = b;
+  // 古松：橫向的扁平松針叢，上緣是一排小弧，弧頂畫出放射的松針；樹幹是收窄的深色塊，枝幹橫伸
   const needles: ReactNode[] = [];
   const clump = (cx: number, cy: number, rx: number, k: string) => {
-    needles.push(<ellipse key={k} cx={f(cx)} cy={f(cy)} rx={f(rx)} ry={f(rx * 0.3)} strokeWidth={0.35} fill={fill.hull} />);
-    for (let i = -3; i <= 3; i++) needles.push(<line key={`${k}${i}`} x1={f(cx + i * rx * 0.28)} y1={f(cy - rx * 0.3)} x2={f(cx + i * rx * 0.3)} y2={f(cy - rx * 0.48)} strokeWidth={0.2} />);
+    const n = Math.max(3, Math.round(rx / 2.4));
+    const step = (rx * 2) / n;
+    let d = `M${f(cx - rx)} ${f(cy)}`;
+    for (let i = 0; i < n; i++) d += `Q${f(cx - rx + step * (i + 0.5))} ${f(cy - rx * 0.42)} ${f(cx - rx + step * (i + 1))} ${f(cy)}`;
+    d += `Q${f(cx)} ${f(cy + rx * 0.16)} ${f(cx - rx)} ${f(cy)}Z`;
+    needles.push(<path key={k} d={d} strokeWidth={0.3} fill={fill.hull} />);
+    for (let i = 0; i < n; i++) {
+      const px = cx - rx + step * (i + 0.5);
+      const py = cy - rx * 0.2;
+      for (let a = -2; a <= 2; a++) needles.push(<line key={`${k}${i}${a}`} x1={f(px)} y1={f(py)} x2={f(px + a * step * 0.18)} y2={f(py - step * 0.45)} strokeWidth={0.18} />);
+    }
   };
-  clump(16, 24, 9, 'n1');
-  clump(32, 19, 8, 'n2');
-  clump(42, 28, 7, 'n3');
-  clump(22, 34, 6, 'n4');
+  clump(14, 24, 9, 'n1');
+  clump(33, 17, 8, 'n2');
+  clump(44, 27, 6.5, 'n3');
+  clump(20, 35, 6, 'n4');
   const rails: ReactNode[] = [];
   for (let x = 52; x <= 84; x += 2.6) rails.push(<line key={x} x1={f(x)} y1={45.5} x2={f(x)} y2={50} strokeWidth={0.2} />);
   return svgBox(m, b, 'pavilion', (
@@ -584,8 +594,9 @@ function pavilion(m: Mapper, b: Box, tone: string, fill: Fill, hide: boolean): R
         <path d="M60 40L72 22L78 28L88 12L98 26L104 22L116 38" />
         <path d="M84 20l2 6M90 18l1 5M100 28l-2 4" strokeWidth={0.2} />
       </g>
-      <path d="M24 62Q22 48 26 38Q30 28 36 22M26 40Q18 36 14 30M28 34Q36 30 42 30M30 30Q26 24 22 22" strokeWidth={0.7} />
-      <path d="M22 62Q24 50 25 44" strokeWidth={0.4} />
+      <path d="M21 60Q20 50 23.5 40Q27 30 33 18L35 18.6Q30 30 27 40Q24.5 50 26 60Z" strokeWidth={0.35} fill={fill.hull} />
+      <path d="M24 40Q18 36 14 25M26 33Q36 30 44 28M28 30Q26 26 21 35M30 25Q33 21 34 18" strokeWidth={0.8} />
+      <path d="M22.5 52q1.5 -1 2.6 0.4M23.5 45q1.4 -0.8 2.4 0.4" strokeWidth={0.2} stroke={fill.sail} />
       {needles}
       <path d="M2 62Q4 54 10 55Q14 50 20 56Q24 54 30 62Z" strokeWidth={0.4} fill={fill.sail} />
       <path d="M8 58q3 -1 5 1M16 58q2 -1 4 1" strokeWidth={0.2} />
