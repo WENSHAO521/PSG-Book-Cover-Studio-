@@ -111,7 +111,15 @@ export async function fixedLayoutSvg(node: HTMLElement, opts: NonNullable<Parame
     const cs = getComputedStyle(el);
     const author = el.matches('.cm-s-author.cm-v .cm-spine-author-row > span[dir="auto"]')
       && /^[\p{Script=Han}\u3000]+$/u.test(el.textContent ?? '');
-    const advance = author ? parseFloat(cs.fontSize) + (parseFloat(cs.letterSpacing) || 0) : undefined;
+    // CJK 字型的直排前進量未必等於 1em。直接量取已排好的文字，
+    // 用整列高度除以字數，保留原始字距與次像素精度。
+    let advance: number | undefined;
+    if (author) {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const height = range.getBoundingClientRect().height;
+      if (height > 0) advance = height / Array.from(el.textContent ?? '').length;
+    }
     return { el, advance, old: el.getAttribute(marker), size: cs.fontSize, mask: gradientMask(cs) };
   });
   const lang = node.closest('[lang]')?.getAttribute('lang') ?? document.documentElement.lang;
