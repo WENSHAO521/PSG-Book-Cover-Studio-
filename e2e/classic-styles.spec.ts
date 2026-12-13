@@ -2,7 +2,8 @@ import { expect, test, type Locator, type TestInfo } from '@playwright/test';
 import { newBook } from './helpers';
 
 /**
- * 2026-12-11 新加的書籍樣式：古籍版式（參數化版框）、杏林醫案正文、H 古典書衣 7 款封面；2026-12-12 加 I 全景經典學術 10 款封面。
+ * 2026-12-11 新加的書籍樣式：古籍版式（參數化版框）、杏林醫案正文、H 古典書衣 7 款封面；2026-12-12 加 I 全景經典學術 10 款封面；
+ * 2026-12-13 加 J 典藏特裝 7 款封面。
  * 每項都截圖附在測試報告裡，方便核對版面。
  */
 
@@ -37,6 +38,20 @@ test('I 全景經典學術：10 款封面在樣張庫裡排得下，城影、綢
   }
   await expect(page.locator('[data-over]')).toHaveCount(0);
   await shot(info, 'I 全景經典學術 10 款', page.locator('main').first());
+});
+
+test('J 典藏特裝：7 款封面在樣張庫裡排得下，布紋、古地圖、石刻、帆船、拓字、裂帛都畫出來', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1500, height: 1100 });
+  await page.goto('/cover-masters/');
+  await page.getByRole('button', { name: 'J 典藏特裝' }).click();
+  await expect(page.locator('.card')).toHaveCount(7);
+  await page.evaluate(() => document.fonts.ready);
+  for (const key of ['deco:cloth', 'deco:ghost', 'deco:map', 'deco:brush', 'deco:stone', 'deco:landscape', 'deco:ships', 'deco:rubbing', 'deco:torn', 'deco:stamp']) {
+    await expect(page.locator(`[data-el="${key}"]`).first()).toBeVisible();
+  }
+  await expect(page.locator('[data-over]')).toHaveCount(0);
+  await shot(info, 'J 典藏特裝 7 款', page.locator('main').first());
 });
 
 test('古籍版式：套用古籍刻本後出現版式面板，換預設會重排版框與字級', async ({ page }, info) => {
@@ -101,7 +116,7 @@ test('H5 / I2：170×240 封面整理與導讀完整位於署名框內，I2 書�
   }, id);
   await page.goto(`/#/p/${id}/cover/style`);
   for (const mid of ['pcm-h-mobian', 'pcm-i-dianqing']) {
-    await page.getByRole('button', { name: /瀏覽全部 51 款母版/ }).click();
+    await page.getByRole('button', { name: /瀏覽全部 58 款母版/ }).click();
     await page.getByRole('dialog', { name: '封面母版' }).locator(`.gallery-item[data-template="${mid}"]`).click();
     await page.keyboard.press('Escape');
     const cover = page.locator(`#canvas-jacket .cm-flat[data-master="${mid}"]`).first();

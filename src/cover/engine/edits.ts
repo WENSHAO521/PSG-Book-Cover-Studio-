@@ -253,22 +253,30 @@ export const PANEL_LABEL: Record<string, string> = { front: '封面', back: '封
  */
 export const DECO_LABEL: Record<string, string> = {
   bronze: '銘文帶',
+  brush: '刷痕',
   cartouche: '題框',
+  cloth: '布紋',
   contents: '本書要目',
   ghost: '書名影字',
   goldline: '金線山月',
   grain: '紙紋',
   hills: '層山',
   landscape: '山水',
+  map: '古地圖',
   panel: '斜切色塊',
   pattern: '雲雷紋',
   print: '版畫山',
   quote: '引文框',
   ribbon: '綢帶',
+  rubbing: '拓字巨字',
   shadow: '書影格線',
+  ships: '帆船',
   skyline: '網點城影',
   slip: '直排題簽',
+  stamp: '印框巨字',
+  stone: '石刻線描',
   table: '表格',
+  torn: '裂帛',
 };
 
 /** 封面上的結構元素（data-fx）名稱。 */

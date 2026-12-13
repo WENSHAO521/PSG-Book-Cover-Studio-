@@ -101,6 +101,13 @@ export const FINISH_PRESETS: FinishPreset[] = [
   P('pcm-i-yundai', ['gold', 'uv'], [it('gold', [...TITLE, ...SPINE_TITLE], '宋體書名燙金'), it('uv', ['deco:ribbon'], '綢帶局部 UV')]),
   P('pcm-i-mingwen', ['antiqueGold', 'deboss'], [it('gold', [...TITLE, 'deco:bronze', ...SPINE_TITLE], '書名與銘文帶古銅金'), it('deboss', ['deco:ghost'], '影字壓凹')], { material: { gold: 'antique' } }),
   P('pcm-i-shenlin', ['gold', 'deboss'], [it('gold', [...TITLE, ...SPINE_TITLE], '宋體書名燙金'), it('deboss', ['deco:quote'], '引文框壓凹')]),
+  P('pcm-j-qingbu', ['deboss', 'gold'], [it('deboss', ['deco:ghost'], '行書影字壓凹'), it('gold', [...TITLE, ...SPINE_TITLE], '宋體書名燙金')]),
+  P('pcm-j-yutu', ['gold', 'uv'], [it('gold', [...TITLE, ...SPINE_TITLE], '毛筆書名燙金'), it('uv', ['deco:map'], '古地圖局部 UV')]),
+  P('pcm-j-shike', ['gold', 'deboss'], [it('gold', [...TITLE, 'deco:stone', ...SPINE_TITLE], '書名與石刻線描燙金'), it('deboss', ['deco:brush'], '刷痕壓凹')]),
+  P('pcm-j-haifan', ['gold', 'emboss'], [it('gold', [...TITLE, 'deco:ships', ...SPINE_TITLE], '書名與帆船燙金'), it('emboss', ['deco:ships'], '帆船擊凸')]),
+  P('pcm-j-tazi', ['uv', 'emboss'], [it('uv', ['deco:rubbing'], '拓字巨字局部 UV'), it('emboss', TITLE, '書名擊凸')]),
+  P('pcm-j-liebo', ['gold', 'deboss'], [it('gold', ['front.subtitle', ...SPINE_TITLE], '副書名燙金'), it('deboss', ['deco:torn'], '裂口壓凹')]),
+  P('pcm-j-zhuanyin', ['emboss', 'antiqueGold'], [it('emboss', ['deco:stamp'], '印框巨字擊凸'), it('gold', [...TITLE, ...SPINE_TITLE], '書名古銅金')], { material: { gold: 'antique' } }),
 ];
 
 export const LOOK_LABEL: Record<FinishLook, string> = { gold: '燙金', silver: '燙銀', uv: '局部 UV', emboss: '擊凸', deboss: '壓凹', matteGold: '啞金', antiqueGold: '古銅金', oldGold: '古金' };
