@@ -114,6 +114,25 @@ function HTitle({ c, accent }: { c: Ctx; accent: string }) {
 
 const DEFAULT_ORDER: Block[] = ['pinyin', 'title', 'subtitle', 'authors'];
 
+/**
+ * 直排文字區是否超出：量各塊實際排出的位置（含塊內往左溢出的列），不量外層 flex 的寬。
+ * 直排塊放在橫排 flex 裡時，瀏覽器算外層寬度會用另一個假設的列高，常比各塊實際寬很多，量它會誤報溢出。
+ */
+function colsOver(b: HTMLElement, i: HTMLElement) {
+  const kids = [...i.children].filter((e): e is HTMLElement => e instanceof HTMLElement && !e.classList.contains('cm-l-slipbg'));
+  if (!kids.length) return Math.max(i.offsetWidth, i.scrollWidth) > b.clientWidth + 1;
+  const br = b.getBoundingClientRect();
+  const s = b.clientWidth ? br.width / b.clientWidth : 1;
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const e of kids) {
+    const r = e.getBoundingClientRect();
+    lo = Math.min(lo, r.left - Math.max(0, e.scrollWidth - e.clientWidth) * s);
+    hi = Math.max(hi, r.right);
+  }
+  return lo < br.left - s || hi > br.right + s;
+}
+
 /** 封面文字區：依版式順序排出版元素，塊與塊之間用樣式表的間距；放不下時逐步縮小書名。 */
 function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
   const T0 = L.text;
@@ -163,7 +182,7 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
     const b = box.current;
     const i = inner.current;
     if (!b || !i || b.getClientRects().length === 0) return;
-    const over = v ? Math.max(i.offsetWidth, i.scrollWidth) > b.clientWidth + 1 : i.offsetHeight > b.clientHeight + 1;
+    const over = v ? (T.slip ? Math.max(i.offsetWidth, i.scrollWidth) > b.clientWidth + 1 : colsOver(b, i)) : i.offsetHeight > b.clientHeight + 1;
     // Fit measures each block separately; the stack must also fit their combined width.
     if (over && k > 0.56) {
       setStackOver(false);
