@@ -218,6 +218,17 @@ describe('黑白輸出的顏色換算', () => {
     expect(svgColorsNeutral(monoSvgText(blur))).toBe(true);
   });
 
+  it('CSS 陰影的顏色也轉灰，換不掉的保留外層濾鏡', () => {
+    const red = '<svg xmlns="http://www.w3.org/2000/svg"><rect width="4" height="4" fill="#333" style="filter:drop-shadow(4px 4px 2px red)"/></svg>';
+    const mono = monoSvgText(red);
+    expect(mono).not.toContain('red');
+    expect(svgColorsNeutral(mono)).toBe(true);
+    const unknown = '<svg xmlns="http://www.w3.org/2000/svg"><rect width="4" height="4" fill="#333" style="filter:drop-shadow(4px 4px 2px dodgerblue)"/></svg>';
+    expect(svgColorsNeutral(monoSvgText(unknown))).toBe(false);
+    const box = '<svg xmlns="http://www.w3.org/2000/svg"><style>rect{box-shadow:2px 2px 3px dodgerblue}</style><rect width="4" height="4" fill="#333"/></svg>';
+    expect(svgColorsNeutral(monoSvgText(box))).toBe(false);
+  });
+
   it('和式縱書的覆寫樣式把配色變數與章首底色都改掉', () => {
     const css = readFileSync('design/interior/psg-jp-bunko/template.css', 'utf8') + readFileSync('design/interior/_shared/v3-base.css', 'utf8');
     const sheet = monoStylesheet(parse(css));
