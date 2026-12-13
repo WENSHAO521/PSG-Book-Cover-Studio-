@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { caseDims, DEFAULT_HARDCOVER, HARDCOVER_PRESETS, parseHardcover, suggestedRoundExtra } from '../core/hardcover';
+import { caseDims, DEFAULT_HARDCOVER, HARDCOVER_PRESET_GROUPS, HARDCOVER_PRESETS, matchHardcoverPreset, parseHardcover, suggestedRoundExtra } from '../core/hardcover';
 import type { Hardcover, Spec } from '../core/types';
 import { download } from './download';
 import { Field, NumberInput } from './fields';
@@ -7,6 +7,7 @@ import { Field, NumberInput } from './fields';
 /** 出版資訊「開本與裝幀」裡的精裝書殼設定：灰板、飄口、書槽、包邊、方脊或圓脊，可存成印廠參數檔。 */
 export function HardcoverGroup({ spec, onChange }: { spec: Spec; onChange: (hc: Hardcover) => void }) {
   const hc = spec.hardcover ?? DEFAULT_HARDCOVER;
+  const preset = matchHardcoverPreset(hc);
   const set = <K extends keyof Hardcover>(k: K, v: Hardcover[K]) => onChange({ ...hc, [k]: v });
   const file = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -24,9 +25,13 @@ export function HardcoverGroup({ spec, onChange }: { spec: Spec; onChange: (hc: 
         <>
           <Field name="hc.preset" label="印廠參數">
             {(id) => (
-              <select id={id} className="input" value="" onChange={(e) => { const p = HARDCOVER_PRESETS.find((x) => x.id === e.target.value); if (p) onChange({ enabled: true, ...p.values }); }}>
-                <option value="" disabled>套用常見參數…</option>
-                {HARDCOVER_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+              <select id={id} className="input" value={preset?.id ?? ''} onChange={(e) => { const p = HARDCOVER_PRESETS.find((x) => x.id === e.target.value); if (p) onChange({ enabled: true, ...p.values }); }}>
+                <option value="" disabled hidden={!!preset}>自訂印廠參數</option>
+                {HARDCOVER_PRESET_GROUPS.map(g => (
+                  <optgroup key={g.id} label={g.label}>
+                    {g.presets.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+                  </optgroup>
+                ))}
               </select>
             )}
           </Field>
@@ -48,7 +53,13 @@ export function HardcoverGroup({ spec, onChange }: { spec: Spec; onChange: (hc: 
             )}
           </Field>
           {hc.shape === 'round' && (
-            <NumberInput name="hc.roundExtra" label="圓脊弧度補償" value={hc.roundExtra} min={0} max={20} onChange={(v) => set('roundExtra', v)} hint={`依書芯厚建議約 ${suggestedRoundExtra(spec.spine)} mm`} />
+            <>
+              <NumberInput name="hc.roundExtra" label="圓脊弧度補償" value={hc.roundExtra} min={0} max={20} step={0.1} onChange={(v) => set('roundExtra', v)} hint={`依書芯厚建議約 ${suggestedRoundExtra(spec.spine)} mm；請以印廠打樣為準。`} />
+              <div className="row-actions-inline">
+                <button type="button" className="btn btn-quiet btn-sm" disabled={hc.roundExtra === suggestedRoundExtra(spec.spine)}
+                  onClick={() => set('roundExtra', suggestedRoundExtra(spec.spine))}>套用建議補償值</button>
+              </div>
+            </>
           )}
           <dl className="readout">
             <dt>灰板</dt><dd className="num">{d.boardWidth} × {d.boardHeight} mm</dd>

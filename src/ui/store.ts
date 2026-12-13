@@ -4,6 +4,7 @@ import { produce, setAutoFreeze } from 'immer';
 import { create } from 'zustand';
 import { flushContinuousInputs } from './continuousInputs';
 import type { OutputMode, Project } from '../core/types';
+import { validatedTrimId } from '../core/trimSizes';
 
 // 書稿可能帶著整本書的內文與圖片；用結構共享產生新版本，復原紀錄不必每一步都複製整份資料。
 setAutoFreeze(false);
@@ -67,6 +68,12 @@ interface EditorState {
 function applyProjectEdit(project: Project, recipe: (draft: Project) => void): Project {
   return produce(project, draft=>{
     recipe(draft);
+    // 手動尺寸、正文母版與其他入口都不得留下尺寸已不一致的開本 ID。
+    for (const { spec } of draft.volumes) {
+      if (spec.trimPresetId !== undefined && !validatedTrimId(spec.trimPresetId, spec.trimWidth, spec.trimHeight)) {
+        delete spec.trimPresetId;
+      }
+    }
     if (draft.content.colophon.rights.editionPdfConfirmed !== true) return;
     const before = project.content.colophon, after = draft.content.colophon;
     const a = effectiveEditionRights(project), b = effectiveEditionRights(draft);
