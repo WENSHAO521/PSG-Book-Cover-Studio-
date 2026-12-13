@@ -4,7 +4,6 @@ import { MasterCover } from '../src/cover/engine';
 import { DECO_LABEL } from '../src/cover/engine/edits';
 import { glyphLayout } from '../src/cover/layout/glyph';
 import { LAYOUT_MASTER_SPECS, LAYOUT_SERIES } from '../src/cover/layout/catalog';
-import { LAYOUT_MASTERS } from '../src/cover/layout/masters';
 import { OWN_BOOKS } from '../src/cover/masters/books';
 import { sampleBook } from '../src/cover/masters/content';
 import { presetFor } from '../src/finish/presets';
@@ -77,8 +76,6 @@ describe('J 典藏特裝', () => {
       const svg = html.split(`data-el="${key}"`)[1]!.split('</svg>')[0]!;
       const chars = Array.from(svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g), (x) => x[1]).join('');
       expect(chars.startsWith('測試題名'), id).toBe(true);
-      // 巨字已是書名，封面不再疊書稿的書法水印
-      expect(LAYOUT_MASTERS.find((m) => m.id === id)?.ownWatermark, id).toBe(true);
     }
   });
 

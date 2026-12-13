@@ -578,7 +578,6 @@ export function fromSpec(M: MasterSpec): MasterDef {
     type: { top: L.text.box.y, ...L.type, ...M.type },
     unified: true,
     layout: L.id,
-    ownWatermark: L.ownWatermark,
     htmlBase: (c0) => structure(c0, L, M),
     htmlDeco: (c0) => artLayer(c0, L, M),
     spineBand: (c0) => toneOf(c0, L.spineBand ?? 'accent'),
