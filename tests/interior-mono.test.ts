@@ -182,6 +182,31 @@ describe('黑白輸出的顏色換算', () => {
     expect(monoSvgText('<svg><path fill="#000"/></svg>')).not.toContain('filter');
   });
 
+  it('內嵌點陣圖自己的 filter 與灰階疊加，不被行內宣告蓋掉灰階', () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><image style="filter:opacity(.8)" href="data:image/png;base64,AAAA" width="4" height="4"/></svg>';
+    const out = monoSvgText(svg);
+    expect(out).toContain('style="filter:grayscale(1) opacity(.8)"');
+    expect(svgColorsNeutral(out)).toBe(true);
+    const html = monoPageHTML(`<div class="ip-page"><img src="${svgDataUrl(svg)}" alt=""></div>`, {});
+    expect(html).toContain(MONO_SVG_ATTR);
+    // filter 屬性（url(#…)）同樣疊加，不被注入的 CSS 規則蓋掉
+    const attr = monoSvgText('<svg><defs><filter id="soft"><feGaussianBlur stdDeviation="1"/></filter></defs><image filter="url(#soft)" href="data:image/png;base64,AAAA"/></svg>');
+    expect(attr).toContain('style="filter:grayscale(1) url(#soft)"');
+    expect(attr).not.toContain('<image filter=');
+    expect(svgColorsNeutral(attr)).toBe(true);
+  });
+
+  it('內嵌點陣圖的灰階保證不了時保留外層濾鏡', () => {
+    // <style> 裡的 filter 規則可能蓋掉注入的 image 規則
+    const styled = '<svg xmlns="http://www.w3.org/2000/svg"><style>.pic{filter:opacity(.8)}</style><image class="pic" href="data:image/png;base64,AAAA"/></svg>';
+    expect(svgColorsNeutral(monoSvgText(styled))).toBe(false);
+    const html = monoPageHTML(`<div class="ip-page"><img src="${svgDataUrl(styled)}" alt=""></div>`, {});
+    expect(html).not.toContain(MONO_SVG_ATTR);
+    // 行內 filter 用 var()：算不出來時整條宣告失效，灰階也跟著沒了
+    const varSvg = '<svg xmlns="http://www.w3.org/2000/svg"><image style="filter:var(--f)" href="data:image/png;base64,AAAA"/></svg>';
+    expect(svgColorsNeutral(monoSvgText(varSvg))).toBe(false);
+  });
+
   it('和式縱書的覆寫樣式把配色變數與章首底色都改掉', () => {
     const css = readFileSync('design/interior/psg-jp-bunko/template.css', 'utf8') + readFileSync('design/interior/_shared/v3-base.css', 'utf8');
     const sheet = monoStylesheet(parse(css));
