@@ -300,6 +300,37 @@ export function monoInlineColors(html: string): string {
 /** 已在原始碼裡轉成灰階的 SVG 圖片（黑白頁不再對它套 grayscale 濾鏡） */
 export const MONO_SVG_ATTR = 'data-ip-mono-svg';
 
+/**
+ * 內嵌點陣圖自己的 filter 要和灰階疊加，不能被注入的 image 規則蓋掉、也不能反過來蓋掉灰階：
+ * 行內 style 的 filter 宣告前面加上 grayscale(1)；只有 filter 屬性（url(#…)）時搬進行內 style 一併疊加。
+ * <style> 裡的 filter 規則沒辦法這樣疊加，交給 svgColorsNeutral 判定、保留外層濾鏡當保險。
+ */
+function composeImageFilter(tag: string): string {
+  const styleM = /\sstyle\s*=\s*("([^"]*)"|'([^']*)')/i.exec(tag);
+  const style = styleM ? attrUnesc(styleM[2] ?? styleM[3] ?? '') : null;
+  let composed = false;
+  const decls = style === null ? [] : splitTop(style, ';').map((d) => {
+    const i = d.indexOf(':');
+    if (i < 0 || d.slice(0, i).trim().toLowerCase() !== 'filter') return d;
+    const value = d.slice(i + 1).trim();
+    const imp = /!important\s*$/i.test(value) ? ' !important' : '';
+    const bare = value.replace(/!important\s*$/i, '').trim();
+    composed = true;
+    if (/grayscale\(\s*1(?:\.0+)?\s*\)/i.test(bare)) return d;
+    return `${d.slice(0, i)}:grayscale(1)${bare && bare.toLowerCase() !== 'none' ? ` ${bare}` : ''}${imp}`;
+  });
+  if (!composed) {
+    const attrM = /\sfilter\s*=\s*("([^"]*)"|'([^']*)')/i.exec(tag);
+    const attr = attrM ? attrUnesc(attrM[2] ?? attrM[3] ?? '').trim() : '';
+    if (!attr || attr.toLowerCase() === 'none') return tag;
+    decls.push(`filter:grayscale(1) ${attr}`);
+    tag = tag.replace(attrM![0], '');
+  }
+  const next = decls.join(';');
+  if (styleM) return tag.replace(styleM[0], ` style="${attrEsc(next)}"`);
+  return tag.replace(/\s*\/?>$/, (end) => ` style="${attrEsc(next)}"${end}`);
+}
+
 /** SVG 原始碼的黑白版：屬性、行內 style 與 <style> 裡的顏色都換成灰；內嵌的點陣圖仍用濾鏡轉灰（只點陣化那張小圖，本來就是點陣） */
 export function monoSvgText(svg: string): string {
   let out = monoInlineColors(svg).replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (_m, open: string, css: string, close: string) =>
@@ -307,7 +338,10 @@ export function monoSvgText(svg: string): string {
       const v = monoDeclaration(prop, value);
       return v === null ? d : `${prop}${colon}${v}`;
     }) + close);
-  if (/<image\b/i.test(out)) out = out.replace(/(<svg\b[^>]*>)/i, '$1<style>image{filter:grayscale(1)}</style>');
+  if (/<image\b/i.test(out)) {
+    out = out.replace(/<image\b[^>]*>/gi, (tag) => composeImageFilter(tag))
+      .replace(/(<svg\b[^>]*>)/i, '$1<style>image{filter:grayscale(1)}</style>');
+  }
   return out;
 }
 
@@ -332,6 +366,18 @@ function neutralSvgPaint(raw: string): boolean {
 export function svgColorsNeutral(svg: string): boolean {
   for (const m of svg.matchAll(SVG_COLOR_ATTR_RE)) if (!neutralSvgPaint(m[2] ?? m[3] ?? '')) return false;
   for (const m of svg.matchAll(SVG_COLOR_DECL_RE)) if (!neutralSvgPaint(m[2]!)) return false;
+  // 內嵌點陣圖的灰階靠注入的 image 規則與行內疊加；<style> 裡另有 filter 規則可能蓋掉注入的規則，
+  // 行內 filter 沒疊到 grayscale(1)（或用了 var()，算不出來時整條宣告失效）也一樣，都保留外層濾鏡。
+  if (/<image\b/i.test(svg)) {
+    const authorCss = svg.replace(/<style>image\{filter:grayscale\(1\)\}<\/style>/g, '');
+    for (const m of authorCss.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) if (/(?:^|[;{])\s*filter\s*:/i.test(m[1]!)) return false;
+    for (const m of svg.matchAll(/<image\b[^>]*>/gi)) {
+      const styleM = /\sstyle\s*=\s*("([^"]*)"|'([^']*)')/i.exec(m[0]);
+      const style = styleM ? attrUnesc(styleM[2] ?? styleM[3] ?? '') : '';
+      const filter = splitTop(style, ';').map((d) => d.trim()).find((d) => /^filter\s*:/i.test(d));
+      if (filter && (!/grayscale\(\s*1(?:\.0+)?\s*\)/i.test(filter) || /\b(?:var|env|attr)\(/i.test(filter))) return false;
+    }
+  }
   return true;
 }
 
