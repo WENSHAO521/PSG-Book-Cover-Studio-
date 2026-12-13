@@ -82,11 +82,46 @@ export async function renderToImage(element: ReactElement, opts: ImageOptions): 
  * relying on a patched node_modules installation. This also preserves the
  * inherited language of CJK and Latin text in the isolated foreignObject.
  */
+/** -webkit-mask-composite 的舊關鍵字 → 標準 mask-composite */
+export function normalizeMaskComposite(value: string): string {
+  const map: Record<string, string> = { 'source-over': 'add', 'source-in': 'intersect', 'source-out': 'exclude', xor: 'exclude' };
+  return value.split(',').map((v) => map[v.trim()] ?? v.trim()).join(', ');
+}
+
+const MASK_PROPS = ['mask-image', 'mask-position', 'mask-size', 'mask-repeat', 'mask-origin', 'mask-clip', 'mask-mode'] as const;
+
+/**
+ * 漸層遮罩（圖區邊緣淡出）在序列化後要還原成長屬性：html-to-image 逐項複製計算樣式時，
+ * mask 簡寫的計算值帶著 -webkit 的 source-in，寫進標準 mask 簡寫不合法，整條宣告被丟掉，淡出就消失了。
+ * 只還原漸層遮罩；url() 遮罩的資源已由 html-to-image 內嵌進簡寫，不能換回未內嵌的計算值。
+ */
+function gradientMask(cs: CSSStyleDeclaration): [string, string][] | null {
+  const image = cs.getPropertyValue('mask-image');
+  if (!image || image === 'none' || /url\(/i.test(image)) return null;
+  const out: [string, string][] = MASK_PROPS.map((p) => [p, cs.getPropertyValue(p)] as [string, string]).filter(([, v]) => v);
+  out.push(['mask-composite', normalizeMaskComposite(cs.getPropertyValue('mask-composite'))]);
+  return out;
+}
+
 export async function fixedLayoutSvg(node: HTMLElement, opts: NonNullable<Parameters<typeof toSvg>[1]>): Promise<string> {
   const marker = 'data-psg-snapshot-font-size';
   const entries = [node, ...node.querySelectorAll<HTMLElement | SVGElement>('*')].filter(
     (el): el is HTMLElement | SVGElement => el instanceof HTMLElement || el instanceof SVGElement,
-  ).map((el) => ({ el, old: el.getAttribute(marker), size: getComputedStyle(el).fontSize }));
+  ).map((el) => {
+    const cs = getComputedStyle(el);
+    const author = el.matches('.cm-s-author.cm-v .cm-spine-author-row > span[dir="auto"]')
+      && /^[\p{Script=Han}\u3000]+$/u.test(el.textContent ?? '');
+    // CJK 字型的直排前進量未必等於 1em。直接量取已排好的文字，
+    // 用整列高度除以字數，保留原始字距與次像素精度。
+    let advance: number | undefined;
+    if (author) {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const height = range.getBoundingClientRect().height;
+      if (height > 0) advance = height / Array.from(el.textContent ?? '').length;
+    }
+    return { el, advance, old: el.getAttribute(marker), size: cs.fontSize, mask: gradientMask(cs) };
+  });
   const lang = node.closest('[lang]')?.getAttribute('lang') ?? document.documentElement.lang;
   let uri: string;
   try {
@@ -116,12 +151,55 @@ export async function fixedLayoutSvg(node: HTMLElement, opts: NonNullable<Parame
       if (!style) throw Error('封面點陣化字級無法恢復');
       style.setProperty('font-size', entry.size, 'important');
     }
+    if (style) snapLayoutSizes(style);
+    if (entry.mask && style) {
+      style.removeProperty('mask');
+      style.removeProperty('-webkit-mask');
+      style.removeProperty('-webkit-mask-image');
+      style.removeProperty('-webkit-mask-composite');
+      for (const [prop, value] of entry.mask) style.setProperty(prop, value, 'important');
+    }
+    // Chromium 的 foreignObject 偶爾把相鄰直排漢字重疊繪製。只在複本上
+    // 讓直排父層負責字距，每格用橫排單字繪製，避免再次經過直排字形定位。
+    if (entry.advance !== undefined && entry.advance > 0 && !el.children.length) {
+      const advance = entry.advance;
+      const cells = Array.from(el.textContent ?? '', (ch) => {
+        const cell = xml.createElementNS('http://www.w3.org/1999/xhtml', 'span');
+        cell.setAttribute('style', `display:inline-block;writing-mode:horizontal-tb;width:1em;height:${advance}px;line-height:1;letter-spacing:0;vertical-align:middle;white-space:pre`);
+        cell.textContent = ch;
+        return cell;
+      });
+      style.setProperty('letter-spacing', '0', 'important');
+      el.replaceChildren(...cells);
+    }
     el.removeAttribute(marker);
     restored.add(index);
   }
   // Never silently export a different text tree.
   if (restored.size !== entries.length) throw Error('封面點陣化版面複製不完整');
   return prefix + encodeURIComponent(new XMLSerializer().serializeToString(xml.documentElement));
+}
+
+/** Box sizes html-to-image copies from getComputedStyle. */
+const SIZE_PROPS = ['width', 'height', 'min-width', 'min-height', 'max-width', 'max-height', 'inline-size', 'block-size', 'min-inline-size', 'min-block-size', 'max-inline-size', 'max-block-size'];
+
+/**
+ * getComputedStyle prints used sizes to three decimals, but Chromium lays out in
+ * 1/64 px units: 221.65625px comes back as "221.656px", which lays out one unit
+ * short (221.640625px). A vertical spine author block sized to its longest line
+ * then wraps that line in the raster copy, squashing 「陳霏霏 編著」 into an extra
+ * column. Every computed px value is within 0.0005px of a layout unit, so
+ * rounding to the nearest 1/64 px restores the exact size.
+ */
+export function snapLayoutSizes(style: CSSStyleDeclaration): void {
+  for (const prop of SIZE_PROPS) {
+    const value = style.getPropertyValue(prop).trim();
+    const m = /^(-?\d+(?:\.\d+)?)px$/.exec(value);
+    if (!m) continue;
+    const exact = Math.round(Number(m[1]) * 64) / 64;
+    const text = `${exact}px`;
+    if (text !== value) style.setProperty(prop, text, style.getPropertyPriority(prop));
+  }
 }
 
 /**

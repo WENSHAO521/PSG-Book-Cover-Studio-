@@ -1,3 +1,4 @@
+import { svgDataUrl, svgText } from '../core/imageAssets';
 import { pageListMatcher } from './overlays';
 
 /**
@@ -153,7 +154,7 @@ export const COLOR_PROPS = new Set([
 /** 可以寫色名的屬性（簡寫也算） */
 const NAMED_OK = new Set([...COLOR_PROPS, 'background', 'border', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-block',
   'border-inline', 'border-block-start', 'border-block-end', 'border-inline-start', 'border-inline-end', 'border-color', 'outline',
-  'column-rule', 'text-decoration', 'text-emphasis']);
+  'column-rule', 'text-decoration', 'text-emphasis', 'filter']);
 
 /** 一條宣告的黑白版；不必改（沒有顏色）就回傳 null */
 export function monoDeclaration(prop: string, value: string): string | null {
@@ -265,7 +266,8 @@ export function monoStylesheet(nodes: CssNode[]): string {
     return [inherit, main];
   };
   const [inherit, main] = walk(nodes);
-  return `${inherit}${main}.${MONO_CLASS} :is(img, image, video, canvas){filter:grayscale(1) !important}`;
+  // 已在 SVG 原始碼裡換成灰階的向量圖不再套濾鏡：Chrome 列印時遇到 filter 會把整張 SVG 點陣化，印出來就糊了
+  return `${inherit}${main}.${MONO_CLASS} :is(img:not([${MONO_SVG_ATTR}]), image, video, canvas){filter:grayscale(1) !important}`;
 }
 
 /** 書本根元素上的行內變數（配色、古籍版框、紙色）換成黑白版，放到黑白頁上 */
@@ -295,6 +297,143 @@ export function monoInlineColors(html: string): string {
   });
 }
 
+/** 已在原始碼裡轉成灰階的 SVG 圖片（黑白頁不再對它套 grayscale 濾鏡） */
+export const MONO_SVG_ATTR = 'data-ip-mono-svg';
+
+/**
+ * 內嵌點陣圖自己的 filter 要和灰階疊加，不能被注入的 image 規則蓋掉、也不能反過來蓋掉灰階：
+ * 行內 style 的 filter 宣告前面加上 grayscale(1)；只有 filter 屬性（url(#…)）時搬進行內 style 一併疊加。
+ * <style> 裡的 filter 規則沒辦法這樣疊加，交給 svgColorsNeutral 判定、保留外層濾鏡當保險。
+ */
+function composeImageFilter(tag: string): string {
+  const styleM = /\sstyle\s*=\s*("([^"]*)"|'([^']*)')/i.exec(tag);
+  const style = styleM ? attrUnesc(styleM[2] ?? styleM[3] ?? '') : null;
+  let composed = false;
+  const decls = style === null ? [] : splitTop(style, ';').map((d) => {
+    const i = d.indexOf(':');
+    if (i < 0 || d.slice(0, i).trim().toLowerCase() !== 'filter') return d;
+    const value = d.slice(i + 1).trim();
+    const imp = /!important\s*$/i.test(value) ? ' !important' : '';
+    const bare = value.replace(/!important\s*$/i, '').trim();
+    composed = true;
+    if (/grayscale\(\s*1(?:\.0+)?\s*\)/i.test(bare)) return d;
+    return `${d.slice(0, i)}:grayscale(1)${bare && bare.toLowerCase() !== 'none' ? ` ${bare}` : ''}${imp}`;
+  });
+  if (!composed) {
+    const attrM = /\sfilter\s*=\s*("([^"]*)"|'([^']*)')/i.exec(tag);
+    const attr = attrM ? attrUnesc(attrM[2] ?? attrM[3] ?? '').trim() : '';
+    if (!attr || attr.toLowerCase() === 'none') return tag;
+    decls.push(`filter:grayscale(1) ${attr}`);
+    tag = tag.replace(attrM![0], '');
+  }
+  const next = decls.join(';');
+  if (styleM) return tag.replace(styleM[0], ` style="${attrEsc(next)}"`);
+  return tag.replace(/\s*\/?>$/, (end) => ` style="${attrEsc(next)}"${end}`);
+}
+
+/** SVG 原始碼的黑白版：屬性、行內 style 與 <style> 裡的顏色都換成灰；內嵌的點陣圖仍用濾鏡轉灰（只點陣化那張小圖，本來就是點陣） */
+export function monoSvgText(svg: string): string {
+  let out = monoInlineColors(svg).replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (_m, open: string, css: string, close: string) =>
+    open + css.replace(/([-\w]+)(\s*:\s*)([^;{}]+)/g, (d, prop: string, colon: string, value: string) => {
+      const v = monoDeclaration(prop, value);
+      return v === null ? d : `${prop}${colon}${v}`;
+    }) + close);
+  if (/<image\b/i.test(out)) {
+    out = out.replace(/<image\b[^>]*>/gi, (tag) => composeImageFilter(tag))
+      .replace(/(<svg\b[^>]*>)/i, '$1<style>image{filter:grayscale(1)}</style>');
+  }
+  return out;
+}
+
+const SVG_COLOR_KEYWORDS = new Set(['none', 'transparent', 'currentcolor', 'inherit', 'initial', 'unset', 'revert', 'context-fill', 'context-stroke']);
+const SVG_COLOR_ATTR_RE = /\s(fill|stroke|stop-color|flood-color|lighting-color|color)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+const SVG_COLOR_DECL_RE = /(?:^|[\s;{"'])(fill|stroke|stop-color|flood-color|lighting-color|color|background-color|background)\s*:\s*([^;{}"']+)/gi;
+
+/** 一個 SVG 顏色值是否已是中性（或不畫色）；讀不懂的值（少見色名、display-p3、var()…）一律算不是 */
+function neutralSvgPaint(raw: string): boolean {
+  let v = attrUnesc(raw).replace(/!important/i, '').trim().toLowerCase();
+  const url = /^url\(\s*['"]?#[^)'"]*['"]?\s*\)\s*/.exec(v);
+  if (url) {
+    v = v.slice(url[0].length).trim();
+    if (!v) return true;
+  }
+  if (SVG_COLOR_KEYWORDS.has(v)) return true;
+  const c = parseColor(v);
+  return !!c && chromaOf(c) === 0;
+}
+
+/** 一段陰影值（長度與 inset 之外剩下的就是顏色）是否中性；沒寫顏色時跟隨 currentColor，算中性 */
+function shadowColorNeutral(part: string): boolean {
+  // 只剔除最外層的長度，保留 rgba() 等函式裡的數值與透明度。
+  const length = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:px|pt|pc|mm|cm|in|em|rem|ex|ch|vw|vh|vmin|vmax|%)?$/i;
+  const rest = splitTop(part.replace(/!important\s*$/i, '').replace(/\s+/g, ' '), ' ')
+    .filter((token) => token && !length.test(token) && token.toLowerCase() !== 'inset');
+  return !rest.length || (rest.length === 1 && neutralSvgPaint(rest[0]!));
+}
+
+/** 逐個讀取完整的 drop-shadow()，遇到無法確認的語法時保留外層灰階。 */
+function dropShadowsNeutral(svg: string): boolean {
+  const start = /drop-shadow\(/gi;
+  while (start.exec(svg)) {
+    const from = start.lastIndex;
+    let depth = 1, end = from;
+    for (; end < svg.length && depth; end++) {
+      const ch = svg[end];
+      if (ch === '(') depth++;
+      else if (ch === ')') depth--;
+      else if (ch === '"' || ch === "'" || ch === '\\' || (ch === '/' && svg[end + 1] === '*')) return false;
+    }
+    if (depth || !shadowColorNeutral(svg.slice(from, end - 1))) return false;
+    start.lastIndex = end;
+  }
+  return true;
+}
+
+/** 轉換後的 SVG 是否所有畫出來的顏色都已是中性：是才拿掉濾鏡，否則保留濾鏡當保險（寧可點陣化也不要印出彩色） */
+export function svgColorsNeutral(svg: string): boolean {
+  // 能自己生色的濾鏡基元（feColorMatrix 把黑變紅、feTurbulence、feImage…）：
+  // 只看 paint 宣告保證不了輸出中性，保留外層濾鏡。模糊、位移等不生色的不在此列。
+  if (/<fe(?:ColorMatrix|ComponentTransfer|Turbulence|Image|Flood|DiffuseLighting|SpecularLighting)\b/i.test(svg)) return false;
+  // CSS filter 裡的 sepia 會給中性色上色；hue-rotate/saturate/invert 對中性色仍是中性。
+  // SVG 屬性、行內樣式和樣式表都可能間接引用會上色的濾鏡。
+  // 略過 CSS 註解後檢查整條濾鏡鏈，包括 url('#…') 後面的函式。
+  const filters = svg.replace(/\/\*[\s\S]*?\*\//g, '');
+  if (/\bsepia\(\s*(?!0(?:\.0+)?\s*\))/i.test(filters)) return false;
+  if (/\bfilter\s*(?::|=\s*["'])[^;{}<>]*\b(?:var|env|attr)\(/i.test(filters)) return false;
+  // 陰影的顏色（filter:drop-shadow(… red)、box-shadow、text-shadow）不在 paint 宣告裡：
+  // 已知的色名在轉換時換成灰，換不掉的（dodgerblue、var()…）保留外層濾鏡。
+  if (!dropShadowsNeutral(svg)) return false;
+  for (const m of svg.matchAll(/(?:^|[\s;{"'])(?:box-shadow|text-shadow)\s*:\s*([^;{}"']+)/gi))
+    for (const part of splitTop(m[1]!, ',')) if (!shadowColorNeutral(part)) return false;
+  for (const m of svg.matchAll(SVG_COLOR_ATTR_RE)) if (!neutralSvgPaint(m[2] ?? m[3] ?? '')) return false;
+  for (const m of svg.matchAll(SVG_COLOR_DECL_RE)) if (!neutralSvgPaint(m[2]!)) return false;
+  // 內嵌點陣圖的灰階靠注入的 image 規則與行內疊加；<style> 裡另有 filter 規則可能蓋掉注入的規則，
+  // 行內 filter 沒疊到 grayscale(1)（或用了 var()，算不出來時整條宣告失效）也一樣，都保留外層濾鏡。
+  if (/<image\b/i.test(svg)) {
+    const authorCss = svg.replace(/<style>image\{filter:grayscale\(1\)\}<\/style>/g, '');
+    for (const m of authorCss.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) if (/(?:^|[;{])\s*filter\s*:/i.test(m[1]!)) return false;
+    for (const m of svg.matchAll(/<image\b[^>]*>/gi)) {
+      const styleM = /\sstyle\s*=\s*("([^"]*)"|'([^']*)')/i.exec(m[0]);
+      const style = styleM ? attrUnesc(styleM[2] ?? styleM[3] ?? '') : '';
+      const filter = splitTop(style, ';').map((d) => d.trim()).find((d) => /^filter\s*:/i.test(d));
+      if (filter && (!/grayscale\(\s*1(?:\.0+)?\s*\)/i.test(filter) || /\b(?:var|env|attr)\(/i.test(filter))) return false;
+    }
+  }
+  return true;
+}
+
+const SVG_IMG_RE = /<img\b([^>]*?)\ssrc="(data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+)"([^>]*)>/gi;
+
+/** 頁面 HTML 裡的 SVG 圖片換成黑白版的向量圖，取代會讓列印點陣化的濾鏡 */
+export function monoSvgImages(html: string): string {
+  return html.replace(SVG_IMG_RE, (m, before: string, src: string, after: string) => {
+    const text = svgText(src);
+    if (text === null) return m;
+    const mono = monoSvgText(text);
+    return `<img${before} src="${svgDataUrl(mono)}"${svgColorsNeutral(mono) ? ` ${MONO_SVG_ATTR}=""` : ''}${after}>`;
+  });
+}
+
 /** 把一頁（或包著頁面的 .ip-sheet）的 HTML 變成黑白頁：最外層加 .ip-mono 與黑白變數，行內顏色換掉 */
 export function monoPageHTML(html: string, vars: Record<string, string>): string {
   const extra = varsStyle(vars);
@@ -303,7 +442,8 @@ export function monoPageHTML(html: string, vars: Record<string, string>): string
     a = /\sstyle="/.test(a) ? a.replace(/\sstyle="([^"]*)"/, (_s, st: string) => ` style="${st}${st.trim() && !st.trim().endsWith(';') ? ';' : ''}${attrEsc(extra)}"`) : `${a} style="${attrEsc(extra)}"`;
     return `${open}${a}>`;
   });
-  return monoInlineColors(marked);
+  // 先換 SVG 圖片：data URL 是 base64，不會被行內顏色的替換碰到
+  return monoInlineColors(monoSvgImages(marked));
 }
 
 /** 混合輸出時一頁的顏色分類 */

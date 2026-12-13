@@ -538,13 +538,6 @@ function SeriesMark({ c, L }: { c: Ctx; L: LayoutSpec }) {
   );
 }
 
-/** 圖區邊緣淡出（CSS 遮罩）：x 左右、y 上下、xy 四邊；圖仍是原圖，只是邊緣漸隱到底色。 */
-function fadeMask(f: 'x' | 'y' | 'xy'): CSSProperties {
-  const g = (dir: string) => `linear-gradient(${dir}, transparent 0, #000 16%, #000 84%, transparent 100%)`;
-  const image = f === 'x' ? g('to right') : f === 'y' ? g('to bottom') : `${g('to right')}, ${g('to bottom')}`;
-  return { maskImage: image, WebkitMaskImage: image, ...(f === 'xy' ? { maskComposite: 'intersect', WebkitMaskComposite: 'source-in' } : {}) };
-}
-
 function ArtZone({ c, a, src, focus, i }: { c: Ctx; a: ArtSpec; src: ReturnType<typeof img>; focus?: string; i: number }) {
   const m = mapper(c);
   const r = m.box(a.box, a.bleed);
@@ -552,10 +545,9 @@ function ArtZone({ c, a, src, focus, i }: { c: Ctx; a: ArtSpec; src: ReturnType<
   return (
     <>
       {a.frame && <div data-fx={`art.${id}.frame`} className="cm-b cm-l-frame" style={{ left: r.x - 1.5 + 'mm', top: r.y - 1.5 + 'mm', width: r.w + 3 + 'mm', height: r.h + 3 + 'mm', border: `0.25mm solid ${m.tone(a.frame)}`, boxSizing: 'border-box' }} />}
-      <Plate id={id} src={src} x={r.x} y={r.y} w={r.w} h={r.h} pos={focus ?? 'center'} cut={a.cut ?? (a.multiply ? 'ink' : a.fit === 'contain' ? 'object' : undefined)} style={{
+      <Plate id={id} src={src} x={r.x} y={r.y} w={r.w} h={r.h} pos={focus ?? 'center'} fade={a.fade} cut={a.cut ?? (a.multiply ? 'ink' : a.fit === 'contain' ? 'object' : undefined)} style={{
         ...(a.multiply ? { mixBlendMode: 'multiply' } : {}), ...(a.fit === 'contain' ? { backgroundSize: 'contain' } : {}),
         ...(a.round ? { borderRadius: '50%' } : {}), ...(a.gray ? { filter: 'grayscale(1)', '--fx-pre': 'grayscale(1)' } as CSSProperties : {}), ...(a.opacity !== undefined ? { opacity: a.opacity } : {}),
-        ...(a.fade ? fadeMask(a.fade) : {}),
       }} />
     </>
   );

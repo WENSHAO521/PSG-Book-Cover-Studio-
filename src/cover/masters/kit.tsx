@@ -436,7 +436,13 @@ function useZ(e: ElemEdit | undefined, kind: 'svg' | 'html') {
  * HTML 圖版：以背景圖填滿毫米方框（cover 裁切，pos 為 CSS background-position）。
  * id 是永久的圖像元素 ID（art.<id>）。
  */
-export function Plate({ id, src: src0, x, y, w, h, pos = 'center', style, hide, cut }: { id: string; src: Img; x: number; y: number; w: number; h: number; pos?: string; style?: CSSProperties; hide?: boolean; cut?: 'ink' | 'object' | 'none' }) {
+/** 圖區邊緣淡出（CSS 遮罩）：x 左右、y 上下；圖仍是原圖，只是邊緣漸隱到底色。 */
+const fadeMask = (dir: 'to right' | 'to bottom'): CSSProperties => {
+  const image = `linear-gradient(${dir}, transparent 0, #000 16%, #000 84%, transparent 100%)`;
+  return { maskImage: image, WebkitMaskImage: image };
+};
+
+export function Plate({ id, src: src0, x, y, w, h, pos = 'center', style, hide, cut, fade }: { id: string; src: Img; x: number; y: number; w: number; h: number; pos?: string; style?: CSSProperties; hide?: boolean; cut?: 'ink' | 'object' | 'none'; fade?: 'x' | 'y' | 'xy' }) {
   const src = useSrc(src0);
   const a = useArt(id, hide);
   const e = a?.e;
@@ -454,7 +460,24 @@ export function Plate({ id, src: src0, x, y, w, h, pos = 'center', style, hide, 
       maskPosition: bg.backgroundPosition as string, WebkitMaskPosition: bg.backgroundPosition as string, maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat',
     }} />
   ) : null;
-  const node = <>{<div {...attrs} className="cm-b cm-plate" style={{ ...boxStyle(g.bx, g.by, g.bw, g.bh), ...style, ...bg, ...es }} />}{cutNode}</>;
+  // 四邊淡出要兩層遮罩疊起來：同一元素兩道 mask-image 加 mask-composite:intersect，
+  // Chromium 列印成 PDF 時橫向那道會被壓縮、邊緣幾乎不淡（畫面與點陣快照卻正常），
+  // 原生 PDF 與 CMYK 就對不上。拆成外層 x、內層 y 各一道，兩邊都正確；
+  // multiply 與 opacity 放外層，內層只負責圖與 y 淡出，疊底才不會被外層的遮罩隔離掉。
+  const plate = fade === 'xy' ? (
+    <div {...attrs} className="cm-b cm-plate" style={{
+      ...boxStyle(g.bx, g.by, g.bw, g.bh), mixBlendMode: style?.mixBlendMode, opacity: style?.opacity,
+      borderRadius: style?.borderRadius, ...fadeMask('to right'), ...es,
+    }}>
+      <div style={{ position: 'absolute', inset: 0, ...style, ...bg, mixBlendMode: undefined, opacity: undefined, ...fadeMask('to bottom') }} />
+    </div>
+  ) : (
+    <div {...attrs} className="cm-b cm-plate" style={{
+      ...boxStyle(g.bx, g.by, g.bw, g.bh), ...style, ...bg,
+      ...(fade === 'x' ? fadeMask('to right') : fade === 'y' ? fadeMask('to bottom') : {}), ...es,
+    }} />
+  );
+  const node = <>{plate}{cutNode}</>;
   const slot = useZ(e, 'html');
   return slot ? createPortal(node, slot) : node;
 }

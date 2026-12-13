@@ -17,7 +17,10 @@
 .pv-warn { cursor: pointer; font: inherit; font-size: var(--text-xs); font-weight: 500; }
 .pv-warnings { margin: 0; padding: var(--space-xs) var(--space-md) var(--space-xs) var(--space-xl); max-height: 30%; overflow-y: auto; background: var(--color-paper-3); border-bottom: 1px solid var(--color-rule); font-size: var(--text-xs); line-height: 1.7; }
 .pv-scroll { flex: 1; min-height: 0; overflow: auto; padding: 32px; }
-.pv-scroll > .ip-book { font-size: var(--fs); }
+/* 書頁照實際尺寸排版，外框依縮放後的大小佔位；縮放用 transform，斷行與列印相同 */
+/* 書本未縮放的版面盒仍佔原尺寸，裁在外框內，捲動範圍才跟著縮放後的大小；留邊給頁面陰影 */
+.pv-zoomer { margin-inline: auto; overflow: clip; overflow-clip-margin: 32px; }
+.pv-zoomer > .ip-book { width: max-content; font-size: var(--fs); transform-origin: 0 0; }
 .pv-stage { display: grid; justify-content: center; gap: 28px; }
 .pv-spread { display: flex; justify-content: center; content-visibility: auto; }
 .pv-page { position: relative; padding-bottom: 22px; }

@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { svgDataUrl, svgText } from '../src/core/imageAssets';
 import {
   chromaOf, colorGroupOf, customPages, colorsIn, compactFolios, COLOR_PROPS, initialColorOutput, monoDecider, monoPageHTML,
-  monoSelector, monoStylesheet, monoValue, monoVars, parseColor, type CssNode, type PageColor,
+  monoSelector, monoStylesheet, monoSvgText, monoValue, svgColorsNeutral, monoVars, MONO_SVG_ATTR, parseColor, type CssNode, type PageColor,
 } from '../src/interior/mono';
 
 /** 很小的 CSS 解析器：只為了在 Node 裡模擬瀏覽器 CSSOM 給 monoStylesheet 的規則 */
@@ -146,6 +147,113 @@ describe('黑白輸出的顏色換算', () => {
     expect(html).toContain('ip-mono');
     expect(html).toContain('--ink:#000000');
     expect(html).not.toMatch(/#a8261f|#23439b|rgb\(0,80,200\)/);
+  });
+
+  it('SVG 圖片在原始碼裡轉灰階，保持向量，不靠會讓列印點陣化的濾鏡', () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><style>.a{fill:#c0392b;stroke:navy}</style>'
+      + '<defs><linearGradient id="g"><stop offset="0" stop-color="#2e86de"/></linearGradient></defs>'
+      + '<path class="a" d="M0 0h5v5z"/><circle fill="url(#g)" style="stroke:rgb(20,160,60)" r="2"/></svg>';
+    const html = monoPageHTML(`<div class="ip-page"><figure><img src="${svgDataUrl(svg)}" alt="圖 1" style="width:80%"></figure></div>`, {});
+    const m = /<img\b[^>]*src="([^"]+)"[^>]*>/.exec(html)!;
+    expect(m[0]).toContain(MONO_SVG_ATTR);
+    expect(m[0]).toContain('alt="圖 1"');
+    const out = svgText(m[1]!)!;
+    expect(out).not.toMatch(/#c0392b|navy|#2e86de|rgb\(20,160,60\)/i);
+    expect(out).toContain('url(#g)');
+    expect(out).toContain('d="M0 0h5v5z"');
+    expect(colorsIn(out).every((c) => chromaOf(c) === 0)).toBe(true);
+    // 黑白頁的濾鏡不套在已轉灰的 SVG 上
+    expect(monoStylesheet([])).toContain(`img:not([${MONO_SVG_ATTR}])`);
+  });
+
+  it('SVG 裡有轉不了的顏色時保留灰階濾鏡，不印出彩色', () => {
+    for (const fill of ['dodgerblue', 'color(display-p3 1 0 0)', 'var(--c)']) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg"><path fill="${fill}" d="M0 0h1v1z"/></svg>`;
+      const html = monoPageHTML(`<div class="ip-page"><img src="${svgDataUrl(svg)}" alt=""></div>`, {});
+      expect(html).not.toContain(MONO_SVG_ATTR);
+    }
+    const ok = '<svg xmlns="http://www.w3.org/2000/svg"><path fill="none" stroke="currentColor" style="fill:url(#g) #c00"/></svg>';
+    expect(svgColorsNeutral(monoSvgText(ok))).toBe(true);
+  });
+
+  it('SVG 裡內嵌的點陣圖只對那張小圖套灰階濾鏡', () => {
+    const out = monoSvgText('<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/png;base64,AAAA" width="4" height="4"/></svg>');
+    expect(out).toMatch(/^<svg[^>]*><style>image\{filter:grayscale\(1\)\}<\/style>/);
+    expect(monoSvgText('<svg><path fill="#000"/></svg>')).not.toContain('filter');
+  });
+
+  it('內嵌點陣圖自己的 filter 與灰階疊加，不被行內宣告蓋掉灰階', () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><image style="filter:opacity(.8)" href="data:image/png;base64,AAAA" width="4" height="4"/></svg>';
+    const out = monoSvgText(svg);
+    expect(out).toContain('style="filter:grayscale(1) opacity(.8)"');
+    expect(svgColorsNeutral(out)).toBe(true);
+    const html = monoPageHTML(`<div class="ip-page"><img src="${svgDataUrl(svg)}" alt=""></div>`, {});
+    expect(html).toContain(MONO_SVG_ATTR);
+    // filter 屬性（url(#…)）同樣疊加，不被注入的 CSS 規則蓋掉
+    const attr = monoSvgText('<svg><defs><filter id="soft"><feGaussianBlur stdDeviation="1"/></filter></defs><image filter="url(#soft)" href="data:image/png;base64,AAAA"/></svg>');
+    expect(attr).toContain('style="filter:grayscale(1) url(#soft)"');
+    expect(attr).not.toContain('<image filter=');
+    expect(svgColorsNeutral(attr)).toBe(true);
+  });
+
+  it('內嵌點陣圖的灰階保證不了時保留外層濾鏡', () => {
+    // <style> 裡的 filter 規則可能蓋掉注入的 image 規則
+    const styled = '<svg xmlns="http://www.w3.org/2000/svg"><style>.pic{filter:opacity(.8)}</style><image class="pic" href="data:image/png;base64,AAAA"/></svg>';
+    expect(svgColorsNeutral(monoSvgText(styled))).toBe(false);
+    const html = monoPageHTML(`<div class="ip-page"><img src="${svgDataUrl(styled)}" alt=""></div>`, {});
+    expect(html).not.toContain(MONO_SVG_ATTR);
+    // 行內 filter 用 var()：算不出來時整條宣告失效，灰階也跟著沒了
+    const varSvg = '<svg xmlns="http://www.w3.org/2000/svg"><image style="filter:var(--f)" href="data:image/png;base64,AAAA"/></svg>';
+    expect(svgColorsNeutral(monoSvgText(varSvg))).toBe(false);
+  });
+
+  it('能自己生色的 SVG 濾鏡基元保留外層濾鏡', () => {
+    // feColorMatrix 把黑矩形變紅：paint 宣告全是中性，輸出卻是彩色
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><defs><filter id="r"><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/></filter></defs><rect width="4" height="4" fill="#000" filter="url(#r)"/></svg>';
+    expect(svgColorsNeutral(monoSvgText(svg))).toBe(false);
+    const html = monoPageHTML(`<div class="ip-page"><img src="${svgDataUrl(svg)}" alt=""></div>`, {});
+    expect(html).not.toContain(MONO_SVG_ATTR);
+    // 不生色的基元（模糊）不影響中性判定
+    const blur = '<svg xmlns="http://www.w3.org/2000/svg"><defs><filter id="b"><feGaussianBlur stdDeviation="1"/></filter></defs><rect width="4" height="4" fill="#333" filter="url(#b)"/></svg>';
+    expect(svgColorsNeutral(monoSvgText(blur))).toBe(true);
+  });
+
+  it('CSS 陰影的顏色也轉灰，換不掉的保留外層濾鏡', () => {
+    const red = '<svg xmlns="http://www.w3.org/2000/svg"><rect width="4" height="4" fill="#333" style="filter:drop-shadow(4px 4px 2px red)"/></svg>';
+    const mono = monoSvgText(red);
+    expect(mono).not.toContain('red');
+    expect(svgColorsNeutral(mono)).toBe(true);
+    const unknown = '<svg xmlns="http://www.w3.org/2000/svg"><rect width="4" height="4" fill="#333" style="filter:drop-shadow(4px 4px 2px dodgerblue)"/></svg>';
+    expect(svgColorsNeutral(monoSvgText(unknown))).toBe(false);
+    const box = '<svg xmlns="http://www.w3.org/2000/svg"><style>rect{box-shadow:2px 2px 3px dodgerblue}</style><rect width="4" height="4" fill="#333"/></svg>';
+    expect(svgColorsNeutral(monoSvgText(box))).toBe(false);
+  });
+
+  it('逐一檢查含巢狀顏色函式的陰影，只有確認中性才移除灰階濾鏡', () => {
+    const image = (filter: string) => {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg"><rect style="filter:${filter}"/></svg>`;
+      return monoPageHTML(`<div class="ip-page"><img src="${svgDataUrl(svg)}"></div>`, {});
+    };
+    const first = 'drop-shadow(1px 2px black) blur(1px)';
+    for (const color of ['color(display-p3 1 0 0)', 'var(--shadow, rgb(255 0 0))', 'oklch(60% 0.2 30)']) {
+      expect(image(`${first} drop-shadow(4px 4px 2px ${color})`)).not.toContain(MONO_SVG_ATTR);
+    }
+    expect(image('drop-shadow(4px 4px color(display-p3 1 0 0)')).not.toContain(MONO_SVG_ATTR);
+    expect(image(`${first} drop-shadow(rgba(255, 0, 0, 0.5) -2px 4px)`)).toContain(MONO_SVG_ATTR);
+  });
+
+  it('向量圖的濾鏡透過變數取值時保留外層灰階', () => {
+    for (const content of [
+      '<rect fill="#888" style="--tone:sepia(1);filter:var(--tone)" width="40" height="40"/>',
+      '<style>rect{filter:var(--tone)}</style><rect/>',
+      '<rect filter="var(--tone)"/>',
+      '<rect filter="sepia(1)"/>',
+      '<rect style="filter:blur(1px) var(--tone)"/>',
+    ]) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg">${content}</svg>`;
+      expect(svgColorsNeutral(monoSvgText(svg))).toBe(false);
+    }
+    expect(svgColorsNeutral('<svg><rect style="filter:blur(1px)"/></svg>')).toBe(true);
   });
 
   it('和式縱書的覆寫樣式把配色變數與章首底色都改掉', () => {
