@@ -364,9 +364,29 @@ function neutralSvgPaint(raw: string): boolean {
 
 /** 一段陰影值（長度與 inset 之外剩下的就是顏色）是否中性；沒寫顏色時跟隨 currentColor，算中性 */
 function shadowColorNeutral(part: string): boolean {
-  const rest = part.replace(/(?<![#\w])-?[\d.]+(?:px|pt|pc|mm|cm|in|em|rem|ex|ch|vw|vh|vmin|vmax|%)?\b/gi, ' ')
-    .replace(/\binset\b/gi, ' ').replace(/!important/i, '').trim();
-  return !rest || neutralSvgPaint(rest);
+  // 只剔除最外層的長度，保留 rgba() 等函式裡的數值與透明度。
+  const length = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:px|pt|pc|mm|cm|in|em|rem|ex|ch|vw|vh|vmin|vmax|%)?$/i;
+  const rest = splitTop(part.replace(/!important\s*$/i, '').replace(/\s+/g, ' '), ' ')
+    .filter((token) => token && !length.test(token) && token.toLowerCase() !== 'inset');
+  return !rest.length || (rest.length === 1 && neutralSvgPaint(rest[0]!));
+}
+
+/** 逐個讀取完整的 drop-shadow()，遇到無法確認的語法時保留外層灰階。 */
+function dropShadowsNeutral(svg: string): boolean {
+  const start = /drop-shadow\(/gi;
+  while (start.exec(svg)) {
+    const from = start.lastIndex;
+    let depth = 1, end = from;
+    for (; end < svg.length && depth; end++) {
+      const ch = svg[end];
+      if (ch === '(') depth++;
+      else if (ch === ')') depth--;
+      else if (ch === '"' || ch === "'" || ch === '\\' || (ch === '/' && svg[end + 1] === '*')) return false;
+    }
+    if (depth || !shadowColorNeutral(svg.slice(from, end - 1))) return false;
+    start.lastIndex = end;
+  }
+  return true;
 }
 
 /** 轉換後的 SVG 是否所有畫出來的顏色都已是中性：是才拿掉濾鏡，否則保留濾鏡當保險（寧可點陣化也不要印出彩色） */
@@ -378,7 +398,7 @@ export function svgColorsNeutral(svg: string): boolean {
   if (/filter\s*:[^;{}"']*\bsepia\(\s*(?!0(?:\.0+)?\s*\))/i.test(svg)) return false;
   // 陰影的顏色（filter:drop-shadow(… red)、box-shadow、text-shadow）不在 paint 宣告裡：
   // 已知的色名在轉換時換成灰，換不掉的（dodgerblue、var()…）保留外層濾鏡。
-  for (const m of svg.matchAll(/drop-shadow\(([^()]*)\)/gi)) if (!shadowColorNeutral(m[1]!)) return false;
+  if (!dropShadowsNeutral(svg)) return false;
   for (const m of svg.matchAll(/(?:^|[\s;{"'])(?:box-shadow|text-shadow)\s*:\s*([^;{}"']+)/gi))
     for (const part of splitTop(m[1]!, ',')) if (!shadowColorNeutral(part)) return false;
   for (const m of svg.matchAll(SVG_COLOR_ATTR_RE)) if (!neutralSvgPaint(m[2] ?? m[3] ?? '')) return false;

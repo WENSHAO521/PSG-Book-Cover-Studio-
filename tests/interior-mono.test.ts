@@ -229,6 +229,19 @@ describe('黑白輸出的顏色換算', () => {
     expect(svgColorsNeutral(monoSvgText(box))).toBe(false);
   });
 
+  it('逐一檢查含巢狀顏色函式的陰影，只有確認中性才移除灰階濾鏡', () => {
+    const image = (filter: string) => {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg"><rect style="filter:${filter}"/></svg>`;
+      return monoPageHTML(`<div class="ip-page"><img src="${svgDataUrl(svg)}"></div>`, {});
+    };
+    const first = 'drop-shadow(1px 2px black) blur(1px)';
+    for (const color of ['color(display-p3 1 0 0)', 'var(--shadow, rgb(255 0 0))', 'oklch(60% 0.2 30)']) {
+      expect(image(`${first} drop-shadow(4px 4px 2px ${color})`)).not.toContain(MONO_SVG_ATTR);
+    }
+    expect(image('drop-shadow(4px 4px color(display-p3 1 0 0)')).not.toContain(MONO_SVG_ATTR);
+    expect(image(`${first} drop-shadow(rgba(255, 0, 0, 0.5) -2px 4px)`)).toContain(MONO_SVG_ATTR);
+  });
+
   it('和式縱書的覆寫樣式把配色變數與章首底色都改掉', () => {
     const css = readFileSync('design/interior/psg-jp-bunko/template.css', 'utf8') + readFileSync('design/interior/_shared/v3-base.css', 'utf8');
     const sheet = monoStylesheet(parse(css));
