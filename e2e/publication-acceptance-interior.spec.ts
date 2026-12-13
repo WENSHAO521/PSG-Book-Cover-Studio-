@@ -224,6 +224,12 @@ for (const master of MASTERS) {
     const smallZoom = (await zoomLabel.textContent())?.trim();
     await zoomLabel.click();
 
+    // 直排長書（古籍、日式文庫）第一次 page.pdf 擷取會整本空白（列印媒體截圖正常、第二次擷取正常，
+    // 是 Chromium 列印管線的暖機問題）；先跑一輪丟棄的暖機列印，正式擷取用第二輪。
+    if (await page.evaluate(() => !!document.querySelector('.ip-preview .ip-book.is-vertical'))) {
+      await printAs(page, '原色');
+      await page.pdf({ printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
+    }
     const printPages = await printAs(page, '原色');
     const print = await measure(printPages);
     const ink = await printPages.evaluateAll(async (nodes) => {
