@@ -37,6 +37,7 @@ MAX_MISMATCH = 0.03
 # 局部對比主要是字形與圖形邊緣，字被擠壞、漏字、多字仍會拉高 mismatch。
 DETAIL_DOWNSCALE = 4
 DETAIL_DELTA = 14
+DETAIL_SUPPORT = DETAIL_DELTA / 2  # 只用於確認另一側有同位置的較弱邊緣
 DETAIL_TOL_MM = 0.68  # 細節邊緣的容許範圍（縮小後約 2 px）
 TEXT_MIN = 0.95
 CHROMA = 8  # 0–255；中性灰的 Poppler 點陣 R=G=B，留一點餘裕給反鋸齒
@@ -99,13 +100,14 @@ def dilate(m: np.ndarray, r: int) -> np.ndarray:
     return out
 
 
-def mismatch(m: np.ndarray, n: np.ndarray, r: int) -> float:
+def mismatch(m: np.ndarray, n: np.ndarray, r: int, support=DETAIL_SUPPORT) -> float:
     """一邊有墨、另一邊在 r 像素內都沒有墨的比例（取兩個方向較大者）。字被擠壞、漏字、多字都會拉高。"""
     out = 0.0
     for a, b in ((m, n), (n, m)):
-        total = int(np.count_nonzero(a))
+        strong = a > DETAIL_DELTA
+        total = int(np.count_nonzero(strong))
         if total:
-            out = max(out, float(np.count_nonzero(a & ~dilate(b, r)) / total))
+            out = max(out, float(np.count_nonzero(strong & ~dilate(b > support, r)) / total))
     return out
 
 
@@ -120,11 +122,11 @@ def box_mean(a: np.ndarray, r: int) -> np.ndarray:
 
 
 def detail(a: np.ndarray, scale: float) -> np.ndarray:
-    """縮小後的局部對比遮罩：與周圍平均差夠大的像素（字形、圖形邊緣）。scale 是縮小後的 px/mm。"""
+    """縮小後的局部對比強度：與周圍平均差夠大的像素（字形、圖形邊緣）。scale 是縮小後的 px/mm。"""
     f = DETAIL_DOWNSCALE
     h, w = a.shape[0] // f * f, a.shape[1] // f * f
     small = a[:h, :w].reshape(h // f, f, w // f, f).mean(axis=(1, 3))
-    return np.abs(small - box_mean(small, max(2, round(0.45 * scale)))) > DETAIL_DELTA
+    return np.abs(small - box_mean(small, max(2, round(0.45 * scale))))
 
 
 def ink_runs(m: np.ndarray, axis: int) -> int:
@@ -132,7 +134,19 @@ def ink_runs(m: np.ndarray, axis: int) -> int:
     return int(np.count_nonzero(rows[1:] & ~rows[:-1]) + (1 if rows.size and rows[0] else 0))
 
 
+def check_detail_metric():
+    # 灰階對比減半仍能辨識同一條線；消失、新增或超出容差的線仍須報錯。
+    line = np.zeros((20, 20))
+    line[5:15, 5] = 18
+    blank = np.zeros_like(line)
+    if (mismatch(line, line / 2, 2) != 0 or mismatch(line, line / 2, 2, DETAIL_DELTA) != 1
+            or mismatch(line, blank, 2) != 1 or mismatch(blank, line, 2) != 1
+            or mismatch(line, shifted(line, 0, 4), 2) != 1):
+        raise AssertionError("封面細節比對自檢失敗")
+
+
 def cover(root: Path, tmp: Path):
+    check_detail_metric()
     results, failures = [], []
     dirs = sorted(p for p in (root / "cover").glob("*") if (p / "geometry.json").exists())
     for d in dirs:
@@ -162,11 +176,13 @@ def cover(root: Path, tmp: Path):
             mm = float(np.hypot(dx, dy) / scale)
             small_scale = scale / DETAIL_DOWNSCALE
             da, db = detail(a, small_scale), detail(b, small_scale)
+            aligned = shifted(db, round(dy / DETAIL_DOWNSCALE), round(dx / DETAIL_DOWNSCALE))
+            tolerance = max(1, round(DETAIL_TOL_MM * small_scale))
             info = {"shiftMm": round(mm, 3), "dx": dx, "dy": dy, "iouZero": None if zero is None else round(zero, 4),
                     "iouBest": None if best is None else round(best, 4),
                     "linesNative": ink_runs(m, 1), "linesCmyk": ink_runs(n, 1),
-                    "mismatch": round(mismatch(da, shifted(db, round(dy / DETAIL_DOWNSCALE), round(dx / DETAIL_DOWNSCALE)),
-                                               max(1, round(DETAIL_TOL_MM * small_scale))), 4)}
+                    "strictMismatch": round(mismatch(da, aligned, tolerance, DETAIL_DELTA), 4),
+                    "mismatch": round(mismatch(da, aligned, tolerance), 4)}
             row["panels"][panel["key"]] = info
             if info["mismatch"] > MAX_MISMATCH:
                 failures.append(f"{d.name} {panel['key']}：原生與 CMYK 的墨跡有 {info['mismatch']:.1%} 對不上（字形或圖形不同）")
