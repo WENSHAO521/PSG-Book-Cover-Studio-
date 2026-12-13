@@ -152,21 +152,28 @@ export const LAYOUT_MASTER_SPECS: MasterSpec[] = [
   { id: 'pcm-i-shenlin', no: 190, zh: '深林', en: 'Deep Grove', series: 'academic', layout: iSumian,
     pal: { paper: '#22382e', ink: '#efe6d2', accent: '#e0823c', mute: '#5d7568' } },
 
-  /* J 典藏特裝（2026-12-13 使用者上傳一組歷史類特裝本當參考，一張一款、略作變化；紋樣、拓字與裂帛由程式畫成） */
+  /* J 典藏特裝（2026-12-13 使用者上傳一組歷史類特裝本當參考，一張一款、略作變化；紋樣、拓字與裂帛由程式畫成，另各配一張大都會博物館 CC0 館藏古畫） */
   { id: 'pcm-j-qingbu', no: 191, zh: '青布', en: 'Blue Cloth', series: 'deluxe', layout: jYingzi,
-    pal: { paper: '#5f84a9', ink: '#17222e', accent: '#22344a', mute: '#2e4560' } },
+    pal: { paper: '#5f84a9', ink: '#17222e', accent: '#22344a', mute: '#2e4560' },
+    art: [{ met: 36070, focus: '50% 40%' }] },
   { id: 'pcm-j-yutu', no: 192, zh: '輿圖', en: 'Old Map', series: 'deluxe', layout: jYutu,
-    pal: { paper: '#3e9a63', ink: '#123322', accent: '#f4c93c', mute: '#185a37' } },
+    pal: { paper: '#3e9a63', ink: '#123322', accent: '#f4c93c', mute: '#185a37' },
+    art: [{ met: 36089, focus: '30% 60%' }] },
   { id: 'pcm-j-shike', no: 193, zh: '石刻', en: 'Stone Carving', series: 'deluxe', layout: jShike,
-    pal: { paper: '#1d3d77', ink: '#efe5c7', accent: '#d8b45c', mute: '#3f69b0' } },
+    pal: { paper: '#1d3d77', ink: '#efe5c7', accent: '#d8b45c', mute: '#3f69b0' },
+    art: [{ met: 49134, focus: '50% 50%' }] },
   { id: 'pcm-j-haifan', no: 194, zh: '海帆', en: 'Sails at Sea', series: 'deluxe', layout: jBianju,
-    pal: { paper: '#1f4aa3', ink: '#f2ead4', accent: '#e2b84e', mute: '#3d67c2' } },
+    pal: { paper: '#1f4aa3', ink: '#f2ead4', accent: '#e2b84e', mute: '#3d67c2' },
+    art: [{ met: 36019, focus: '35% 50%' }] },
   { id: 'pcm-j-tazi', no: 195, zh: '拓字', en: 'Stone Rubbing', series: 'deluxe', layout: jTazi,
-    pal: { paper: '#d8692b', ink: '#24160e', accent: '#7d2a10', mute: '#5c2510' } },
+    pal: { paper: '#d8692b', ink: '#24160e', accent: '#7d2a10', mute: '#5c2510' },
+    art: [{ met: 40063, focus: '50% 50%' }] },
   { id: 'pcm-j-liebo', no: 196, zh: '裂帛', en: 'Torn Silk', series: 'deluxe', layout: jLiebo,
-    pal: { paper: '#b22a2c', ink: '#fbf1e2', accent: '#e7c36b', mute: '#6e1316' } },
+    pal: { paper: '#b22a2c', ink: '#fbf1e2', accent: '#e7c36b', mute: '#6e1316' },
+    art: [{ met: 36091, focus: '50% 60%' }] },
   { id: 'pcm-j-zhuanyin', no: 197, zh: '篆印', en: 'Seal Frames', series: 'deluxe', layout: jZhuanyin,
-    pal: { paper: '#c99a2f', ink: '#2a1d08', accent: '#6b4810', mute: '#54390c' } },
+    pal: { paper: '#c99a2f', ink: '#2a1d08', accent: '#6b4810', mute: '#54390c' },
+    art: [{ met: 39654, focus: '45% 50%' }] },
 ];
 
 /** 方向（書系欄）說明，樣張庫與選擇器分組用。 */

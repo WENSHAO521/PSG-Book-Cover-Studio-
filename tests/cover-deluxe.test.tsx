@@ -4,6 +4,7 @@ import { MasterCover } from '../src/cover/engine';
 import { DECO_LABEL } from '../src/cover/engine/edits';
 import { glyphLayout } from '../src/cover/layout/glyph';
 import { LAYOUT_MASTER_SPECS, LAYOUT_SERIES } from '../src/cover/layout/catalog';
+import { ARTWORKS } from '../src/cover/masters/artworks';
 import { OWN_BOOKS } from '../src/cover/masters/books';
 import { sampleBook } from '../src/cover/masters/content';
 import { presetFor } from '../src/finish/presets';
@@ -30,13 +31,17 @@ const DECO: Record<string, string[]> = {
 describe('J 典藏特裝', () => {
   const J = LAYOUT_MASTER_SPECS.filter((m) => m.series === 'deluxe');
 
-  it('一張參考一款：7 款，編號 191–197，代號 J1–J7；不用館藏圖', () => {
+  it('一張參考一款：7 款，編號 191–197，代號 J1–J7；各配一張已登錄的館藏古畫', () => {
     expect(J.map((m) => m.id)).toEqual(Object.keys(DECO));
     expect(J.map((m) => m.no)).toEqual([191, 192, 193, 194, 195, 196, 197]);
     expect(J.map((m) => masterCode(m.no))).toEqual(['J1', 'J2', 'J3', 'J4', 'J5', 'J6', 'J7']);
     expect(LAYOUT_SERIES.find((s) => s.id === 'deluxe')?.zh).toBe('J 典藏特裝');
     expect(COVER_SERIES.find((s) => s.id === 'deluxe')?.zh).toBe('J 典藏特裝');
-    for (const m of J) expect(m.art, m.id).toBeUndefined();
+    for (const m of J) {
+      expect(m.art, m.id).toHaveLength(1);
+      for (const a of m.art!) expect(ARTWORKS.some((r) => r.objectId === a.met), `${m.id} met-${a.met}`).toBe(true);
+      expect(m.layout.art, m.id).toHaveLength(1);
+    }
     // 七款各用自己的版式，名稱不與其他母版重複
     expect(new Set(J.map((m) => m.layout.id)).size).toBe(7);
     const names = LAYOUT_MASTER_SPECS.map((m) => m.zh);
