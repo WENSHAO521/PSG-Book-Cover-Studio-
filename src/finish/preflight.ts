@@ -34,14 +34,27 @@ function hasOwnText(el: Element): boolean {
  * 讀背景圖或 <img> 實際用於加工的像素寬（已載入的才算）。圖像有效輪廓（art.*.cut）的加工範圍是算出的遮罩，
  * 遮罩長邊最多 CUT_MAX_PX，所以以遮罩寬度計算，而不是原圖。
  */
+/**
+ * 元素（或其子孫）的背景圖網址。四邊淡出的圖版把圖放在內層子元素上
+ * （外層只負責 x 遮罩），加工選取器選到的是外層，所以要往下找。
+ * 先讀行內樣式（計算樣式會把相對網址轉成絕對網址，對不上快取）。
+ */
+function bgUrl(el: HTMLElement): string | null {
+  for (const t of [el, ...el.querySelectorAll<HTMLElement>('*')]) {
+    const m = /url\(["']?([^"')]+)["']?\)/.exec(t.style.backgroundImage || getComputedStyle(t).backgroundImage);
+    if (m) return m[1]!;
+  }
+  return null;
+}
+
 function naturalWidth(el: HTMLElement, cache: Map<string, ImageSize>): number | null {
   const cut = !!el.dataset.fx?.endsWith('.cut');
   let size: ImageSize | null = null;
-  if (el instanceof HTMLImageElement) size = el.naturalWidth ? { w: el.naturalWidth, h: el.naturalHeight } : null;
+  const img = el instanceof HTMLImageElement ? el : el.querySelector('img');
+  if (img) size = img.naturalWidth ? { w: img.naturalWidth, h: img.naturalHeight } : null;
   else {
-    // 與 loadImageSizes 一樣先讀行內樣式（計算樣式會把相對網址轉成絕對網址，對不上快取）
-    const m = /url\(["']?([^"')]+)["']?\)/.exec(el.style.backgroundImage || getComputedStyle(el).backgroundImage);
-    size = m ? cache.get(m[1]!) ?? null : null;
+    const u = bgUrl(el);
+    size = u ? cache.get(u) ?? null : null;
   }
   if (!size) return null;
   return cut ? cutMaskWidth(size.w, size.h) : size.w;
@@ -55,8 +68,8 @@ export async function loadImageSizes(root: ParentNode, style: Style): Promise<Ma
   const urls = new Set<string>();
   for (const e of finishEntries(style)) {
     root.querySelectorAll<HTMLElement>(e.selector).forEach((el) => {
-      const m = /url\(["']?([^"')]+)["']?\)/.exec(el.style.backgroundImage || getComputedStyle(el).backgroundImage);
-      if (m) urls.add(m[1]!);
+      const u = bgUrl(el);
+      if (u) urls.add(u);
     });
   }
   await Promise.all([...urls].map((u) => new Promise<void>((resolve) => {
