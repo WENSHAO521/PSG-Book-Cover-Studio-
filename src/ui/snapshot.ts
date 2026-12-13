@@ -109,7 +109,10 @@ export async function fixedLayoutSvg(node: HTMLElement, opts: NonNullable<Parame
     (el): el is HTMLElement | SVGElement => el instanceof HTMLElement || el instanceof SVGElement,
   ).map((el) => {
     const cs = getComputedStyle(el);
-    return { el, old: el.getAttribute(marker), size: cs.fontSize, mask: gradientMask(cs) };
+    const author = el.matches('.cm-s-author.cm-v .cm-spine-author-row > span[dir="auto"]')
+      && /^[\p{Script=Han}\u3000]+$/u.test(el.textContent ?? '');
+    const advance = author ? parseFloat(cs.fontSize) + (parseFloat(cs.letterSpacing) || 0) : undefined;
+    return { el, advance, old: el.getAttribute(marker), size: cs.fontSize, mask: gradientMask(cs) };
   });
   const lang = node.closest('[lang]')?.getAttribute('lang') ?? document.documentElement.lang;
   let uri: string;
@@ -147,6 +150,19 @@ export async function fixedLayoutSvg(node: HTMLElement, opts: NonNullable<Parame
       style.removeProperty('-webkit-mask-image');
       style.removeProperty('-webkit-mask-composite');
       for (const [prop, value] of entry.mask) style.setProperty(prop, value, 'important');
+    }
+    // Chromium 的 foreignObject 偶爾把相鄰直排漢字重疊繪製。只在複本上
+    // 讓直排父層負責字距，每格用橫排單字繪製，避免再次經過直排字形定位。
+    if (entry.advance !== undefined && entry.advance > 0 && !el.children.length) {
+      const advance = entry.advance;
+      const cells = Array.from(el.textContent ?? '', (ch) => {
+        const cell = xml.createElementNS('http://www.w3.org/1999/xhtml', 'span');
+        cell.setAttribute('style', `display:inline-block;writing-mode:horizontal-tb;width:1em;height:${advance}px;line-height:1;letter-spacing:0;vertical-align:middle;white-space:pre`);
+        cell.textContent = ch;
+        return cell;
+      });
+      style.setProperty('letter-spacing', '0', 'important');
+      el.replaceChildren(...cells);
     }
     el.removeAttribute(marker);
     restored.add(index);
