@@ -13,24 +13,69 @@ export interface DocxResult {
   warnings: string[];
 }
 
+/**
+ * Word 存 SVG 圖時，a:blip 指向一張低解析度的 PNG 備用圖，SVG 原檔放在它的 asvg:svgBlip 擴充裡。
+ * mammoth 只讀 a:blip，所以這裡先從 docx 找出「PNG 備用圖 → SVG 原檔」，匯入時改用 SVG，印出來才是向量。
+ * 以 PNG 的內容（base64）對應，不靠圖片順序。
+ */
+export async function docxSvgOriginals(data: ArrayBuffer | Uint8Array): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const { default: JSZip } = await import('jszip');
+  const zip = await JSZip.loadAsync(data);
+  const parts = Object.keys(zip.files).filter((n) => /^word\/[^/]+\.xml$/i.test(n));
+  for (const part of parts) {
+    const xml = await zip.file(part)?.async('string');
+    if (!xml || !/svgBlip/i.test(xml)) continue;
+    const relsXml = await zip.file(part.replace(/^word\/([^/]+)$/, 'word/_rels/$1.rels'))?.async('string');
+    if (!relsXml) continue;
+    const rels = new Map<string, string>();
+    for (const m of relsXml.matchAll(/<Relationship\b[^>]*>/gi)) {
+      const id = /\bId="([^"]+)"/.exec(m[0])?.[1];
+      const target = /\bTarget="([^"]+)"/.exec(m[0])?.[1];
+      if (!id || !target || /\bTargetMode="External"/i.test(m[0])) continue;
+      rels.set(id, target.startsWith('/') ? target.slice(1) : `word/${target}`.replace(/\/[^/]+\/\.\.\//g, '/'));
+    }
+    for (const m of xml.matchAll(/<a:blip\b([^>]*?)(?:\/>|>([\s\S]*?)<\/a:blip>)/g)) {
+      const png = rels.get(/\br:embed="([^"]+)"/.exec(m[1] ?? '')?.[1] ?? '');
+      const svg = rels.get(/svgBlip\b[^>]*?\br:embed="([^"]+)"/.exec(m[2] ?? '')?.[1] ?? '');
+      if (!png || !svg || !/\.svg$/i.test(svg)) continue;
+      const [pngB64, svgText] = await Promise.all([zip.file(png)?.async('base64'), zip.file(svg)?.async('string')]);
+      if (pngB64 && svgText) out.set(pngB64, svgText);
+    }
+  }
+  return out;
+}
+
 export async function docxToMarkdown(file: File): Promise<DocxResult> {
   const mammoth = await import('mammoth');
+  const data = await file.arrayBuffer();
+  const svgOriginals = await docxSvgOriginals(data).catch(() => new Map<string, string>());
   const base = file.name.replace(/\.[^.]+$/, '').replace(/[^\w\u3400-\u9fff-]+/g, '-').slice(0, 40) || 'word';
   const pending: Promise<InteriorImage | null>[] = [];
   const warnings: string[] = [];
   let n = 0;
   const result = await mammoth.convertToHtml(
-    { arrayBuffer: await file.arrayBuffer() },
+    { arrayBuffer: data },
     {
       styleMap: ["p[style-name='Title'] => h1:fresh", "p[style-name='Subtitle'] => h2:fresh", "p[style-name='Quote'] => blockquote > p:fresh", "p[style-name='Intense Quote'] => blockquote > p:fresh"],
       convertImage: mammoth.images.imgElement(async (image) => {
-        const ext = MIME_EXT[image.contentType] ?? 'png';
+        const b64 = await image.read('base64');
+        const svgText = svgOriginals.get(b64);
+        const ext = svgText ? 'svg' : MIME_EXT[image.contentType] ?? 'png';
         const name = `${base}-${String(++n).padStart(2, '0')}.${ext}`;
+        if (svgText) {
+          // Word 裡有 SVG 原檔：用它，不用低解析度的 PNG 備用圖
+          const f = new File([svgText], name, { type: 'image/svg+xml' });
+          pending.push(readInteriorImage(f, name).catch(() => {
+            warnings.push(`圖片 ${name} 的 SVG 原檔讀取失敗`);
+            return null;
+          }));
+          return { src: name };
+        }
         if (ext === 'emf' || ext === 'wmf') {
           warnings.push(`${name} 是 Windows 向量圖（${ext.toUpperCase()}），瀏覽器無法讀取，請在 Word 裡另存成 PNG 再上傳`);
           return { src: name };
         }
-        const b64 = await image.read('base64');
         const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
         const f = new File([bytes], name, { type: image.contentType });
         pending.push(readInteriorImage(f, name).catch(() => {
