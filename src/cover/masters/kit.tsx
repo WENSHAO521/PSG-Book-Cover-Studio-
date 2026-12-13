@@ -1326,9 +1326,9 @@ export function SpineRender({ L, look }: { L: SpineLayout; look: SpineLook }) {
         <Fit {...fit(a)} fixedRows={a.dir === 'vertical'} place="center" align={a.dir === 'vertical' ? 'start' : 'center'} font={aFont} weight={400} color={aColor} lh={a.dir === 'vertical' ? (a.lines > 1 ? 1.55 : 1.1) : 1.3} field="authors" className="cm-s-author" style={a.dir === 'vertical' ? { direction: 'ltr' } : undefined}>
           {a.rows.map((r, i) => <Fragment key={i}>{i > 0 && '\n'}<span className="cm-spine-author-row" data-author-row={i} style={a.dir === 'vertical' ? { direction: 'ltr', unicodeBidi: 'isolate' } : undefined}>
             {a.roleFirst && i === 0 && a.role && <><Span field="role">{a.role}</Span>{a.dir === 'vertical' ? '　' : ' '}</>}
-            <span dir="auto">{a.dir === 'vertical' && /^[\p{Script=Han}　]+$/u.test(r)
+            <span dir="auto">{a.dir === 'vertical' && /^[\p{Script=Han}\u3000]+$/u.test(r)
               ? Array.from(r, (ch, j) => (
-                <span key={j} style={{ display: 'inline-block', inlineSize: `calc(1em + ${a.tracking ?? 0}em)`, verticalAlign: 'top', letterSpacing: 0 }}>{ch}</span>
+                <span key={j} style={{ display: 'inline-block', inlineSize: `calc(1em + ${authorEdit?.e?.tracking ?? a.tracking ?? 0}em)`, verticalAlign: 'top', letterSpacing: 0 }}>{ch}</span>
               ))
               : r}</span>
             {!role && !a.roleFirst && i === a.rows.length - 1 && a.role && <>{a.dir === 'vertical' && !/[A-Za-z]$/.test(r) ? '　' : ' '}<Span field="role">{a.role}</Span></>}

@@ -100,6 +100,10 @@ jobs:
         shell: bash
         run: |
           npm run e2e 2>&1 | tee "$RUNNER_TEMP/e2e.log"
+        env:
+          # Only the dedicated interior refinement scope permits intentional
+          # interior changes against the base. Same-build theme checks remain strict.
+          PSG_INTERIOR_REFINEMENT: ${{ (startsWith(github.head_ref || github.ref_name, 'fix/interior-template-') || startsWith(github.head_ref || github.ref_name, 'feat/interior-template-')) && '1' || '0' }}
       - name: Summarize failed Playwright checks
         if: failure()
         shell: bash
@@ -107,10 +111,6 @@ jobs:
           if [[ -f "$RUNNER_TEMP/e2e.log" ]]; then
             grep -E '::error|failed|Error:|Expected:|Received:' "$RUNNER_TEMP/e2e.log" | cut -c1-400 | tail -50 >> "$GITHUB_STEP_SUMMARY" || true
           fi
-        env:
-          # Only the dedicated interior refinement scope permits intentional
-          # interior changes against the base. Same-build theme checks remain strict.
-          PSG_INTERIOR_REFINEMENT: ${{ (startsWith(github.head_ref || github.ref_name, 'fix/interior-template-') || startsWith(github.head_ref || github.ref_name, 'feat/interior-template-')) && '1' || '0' }}
       - name: Upload form layout evidence
         if: always()
         continue-on-error: true
