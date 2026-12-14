@@ -28,9 +28,10 @@ export function spineCreditsInput(lines: CreditLine[], contributors: Contributor
   }));
   if (!groups.length) return undefined;
   const explicit = Object.keys(s ?? {}).some((k) => k !== 'scope') || groups.some((g) => g.scales);
-  const multi = groups.length > 1 || groups.some((g) => g.names.length > 1);
-  if (!explicit && !(all && multi)) return undefined;
-  return { groups, ...(s ? { settings: s } : {}) };
+  if (!explicit && !(all && (groups.length > 1 || groups.some((g) => g.names.length > 1)))) return undefined;
+  // 只有一組署名、沒有書脊署名設定：先沿用原來的作者排法（外觀與舊版相同）
+  const preferLegacy = !explicit && groups.length === 1;
+  return { groups, ...(s ? { settings: s } : {}), ...(preferLegacy ? { preferLegacy: true } : {}) };
 }
 
 /** 取第一句（到第一個句號、問號、驚嘆號為止），引言框沒有專屬欄位時使用。 */

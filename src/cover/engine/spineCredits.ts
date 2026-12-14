@@ -44,6 +44,11 @@ export interface SpineCreditGroup {
 export interface SpineCreditsInput {
   groups: SpineCreditGroup[];
   settings?: SpineCreditSettings;
+  /**
+   * 只有一組署名、沒有書脊署名設定：先用原來的作者排法（外觀與舊版相同），
+   * 只有原排法要省略作者才改用多人署名排版（不自動省略、放不下就提示）。
+   */
+  preferLegacy?: boolean;
 }
 
 /** 署名區塊裡的一段文字。座標為書脊座標（mm），em 為字身（mm）。 */

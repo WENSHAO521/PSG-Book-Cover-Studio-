@@ -583,6 +583,19 @@ const VARIANTS: { p: Partial<Params>; score: number; note?: string }[] = [
  * 都放不下時允許書名縮到可讀下限以下，並在 warnings 說明。
  */
 export function computeSpineLayout(input: SpineInput): SpineLayout {
+  if (input.credits?.preferLegacy) {
+    // 單組署名：原來的作者排法放得下全部姓名就沿用；要省略作者時才改用多人署名排版
+    const rest: SpineInput = { ...input };
+    delete rest.credits;
+    const legacy = computeSpineLayout(rest);
+    const names = input.authors.filter((a) => a.trim());
+    const shown = (legacy.authors?.rows ?? []).join('\n');
+    const dropped = (legacy.mode === 'vertical' || legacy.mode === 'rotated' || legacy.mode === 'horizontal') && names.some((n) => !shown.includes(n));
+    if (!dropped) return legacy;
+    const credits = { ...input.credits };
+    delete credits.preferLegacy;
+    return computeSpineLayout({ ...input, credits });
+  }
   const S = Math.max(0, input.S);
   const H = Math.max(1, input.H);
   let inp: Inp = { ...input, S, H };

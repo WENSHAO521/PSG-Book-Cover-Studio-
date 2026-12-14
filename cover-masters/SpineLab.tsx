@@ -16,7 +16,7 @@ import type { Book } from '../src/core/types';
 
 export const LAB_CASES = ['std', 'long', 'multi', 'mixed', 'en', 'ja', 'ko', 'vols', 'full', 'credits', 'stackh', 'many', 'cols', 'legacy'] as const;
 export type LabCase = (typeof LAB_CASES)[number];
-const CASE_LABEL: Record<LabCase, string> = { std: '標準', long: '長書名', multi: '多作者', mixed: '中英混排', en: '英文書', ja: '日文書', ko: '韓文書', vols: '多分冊', full: '完整壓力', credits: '原著＋整理導讀', stackh: '上下橫排編著', many: '五人主編', cols: '左右並列', legacy: '舊版書稿' };
+const CASE_LABEL: Record<LabCase, string> = { std: '標準', long: '長書名', multi: '多作者', mixed: '中英混排', en: '英文書', ja: '日文書', ko: '韓文書', vols: '多分冊', full: '完整壓力', credits: '原著＋整理導讀', stackh: '上下橫排編著', many: '五位主編＋副主編', cols: '左右並列', legacy: '舊版書稿' };
 export const LAB_SPINES = [3, 5, 7, 10, 14, 20, 28, 40, 60];
 
 type Con = Book['content']['contributors'][number];
@@ -61,7 +61,7 @@ export function labBook(masterId: string, kase: LabCase, S: number, H = 240, W =
     return { ...f, content: { ...f.content, credits: { ...f.content.credits, spine: { scope: 'primary' } } } };
   }
   if (kase === 'many') {
-    c.contributors = ['刘洋', '陈晓东', '王明', '赵子龙', '孙丽'].map((n) => person(n, 'zh-Hans', [{ role: 'chief-editor' }]));
+    c.contributors = [...['刘洋', '陈晓东', '王明', '赵子龙', '孙丽'].map((n) => person(n, 'zh-Hans', [{ role: 'chief-editor' }])), person('周平', 'zh-Hans', [{ role: 'deputy-editor' }])];
     return { ...b, content: c };
   }
   if (kase === 'ko') {

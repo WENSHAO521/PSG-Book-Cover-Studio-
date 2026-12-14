@@ -115,9 +115,17 @@ async function creditBoxes(page: import('@playwright/test').Page, cell: string) 
     const k = pr.width / Number(panel.dataset.w);
     const wrap = panel.querySelector<HTMLElement>('.cm-s-credits');
     const items = [...panel.querySelectorAll<HTMLElement>('[data-credit-item]')].map((e) => {
-      const r = document.createRange();
-      r.selectNodeContents(e);
-      const b = r.getBoundingClientRect();
+      // 中日韓姓名每個字是一個 1em 字格：量字格的聯集（不受母版行高影響）；西文量文字範圍
+      const cells = [...e.children].map((c) => c.getBoundingClientRect());
+      let b: DOMRect;
+      if (cells.length) {
+        const l = Math.min(...cells.map((c) => c.left)), t = Math.min(...cells.map((c) => c.top));
+        b = new DOMRect(l, t, Math.max(...cells.map((c) => c.right)) - l, Math.max(...cells.map((c) => c.bottom)) - t);
+      } else {
+        const r = document.createRange();
+        r.selectNodeContents(e);
+        b = r.getBoundingClientRect();
+      }
       return { kind: e.dataset.creditItem!, group: e.dataset.creditGroup!, text: e.textContent ?? '', x: (b.left - pr.left) / k, y: (b.top - pr.top) / k, w: b.width / k, h: b.height / k, size: parseFloat(getComputedStyle(e).fontSize) };
     });
     return { arrangement: wrap?.dataset.creditArrangement, w: Number(panel.dataset.w), items };
@@ -148,7 +156,7 @@ test('上下橫排：劉洋、陳曉東、王明一人一行，兩字名與三�
     expect(roles.map((r) => r.text), id).toEqual(['编著']);
     // 一人一行，由上而下
     for (let i = 1; i < names.length; i++) expect(names[i]!.y, id).toBeGreaterThan(names[i - 1]!.y + names[i - 1]!.h - 0.05);
-    // 兩字名撐開到三字名的寬度（字形外框，容差 0.3 mm）
+    // 兩字名撐開到三字名的寬度（字格外框，容差 0.3 mm）
     expect(Math.abs(names[0]!.w - names[1]!.w), id).toBeLessThan(0.3);
     const r = roles[0]!;
     const bottom = Math.max(...names.map((n) => n.y + n.h));

@@ -77,7 +77,7 @@ describe(`書脊多人署名：全部 ${MASTERS.length} 款母版`, () => {
     expect(bad).toEqual([]);
   }, 60_000);
 
-  it('五人主編：沒有人被悄悄省略；放不下時改排法或提示，不自動加「等」', () => {
+  it('五位主編＋副主編：沒有人被悄悄省略；放不下時改排法或提示，不自動加「等」', () => {
     const bad: string[] = [];
     for (const m of MASTERS) for (const S of SPINES) {
       const L = computeSpineLayout(spineInputOfBook(labBook(m.id, 'many', S)));
@@ -85,7 +85,7 @@ describe(`書脊多人署名：全部 ${MASTERS.length} 款母版`, () => {
       const C = L.credits;
       if (!C) { bad.push(`${m.id} ${S}mm 沒有署名區塊`); continue; }
       const names = C.items.filter((i) => i.kind === 'name').map((i) => i.text).join('');
-      if (names !== '刘洋陈晓东王明赵子龙孙丽') bad.push(`${m.id} ${S}mm 姓名不完整：${names}`);
+      if (names !== '刘洋陈晓东王明赵子龙孙丽周平') bad.push(`${m.id} ${S}mm 姓名不完整：${names}`);
       if (C.abbreviated) bad.push(`${m.id} ${S}mm 未經同意自動簡略`);
       const errs = verifySpine(L, { bottom: L.H });
       if (errs.length) bad.push(`${m.id} ${S}mm ${errs.join('；')}`);
@@ -111,4 +111,13 @@ describe(`書脊多人署名：全部 ${MASTERS.length} 款母版`, () => {
     }
     expect(bad).toEqual([]);
   }, 60_000);
+
+  it('只有一組署名、沒有書脊署名設定的新書稿：沿用原來的作者排法（外觀與修改前相同）', () => {
+    for (const m of MASTERS.slice(0, 6)) {
+      for (const kase of ['long', 'multi', 'full'] as const) {
+        const L = computeSpineLayout(spineInputOfBook(labBook(m.id, kase, 20)));
+        expect(L.credits, `${m.id} ${kase}`).toBeUndefined();
+      }
+    }
+  });
 });
