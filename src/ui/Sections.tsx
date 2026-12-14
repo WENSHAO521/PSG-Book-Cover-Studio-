@@ -16,6 +16,7 @@ import { CoverProEditor } from './CoverProEditor';
 import { parseBookShadow, type BookShadowSettings } from '../cover/engine/coverType';
 import { CoverTypePanel } from './CoverTypePanel';
 import { SpineTitleOptions } from './SpineTitleOptions';
+import { SpineCreditOptions } from './SpineCreditOptions';
 import { HardcoverGroup } from './HardcoverGroup';
 import { FinishGroup } from './FinishGroup';
 import { interiorPairings } from '../template/coverPairing';
@@ -76,7 +77,7 @@ function useVolumeEdit(index: number) {
 export function SectionPanel({ project, book, section }: { project: Project; book: Book; section: SectionId }) {
   switch (section) {
     case 'cover': return <CoverSection c={project.content} book={book} projectId={project.id} />;
-    case 'spine': return <SpineSection project={project} />;
+    case 'spine': return <SpineSection project={project} book={book} />;
     case 'back': return <BackSection project={project} book={book} />;
     case 'flaps': return <FlapsSection project={project} book={book} />;
     case 'volumes': return <VolumesSection project={project} book={book} />;
@@ -157,15 +158,20 @@ function CoverSection({ c, book, projectId }: { c: Content; book: Book; projectI
   );
 }
 
-function SpineSection({ project }: { project: Project }) {
+function SpineSection({ project, book }: { project: Project; book: Book }) {
   const set = useContent();
   const c = project.content;
   return (
+    <>
     <Group title="書脊文字">
       <TextInput name="spineTitle" label="書脊書名" value={c.spineTitle} placeholder={fullTitle(c)} onChange={(v) => set('spineTitle', v)} hint="留空則使用完整書名" />
       <SpineTitleOptions project={project} />
-      <p className="note">書脊作者取自封面作者，每三位一行；出版社標誌與社名固定在書脊下方。</p>
+      <p className="note">出版社標誌與社名固定在書脊下方。</p>
     </Group>
+    <Group title="書脊署名">
+      <SpineCreditOptions project={project} book={book} />
+    </Group>
+    </>
   );
 }
 
