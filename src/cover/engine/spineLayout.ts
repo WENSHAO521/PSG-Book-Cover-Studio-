@@ -26,6 +26,9 @@
  * 純函式、不量 DOM：編輯器、即時預覽、縮圖與 PDF 輸出拿到同一份結果。渲染端只在實際字型比估算寬時做最後的安全縮字。
  */
 
+import type { SpineArrangement } from '../../core/contributors';
+import { abbreviateGroups, arrangementCandidates, planCreditBlock, type SpineCredits, type SpineCreditsInput } from './spineCredits';
+
 export type SpineMode = 'vertical' | 'rotated' | 'horizontal' | 'minimal' | 'blank';
 export type SpineTitleStrategy = 'single' | 'smart' | 'custom';
 
@@ -77,6 +80,11 @@ export interface SpineInput {
   /** 未設定時以完整單列排版。 */
   titleLayout?: SpineTitleLayout;
   adjust?: SpineAdjust;
+  /**
+   * 書脊責任者署名（多組、多人排列）。有值時作者區塊由 spineCredits 排版，authors／role 只作為西文側轉書脊的備用文字；
+   * 沒有值時沿用單組署名（舊版行為）。
+   */
+  credits?: SpineCreditsInput;
 }
 
 export interface SpineBox {
@@ -110,6 +118,10 @@ export interface SpineLayout {
   authors?: SpineText & { role: string; roleFirst?: boolean };
   /** 兩位直排作者的共同署名，位於姓名組合下方中軸。 */
   authorRole?: SpineText;
+  /** 多組、多人署名（責任者署名系統）；有值時不輸出 authors／authorRole */
+  credits?: SpineCredits;
+  /** 完整署名放不下時的建議（只提示，由使用者決定） */
+  creditSuggestion?: 'abbreviate';
   volume?: SpineText;
   logo?: SpineBox;
   pressZh?: SpineText;
@@ -198,6 +210,8 @@ interface Params {
   titleCols: 1 | 2;
   /** 允許書名縮到可讀下限以下 */
   belowFloor: boolean;
+  /** 責任者署名的排列方式（有 credits 時） */
+  arr?: Exclude<SpineArrangement, 'auto'>;
 }
 
 const START: Params = { enName: true, zhName: true, authors: 'all', titleCols: 1, belowFloor: false };
@@ -402,8 +416,40 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
   const list = authorNames.length && p.authors !== 'none' ? (p.authors === 'first' && authorNames.length > 1 ? [authorNames[0]! + etAl] : authorNames) : [];
   const roleGap = latin ? ' ' : '　';
   const roleTail = role && list.length ? roleGap + role : '';
+  // 責任者署名：使用者選定的簡略署名先套用；自動簡略只在使用者允許時（authors＝first）
+  const cs = inp.credits?.settings ?? {};
+  const cgroups0 = inp.credits && mode === 'vertical' ? abbreviateGroups(inp.credits.groups, cs.abbreviate) : undefined;
+  const cgroups = cgroups0 && p.authors === 'first' ? abbreviateGroups(cgroups0, { mode: 'first' }) : p.authors === 'none' ? undefined : cgroups0;
+  const creditMin = mm(cs.minPt ?? Math.min(AUTHOR_FLOOR, pt(U) * 0.9));
+  const creditBlock = (aEm0: number, compact: boolean) => {
+    if (!cgroups?.length) return undefined;
+    const arr = p.arr ?? 'single';
+    const attempt = (tight: boolean) => {
+      const o = { U, gap: compact ? 0.75 : 1, tight };
+      let aEm = aEm0;
+      let b = planCreditBlock(cgroups, arr, cs, { ...o, em: aEm });
+      // 先調間距（compact、收緊字距），再等比縮小字身到放得下寬度；不低於最小字級。
+      // 上下橫排的姓名最多佔可用寬度的 82%（留出左右呼吸），太窄時才用滿可用寬度。
+      if (cs.fixedPt === undefined) {
+        for (const lim of arr === 'stackH' ? [U * 0.82, U] : [U]) {
+          if (b.w <= lim + 1e-6) break;
+          const k = lim / b.w;
+          if (aEm * k * (cs.nameScale ?? 1) >= creditMin - 1e-6) {
+            aEm = aEm * k * 0.999;
+            b = planCreditBlock(cgroups, arr, cs, { ...o, em: aEm });
+            break;
+          }
+        }
+      }
+      return { b, aEm, arr };
+    };
+    const r = attempt(false);
+    return arr === 'stackH' && r.b.w > U + 1e-6 ? attempt(true) : r;
+  };
   const plan = (em: number, trk: number, compact: boolean) => {
-    const aEm = Math.min(Math.max(clamp(em * 0.58, mm(AUTHOR_FLOOR), mm(14)) * aAuthor, mm(Math.min(AUTHOR_FLOOR, pt(U) * 0.9))), U * 0.92);
+    const aEm0 = Math.min(Math.max(clamp(em * 0.58, mm(AUTHOR_FLOOR), mm(14)) * aAuthor, mm(Math.min(AUTHOR_FLOOR, pt(U) * 0.9))), U * 0.92);
+    const cb = creditBlock(cs.fixedPt !== undefined ? mm(cs.fixedPt) : Math.max(aEm0, creditMin), compact);
+    const aEm = cb ? cb.aEm : aEm0;
     // 作者每列最多三位（西文兩位），列數受寬度限制
     // 作者平均分到放得下的列數：厚書脊列數多、每列短，作者區越短書名越大；窄書脊只有一列
     const maxCols = Math.max(1, Math.floor(U / (aEm * 1.6)));
@@ -427,8 +473,8 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
     const gapTA = clamp(em * 1.15, 4, 14) * (compact ? 0.75 : 1);
     const gapTV = clamp(em * 0.7, 3, 10) * (compact ? 0.75 : 1);
     const tLen = longest(trk) * em;
-    const total = tLen + 0.6 + (vol ? gapTV + vLen + 0.4 : 0) + (aRows.length ? gapTA + aLen + 0.6 + roleSpace : 0);
-    return { em, aEm, aRows, aLen, aW, roleEm, roleLen, roleSpace, centeredRole, vEm, vLen, gapTA, gapTV, tLen, total };
+    const total = tLen + 0.6 + (vol ? gapTV + vLen + 0.4 : 0) + (cb ? gapTA + cb.b.h + 0.6 : aRows.length ? gapTA + aLen + 0.6 + roleSpace : 0);
+    return { em, aEm, aRows: cb ? [] : aRows, aLen, aW: cb ? cb.b.w : aW, roleEm, roleLen, roleSpace, centeredRole, vEm, vLen, gapTA, gapTV, tLen, total, cb };
   };
   const zone = zoneEnd - topY;
   let compact = false;
@@ -454,7 +500,7 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
       best = plan(lo, trk0, compact);
     }
   }
-  const { em, aEm, aRows, aLen, aW, roleEm, roleLen, centeredRole, vEm, vLen, gapTA, gapTV } = best;
+  const { em, aEm, aRows, aLen, aW, roleEm, roleLen, centeredRole, vEm, vLen, gapTA, gapTV, cb } = best;
   // 短書名加大字距（中日韓最多 0.9 em），讓書名佔文字區約三分之一，不顯得孤零零
   let trk = trk0;
   let tLen = best.tLen;
@@ -476,7 +522,18 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
     layout.volume = { x: r2(cx - vw / 2), y: r2(y), w: r2(vw), h: r2(vLen + 0.4), text: vol, pt: r2(pt(vEm)), tracking: 0.16, lines: 1, dir: 'vertical', rows: [vol] };
     y += vLen + 0.4;
   }
-  if (aRows.length) {
+  if (cb) {
+    y += gapTA;
+    const x0 = cx - cb.b.w / 2;
+    const y0 = y;
+    layout.credits = {
+      arrangement: cb.arr, x: r2(x0), y: r2(y0), w: r2(cb.b.w), h: r2(cb.b.h), pt: r2(pt(cb.aEm * (cs.nameScale ?? 1))),
+      items: cb.b.items.map((it) => ({ ...it, x: r2(x0 + it.x), y: r2(y0 + it.y), w: r2(it.w), h: r2(it.h), em: r2(it.em) })),
+      ...(cs.abbreviate ? { abbreviated: cs.abbreviate.mode } : p.authors === 'first' ? { abbreviated: 'first' as const } : {}),
+    };
+    y += cb.b.h + 0.6;
+    if (pt(cb.aEm * (cs.nameScale ?? 1)) < (cs.minPt ?? AUTHOR_FLOOR) - 0.01) layout.warnings.push(`書脊署名只有 ${pt(cb.aEm * (cs.nameScale ?? 1)).toFixed(1)} pt，低於最小字級`);
+  } else if (aRows.length) {
     y += gapTA;
     const w = Math.min(U, aW);
     layout.authors = { x: r2(cx - w / 2), y: r2(y), w: r2(w), h: r2(aLen + 0.6), text: aRows.join('\n'), pt: r2(pt(aEm)), tracking: aTrk2, lines: aRows.length, dir: 'vertical', rows: aRows, role, roleFirst: inp.roleFirst };
@@ -508,6 +565,8 @@ export function chooseMode(inp: Pick<SpineInput, 'S' | 'H' | 'title' | 'lang'>):
   return 'rotated';
 }
 
+const ARR_LABEL: Record<Exclude<SpineArrangement, 'auto'>, string> = { single: '單列直排', stack: '上下單列直排', columns: '左右並列直排', stackH: '上下橫排', matrix: '多列矩陣' };
+
 /** 候選方案與它的取捨（偏好分數越高越好；書名字身大小是主要依據）。 */
 const VARIANTS: { p: Partial<Params>; score: number; note?: string }[] = [
   { p: {}, score: 1 },
@@ -525,8 +584,16 @@ const VARIANTS: { p: Partial<Params>; score: number; note?: string }[] = [
 export function computeSpineLayout(input: SpineInput): SpineLayout {
   const S = Math.max(0, input.S);
   const H = Math.max(1, input.H);
-  const inp: Inp = { ...input, S, H };
+  let inp: Inp = { ...input, S, H };
   const mode = chooseMode(inp);
+  // 責任者署名只在中日韓直排書脊排成多人版面；西文側轉、橫排書脊每組署名排成一列（沿用作者區塊）
+  if (inp.credits && (mode !== 'vertical' || !inp.credits.groups.length)) {
+    const groups = abbreviateGroups(inp.credits.groups, inp.credits.settings?.abbreviate);
+    const rest: Inp = { ...inp };
+    delete rest.credits;
+    inp = groups.length ? { ...rest, authors: groups.map((g) => g.text), role: '', roleFirst: false } : rest;
+  }
+  const credits = inp.credits;
   if (mode === 'blank') {
     return { mode, S, H, safe: spineSafe(S), notes: [], warnings: input.title.trim() ? [`書脊只有 ${S} mm，太薄不印字`] : [] };
   }
@@ -565,37 +632,56 @@ export function computeSpineLayout(input: SpineInput): SpineLayout {
     else if (!splitPossible) strategyWarning = '書脊太窄，暫以單列排版；自訂分列需要較寬的書脊';
     if (strategyWarning) strategy = 'single';
   }
-  const multi = inp.authors.filter((a) => a.trim()).length > 1;
+  const multi = credits ? credits.groups.some((g) => g.names.length > 1) : inp.authors.filter((a) => a.trim()).length > 1;
+  const cs = credits?.settings ?? {};
+  // 責任者署名：不擅自省略作者。改「第一位 等」只在使用者允許自動簡略、且沒有自己選定簡略方式時
+  const autoAbbrev = !!cs.allowAutoAbbrev && !cs.abbreviate;
   const variants = VARIANTS.filter((v) => {
     const two = v.p.titleCols === 2;
     if (v.p.authors === 'first' && !multi) return false;
+    if (credits && v.p.authors === 'none') return false;
+    if (credits && v.p.authors === 'first' && !autoAbbrev) return false;
     if (strategy === 'custom') return two && splitPossible && customValid;
     if (two && (strategy !== 'smart' || !splitPossible || count < 6 || !smartRows?.[0] || !smartRows[1])) return false;
     return true;
   });
+  // 責任者署名的排列候選（自動時依書脊寬度偏好；使用者選定時只有一種）
+  const arrs = credits ? arrangementCandidates(credits.groups, cs, S) : [{ arr: undefined, pref: 1 }];
+  const hasCredit = credits ? credits.groups.length > 0 : inp.authors.some((a) => a.trim());
   let pick: { b: Built; score: number; note?: string; creditPriority?: number } | null = null;
   for (const v of variants) {
     if (v.p.titleCols === 2 && U < mm(TITLE_FLOOR) * 2.45) continue;
-    const b = build(inp, { ...START, ...v.p }, mode);
-    if (b.over > 0) continue;
-    // Prefer complete contributor credits whenever the readable layout fits.
-    const creditPriority = !inp.authors.some((a) => a.trim()) ? 0 : v.p.authors === 'none' ? 0 : v.p.authors === 'first' ? 1 : 2;
-    const score = b.em * v.score;
-    if (!pick || creditPriority > (pick.creditPriority ?? 0) || (creditPriority === pick.creditPriority && score > pick.score + 1e-6)) {
-      pick = { b, score, note: v.note, creditPriority };
+    for (const a of arrs) {
+      const b = build(inp, { ...START, ...v.p, ...(a.arr ? { arr: a.arr } : {}) }, mode);
+      if (b.over > 0) continue;
+      // Prefer complete contributor credits whenever the readable layout fits.
+      const creditPriority = !hasCredit ? 0 : v.p.authors === 'none' ? 0 : v.p.authors === 'first' ? 1 : 2;
+      const score = b.em * v.score * a.pref;
+      if (!pick || creditPriority > (pick.creditPriority ?? 0) || (creditPriority === pick.creditPriority && score > pick.score + 1e-6)) {
+        const notes = [credits && v.p.authors === 'first' ? '署名依你的設定改為「第一位 等」' : v.note, 'fallback' in a && a.fallback ? `所選的署名排列在 ${S} mm 書脊上放不下，暫用${ARR_LABEL[a.arr!]}` : undefined].filter(Boolean);
+        pick = { b, score, note: notes.join('；') || undefined, creditPriority };
+      }
     }
   }
   if (!pick) {
     // 都放不下：允許書名縮到可讀下限以下，取放不下最少的方案
     for (const v of variants) {
-      const b = build(inp, { ...START, ...v.p, belowFloor: true }, mode);
-      if (!pick || b.over < pick.b.over - 1e-6 || (b.over <= 0 && b.em * v.score > pick.score)) pick = { b, score: b.over <= 0 ? b.em * v.score : -b.over, note: v.note };
+      for (const a of arrs) {
+        const b = build(inp, { ...START, ...v.p, ...(a.arr ? { arr: a.arr } : {}), belowFloor: true }, mode);
+        const score = b.over <= 0 ? b.em * v.score * a.pref : -b.over;
+        if (!pick || b.over < pick.b.over - 1e-6 || (b.over <= 0 && score > pick.score)) pick = { b, score, note: v.note };
+      }
     }
   }
   const layout = pick!.b.layout;
   if (pick!.note) layout.notes.push(strategy === 'custom' ? pick!.note.replace('書名分兩列', '書名依自訂位置分兩列') : pick!.note);
   if (strategyWarning) layout.warnings.push(strategyWarning);
   if (pick!.b.over > 0) layout.warnings.push('書脊文字縮到最小仍放不下，請縮短書脊書名或作者');
+  // 完整署名放不下（或低於最小字級）時只提示簡略署名，由使用者決定
+  if (credits && !cs.abbreviate && layout.credits?.abbreviated !== 'first' && multi && (pick!.b.over > 0 || layout.warnings.some((w) => w.startsWith('書脊署名只有')))) {
+    layout.creditSuggestion = 'abbreviate';
+    layout.warnings.push('完整署名在這個書脊上放不下或字太小，可改用簡略署名（例如「第一位作者 等著」）；不會自動省略作者');
+  }
   if (layout.title && layout.title.pt < TITLE_FLOOR - 0.01) layout.warnings.push(`書脊書名只有 ${layout.title.pt.toFixed(1)} pt，可能不易閱讀`);
   return layout;
 }
@@ -609,6 +695,7 @@ export function spineBoxes(l: SpineLayout): { id: string; box: SpineBox }[] {
   push('volume', l.volume);
   push('authors', l.authors);
   push('authorRole', l.authorRole);
+  push('credits', l.credits);
   push('logo', l.logo);
   push('pressZh', l.pressZh);
   push('pressEn', l.pressEn);
@@ -626,6 +713,18 @@ export function verifySpine(l: SpineLayout, bounds: { top?: number; bottom?: num
   }
   // 出版社組合內的中英社名本來就並排，不算重疊
   const ok = (a: string, b: string) => (a === 'pressZh' && b === 'pressEn') || (a === 'pressEn' && b === 'pressZh');
+  // 署名區塊內的姓名與責任方式互不重疊、都在區塊內
+  if (l.credits) {
+    const it = l.credits.items;
+    for (let i = 0; i < it.length; i++) {
+      const a = it[i]!;
+      if (a.x < l.credits.x - eps || a.x + a.w > l.credits.x + l.credits.w + eps || a.y < l.credits.y - eps || a.y + a.h > l.credits.y + l.credits.h + eps) errs.push(`署名「${a.text}」超出署名區塊`);
+      for (let j = i + 1; j < it.length; j++) {
+        const b = it[j]!;
+        if (a.x < b.x + b.w - eps && b.x < a.x + a.w - eps && a.y < b.y + b.h - eps && b.y < a.y + a.h - eps) errs.push(`署名「${a.text}」與「${b.text}」重疊`);
+      }
+    }
+  }
   for (let i = 0; i < bs.length; i++) {
     for (let j = i + 1; j < bs.length; j++) {
       const a = bs[i]!;

@@ -14,6 +14,7 @@ import { isLatinText, WORLD_SANS, WORLD_SERIF, worldCss } from '../../core/world
 import { bookLanguage, isLatinLanguage } from '../../interior/language';
 import { cjkFamilies, latinFamily, latinOnlyFamily } from '../../interior/fontFaces';
 import { computeSpineLayout, type SpineInput, type SpineLayout, type SpineText } from '../engine/spineLayout';
+import { cjkName, type SpineCredits } from '../engine/spineCredits';
 import { SPINE_BAND_MM, spineInputOfBook } from '../engine/spineInput';
 import { useCutMask } from '../../finish/cutMask';
 import { TITLE_FONTS, type TitleFontDef, type TypeFont } from '../engine/titleFonts';
@@ -1278,6 +1279,51 @@ function SpinePressNames({ L, color }: { L: SpineLayout; color: string }) {
   );
 }
 
+/**
+ * 書脊責任者署名（多組、多人排列）。位置與字身全部來自排版引擎；中日韓姓名與責任方式逐字放進固定字框，
+ * 兩字名撐開與三字名等長，不靠字型前進量，編輯器、預覽與 PDF 點陣化結果一致。
+ * 整個署名區塊是一個出版元素（spine.authors）：可拖動、隱藏、改顏色字體與等比縮放；責任方式另外套用 spine.role 的顏色字體。
+ */
+function SpineCreditsRender({ C, color, font }: { C: SpineCredits; color: string; font: FontArg }) {
+  const el = useElem('authors');
+  const roleEl = useElem('role');
+  const { attrs, style: es } = elemProps(el, { color });
+  const k = (el?.e?.size ?? 100) / 100;
+  const ef = el?.e?.font;
+  const f = ef ? (ef in FONT ? ef : slotStack(ef)) : font;
+  const rf = roleEl?.e?.font ? (roleEl.e.font in FONT ? roleEl.e.font : slotStack(roleEl.e.font)) : undefined;
+  return (
+    <div {...attrs} className="cm-b cm-s-author cm-s-credits" data-credit-arrangement={C.arrangement} data-credit-abbrev={C.abbreviated}
+      style={{ ...boxStyle(C.x, C.y, C.w, C.h), ...es, fontFamily: fontCss(f), fontWeight: el?.e?.weight ?? 400, ...(k !== 1 ? { scale: String(k) } : {}) }}>
+      {C.items.map((it, i) => {
+        const role = it.kind === 'role';
+        const cjk = cjkName(it.text);
+        const v = it.dir === 'vertical';
+        const st: CSSProperties = {
+          left: it.x - C.x + 'mm', top: it.y - C.y + 'mm', width: it.w + 'mm', height: it.h + 'mm', fontSize: it.em + 'mm', lineHeight: 1,
+          ...(role && roleEl?.e?.color ? { color: roleEl.e.color } : {}),
+          ...(role && rf ? { fontFamily: fontCss(rf) } : {}),
+          ...(role && roleEl?.e?.weight ? { fontWeight: roleEl.e.weight } : {}),
+        };
+        const data = { 'data-credit-item': it.kind, 'data-credit-group': it.group, 'data-credit-ids': it.ids.join(' ') || undefined };
+        if (cjk) {
+          const chars = [...it.text];
+          return (
+            <div key={i} {...data} className="cm-b cm-credit" style={{ ...st, display: 'flex', flexDirection: v ? 'column' : 'row', alignItems: 'center', justifyContent: it.spread ? 'space-between' : v ? 'flex-start' : 'center', gap: it.spread ? undefined : '0.12em' }}>
+              {chars.map((ch, j) => <span key={j} style={{ display: 'block', width: '1em', height: '1em', textAlign: 'center', flex: 'none' }}>{ch}</span>)}
+            </div>
+          );
+        }
+        return (
+          <div key={i} {...data} dir="auto" className={'cm-b cm-credit' + (v ? ' cm-v' : '')} style={{ ...st, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: v ? it.w / it.em : 1.15 }}>
+            {it.text}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** 書脊各元素的顏色與字體（母版風格），版面一律由自動書脊排版引擎計算。 */
 export interface SpineLook {
   color: string;
@@ -1331,6 +1377,7 @@ export function SpineRender({ L, look }: { L: SpineLayout; look: SpineLook }) {
           </span></Fragment>)}
         </Fit>
       )}
+      {L.credits && <SpineCreditsRender C={L.credits} color={aColor} font={aFont} />}
       {a && role && !authorEdit?.hidden && (
         <Fit {...fit(role)} x={role.x + (authorEdit?.e?.dx ?? 0)} y={role.y + (authorEdit?.e?.dy ?? 0)} fixedRows place="center" align="center" font={authorEdit?.e?.font ? (authorEdit.e.font in FONT ? authorEdit.e.font : slotStack(authorEdit.e.font)) : aFont} weight={authorEdit?.e?.weight ?? 400} color={authorEdit?.e?.color ?? aColor} lh={1.1} field="role" className="cm-s-author-role" style={{ direction: 'ltr' }}>
           {role.text}
@@ -1365,6 +1412,7 @@ export function spineInputOf(c: Ctx, o: { top?: number; bottom?: number; logo?: 
     top: o.top,
     bottom: o.bottom ?? H - SPINE_BAND_MM - 1,
     adjust: { title: c.ty.spineTitleScale, author: c.ty.spineAuthorScale, tracking: c.ty.spineTrackingAdj },
+    ...(t.spineCredits ? { credits: t.spineCredits } : {}),
   };
 }
 
