@@ -9,6 +9,7 @@ import { applyLegalVocabulary, hasTypographicRight } from '../src/core/jurisdict
 import { CORE_LANGUAGES } from '../src/core/languages';
 import { createVolume, parseProject, serializeProject } from '../src/core/project';
 import { emptyRightsRecord, normalizePublicationType, reservedSentence, rightsConflicts, rightsStatements, type RightsRecord } from '../src/core/rights';
+import { CURRENT_DATA_VERSION } from '../src/core/migrations';
 import { marketsOf, parseRegions } from '../src/core/rightsRegions';
 import { applySmartRights, smartRightsProposals, staleRightsRecords } from '../src/core/smartRights';
 import type { Project } from '../src/core/types';
@@ -183,7 +184,8 @@ describe('驗收案例 2：公有領域原著重刊（跨法域）', () => {
     json.project.content.colophon.rights.publicationType = 'pd-reprint';
     const back = parseProject(JSON.stringify(json));
     expect(back.content.colophon.rights.publicationType).toBe('reprint');
-    expect(back.dataVersion).toBe(2);
+    expect(back.dataVersion).toBe(CURRENT_DATA_VERSION);
+    expect(CURRENT_DATA_VERSION).toBeGreaterThanOrEqual(2);
     expect(back.content.colophon.rights.records!.every((r) => r.confirmed)).toBe(true);
     expect(normalizePublicationType('pd-reprint')).toBe('reprint');
   });

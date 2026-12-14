@@ -31,7 +31,7 @@ export interface SafetyIssue {
   byline?: boolean;
 }
 
-const ITEMS = ':is(.cm-fit-in, .cm-txt, .cm-blurb, .cm-para, .cm-l-gch, .cm-barcode, .cm-logo, .cm-press-zh, .cm-press-en):not([data-deco] *, [data-deco])';
+const ITEMS = ':is(.cm-fit-in, .cm-credit, .cm-txt, .cm-blurb, .cm-para, .cm-l-gch, .cm-barcode, .cm-logo, .cm-press-zh, .cm-press-en):not([data-deco] *, [data-deco])';
 
 /** 書殼面板靠書槽一側要多讓出書槽寬。 */
 function insets(panel: HTMLElement, m: SafeMargins) {
@@ -55,7 +55,7 @@ function extent(el: Element): DOMRect | null {
   // 直排文字：Range 的寬是字型的上下伸部（Noto 宋體約 1.36 em），比實際字面寬得多；
   // 橫向改用文字欄本身的行框（列數 × 行高），與書脊排版引擎計算的字身寬一致
   const view = el.ownerDocument.defaultView;
-  if (el.classList.contains('cm-fit-in') && view?.getComputedStyle(el).writingMode.startsWith('vertical')) {
+  if ((el.classList.contains('cm-fit-in') || el.classList.contains('cm-credit')) && view?.getComputedStyle(el).writingMode.startsWith('vertical')) {
     const er = el.getBoundingClientRect();
     const l = Math.max(b.left, er.left);
     const rt = Math.min(b.right, er.right);
@@ -122,7 +122,7 @@ export function checkInk(flat: HTMLElement, maxPt = 9): InkIssue[] {
   if (!view) return out;
   for (const panel of flat.querySelectorAll<HTMLElement>('.cm-panel')) {
     const seen = new Set<string>();
-    for (const el of panel.querySelectorAll<HTMLElement>(':is(.cm-fit-in, .cm-txt, .cm-blurb, .cm-para), :is(.cm-fit-in, .cm-txt, .cm-blurb, .cm-para) *')) {
+    for (const el of panel.querySelectorAll<HTMLElement>(':is(.cm-fit-in, .cm-credit, .cm-txt, .cm-blurb, .cm-para), :is(.cm-fit-in, .cm-credit, .cm-txt, .cm-blurb, .cm-para) *')) {
       if (el.closest('[data-hidden]') || el.closest('[data-deco]')) continue;
       const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? '').join('').trim();
       if (!own) continue;

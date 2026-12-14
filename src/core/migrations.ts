@@ -1,4 +1,4 @@
-import { migrateLegacyAuthors, parseContributor, type Contributor, type CreditSettings } from './contributors';
+import { migrateLegacyAuthors, parseContributor, parseSpineCredits, type Contributor, type CreditSettings } from './contributors';
 import { isLanguageTag, normalizeLanguage, type LanguageTag } from './languages';
 
 /**
@@ -18,7 +18,16 @@ import { isLanguageTag, normalizeLanguage, type LanguageTag } from './languages'
  * - ISBN 獲配紀錄（colophon.isbnRecords）為新增資料；舊書稿沒有紀錄＝書號「格式有效、未確認獲配」，
  *   印刷版、EPUB 與全套書號的值都不更動。
  */
-export const CURRENT_DATA_VERSION = 2;
+export const CURRENT_DATA_VERSION = 3;
+
+/**
+ * v3（書脊責任者署名系統）：
+ * - 新增書脊署名設定 credits.spine（多人排列、責任方式共用、簡略署名、字級與間距）與貢獻者的 group、spineScale；
+ * - v3 以前的書稿書脊只印主要署名組；遷移時寫入 credits.spine.scope = 'primary'，書脊外觀與舊版相同；
+ *   使用者改為「全部署名」後才會印出整理、導讀等其他組；
+ * - 新建書稿預設印出全部書脊署名組。貢獻者資料本身不更動，重複遷移結果不變。
+ */
+export const SPINE_CREDITS_VERSION = 3;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -49,7 +58,15 @@ function legacyLanguage(rawRole: unknown, script: unknown, colophonLanguage: unk
  * 讀檔時的貢獻者資料：新資料直接讀；舊資料（沒有 contributors）由 authors＋authorRole 遷移。
  * bookLanguage：正文版式的書籍語言（舊書稿可能沒有）。
  */
-export function migrateContributors(c: Record<string, unknown>, ctx: { script: unknown; bookLanguage: unknown; makeId: () => string }): ContributorMigration {
+export function migrateContributors(c: Record<string, unknown>, ctx: { script: unknown; bookLanguage: unknown; makeId: () => string; dataVersion?: unknown }): ContributorMigration {
+  const legacySpine = !(typeof ctx.dataVersion === 'number' && ctx.dataVersion >= SPINE_CREDITS_VERSION);
+  const m = migrateContributorData(c, ctx);
+  if (!legacySpine || m.credits?.spine?.scope) return m;
+  const credits: CreditSettings = { ...(m.credits ?? {}), spine: { ...(m.credits?.spine ?? {}), scope: 'primary' } };
+  return { ...m, credits };
+}
+
+function migrateContributorData(c: Record<string, unknown>, ctx: { script: unknown; bookLanguage: unknown; makeId: () => string }): ContributorMigration {
   if (Array.isArray(c.contributors)) {
     const seen = new Set<string>();
     const contributors = c.contributors.filter(isObj).map((x) => {
@@ -97,5 +114,7 @@ export function parseCredits(v: Record<string, unknown>): CreditSettings {
     for (const k of ['cover', 'spine', 'titlePage'] as const) if (typeof v.custom[k] === 'string' && (v.custom[k] as string).trim()) custom[k] = v.custom[k] as string;
     if (Object.keys(custom).length) out.custom = custom;
   }
+  const spine = parseSpineCredits(v.spine);
+  if (spine) out.spine = spine;
   return out;
 }

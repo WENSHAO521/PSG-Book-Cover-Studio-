@@ -1,10 +1,38 @@
 import { isbnDigits } from '../../core/isbn';
 import { coverPriceItems } from '../../core/bookset';
-import { appliesToVolume, bioOf, creditLines, displayName, rolesAt } from '../../core/contributors';
+import { appliesToVolume, bioOf, creditLines, displayName, rolesAt, spineShowsAll, type CreditLine, type Contributor, type CreditSettings } from '../../core/contributors';
+import type { SpineCreditsInput } from './spineCredits';
 import { LANGUAGES } from '../../core/languages';
 import { bookLang, creditLang, fullTitle, spineTitle } from '../../core/project';
 import type { Book } from '../../core/types';
 import type { CoverText } from '../masters/types';
+
+/**
+ * 書脊責任者署名輸入。舊版書稿（只印主要署名、沒有其他書脊署名設定）回傳 undefined，書脊沿用單組署名的舊排法，外觀不變；
+ * 全部署名有多組或多人、或使用者設定過書脊署名時，交給多人排版。
+ */
+export function spineCreditsInput(lines: CreditLine[], contributors: Contributor[], credits?: CreditSettings): SpineCreditsInput | undefined {
+  const s = credits?.spine;
+  const all = spineShowsAll(credits);
+  const byId = new Map(contributors.map((x) => [x.id, x]));
+  const groups = (all ? lines : lines.slice(0, 1)).map((l) => ({
+    names: l.custom ? [l.text] : l.names,
+    ids: l.contributorIds,
+    role: l.custom ? '' : l.role,
+    ...(l.roleFirst ? { roleFirst: true } : {}),
+    primary: l.primary,
+    text: l.text,
+    ...(l.custom ? { custom: true } : {}),
+    lang: l.lang,
+    ...(l.contributorIds.some((id) => byId.get(id)?.spineScale) ? { scales: l.contributorIds.map((id) => byId.get(id)?.spineScale ?? 1) } : {}),
+  }));
+  if (!groups.length) return undefined;
+  const explicit = Object.keys(s ?? {}).some((k) => k !== 'scope') || groups.some((g) => g.scales);
+  if (!explicit && !(all && (groups.length > 1 || groups.some((g) => g.names.length > 1)))) return undefined;
+  // 只有一組署名、沒有書脊署名設定：先沿用原來的作者排法（外觀與舊版相同）
+  const preferLegacy = !explicit && groups.length === 1;
+  return { groups, ...(s ? { settings: s } : {}), ...(preferLegacy ? { preferLegacy: true } : {}) };
+}
 
 /** 取第一句（到第一個句號、問號、驚嘆號為止），引言框沒有專屬欄位時使用。 */
 export function firstSentence(s: string): string {
@@ -66,6 +94,7 @@ export function coverTextFromBook(book: Book): CoverText {
     spineAuthors: spineMain ? (spineMain.custom ? [spineMain.text] : spineMain.names) : [],
     spineRole: spineMain?.role ?? '',
     spineRoleFirst: spineMain?.roleFirst ?? false,
+    ...(() => { const sc = spineCreditsInput(spine, c.contributors, c.credits); return sc ? { spineCredits: sc } : {}; })(),
     creditLang: coverLang,
     creditDir: info.dir,
     creditLatin: !['Hans', 'Hant', 'Jpan', 'Kore'].includes(info.script),

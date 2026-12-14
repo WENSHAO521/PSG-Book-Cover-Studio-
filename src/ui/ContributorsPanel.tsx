@@ -130,7 +130,11 @@ function ContributorCard({ c, index, project, selected, onSelect, onChange, onRe
             <label>逝世年<input className="input input-sm num" value={c.died ?? ''} onChange={(e) => set('died', e.target.value || undefined)} /></label>
             <label>ORCID<input className="input input-sm num" placeholder="0000-0000-0000-0000" value={c.orcid ?? ''} onChange={(e) => set('orcid', e.target.value || undefined)} /></label>
             <label>ISNI<input className="input input-sm num" value={c.isni ?? ''} onChange={(e) => set('isni', e.target.value || undefined)} /></label>
+            <label>署名分組<input className="input input-sm" placeholder="不分組" value={c.group ?? ''} onChange={(e) => set('group', e.target.value.trim() ? e.target.value : undefined)} /></label>
+            <label>書脊字級 %<input className="input input-sm num" type="number" min={60} max={140} step={5} placeholder="100" value={c.spineScale === undefined ? '' : Math.round(c.spineScale * 100)}
+              onChange={(e) => { const v = Number(e.target.value); set('spineScale', e.target.value === '' || !Number.isFinite(v) ? undefined : Math.min(1.4, Math.max(0.6, v / 100))); }} /></label>
           </div>
+          <p className="field-hint">署名分組：同一責任方式但要分開排的人填不同分組名稱。書脊字級只影響此人在書脊的姓名大小。</p>
           <p className="field-hint">逝世年份只作參考：系統不會據此自動認定公有領域。</p>
           <table className="ctb-names">
             <caption>多語言姓名（系統不自動翻譯或覆寫；空白時印原始姓名）</caption>

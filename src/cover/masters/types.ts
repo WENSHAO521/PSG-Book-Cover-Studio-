@@ -1,3 +1,4 @@
+import type { SpineCreditsInput } from '../engine/spineCredits';
 import type { ReactNode } from 'react';
 import type { Book } from '../../core/types';
 
@@ -26,6 +27,8 @@ export interface CoverText {
   spineAuthors?: string[];
   spineRole?: string;
   spineRoleFirst?: boolean;
+  /** 書脊責任者署名（多組、多人排列）；沒有值時書脊沿用單組署名 */
+  spineCredits?: SpineCreditsInput;
   /** 署名語言與文字方向：西文姓名不逐字直排、RTL 姓名不反排 */
   creditLang?: string;
   creditDir?: 'ltr' | 'rtl';
