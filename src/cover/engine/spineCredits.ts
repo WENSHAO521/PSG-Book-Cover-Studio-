@@ -18,7 +18,8 @@
  *
  * 簡略署名（§5.7）只在使用者選定，或使用者允許自動簡略時才套用；引擎不會自己省略作者。
  */
-import { SPINE_ARRANGEMENTS, type SpineAbbreviation, type SpineArrangement, type SpineCreditSettings } from '../../core/contributors';
+import { creditLineText, SPINE_ARRANGEMENTS, type SpineAbbreviation, type SpineArrangement, type SpineCreditSettings } from '../../core/contributors';
+import type { LanguageTag } from '../../core/languages';
 import { advance, isCjkChar, isLatinMain } from './spineLayout';
 
 /** 一組署名（由署名引擎的 CreditLine 轉來）。 */
@@ -36,6 +37,8 @@ export interface SpineCreditGroup {
   scales?: number[];
   /** 自訂署名（整行文字，不拆姓名與角色） */
   custom?: boolean;
+  /** 署名語言（簡略後重組整行文字用） */
+  lang?: LanguageTag;
 }
 
 export interface SpineCreditsInput {
@@ -97,6 +100,14 @@ function etAl(g: SpineCreditGroup, keep: number[]): SpineCreditGroup {
  */
 export function abbreviateGroups(groups: SpineCreditGroup[], a: SpineAbbreviation | undefined): SpineCreditGroup[] {
   if (!a) return groups;
+  // 姓名或責任方式變了就重組整行文字（側轉、橫排書脊印整行）
+  return abbreviate(groups, a).map((g) => {
+    if (g.custom || groups.includes(g)) return g;
+    return { ...g, text: g.lang ? creditLineText(g.names, g.role, !!g.roleFirst, g.lang) : [g.roleFirst ? g.role : '', g.names.join(' '), g.roleFirst ? '' : g.role].filter(Boolean).join(' ') };
+  });
+}
+
+function abbreviate(groups: SpineCreditGroup[], a: SpineAbbreviation): SpineCreditGroup[] {
   switch (a.mode) {
     case 'first':
       return groups.map((g) => (g.custom || g.names.length < 2 ? g : etAl(g, [0])));
@@ -186,6 +197,14 @@ interface Ctx {
   htrk: number;
 }
 
+/**
+ * 跟在姓名後面的責任方式（單列直排、每人各自標示）：預設與姓名同大，
+ * 使用者設了責任方式字級比例才照比例。
+ */
+function inlineRoleEm(c: Ctx) {
+  return c.s.roleScale !== undefined ? c.roleEm : c.em;
+}
+
 function nameEm(c: Ctx, g: SpineCreditGroup, i: number) {
   return c.em * (g.scales?.[i] ?? 1);
 }
@@ -223,7 +242,7 @@ function columnGroup(g: SpineCreditGroup, gi: number, c: Ctx, stack: boolean): B
   const L = justify ? Math.max(...g.names.map((n, i) => vLen(n, nameEm(c, g, i), NAME_TRK))) : 0;
   const gapN = c.em * (c.s.nameGap ?? (stack ? 0.9 : 0.7)) * c.gap;
   const gapR = c.em * (c.s.roleGap ?? 0.7) * c.gap;
-  const roleEm = stack ? c.roleEm : c.em;
+  const roleEm = stack ? c.roleEm : inlineRoleEm(c);
   let y = 0;
   const roleItem = (y0: number, ids: string[]): SpineCreditItem => ({
     kind: 'role', text: role, x: 0, y: y0, w: vWidth(role, roleEm), h: vLen(role, roleEm, stack ? roleTrk(role) : NAME_TRK), em: roleEm, dir: 'vertical', spread: stack && cjkName(role) && [...role].length > 1, group: gi, ids,
@@ -268,7 +287,8 @@ function columnsGroup(g: SpineCreditGroup, gi: number, c: Ctx, perTier?: number)
   const each = role && mode === 'each';
   const nameLen = (n: string, i: number) => vLen(n, nameEm(c, g, i), NAME_TRK);
   const L = Math.max(...g.names.map(nameLen));
-  const tail = each ? c.em * 0.4 * c.gap + vLen(role, c.em, NAME_TRK) : 0;
+  const re = inlineRoleEm(c);
+  const tail = each ? c.em * 0.4 * c.gap + vLen(role, re, NAME_TRK) : 0;
   const colH = L + tail;
   const fitCols = Math.max(1, Math.floor((c.U + gap + 1e-6) / (colW + gap)));
   const want = perTier ?? g.names.length;
@@ -295,9 +315,9 @@ function columnsGroup(g: SpineCreditGroup, gi: number, c: Ctx, perTier?: number)
       const w = vWidth(n, em);
       items.push({ kind: 'name', text: n, x: x + (colW - w) / 2, y: y0 + dy, w, h, em, dir: 'vertical', spread: justify && [...n].length > 1, group: gi, ids: g.ids[i] ? [g.ids[i]!] : [] });
       if (each) {
-        const rl = vLen(role, c.em, NAME_TRK);
-        const rw = vWidth(role, c.em);
-        items.push({ kind: 'role', text: role, x: x + (colW - rw) / 2, y: y0 + L + c.em * 0.4 * c.gap, w: rw, h: rl, em: c.em, dir: 'vertical', spread: false, group: gi, ids: g.ids[i] ? [g.ids[i]!] : [] });
+        const rl = vLen(role, re, NAME_TRK);
+        const rw = vWidth(role, re);
+        items.push({ kind: 'role', text: role, x: x + (colW - rw) / 2, y: y0 + L + c.em * 0.4 * c.gap, w: rw, h: rl, em: re, dir: 'vertical', spread: false, group: gi, ids: g.ids[i] ? [g.ids[i]!] : [] });
       }
     });
   }
@@ -324,8 +344,9 @@ function horizontalGroup(g: SpineCreditGroup, gi: number, c: Ctx): Box {
     const x = justify ? 0 : align === 'start' ? 0 : align === 'end' ? W - w : (W - w) / 2;
     items.push({ kind: 'name', text: n, x, y, w, h, em, dir: 'horizontal', spread: justify && [...n].length > 1, group: gi, ids: g.ids[i] ? [g.ids[i]!] : [] });
     if (each) {
-      const rw = hWidth(role, c.em, 0.1);
-      items.push({ kind: 'role', text: role, x: W + c.em * 0.5, y: y + (h - c.em * 1.15) / 2, w: rw, h: c.em * 1.15, em: c.em, dir: 'horizontal', spread: false, group: gi, ids: g.ids[i] ? [g.ids[i]!] : [] });
+      const re = inlineRoleEm(c);
+      const rw = hWidth(role, re, 0.1);
+      items.push({ kind: 'role', text: role, x: W + c.em * 0.5, y: y + (h - re * 1.15) / 2, w: rw, h: re * 1.15, em: re, dir: 'horizontal', spread: false, group: gi, ids: g.ids[i] ? [g.ids[i]!] : [] });
     }
     y += h;
   });

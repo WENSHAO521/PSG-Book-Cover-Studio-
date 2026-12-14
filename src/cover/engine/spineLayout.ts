@@ -448,7 +448,8 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
   };
   const plan = (em: number, trk: number, compact: boolean) => {
     const aEm0 = Math.min(Math.max(clamp(em * 0.58, mm(AUTHOR_FLOOR), mm(14)) * aAuthor, mm(Math.min(AUTHOR_FLOOR, pt(U) * 0.9))), U * 0.92);
-    const cb = creditBlock(cs.fixedPt !== undefined ? mm(cs.fixedPt) : Math.max(aEm0, creditMin), compact);
+    // 最小字級是縮放後的姓名字級：姓名比例小於 1 時，未縮放的字身要相應放大
+    const cb = creditBlock(cs.fixedPt !== undefined ? mm(cs.fixedPt) : Math.max(aEm0, creditMin / (cs.nameScale ?? 1)), compact);
     const aEm = cb ? cb.aEm : aEm0;
     // 作者每列最多三位（西文兩位），列數受寬度限制
     // 作者平均分到放得下的列數：厚書脊列數多、每列短，作者區越短書名越大；窄書脊只有一列
@@ -587,6 +588,8 @@ export function computeSpineLayout(input: SpineInput): SpineLayout {
   let inp: Inp = { ...input, S, H };
   const mode = chooseMode(inp);
   // 責任者署名只在中日韓直排書脊排成多人版面；西文側轉、橫排書脊每組署名排成一列（沿用作者區塊）
+  // 原始署名設定：側轉、橫排書脊改用作者區塊後仍要照它判斷能否省略作者
+  const guard = input.credits;
   if (inp.credits && (mode !== 'vertical' || !inp.credits.groups.length)) {
     const groups = abbreviateGroups(inp.credits.groups, inp.credits.settings?.abbreviate);
     const rest: Inp = { ...inp };
@@ -632,15 +635,15 @@ export function computeSpineLayout(input: SpineInput): SpineLayout {
     else if (!splitPossible) strategyWarning = '書脊太窄，暫以單列排版；自訂分列需要較寬的書脊';
     if (strategyWarning) strategy = 'single';
   }
-  const multi = credits ? credits.groups.some((g) => g.names.length > 1) : inp.authors.filter((a) => a.trim()).length > 1;
-  const cs = credits?.settings ?? {};
+  const multi = credits ? credits.groups.some((g) => g.names.length > 1) : guard ? guard.groups.length > 1 || guard.groups.some((g) => g.names.length > 1) : inp.authors.filter((a) => a.trim()).length > 1;
+  const cs = guard?.settings ?? {};
   // 責任者署名：不擅自省略作者。改「第一位 等」只在使用者允許自動簡略、且沒有自己選定簡略方式時
   const autoAbbrev = !!cs.allowAutoAbbrev && !cs.abbreviate;
   const variants = VARIANTS.filter((v) => {
     const two = v.p.titleCols === 2;
     if (v.p.authors === 'first' && !multi) return false;
-    if (credits && v.p.authors === 'none') return false;
-    if (credits && v.p.authors === 'first' && !autoAbbrev) return false;
+    if (guard?.groups.length && v.p.authors === 'none') return false;
+    if (guard?.groups.length && v.p.authors === 'first' && !autoAbbrev) return false;
     if (strategy === 'custom') return two && splitPossible && customValid;
     if (two && (strategy !== 'smart' || !splitPossible || count < 6 || !smartRows?.[0] || !smartRows[1])) return false;
     return true;
@@ -658,7 +661,7 @@ export function computeSpineLayout(input: SpineInput): SpineLayout {
       const creditPriority = !hasCredit ? 0 : v.p.authors === 'none' ? 0 : v.p.authors === 'first' ? 1 : 2;
       const score = b.em * v.score * a.pref;
       if (!pick || creditPriority > (pick.creditPriority ?? 0) || (creditPriority === pick.creditPriority && score > pick.score + 1e-6)) {
-        const notes = [credits && v.p.authors === 'first' ? '署名依你的設定改為「第一位 等」' : v.note, 'fallback' in a && a.fallback ? `所選的署名排列在 ${S} mm 書脊上放不下，暫用${ARR_LABEL[a.arr!]}` : undefined].filter(Boolean);
+        const notes = [guard && v.p.authors === 'first' ? '署名依你的設定改為「第一位 等」' : v.note, 'fallback' in a && a.fallback ? `所選的署名排列在 ${S} mm 書脊上放不下，暫用${ARR_LABEL[a.arr!]}` : undefined].filter(Boolean);
         pick = { b, score, note: notes.join('；') || undefined, creditPriority };
       }
     }
@@ -678,7 +681,7 @@ export function computeSpineLayout(input: SpineInput): SpineLayout {
   if (strategyWarning) layout.warnings.push(strategyWarning);
   if (pick!.b.over > 0) layout.warnings.push('書脊文字縮到最小仍放不下，請縮短書脊書名或作者');
   // 完整署名放不下（或低於最小字級）時只提示簡略署名，由使用者決定
-  if (credits && !cs.abbreviate && layout.credits?.abbreviated !== 'first' && multi && (pick!.b.over > 0 || layout.warnings.some((w) => w.startsWith('書脊署名只有')))) {
+  if (guard?.groups.length && !cs.abbreviate && layout.credits?.abbreviated !== 'first' && pick!.creditPriority !== 1 && multi && (pick!.b.over > 0 || layout.warnings.some((w) => w.startsWith('書脊署名只有')))) {
     layout.creditSuggestion = 'abbreviate';
     layout.warnings.push('完整署名在這個書脊上放不下或字太小，可改用簡略署名（例如「第一位作者 等著」）；不會自動省略作者');
   }

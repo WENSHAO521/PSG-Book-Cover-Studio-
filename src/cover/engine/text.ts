@@ -23,6 +23,7 @@ export function spineCreditsInput(lines: CreditLine[], contributors: Contributor
     primary: l.primary,
     text: l.text,
     ...(l.custom ? { custom: true } : {}),
+    lang: l.lang,
     ...(l.contributorIds.some((id) => byId.get(id)?.spineScale) ? { scales: l.contributorIds.map((id) => byId.get(id)?.spineScale ?? 1) } : {}),
   }));
   if (!groups.length) return undefined;

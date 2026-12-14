@@ -307,6 +307,20 @@ export interface CreditOptions {
 
 const lowerFirst = (s: string, lang: LanguageTag) => (lang === 'de' || !s ? s : s[0]!.toLowerCase() + s.slice(1));
 
+/**
+ * 由姓名與責任方式組成一行署名文字（與 creditLines 的組法相同），
+ * 供簡略署名後重組側轉、橫排書脊的整行文字。
+ */
+export function creditLineText(names: string[], role: string, roleFirst: boolean, lang: LanguageTag): string {
+  const info = LANGUAGES[lang];
+  const nameText = joinNames(names, lang);
+  if (!role) return nameText;
+  const cjk = info.names.order === 'family' && info.names.join === '' && info.names.roleFirst === false && ['Hans', 'Hant', 'Jpan', 'Kore'].includes(info.script);
+  if (cjk) return roleFirst ? role + info.names.gap + nameText : nameText + info.names.gap + role;
+  // 西文：動詞片語（Edited by）在前；名詞片語（bare）不印
+  return roleFirst ? role + ' ' + nameText : nameText;
+}
+
 function joinNames(names: string[], lang: LanguageTag, cjkSep?: string): string {
   const r = LANGUAGES[lang].names;
   if (r.order === 'family' && r.join === '') return names.join(cjkSep ?? r.list);
