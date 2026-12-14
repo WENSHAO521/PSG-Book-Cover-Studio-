@@ -322,8 +322,8 @@ export const colophonLang = (p: Pick<Project, 'content' | 'interior' | 'style'>)
   p.content.colophon.followBook ? bookLanguageOf(p) : p.content.colophon.language;
 
 /** 讀檔：貢獻者（新資料直接讀，舊資料遷移）與署名設定、原著資訊。 */
-function contributorFields(c: Record<string, unknown>, script: unknown, bookLanguage: unknown): Pick<Content, 'contributors' | 'credits' | 'original'> {
-  const m = migrateContributors(c, { script, bookLanguage, makeId: uid });
+function contributorFields(c: Record<string, unknown>, script: unknown, bookLanguage: unknown, dataVersion: unknown): Pick<Content, 'contributors' | 'credits' | 'original'> {
+  const m = migrateContributors(c, { script, bookLanguage, makeId: uid, dataVersion });
   const original = parseOriginalWork(c.original);
   return {
     contributors: m.contributors,
@@ -369,7 +369,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     titleConnector: str(c.titleConnector),
     titleLine2: str(c.titleLine2),
     subtitle: str(c.subtitle),
-    ...contributorFields(c, st.script, isObj(body.interior) && isObj(body.interior.layout) ? body.interior.layout.language : undefined),
+    ...contributorFields(c, st.script, isObj(body.interior) && isObj(body.interior.layout) ? body.interior.layout.language : undefined, body.dataVersion),
     spineTitle: str(c.spineTitle),
     ...(typeof c.seriesName === 'string' ? { seriesName: c.seriesName } : {}),
     ...(typeof c.seriesNo === 'string' ? { seriesNo: c.seriesNo } : {}),

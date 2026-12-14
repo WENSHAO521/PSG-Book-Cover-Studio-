@@ -5,6 +5,7 @@ import { colophonTerms } from '../src/core/colophonTerms';
 import { creditLines } from '../src/core/contributors';
 import { ALL_LANGUAGES, CORE_LANGUAGES, EXTENDED_LANGUAGES, LANGUAGES } from '../src/core/languages';
 import { bibCsv, onix } from '../src/core/metadata';
+import { CURRENT_DATA_VERSION } from '../src/core/migrations';
 import { bookOf, parseProject, serializeProject } from '../src/core/project';
 import { publishingOutputErrors } from '../src/core/publishingRules';
 import { coverTextFromBook } from '../src/cover/engine/text';
@@ -184,7 +185,9 @@ describe('案例 J：舊資料遷移', () => {
   it('保留 ID、姓名、簡介、順序；「等编著」印出不變；權利未自動確認', () => {
     const legacy = caseJLegacy();
     const p = parseProject(legacy);
-    expect(p.dataVersion).toBe(2);
+    expect(p.dataVersion).toBe(CURRENT_DATA_VERSION);
+    // v3：舊書稿書脊只印主要署名組，外觀不變
+    expect(p.content.credits?.spine?.scope).toBe('primary');
     expect(p.content.contributors.map((c) => [c.id, c.name, c.bio])).toEqual([
       ['old-1', '宋成文', '宋成文，学者。'], ['old-2', '吴梦舟', ''], ['old-3', '王昕萌', '简介三'],
     ]);

@@ -21,14 +21,16 @@ export const ROLE_CATEGORIES: { id: RoleCategory; label: string }[] = [
 
 export const ROLE_IDS = [
   // 著作
-  'author', 'original-author', 'co-author', 'compiler-author', 'adapter', 'reviser', 'corporate-author',
+  'author', 'original-author', 'co-author', 'compiler-author', 'adapter', 'reviser', 'corporate-author', 'writer', 'writer-author',
   // 編輯與文獻整理
   'editor', 'chief-editor', 'deputy-editor', 'executive-editor', 'compiler', 'selector', 'series-editor',
   'collator', 'textual-critic', 'punctuator', 'annotating-editor', 'annotator', 'reviewer', 'supervisor', 'academic-advisor',
+  'editorial-editor', 'anthologist', 'emender', 'glossator', 'fragment-collector', 'critical-annotator', 're-reviser', 'enlarger',
+  'supplementary-annotator', 'proof-reviewer', 'scholarly-reviewer',
   // 翻譯
-  'translator', 'co-translator', 'translator-editor', 'translator-annotator', 'translation-reviser',
+  'translator', 'co-translator', 'translator-editor', 'translator-annotator', 'translation-reviser', 'chief-translator',
   // 學術增補
-  'introduction', 'foreword', 'preface', 'afterword', 'commentary', 'supplement', 'indexer', 'textual-researcher',
+  'introduction', 'foreword', 'preface', 'afterword', 'commentary', 'supplement', 'indexer', 'textual-researcher', 'interpreter', 'postscript',
   // 出版製作
   'responsible-editor', 'copy-editor', 'art-editor', 'cover-designer', 'layout-designer', 'illustrator', 'photographer',
 ] as const;
@@ -78,6 +80,8 @@ export const ROLES: Record<RoleId, RoleDef> = {
   adapter: R('adapter', 'authorship', 3, ['B05'], 'adp', { creator: false, spine: false }),
   reviser: R('reviser', 'authorship', 3, ['B02'], 'edt', { creator: false, spine: false }),
   'corporate-author': R('corporate-author', 'authorship', 0, ['A01'], 'aut'),
+  writer: R('writer', 'authorship', 0, ['A01'], 'aut'),
+  'writer-author': R('writer-author', 'authorship', 0, ['A01'], 'aut'),
   editor: R('editor', 'editorial', 2, ['B01'], 'edt', { creator: true, spine: true }),
   'chief-editor': R('chief-editor', 'editorial', 2, ['B11'], 'edt', { creator: true, spine: true }),
   'deputy-editor': R('deputy-editor', 'editorial', 4, ['B19'], 'edt'),
@@ -93,11 +97,23 @@ export const ROLES: Record<RoleId, RoleDef> = {
   reviewer: R('reviewer', 'editorial', 7, [], 'rev', { front: false }),
   supervisor: R('supervisor', 'editorial', 6, ['B20'], 'csl'),
   'academic-advisor': R('academic-advisor', 'editorial', 8, [], 'csl', { front: false }),
+  'editorial-editor': R('editorial-editor', 'editorial', 3, ['B01'], 'edt', { spine: true }),
+  anthologist: R('anthologist', 'editorial', 3, ['C02'], 'com', { spine: true }),
+  emender: R('emender', 'editorial', 5, ['B24'], 'edt'),
+  glossator: R('glossator', 'editorial', 5, ['A20'], 'ann'),
+  'fragment-collector': R('fragment-collector', 'editorial', 5, ['C01'], 'com'),
+  'critical-annotator': R('critical-annotator', 'editorial', 5, ['A21', 'A20'], 'cwt'),
+  're-reviser': R('re-reviser', 'editorial', 5, ['B02'], 'edt'),
+  enlarger: R('enlarger', 'editorial', 3, ['B02'], 'edt'),
+  'supplementary-annotator': R('supplementary-annotator', 'editorial', 5, ['A20'], 'ann'),
+  'proof-reviewer': R('proof-reviewer', 'editorial', 6, [], 'rev'),
+  'scholarly-reviewer': R('scholarly-reviewer', 'editorial', 6, [], 'rev'),
   translator: R('translator', 'translation', 4, ['B06'], 'trl'),
   'co-translator': R('co-translator', 'translation', 4, ['B06'], 'trl'),
   'translator-editor': R('translator-editor', 'translation', 4, ['B10'], 'trl'),
   'translator-annotator': R('translator-annotator', 'translation', 4, ['B08'], 'trl'),
   'translation-reviser': R('translation-reviser', 'translation', 5, ['B32'], 'trl'),
+  'chief-translator': R('chief-translator', 'translation', 4, ['B06'], 'trl'),
   introduction: R('introduction', 'supplementary', 6, ['A24'], 'win'),
   foreword: R('foreword', 'supplementary', 6, ['A23'], 'aui'),
   preface: R('preface', 'supplementary', 6, ['A15'], 'wpr'),
@@ -106,6 +122,8 @@ export const ROLES: Record<RoleId, RoleDef> = {
   supplement: R('supplement', 'supplementary', 7, ['A18'], 'ctb', { front: false }),
   indexer: R('indexer', 'supplementary', 8, ['A34'], 'ctb', { front: false }),
   'textual-researcher': R('textual-researcher', 'supplementary', 7, [], 'res', { front: false }),
+  interpreter: R('interpreter', 'supplementary', 6, ['A21'], 'cwt'),
+  postscript: R('postscript', 'supplementary', 7, ['A19'], 'aft', { front: false }),
   'responsible-editor': R('responsible-editor', 'production', 9, [], 'edt'),
   'copy-editor': R('copy-editor', 'production', 9, [], 'pfr'),
   'art-editor': R('art-editor', 'production', 9, [], 'bkd'),
@@ -141,6 +159,11 @@ const ZH_HANT: Record<RoleId, CjkTerm> = {
   commentary: ['評', '評論作者'], supplement: ['補編', '補編作者'], indexer: ['索引', '索引編製者'], 'textual-researcher': ['考證', '文獻考證者'],
   'responsible-editor': ['責任編輯', '責任編輯'], 'copy-editor': ['文字編輯', '文字編輯'], 'art-editor': ['美術編輯', '美術編輯'],
   'cover-designer': ['封面設計', '封面設計'], 'layout-designer': ['版式設計', '版式設計'], illustrator: ['繪', '插畫作者'], photographer: ['攝影', '攝影者'],
+  writer: ['撰', '撰者'], 'writer-author': ['撰著', '撰著者'],
+  'editorial-editor': ['編輯', '編輯者'], anthologist: ['選編', '選編者'], emender: ['校訂', '校訂者'], glossator: ['箋注', '箋注者'],
+  'fragment-collector': ['輯佚', '輯佚者'], 'critical-annotator': ['評注', '評注者'], 're-reviser': ['重訂', '重訂者'], enlarger: ['增訂', '增訂者'],
+  'supplementary-annotator': ['補注', '補注者'], 'proof-reviewer': ['校閱', '校閱者'], 'scholarly-reviewer': ['審訂', '審訂者'],
+  'chief-translator': ['主譯', '主譯者'], interpreter: ['解讀', '解讀作者'], postscript: ['跋', '跋文作者'],
 };
 
 const ZH_HANS: Record<RoleId, CjkTerm> = {
@@ -155,6 +178,11 @@ const ZH_HANS: Record<RoleId, CjkTerm> = {
   commentary: ['评', '评论作者'], supplement: ['补编', '补编作者'], indexer: ['索引', '索引编制者'], 'textual-researcher': ['考证', '文献考证者'],
   'responsible-editor': ['责任编辑', '责任编辑'], 'copy-editor': ['文字编辑', '文字编辑'], 'art-editor': ['美术编辑', '美术编辑'],
   'cover-designer': ['封面设计', '封面设计'], 'layout-designer': ['版式设计', '版式设计'], illustrator: ['绘', '插画作者'], photographer: ['摄影', '摄影者'],
+  writer: ['撰', '撰者'], 'writer-author': ['撰著', '撰著者'],
+  'editorial-editor': ['编辑', '编辑者'], anthologist: ['选编', '选编者'], emender: ['校订', '校订者'], glossator: ['笺注', '笺注者'],
+  'fragment-collector': ['辑佚', '辑佚者'], 'critical-annotator': ['评注', '评注者'], 're-reviser': ['重订', '重订者'], enlarger: ['增订', '增订者'],
+  'supplementary-annotator': ['补注', '补注者'], 'proof-reviewer': ['校阅', '校阅者'], 'scholarly-reviewer': ['审订', '审订者'],
+  'chief-translator': ['主译', '主译者'], interpreter: ['解读', '解读作者'], postscript: ['跋', '跋文作者'],
 };
 
 const JA: Record<RoleId, CjkTerm> = {
@@ -169,6 +197,11 @@ const JA: Record<RoleId, CjkTerm> = {
   commentary: ['評', '評論'], supplement: ['補編', '補編'], indexer: ['索引作成', '索引作成'], 'textual-researcher': ['考証', '考証'],
   'responsible-editor': ['編集担当', '編集担当'], 'copy-editor': ['原稿整理', '原稿整理'], 'art-editor': ['美術編集', '美術編集'],
   'cover-designer': ['装丁', '装丁'], 'layout-designer': ['本文デザイン', '本文デザイン'], illustrator: ['絵', 'イラスト'], photographer: ['写真', '写真'],
+  writer: ['撰', '撰者'], 'writer-author': ['撰著', '撰著者'],
+  'editorial-editor': ['編集', '編集者'], anthologist: ['選編', '選編者'], emender: ['校訂', '校訂者'], glossator: ['箋注', '箋注者'],
+  'fragment-collector': ['輯佚', '輯佚者'], 'critical-annotator': ['評注', '評注者'], 're-reviser': ['重訂', '重訂者'], enlarger: ['増訂', '増訂者'],
+  'supplementary-annotator': ['補注', '補注者'], 'proof-reviewer': ['校閲', '校閲者'], 'scholarly-reviewer': ['審訂', '審訂者'],
+  'chief-translator': ['主訳', '主訳者'], interpreter: ['解読', '解読'], postscript: ['跋', '跋文'],
 };
 
 const KO: Record<RoleId, CjkTerm> = {
@@ -183,6 +216,11 @@ const KO: Record<RoleId, CjkTerm> = {
   commentary: ['평', '평론'], supplement: ['보편', '보편'], indexer: ['색인', '색인 작성'], 'textual-researcher': ['고증', '문헌 고증'],
   'responsible-editor': ['책임편집', '책임편집'], 'copy-editor': ['교정', '교정'], 'art-editor': ['미술 편집', '미술 편집'],
   'cover-designer': ['표지 디자인', '표지 디자인'], 'layout-designer': ['본문 디자인', '본문 디자인'], illustrator: ['그림', '그림'], photographer: ['사진', '사진'],
+  writer: ['찬', '찬자'], 'writer-author': ['찬저', '찬저자'],
+  'editorial-editor': ['편집', '편집자'], anthologist: ['선편', '선편자'], emender: ['교정', '교정자'], glossator: ['전주', '전주자'],
+  'fragment-collector': ['집일', '집일자'], 'critical-annotator': ['평주', '평주자'], 're-reviser': ['재정', '재정자'], enlarger: ['증정', '증정자'],
+  'supplementary-annotator': ['보주', '보주자'], 'proof-reviewer': ['교열', '교열자'], 'scholarly-reviewer': ['심정', '심정자'],
+  'chief-translator': ['주역', '주역자'], interpreter: ['해설', '해설'], postscript: ['발문', '발문'],
 };
 
 const EN: Record<RoleId, LatinTerm> = {
@@ -197,6 +235,11 @@ const EN: Record<RoleId, LatinTerm> = {
   commentary: ['Commentary', 'Commentary', 'n'], supplement: ['Supplement', 'Supplement', 'n'], indexer: ['Index', 'Index', 'n'], 'textual-researcher': ['Textual research', 'Textual research', 'n'],
   'responsible-editor': ['Editor in charge', 'Editor in charge', 'n', ''], 'copy-editor': ['Copy-edited', 'Copy editor', 'v'], 'art-editor': ['Art editor', 'Art editor', 'n', ''],
   'cover-designer': ['Cover design', 'Cover design', 'n'], 'layout-designer': ['Book design', 'Book design', 'n'], illustrator: ['Illustrated', 'Illustrations', 'v'], photographer: ['Photographs', 'Photographs', 'n'],
+  writer: ['', 'Author', 'v'], 'writer-author': ['', 'Author', 'v'],
+  'editorial-editor': ['Edited', 'Editor', 'v'], anthologist: ['Selected and edited', 'Selector and editor', 'v'], emender: ['Emended', 'Emendation', 'v'], glossator: ['Glossed and annotated', 'Glosses and annotations', 'v'],
+  'fragment-collector': ['Fragments collected', 'Collection of fragments', 'v'], 'critical-annotator': ['Annotated with commentary', 'Commentary and annotations', 'v'], 're-reviser': ['Re-revised', 'Re-revision', 'v'], enlarger: ['Revised and enlarged', 'Revision and enlargement', 'v'],
+  'supplementary-annotator': ['Supplementary notes', 'Supplementary notes', 'n'], 'proof-reviewer': ['Reviewed', 'Reviewer', 'v'], 'scholarly-reviewer': ['Scholarly review', 'Scholarly reviewer', 'n'],
+  'chief-translator': ['Chief translator', 'Chief translator', 'n', ''], interpreter: ['Interpretation', 'Interpretation', 'n'], postscript: ['Postscript', 'Postscript', 'n'],
 };
 
 const DE: Record<RoleId, LatinTerm> = {
@@ -211,6 +254,11 @@ const DE: Record<RoleId, LatinTerm> = {
   commentary: ['Kommentar', 'Kommentar', 'n'], supplement: ['Ergänzungen', 'Ergänzungen', 'n'], indexer: ['Register', 'Register', 'n'], 'textual-researcher': ['Quellenforschung', 'Quellenforschung', 'n'],
   'responsible-editor': ['Lektorat', 'Lektorat', 'n', ''], 'copy-editor': ['Korrektorat', 'Korrektorat', 'n', ''], 'art-editor': ['Bildredaktion', 'Bildredaktion', 'n', ''],
   'cover-designer': ['Umschlaggestaltung', 'Umschlaggestaltung', 'n', ''], 'layout-designer': ['Satz und Gestaltung', 'Satz und Gestaltung', 'n', ''], illustrator: ['Illustriert', 'Illustrationen', 'v'], photographer: ['Fotografien', 'Fotografien', 'n'],
+  writer: ['', 'Autor', 'v'], 'writer-author': ['', 'Autor', 'v'],
+  'editorial-editor': ['Redigiert', 'Redaktion', 'v'], anthologist: ['Ausgewählt und herausgegeben', 'Auswahl und Herausgabe', 'v'], emender: ['Emendiert', 'Emendation', 'v'], glossator: ['Glossen und Anmerkungen', 'Glossen und Anmerkungen', 'n'],
+  'fragment-collector': ['Fragmentsammlung', 'Fragmentsammlung', 'n'], 'critical-annotator': ['Kommentar und Anmerkungen', 'Kommentar und Anmerkungen', 'n'], 're-reviser': ['Erneut überarbeitet', 'Neubearbeitung', 'v'], enlarger: ['Überarbeitet und erweitert', 'Überarbeitung und Erweiterung', 'v'],
+  'supplementary-annotator': ['Ergänzende Anmerkungen', 'Ergänzende Anmerkungen', 'n'], 'proof-reviewer': ['Durchgesehen', 'Durchsicht', 'v'], 'scholarly-reviewer': ['Wissenschaftliche Durchsicht', 'Wissenschaftliche Durchsicht', 'n', ''],
+  'chief-translator': ['Hauptübersetzung', 'Hauptübersetzung', 'n', ''], interpreter: ['Deutung', 'Deutung', 'n'], postscript: ['Nachschrift', 'Nachschrift', 'n'],
 };
 
 const FR: Record<RoleId, LatinTerm> = {
@@ -225,6 +273,11 @@ const FR: Record<RoleId, LatinTerm> = {
   commentary: ['Commentaire', 'Commentaire', 'n', 'de'], supplement: ['Supplément', 'Supplément', 'n', 'de'], indexer: ['Index établi', 'Index', 'v'], 'textual-researcher': ['Recherches documentaires', 'Recherches documentaires', 'n', 'de'],
   'responsible-editor': ['Suivi éditorial', 'Suivi éditorial', 'n', ''], 'copy-editor': ['Correction', 'Correction', 'n', ''], 'art-editor': ['Direction artistique', 'Direction artistique', 'n', ''],
   'cover-designer': ['Couverture', 'Couverture', 'n', ''], 'layout-designer': ['Mise en page', 'Mise en page', 'n', ''], illustrator: ['Illustré', 'Illustrations', 'v'], photographer: ['Photographies', 'Photographies', 'n', 'de'],
+  writer: ['', 'Auteur', 'v'], 'writer-author': ['', 'Auteur', 'v'],
+  'editorial-editor': ['Édité', 'Édition', 'v'], anthologist: ['Choisi et édité', 'Choix et édition', 'v'], emender: ['Texte corrigé', 'Correction du texte', 'v'], glossator: ['Gloses et notes', 'Gloses et notes', 'n', 'de'],
+  'fragment-collector': ['Fragments réunis', 'Réunion des fragments', 'v'], 'critical-annotator': ['Commentaire et notes', 'Commentaire et notes', 'n', 'de'], 're-reviser': ['Révisé à nouveau', 'Nouvelle révision', 'v'], enlarger: ['Revu et augmenté', 'Révision et augmentation', 'v'],
+  'supplementary-annotator': ['Notes complémentaires', 'Notes complémentaires', 'n', 'de'], 'proof-reviewer': ['Revu', 'Relecture', 'v'], 'scholarly-reviewer': ['Révision scientifique', 'Révision scientifique', 'n', 'de'],
+  'chief-translator': ['Traduction dirigée', 'Direction de la traduction', 'v'], interpreter: ['Lecture', 'Lecture', 'n', 'de'], postscript: ['Postface', 'Postface', 'n', 'de'],
 };
 
 /** 第二批語言（實驗性）：只收常用角色；其餘角色以英文代替，並在品質檢查標示缺失翻譯。 */

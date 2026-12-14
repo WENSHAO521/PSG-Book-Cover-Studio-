@@ -78,6 +78,10 @@ export interface Contributor {
   volumes?: string[];
   /** 篇章責任者：只負責這些章（章 ID），不進入整書署名 */
   chapters?: string[];
+  /** 署名分組：同角色的貢獻者可分成不同組（例如原著作者與今人合著分列）；不填＝依角色自動分組 */
+  group?: string;
+  /** 書脊上這位貢獻者姓名的縮放（0.6–1.4）；不填＝與同組一致 */
+  spineScale?: number;
 }
 
 /** 署名版面設定（整本書）。語言不填＝跟隨書籍語言。 */
@@ -96,6 +100,61 @@ export interface CreditSettings {
   hideSecondary?: boolean;
   /** 自訂整段署名（依位置），一行一組；清空即恢復自動署名 */
   custom?: Partial<Record<'cover' | 'spine' | 'titlePage', string>>;
+  /** 書脊責任者署名版面；不填＝自動 */
+  spine?: SpineCreditSettings;
+}
+
+/**
+ * 書脊多人排列：
+ * single 單列直排；columns 左右並列直排；stack 上下單列直排；stackH 上下橫排（姓名橫寫、逐行堆疊）；matrix 多列矩陣；auto 依書脊寬度自動選擇。
+ */
+export const SPINE_ARRANGEMENTS = ['auto', 'single', 'columns', 'stack', 'stackH', 'matrix'] as const;
+export type SpineArrangement = (typeof SPINE_ARRANGEMENTS)[number];
+
+/** 簡略署名：first＝第一位＋「等」；selected＝指定的人（多於一位時加「等」）；primary＝只印主要署名組；namesOnly＝只印姓名；custom＝自訂文字。 */
+export const SPINE_ABBREV_MODES = ['first', 'selected', 'primary', 'namesOnly', 'custom'] as const;
+export interface SpineAbbreviation {
+  mode: (typeof SPINE_ABBREV_MODES)[number];
+  /** selected：要保留的貢獻者 ID（依原順序） */
+  ids?: string[];
+  /** custom：書脊上要印的文字，一行一組 */
+  text?: string;
+}
+
+export interface SpineCreditSettings {
+  /** primary＝只印主要署名組（舊版行為）；all＝印全部書脊署名組（著、整理、導讀……） */
+  scope?: 'primary' | 'all';
+  arrangement?: SpineArrangement;
+  /** 多組署名：stack＝上下接續；side＝左右並列 */
+  groupFlow?: 'stack' | 'side';
+  /** shared＝同組共用一個責任方式；each＝每人各自標示；hidden＝不印責任方式 */
+  roleMode?: 'shared' | 'each' | 'hidden';
+  /** 共用責任方式的位置 */
+  rolePos?: 'below' | 'above' | 'after' | 'before';
+  /** 左右並列的閱讀順序；傳統母版預設由右至左 */
+  order?: 'rtl' | 'ltr';
+  /** 姓名列的對齊（直排：上下；橫排：左右） */
+  align?: 'start' | 'center' | 'end';
+  /** 姓名字數不同時撐成等寬（例如兩字名撐開對齊三字名）；預設開 */
+  justify?: boolean;
+  /** 多列矩陣的列數；不填＝自動 */
+  matrixCols?: number;
+  /** 使用者選定的簡略署名；不填＝完整署名 */
+  abbreviate?: SpineAbbreviation;
+  /** 放不下時允許自動改為「第一位＋等」；預設不允許，只提示 */
+  allowAutoAbbrev?: boolean;
+  /** 姓名、責任方式字級比例 */
+  nameScale?: number;
+  roleScale?: number;
+  /** 最小字級（pt）；不填＝6 */
+  minPt?: number;
+  /** 固定字級（pt）；有值時不自動縮放 */
+  fixedPt?: number;
+  /** 間距（以姓名字高為單位） */
+  nameGap?: number;
+  groupGap?: number;
+  roleGap?: number;
+  colGap?: number;
 }
 
 /** 建立新貢獻者（預設為個人、作者）。 */
@@ -203,6 +262,20 @@ export function rolesAt(c: Contributor, placement: Placement): ContributorRole[]
   return own;
 }
 
+/** 書脊是否印出全部署名組（新書稿預設）；v3 以前的書稿遷移為只印主要署名。 */
+export const spineShowsAll = (s?: CreditSettings) => (s?.spine?.scope ?? 'all') === 'all';
+
+/**
+ * 書脊「全部署名」時這位貢獻者要列出的角色：與封面相同（著、編、譯、整理、導讀……，不含製作人員），
+ * 書脊的個別開關仍然優先。
+ */
+export function spineRolesAll(c: Contributor): ContributorRole[] {
+  const show: Partial<Record<Placement, boolean>> = { ...c.show };
+  delete show.cover;
+  if (c.show?.spine !== undefined) show.cover = c.show.spine;
+  return rolesAt({ ...c, show }, 'cover');
+}
+
 export const appliesToVolume = (c: Contributor, volumeId?: string) => !volumeId || !c.volumes?.length || c.volumes.includes(volumeId);
 
 // ---------- 署名引擎 ----------
@@ -291,11 +364,12 @@ export function creditLines(contributors: Contributor[], o: CreditOptions): Cred
       text, names: [text], role: '', roleFirst: false, roles: [], contributorIds: [], primary: i === 0, lang, dir: info.dir, custom: true,
     }));
   }
+  const at = (c: Contributor) => (o.placement === 'spine' && spineShowsAll(s) ? spineRolesAll(c) : rolesAt(c, o.placement));
   const entries: Entry[] = contributors
-    .map((c, index) => ({ c, index, roles: rolesAt(c, o.placement), name: displayName(c, lang) }))
+    .map((c, index) => ({ c, index, roles: at(c), name: displayName(c, lang) }))
     .filter((e) => e.name && e.roles.length && appliesToVolume(e.c, o.volumeId));
   // 每人一行，或依角色組合分組
-  const key = (e: Entry) => (s.layout === 'perPerson' || e.c.custom?.[lang]?.trim() ? 'p:' + e.c.id : e.roles.map((r) => r.role + ':' + roleLabel(r, lang)).join('|'));
+  const key = (e: Entry) => (s.layout === 'perPerson' || e.c.custom?.[lang]?.trim() ? 'p:' + e.c.id : e.roles.map((r) => r.role + ':' + roleLabel(r, lang)).join('|') + (e.c.group ? '#' + e.c.group : ''));
   const groups = new Map<string, Entry[]>();
   for (const e of entries) groups.set(key(e), [...(groups.get(key(e)) ?? []), e]);
   const ordered = [...groups.values()].sort((a, b) => {
@@ -402,7 +476,48 @@ export function parseContributor(v: Record<string, unknown>, id: string): Contri
     ...(show && Object.keys(show).length ? { show } : {}),
     ...(ids(v.volumes).length ? { volumes: ids(v.volumes) } : {}),
     ...(ids(v.chapters).length ? { chapters: ids(v.chapters) } : {}),
+    ...opt('group', optStr(v.group)?.trim()),
+    ...(typeof v.spineScale === 'number' && Number.isFinite(v.spineScale) && v.spineScale !== 1 ? { spineScale: Math.min(1.4, Math.max(0.6, v.spineScale)) } : {}),
   };
+}
+
+const oneOf = <T extends string>(list: readonly T[], v: unknown): T | undefined => (typeof v === 'string' && (list as readonly string[]).includes(v) ? (v as T) : undefined);
+const num = (v: unknown, lo: number, hi: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : undefined);
+
+/** 讀取書脊署名設定；不認得的值丟棄。 */
+export function parseSpineCredits(v: unknown): SpineCreditSettings | undefined {
+  if (!isObj(v)) return undefined;
+  const out: SpineCreditSettings = {};
+  const set = <K extends keyof SpineCreditSettings>(k: K, val: SpineCreditSettings[K] | undefined) => { if (val !== undefined) out[k] = val; };
+  set('scope', oneOf(['primary', 'all'] as const, v.scope));
+  set('arrangement', oneOf(SPINE_ARRANGEMENTS, v.arrangement));
+  set('groupFlow', oneOf(['stack', 'side'] as const, v.groupFlow));
+  set('roleMode', oneOf(['shared', 'each', 'hidden'] as const, v.roleMode));
+  set('rolePos', oneOf(['below', 'above', 'after', 'before'] as const, v.rolePos));
+  set('order', oneOf(['rtl', 'ltr'] as const, v.order));
+  set('align', oneOf(['start', 'center', 'end'] as const, v.align));
+  if (typeof v.justify === 'boolean') out.justify = v.justify;
+  const cols = num(v.matrixCols, 1, 8); if (cols !== undefined) out.matrixCols = Math.round(cols);
+  if (isObj(v.abbreviate)) {
+    const mode = oneOf(SPINE_ABBREV_MODES, v.abbreviate.mode);
+    if (mode) {
+      const a: SpineAbbreviation = { mode };
+      const ids = Array.isArray(v.abbreviate.ids) ? v.abbreviate.ids.filter((x): x is string => typeof x === 'string' && !!x) : [];
+      if (ids.length) a.ids = ids;
+      if (typeof v.abbreviate.text === 'string' && v.abbreviate.text.trim()) a.text = v.abbreviate.text;
+      out.abbreviate = a;
+    }
+  }
+  if (v.allowAutoAbbrev === true) out.allowAutoAbbrev = true;
+  set('nameScale', num(v.nameScale, 0.5, 2));
+  set('roleScale', num(v.roleScale, 0.5, 2));
+  set('minPt', num(v.minPt, 4, 24));
+  set('fixedPt', num(v.fixedPt, 4, 72));
+  set('nameGap', num(v.nameGap, 0, 3));
+  set('groupGap', num(v.groupGap, 0, 4));
+  set('roleGap', num(v.roleGap, 0, 3));
+  set('colGap', num(v.colGap, 0, 4));
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** 舊版全書著作方式 → 角色 ID。只收明確的寫法；認不出的保留原文、標為待確認。 */
