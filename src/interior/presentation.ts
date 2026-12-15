@@ -1,5 +1,6 @@
 /** 贈書頁：書前獨立奇數頁，留白手寫或印好贈言。排版、EPUB 與介面共用這裡的字樣與排法。 */
 import type { InteriorLayout, PresentationPage } from '../core/types';
+import { isEnglishLayout } from './engine';
 import { bookLanguage, isCjkLanguage } from './language';
 
 export type PresentationLang = 'tc' | 'sc' | 'ja' | 'ko' | 'en';
@@ -25,9 +26,9 @@ export const PRESENTATION_LABELS: Record<PresentationLang, Labels> = {
   en: { name: 'Presentation', to: 'Presented to', from: 'From', date: ['Date'], labelFirst: true },
 };
 
-export function presentationLang(layout: Pick<InteriorLayout, 'language' | 'script'>): PresentationLang {
+export function presentationLang(layout: Pick<InteriorLayout, 'language' | 'script'> & Partial<Pick<InteriorLayout, 'template'>>): PresentationLang {
   const lang = bookLanguage(layout);
-  if (!isCjkLanguage(lang)) return 'en';
+  if (!isCjkLanguage(lang) || (layout.template && isEnglishLayout({ ...layout, template: layout.template }))) return 'en';
   if (lang === 'ja') return 'ja';
   if (lang === 'ko') return 'ko';
   return lang === 'zh-Hans' || (lang !== 'zh-Hant' && layout.script === 'sc') ? 'sc' : 'tc';
