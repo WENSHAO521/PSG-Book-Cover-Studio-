@@ -1,7 +1,8 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { Ctx } from '../../masters/types';
 import type { Box, LayoutSpec, Mapper } from '../spec';
 import { ridge } from './classic';
+import { svgBox } from './svgbox';
 
 /**
  * J 典藏特裝：2026-12-13 使用者上傳一組歷史類特裝本的封面照片當參考，要求逐張做對應的新封面樣式，「一筆一復刻，但是略有不同」。
@@ -31,24 +32,6 @@ function rand(seed: number) {
 }
 
 const f = (v: number) => v.toFixed(2);
-
-/**
- * 放一張 SVG 在展開面座標的方框裡（viewBox 用 B5 毫米，跟著開本伸縮）。帶 el 的裝飾透過 m.Deco 接上專業編輯：隱藏、透明度與位移都照使用者的設定；
- * hide 為母版預設隱藏（例如海帆變局下方可換的城樓、駝隊、亭台），使用者可在專業編輯打開。
- */
-function svgBox(m: Mapper, b: Box, key: string, children: ReactNode, extra?: { el?: string; bleed?: Parameters<Mapper['box']>[1]; keep?: string; hide?: boolean; view?: { w: number; h: number } }) {
-  const r = m.box(b, extra?.bleed);
-  const style: CSSProperties = { left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm' };
-  const vb = extra?.view ?? b;
-  const svg = <svg viewBox={`0 0 ${vb.w} ${vb.h}`} preserveAspectRatio={extra?.keep ?? 'none'} width="100%" height="100%" style={{ display: 'block', overflow: 'visible' }}>{children}</svg>;
-  const D = m.Deco;
-  if (D) return <D key={key} el={extra?.el} hide={extra?.hide} className="cm-b cm-l-svg" style={style}>{svg}</D>;
-  const hide = !!extra?.hide;
-  return (
-    <div key={key} className="cm-b cm-l-svg" data-el={extra?.el} data-hidden={hide ? '' : undefined} data-default-hidden={hide ? '' : undefined}
-      style={hide ? { ...style, visibility: 'hidden' } : style}>{svg}</div>
-  );
-}
 
 /** 設色線描的兩個填色：深色（船身、屋頂）與淺色（帆、牆面）。 */
 type Fill = { hull: string; sail: string };

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Ctx } from '../../masters/types';
 import type { Box, LayoutSpec, Mapper } from '../spec';
 import { ridge } from './classic';
+import { svgBox } from './svgbox';
 
 /**
  * I 全景經典學術：2026-12-12 使用者上傳一組人文學術叢書與一本中醫古方書的封面當參考，要求單獨加一組「全景經典學術」專用樣式。
@@ -11,16 +12,6 @@ import { ridge } from './classic';
  */
 
 const BASE = { titleTracking: 0, titleAccent2: false, pinyinUpper: true, pinyinSize: 6.5, pinyinTracking: 0.5 } as const;
-
-/** 放一張 SVG 在展開面座標的方框裡（viewBox 用 B5 毫米，跟著開本伸縮）。 */
-function svgBox(m: Mapper, b: Box, key: string, children: ReactNode, extra?: { el?: string; bleed?: Parameters<Mapper['box']>[1]; keep?: string }) {
-  const r = m.box(b, extra?.bleed);
-  return (
-    <div key={key} className="cm-b cm-l-svg" data-el={extra?.el} style={{ left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm' }}>
-      <svg viewBox={`0 0 ${b.w} ${b.h}`} preserveAspectRatio={extra?.keep ?? 'none'} width="100%" height="100%" style={{ display: 'block', overflow: 'visible' }}>{children}</svg>
-    </div>
-  );
-}
 
 /** 書影：只取書稿已有的提要或題名，不杜撰古文、不重複填滿空欄。 */
 function shadowText(c: Ctx, quoteFirst = false): string {

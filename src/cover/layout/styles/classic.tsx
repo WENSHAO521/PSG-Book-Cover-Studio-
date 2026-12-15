@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Ctx } from '../../masters/types';
 import type { Box, LayoutSpec, Mapper } from '../spec';
+import { svgBox } from './svgbox';
 
 /**
  * H 古典書衣：2026-12-11 使用者上傳一組中文古籍、中醫與文化讀物的書籍設計當參考，要求加入新的書籍樣式。
@@ -38,16 +39,6 @@ export function ridge(w: number, h: number, base: number, peaks: [number, number
     pts.push(`${x.toFixed(2)} ${y.toFixed(2)}`);
   }
   return closed ? `M0 ${h}L${pts.join('L')}L${w} ${h}Z` : `M${pts.join('L')}`;
-}
-
-/** 放一張 SVG 在展開面座標的方框裡（viewBox 用 B5 毫米，跟著開本伸縮）。 */
-function svgBox(m: Mapper, b: Box, key: string, children: ReactNode, extra?: { el?: string; bleed?: Parameters<Mapper['box']>[1]; opacity?: number }) {
-  const r = m.box(b, extra?.bleed);
-  return (
-    <div key={key} className="cm-b cm-l-svg" data-el={extra?.el} style={{ left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm', opacity: extra?.opacity }}>
-      <svg viewBox={`0 0 ${b.w} ${b.h}`} preserveAspectRatio="none" width="100%" height="100%" style={{ display: 'block', overflow: 'visible' }}>{children}</svg>
-    </div>
-  );
 }
 
 /** 淡墨山水：遠中近三層山，山腳以霧氣淡出到紙色；右上一輪淡月。 */
