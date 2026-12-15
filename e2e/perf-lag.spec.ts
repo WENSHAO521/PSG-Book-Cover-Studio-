@@ -58,19 +58,38 @@ type Profile = { nodes: { id: number; callFrame: { functionName: string; url: st
 
 function topSelf(profile: Profile, limit = 14) {
   const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+  const parent = new Map<number, number>();
+  for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
+  const fileOf = (url: string) => url.replace(/^https?:\/\/[^/]+/, '').replace(/\?.*$/, '').replace(/^\/node_modules\/\.vite\/deps\//, 'dep:');
+  const label = (id: number) => { const f = byId.get(id)!.callFrame; return `${f.functionName || '(anon)'} ${fileOf(f.url)}:${f.lineNumber + 1}`; };
+  // 原生函式（量版面、讀樣式）看不出是誰呼叫的：補上最近一層 /src/ 的呼叫者
+  const srcCaller = (id: number) => {
+    for (let p = parent.get(id); p !== undefined; p = parent.get(p)) if (byId.get(p)!.callFrame.url.includes('/src/')) return label(p);
+    return '';
+  };
   const self = new Map<number, number>();
   profile.samples.forEach((id, i) => self.set(id, (self.get(id) ?? 0) + (profile.timeDeltas[i] ?? 0)));
   const agg = new Map<string, number>();
+  const incl = new Map<string, number>();
   let total = 0;
   for (const [id, us] of self) {
     const f = byId.get(id)!.callFrame;
     if (f.functionName === '(idle)' || f.functionName === '(program)') continue;
     total += us;
-    const file = f.url.replace(/^https?:\/\/[^/]+/, '').replace(/\?.*$/, '').replace(/^\/node_modules\/\.vite\/deps\//, 'dep:');
-    const key = `${f.functionName || '(anon)'} ${file}:${f.lineNumber + 1}`;
+    const caller = f.url ? '' : srcCaller(id);
+    const key = label(id) + (caller ? ` <- ${caller}` : '');
     agg.set(key, (agg.get(key) ?? 0) + us);
+    const seen = new Set<string>();
+    for (let p: number | undefined = id; p !== undefined; p = parent.get(p)) {
+      if (!byId.get(p)!.callFrame.url.includes('/src/')) continue;
+      const k = label(p);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      incl.set(k, (incl.get(k) ?? 0) + us);
+    }
   }
-  return { totalMs: Math.round(total / 1000), top: [...agg].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([k, us]) => `${Math.round(us / 1000)}ms ${k}`) };
+  const fmt = (m: Map<string, number>, n: number) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, us]) => `${Math.round(us / 1000)}ms ${k}`);
+  return { totalMs: Math.round(total / 1000), top: fmt(agg, limit), inclusive: fmt(incl, 12) };
 }
 
 async function profiled<T>(cdp: CDPSession, label: string, run: () => Promise<T>): Promise<T> {
@@ -79,9 +98,10 @@ async function profiled<T>(cdp: CDPSession, label: string, run: () => Promise<T>
   await cdp.send('Profiler.start');
   const r = await run();
   const { profile } = await cdp.send('Profiler.stop') as unknown as { profile: Profile };
-  const { totalMs, top } = topSelf(profile);
+  const { totalMs, top, inclusive } = topSelf(profile);
   console.log(`[perf-cpu] ${label} busy=${totalMs}ms`);
   for (const line of top) console.log(`[perf-cpu] ${label}   ${line}`);
+  for (const line of inclusive) console.log(`[perf-incl] ${label}   ${line}`);
   return r;
 }
 
