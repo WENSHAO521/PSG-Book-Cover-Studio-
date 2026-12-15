@@ -9,7 +9,7 @@ import { COVER_SERIES, MASTER_SPECS, masterCode } from '../template/masters';
 import { DialogHeader } from './DialogHeader';
 import { Icon } from './fields';
 import { COMMON_COVERS, useCoverPrefs } from './coverPrefs';
-import { Bookshelf, FrontThumb, SpineThumb } from './Thumbs';
+import { Bookshelf, FrontThumb, SpineThumb, useSettledBook } from './Thumbs';
 import { useLazyMount } from './useLazyMount';
 
 /**
@@ -128,7 +128,7 @@ export function fitThumbHeight(books: Book[], view: CoverView): number {
 export function CoverMasterPicker({ book, books, value, onPick }: { book: Book; books: Book[]; value: string; onPick: (id: string) => void }) {
   const [browsing, setBrowsing] = useState(false);
   const { used } = useCoverPrefs();
-  const deferred = useDeferredValue(book);
+  const deferred = useSettledBook(book);
   const one = useMemo(() => [deferred], [deferred]);
   const cur = pickableOf(value);
   const legacy = cur ? null : coverTemplateDef(value);
@@ -303,7 +303,7 @@ export function CoverBrowser({ books, value, onPick, onClose }: { books: Book[];
 export function CoverFilmstrip({ book, books, value, onPick }: { book: Book; books: Book[]; value: string; onPick: (id: string) => void }) {
   const [browsing, setBrowsing] = useState(false);
   const { favorites, recent, used } = useCoverPrefs();
-  const deferred = useDeferredValue(book);
+  const deferred = useSettledBook(book);
   const one = useMemo(() => [deferred], [deferred]);
   const pick = (id: string) => {
     used(id);
