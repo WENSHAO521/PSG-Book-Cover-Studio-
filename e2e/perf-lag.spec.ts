@@ -1,0 +1,175 @@
+import { test, type Browser, type BrowserContext, type CDPSession, type Page } from '@playwright/test';
+
+/**
+ * 操作流暢度量測（不是功能測試）：在真實 Chromium 裡量各工作區的
+ * 長任務（≥50 ms 的主執行緒工作）、輸入延遲（Event Timing）與 CPU 熱點，
+ * 結果以 [perf] 開頭的行寫進 CI 記錄。PR 時同時量基準分支（main）做對照。
+ * 這支測試只在量測流程本身出錯時失敗，不因數字高低而失敗。
+ */
+
+type PerfBuf = { lt: number[][]; ev: number[][] };
+declare global { interface Window { __perf: PerfBuf } }
+
+const INIT = () => {
+  const w = window as unknown as { __perf: PerfBuf };
+  w.__perf = { lt: [], ev: [] };
+  try {
+    new PerformanceObserver((l) => { for (const e of l.getEntries()) w.__perf.lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true });
+  } catch { /* 不支援 */ }
+  try {
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries() as (PerformanceEventTiming & { interactionId?: number })[]) w.__perf.ev.push([e.startTime, e.duration, e.interactionId ?? 0, e.processingEnd - e.processingStart]);
+    }).observe({ type: 'event', buffered: true, durationThreshold: 16 } as PerformanceObserverInit);
+  } catch { /* 不支援 */ }
+};
+
+const now = (page: Page) => page.evaluate(() => performance.now());
+
+/** 等主執行緒安靜下來：連續 1.2 秒沒有新的長任務（最多等 maxMs）。 */
+async function settle(page: Page, maxMs = 30_000) {
+  const start = Date.now();
+  let quietSince = Date.now();
+  let lastCount = -1;
+  while (Date.now() - start < maxMs) {
+    const n = await page.evaluate(() => window.__perf.lt.length);
+    if (n !== lastCount) { lastCount = n; quietSince = Date.now(); }
+    if (Date.now() - quietSince > 1200) return Date.now() - start;
+    await page.waitForTimeout(150);
+  }
+  return Date.now() - start;
+}
+
+async function windowStats(page: Page, t0: number, t1: number) {
+  return page.evaluate(([a, b]) => {
+    const lt = window.__perf.lt.filter(([s]) => s! >= a! && s! <= b!);
+    const ltSum = lt.reduce((n, [, d]) => n + d!, 0);
+    const tbt = lt.reduce((n, [, d]) => n + Math.max(0, d! - 50), 0);
+    const ltMax = lt.reduce((n, [, d]) => Math.max(n, d!), 0);
+    const byInteraction = new Map<number, number>();
+    for (const [s, d, id] of window.__perf.ev) if (s! >= a! && s! <= b! && id) byInteraction.set(id, Math.max(byInteraction.get(id) ?? 0, d!));
+    const inter = [...byInteraction.values()].sort((x, y) => x - y);
+    const p = (q: number) => inter.length ? inter[Math.min(inter.length - 1, Math.floor(q * inter.length))]! : 0;
+    const heap = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0;
+    return { ms: Math.round(b! - a!), longTasks: lt.length, longSum: Math.round(ltSum), tbt: Math.round(tbt), longMax: Math.round(ltMax), interactions: inter.length, inpP50: Math.round(p(0.5)), inpP75: Math.round(p(0.75)), inpMax: Math.round(inter.at(-1) ?? 0), heapMB: Math.round(heap / 1048576) };
+  }, [t0, t1]);
+}
+
+type Profile = { nodes: { id: number; callFrame: { functionName: string; url: string; lineNumber: number }; children?: number[] }[]; samples: number[]; timeDeltas: number[] };
+
+function topSelf(profile: Profile, limit = 14) {
+  const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+  const self = new Map<number, number>();
+  profile.samples.forEach((id, i) => self.set(id, (self.get(id) ?? 0) + (profile.timeDeltas[i] ?? 0)));
+  const agg = new Map<string, number>();
+  let total = 0;
+  for (const [id, us] of self) {
+    const f = byId.get(id)!.callFrame;
+    if (f.functionName === '(idle)' || f.functionName === '(program)') continue;
+    total += us;
+    const file = f.url.replace(/^https?:\/\/[^/]+/, '').replace(/\?.*$/, '').replace(/^\/node_modules\/\.vite\/deps\//, 'dep:');
+    const key = `${f.functionName || '(anon)'} ${file}:${f.lineNumber + 1}`;
+    agg.set(key, (agg.get(key) ?? 0) + us);
+  }
+  return { totalMs: Math.round(total / 1000), top: [...agg].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([k, us]) => `${Math.round(us / 1000)}ms ${k}`) };
+}
+
+async function profiled<T>(cdp: CDPSession, label: string, run: () => Promise<T>): Promise<T> {
+  await cdp.send('Profiler.setSamplingInterval', { interval: 250 });
+  await cdp.send('Profiler.start');
+  const r = await run();
+  const { profile } = await cdp.send('Profiler.stop') as unknown as { profile: Profile };
+  const { totalMs, top } = topSelf(profile);
+  console.log(`[perf-cpu] ${label} busy=${totalMs}ms`);
+  for (const line of top) console.log(`[perf-cpu] ${label}   ${line}`);
+  return r;
+}
+
+async function makeFixture(page: Page): Promise<string> {
+  return page.evaluate(async () => {
+    const { createProject } = await import('/src/core/project.ts' as string) as typeof import('../src/core/project');
+    const { defaultInterior, createChapter } = await import('/src/core/interior.ts' as string) as typeof import('../src/core/interior');
+    const { saveProject } = await import('/src/core/storage.ts' as string) as typeof import('../src/core/storage');
+    const p = createProject('sample', undefined, '流暢度量測', 'tc');
+    const it = defaultInterior('tc');
+    const para = (c: number, i: number) => `第${c}章第${i}段：形式主義在大學治理中的表現，既見於考核指標的層層加碼，也見於文件、會議與檢查的循環往復；本段用於量測排版與編輯的反應速度。`;
+    for (let c = 1; c <= 12; c++) {
+      it.chapters.push(createChapter(`# 第${c}章\u3000量測用章節\n\n` + Array.from({ length: 70 }, (_, i) => para(c, i)).join('\n\n'), 0));
+    }
+    p.interior = it;
+    await saveProject(p);
+    return p.id;
+  });
+}
+
+async function typeInto(page: Page, selector: string, text: string) {
+  const el = page.locator(selector).first();
+  await el.waitFor({ state: 'visible', timeout: 30_000 });
+  await el.click();
+  await page.keyboard.press('End');
+  for (const ch of text) {
+    await page.keyboard.type(ch);
+    await page.waitForTimeout(70);
+  }
+}
+
+async function measureTarget(browser: Browser, name: string, baseURL: string) {
+  const context: BrowserContext = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 } });
+  await context.addInitScript(INIT);
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  const log = (step: string, s: object) => console.log(`[perf] ${name} ${step} ${JSON.stringify(s)}`);
+
+  // 1. 首次載入書庫
+  await page.goto('/#/');
+  await page.getByRole('button', { name: /新建/ }).first().waitFor({ timeout: 60_000 });
+  await settle(page);
+  const nav = await page.evaluate(() => {
+    const n = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const fcp = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0;
+    return { dcl: Math.round(n?.domContentLoadedEventEnd ?? 0), load: Math.round(n?.loadEventEnd ?? 0), fcp: Math.round(fcp) };
+  });
+  log('load-library', { ...nav, ...(await windowStats(page, 0, await now(page))) });
+
+  const id = await makeFixture(page);
+  const ws = async (step: string, hash: string, ready: string) => {
+    const t0 = await now(page);
+    await profiled(cdp, `${name} ${step}`, async () => {
+      await page.goto(`/#/p/${id}/${hash}`);
+      await page.locator(ready).first().waitFor({ state: 'visible', timeout: 60_000 });
+      await settle(page);
+    });
+    log(step, await windowStats(page, t0, await now(page)));
+  };
+  const typing = async (step: string, selector: string) => {
+    const t0 = await now(page);
+    await profiled(cdp, `${name} ${step}`, async () => {
+      await typeInto(page, selector, '形式主義治理研究');
+      await settle(page, 15_000);
+    });
+    log(step, await windowStats(page, t0, await now(page)));
+  };
+
+  await ws('open-cover', 'cover/cover', 'textarea[name="subtitle"]');
+  await typing('type-cover-subtitle', 'textarea[name="subtitle"]');
+  await ws('open-info-book', 'info/book', '.panel input[type="text"], main input[type="text"]');
+  await ws('open-manuscript', 'manuscript/text', '.ch-open');
+  await page.locator('.ch-open').first().click();
+  await page.locator('#ce-text').waitFor({ state: 'visible', timeout: 30_000 });
+  await settle(page);
+  await typing('type-manuscript', '#ce-text');
+  await ws('open-layout', 'layout/design', '.lo-panel');
+  await ws('open-colophon', 'info/colophon', 'textarea, input[type="text"]');
+  await ws('open-check', 'check/overview', 'h1, h2');
+  await ws('back-to-cover', 'cover/cover', 'textarea[name="subtitle"]');
+  await typing('type-cover-subtitle-2', 'textarea[name="subtitle"]');
+  log('heap-end', await windowStats(page, await now(page), await now(page)));
+  await context.close();
+}
+
+test('操作流暢度量測（只記錄數字）', async ({ browser }) => {
+  test.setTimeout(900_000);
+  const head = 'http://localhost:5174';
+  const base = process.env.PSG_COLOPHON_BASELINE;
+  const targets: [string, string][] = base ? [['base#1', base], ['head#1', head], ['base#2', base], ['head#2', head]] : [['head#1', head], ['head#2', head]];
+  for (const [name, url] of targets) await measureTarget(browser, name, url);
+});
