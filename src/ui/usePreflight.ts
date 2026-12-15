@@ -6,6 +6,8 @@ import type { OutputMode, Project } from '../core/types';
 
 /** 排版檢查要量測整個畫布，打字時等停手一下再跑，不在每個按鍵上執行。 */
 const LAYOUT_DELAY = 350;
+/** 等瀏覽器空閒最多這麼久，忙也照樣檢查，輸出前不會一直停在「檢查中」。 */
+const IDLE_WAIT = 600;
 
 /** 合併資料檢查與畫布排版檢查。排版檢查在畫面更新與字型載入後重新執行。 */
 export function usePreflight(project: Project, mode: OutputMode, volume: number) {
@@ -21,12 +23,21 @@ export function usePreflight(project: Project, mode: OutputMode, volume: number)
       const jacket = document.querySelector<HTMLElement>('#canvas-jacket .psg-jacket, #canvas-jacket .cm-flat');
       setLayout({ findings: checkLayout(jacket, document.fonts), for: project, volume });
     };
-    // 第一次（例如剛開啟輸出視窗）下一畫格就檢查；之後的修改等停手再檢查
-    let timer = window.setTimeout(run, first ? 0 : LAYOUT_DELAY);
+    // 排版檢查要量整個畫布，排在瀏覽器空閒時跑，不跟開頁面、打字搶時間（最多等 IDLE_WAIT）
+    let idle = 0;
+    const runIdle = () => {
+      if (!alive) return;
+      if (typeof window.requestIdleCallback === 'function') idle = window.requestIdleCallback(run, { timeout: IDLE_WAIT });
+      else run();
+    };
+    // 第一次（例如剛開啟輸出視窗）不等停手；之後的修改等停手再檢查
+    let timer = window.setTimeout(runIdle, first ? 0 : LAYOUT_DELAY);
     const later = () => {
       if (!alive) return;
       window.clearTimeout(timer);
-      timer = window.setTimeout(run, LAYOUT_DELAY);
+      if (idle && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idle);
+      idle = 0;
+      timer = window.setTimeout(runIdle, LAYOUT_DELAY);
     };
     document.fonts?.ready.then(later);
     const onFont = later;
@@ -34,6 +45,7 @@ export function usePreflight(project: Project, mode: OutputMode, volume: number)
     return () => {
       alive = false;
       window.clearTimeout(timer);
+      if (idle && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idle);
       document.fonts?.removeEventListener?.('loadingdone', onFont);
     };
     // first 只決定第一次的延遲，不需要因它重跑

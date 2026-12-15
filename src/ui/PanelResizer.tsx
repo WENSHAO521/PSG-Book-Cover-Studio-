@@ -39,7 +39,8 @@ export function PanelResizer({ edge = 'right' }: { edge?: 'left' | 'right' } = {
     const el = self.current;
     if (!el?.parentElement) return;
     const update = () => { const w = width(el); if (w > 0) setMeasured(Math.round(w)); };
-    update();
+    // 不在掛載當下量：那時整頁剛插入，讀樣式會強迫瀏覽器先把整頁樣式算完（封面頁約 0.2 秒）。
+    // ResizeObserver 開始觀察後，瀏覽器排完版本來就會回報一次，那時量幾乎不花時間。
     const observer = new ResizeObserver(update);
     observer.observe(el.parentElement);
     return () => observer.disconnect();
