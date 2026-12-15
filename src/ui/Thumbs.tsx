@@ -1,4 +1,4 @@
-import { memo, useDeferredValue, useEffect, useRef, useState } from 'react';
+import { memo, startTransition, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { shallow } from 'zustand/shallow';
 import { useLazyMount } from './useLazyMount';
 import { geometry, PX_PER_MM } from '../core/geometry';
@@ -33,7 +33,8 @@ export function useSettledBook(book: Book, ms = THUMB_SETTLE_MS): Book {
   useEffect(() => {
     if (sameThumbBook(settled, book)) return;
     if (immediate) { setSettled(book); return; }
-    const t = window.setTimeout(() => setSettled(book), ms);
+    // 以 transition 更新：十幾張縮圖分段畫，中途有按鍵或點擊會先處理，不會凍住一整段
+    const t = window.setTimeout(() => startTransition(() => setSettled(book)), ms);
     return () => window.clearTimeout(t);
   }, [book, settled, immediate, ms]);
   return immediate ? book : settled;
