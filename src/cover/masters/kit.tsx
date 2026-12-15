@@ -245,6 +245,28 @@ function fitKey(kind: string, box: HTMLElement, inner: HTMLElement, params: stri
 }
 
 /**
+ * 縮字量測排隊：同一次畫面更新裡的所有縮字框，先一起讀版面（瀏覽器只需排版一次），再一起寫字級。
+ * 以前每個框各自「讀版面→寫字級」，下一個框一讀就要整頁重排，封面工作區有上百個框時進頁會凍住好幾百毫秒。
+ * 讀的那一步回傳要寫的動作；佇列在本次提交結束後、畫面繪製前（微任務）執行。
+ */
+type FitJob = () => (() => void) | undefined;
+let fitJobs: FitJob[] = [];
+function scheduleFit(job: FitJob) {
+  fitJobs.push(job);
+  if (fitJobs.length > 1) return;
+  queueMicrotask(() => {
+    const jobs = fitJobs;
+    fitJobs = [];
+    const writes: (() => void)[] = [];
+    for (const read of jobs) {
+      const write = read();
+      if (write) writes.push(write);
+    }
+    for (const write of writes) write();
+  });
+}
+
+/**
  * 縮圖只露出封面的一部分（例如只看正面），被裁在外面的文字框不必量測：縮字結果看不到，
  * 而封底長文的每次試排都很耗時。
  */
@@ -547,12 +569,11 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
   const [over, setOver] = useState(false);
   const measured = useRef('');
   // 每次渲染都檢查（文字、字型或尺寸任一改變都會影響結果），但量測條件沒變就沿用上次的字級；setOver 值不變時不會再觸發渲染
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => {
+  useLayoutEffect(() => { scheduleFit(() => {
     const b = box.current;
     const e = el.current;
     // A hidden tree has no layout. Never read/write fit cache from it.
-    if (!b || !e || b.getClientRects().length === 0) return;
+    if (!b || !e || !b.isConnected || b.getClientRects().length === 0) return;
     // 縮圖裁在外面的框看不到：先判定，省掉計算樣式與序列化內容（每次重繪都要做）
     if (clippedOut(b)) return;
     const params = [max, min, lines, lh, trk, v, w, h, oneFirst, fixedRows, align, field === 'spineTitle'].join(',');
@@ -561,76 +582,77 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
       // 字型還在載入時量到的結果不可靠：記下字型版本，載入後再量
       if (measured.current === key || measured.current === key + fontsVersion) return;
       const hit = fitGet(key);
-      if (hit) {
+      if (hit) return () => {
         e.style.fontSize = hit.size + 'pt';
         measured.current = key;
         setOver(hit.over);
-        return;
-      }
+      };
     } else if (measured.current && measured.current === fitSignature(b, e, params, max)) return;
-    const done = (o: boolean) => {
-      if (key === null) measured.current = fitSignature(b, e, params, max);
-      else if (fontsSettled()) {
-        measured.current = key;
-        fitPut(key, parseFloat(e.style.fontSize), o);
-      } else measured.current = key + fontsVersion;
-      setOver(o);
-    };
-    let limit = lines;
-    const extra = () => [...e.querySelectorAll<HTMLElement>('[data-fit-extra]')].reduce((n, x) => n + (v ? x.offsetWidth : x.offsetHeight), 0);
-    const test = (s: number) => {
-      e.style.fontSize = s + 'pt';
-      const line = s * PT_PX * lh;
-      const ext = (v ? e.offsetWidth : e.offsetHeight) - extra();
-      if (Math.round(ext / line) > limit) return false;
-      // The centered vertical title may overflow on the start edge, which
-      // scrollHeight alone can miss. Measure the actual rendered text as well.
-      if (field === 'spineTitle' && fixedRows) {
-        const range = document.createRange();
-        range.selectNodeContents(e);
-        // Range geometry is unavailable in non-layout DOMs. Retain the existing scroll-bound checks there.
-        if(typeof range.getBoundingClientRect==='function'){
-          const textRect = range.getBoundingClientRect();
-          const boxRect = b.getBoundingClientRect();
-          const toleranceX = boxRect.width / Math.max(1, b.clientWidth);
-          const toleranceY = boxRect.height / Math.max(1, b.clientHeight);
-          if (textRect.width > boxRect.width + toleranceX || textRect.height > boxRect.height + toleranceY) return false;
+    return () => {
+      const done = (o: boolean) => {
+        if (key === null) measured.current = fitSignature(b, e, params, max);
+        else if (fontsSettled()) {
+          measured.current = key;
+          fitPut(key, parseFloat(e.style.fontSize), o);
+        } else measured.current = key + fontsVersion;
+        setOver(o);
+      };
+      let limit = lines;
+      const extra = () => [...e.querySelectorAll<HTMLElement>('[data-fit-extra]')].reduce((n, x) => n + (v ? x.offsetWidth : x.offsetHeight), 0);
+      const test = (s: number) => {
+        e.style.fontSize = s + 'pt';
+        const line = s * PT_PX * lh;
+        const ext = (v ? e.offsetWidth : e.offsetHeight) - extra();
+        if (Math.round(ext / line) > limit) return false;
+        // The centered vertical title may overflow on the start edge, which
+        // scrollHeight alone can miss. Measure the actual rendered text as well.
+        if (field === 'spineTitle' && fixedRows) {
+          const range = document.createRange();
+          range.selectNodeContents(e);
+          // Range geometry is unavailable in non-layout DOMs. Retain the existing scroll-bound checks there.
+          if(typeof range.getBoundingClientRect==='function'){
+            const textRect = range.getBoundingClientRect();
+            const boxRect = b.getBoundingClientRect();
+            const toleranceX = boxRect.width / Math.max(1, b.clientWidth);
+            const toleranceY = boxRect.height / Math.max(1, b.clientHeight);
+            if (textRect.width > boxRect.width + toleranceX || textRect.height > boxRect.height + toleranceY) return false;
+          }
         }
+        if (v) return e.scrollHeight <= b.clientHeight + 1 && (w === undefined || e.offsetWidth <= b.clientWidth + 1);
+        return e.scrollWidth <= b.clientWidth + 1 && (h === undefined || e.offsetHeight <= b.clientHeight + 1);
+      };
+      // A minimum must never enlarge a text run beyond its requested maximum.
+      const floor = Math.min(max, min ?? Math.max(6, max * 0.45));
+      // 書脊等窄欄：先試單行（單列），放不下才允許換行
+      if (oneFirst && lines > 1) {
+        limit = 1;
+        if (test(max)) return done(false);
+        if (test(floor)) {
+          let lo1 = floor;
+          let hi1 = max;
+          while (hi1 - lo1 > 0.25) {
+            const m = (lo1 + hi1) / 2;
+            if (test(m)) lo1 = m;
+            else hi1 = m;
+          }
+          test(lo1);
+          return done(false);
+        }
+        limit = lines;
       }
-      if (v) return e.scrollHeight <= b.clientHeight + 1 && (w === undefined || e.offsetWidth <= b.clientWidth + 1);
-      return e.scrollWidth <= b.clientWidth + 1 && (h === undefined || e.offsetHeight <= b.clientHeight + 1);
-    };
-    // A minimum must never enlarge a text run beyond its requested maximum.
-    const floor = Math.min(max, min ?? Math.max(6, max * 0.45));
-    // 書脊等窄欄：先試單行（單列），放不下才允許換行
-    if (oneFirst && lines > 1) {
-      limit = 1;
       if (test(max)) return done(false);
-      if (test(floor)) {
-        let lo1 = floor;
-        let hi1 = max;
-        while (hi1 - lo1 > 0.25) {
-          const m = (lo1 + hi1) / 2;
-          if (test(m)) lo1 = m;
-          else hi1 = m;
-        }
-        test(lo1);
-        return done(false);
+      let lo = floor;
+      let hi = max;
+      if (!test(lo)) return done(true);
+      while (hi - lo > 0.25) {
+        const m = (lo + hi) / 2;
+        if (test(m)) lo = m;
+        else hi = m;
       }
-      limit = lines;
-    }
-    if (test(max)) return done(false);
-    let lo = floor;
-    let hi = max;
-    if (!test(lo)) return done(true);
-    while (hi - lo > 0.25) {
-      const m = (lo + hi) / 2;
-      if (test(m)) lo = m;
-      else hi = m;
-    }
-    test(lo);
-    done(false);
-  });
+      test(lo);
+      done(false);
+    };
+  }); });
   // 書稿沒有這項資料就不輸出元素
   if (field && isEmptyNode(children)) return null;
   const justify = { start: 'flex-start', center: 'center', end: 'flex-end' }[place];
@@ -687,12 +709,11 @@ export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', colo
   useFontsVersion();
   const [over, setOver] = useState(false);
   const measured = useRef('');
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => {
+  useLayoutEffect(() => { scheduleFit(() => {
     const b = box.current;
     const e = inner.current;
     // A hidden tree has no layout. Never read/write fit cache from it.
-    if (!b || !e || b.getClientRects().length === 0) return;
+    if (!b || !e || !b.isConnected || b.getClientRects().length === 0) return;
     if (clippedOut(b)) return;
     const params = [max, floor].join(',');
     const key = fitKey('flow', b, e, params);
@@ -700,37 +721,38 @@ export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', colo
       // 字型還在載入時量到的結果不可靠：記下字型版本，載入後再量
       if (measured.current === key || measured.current === key + fontsVersion) return;
       const hit = fitGet(key);
-      if (hit) {
+      if (hit) return () => {
         e.style.fontSize = hit.size + 'pt';
         measured.current = key;
         setOver(hit.over);
-        return;
-      }
+      };
     } else if (measured.current && measured.current === fitSignature(b, e, params, max)) return;
-    const done = (o: boolean) => {
-      if (key === null) measured.current = fitSignature(b, e, params, max);
-      else if (fontsSettled()) {
-        measured.current = key;
-        fitPut(key, parseFloat(e.style.fontSize), o);
-      } else measured.current = key + fontsVersion;
-      setOver(o);
+    return () => {
+      const done = (o: boolean) => {
+        if (key === null) measured.current = fitSignature(b, e, params, max);
+        else if (fontsSettled()) {
+          measured.current = key;
+          fitPut(key, parseFloat(e.style.fontSize), o);
+        } else measured.current = key + fontsVersion;
+        setOver(o);
+      };
+      const test = (s: number) => {
+        e.style.fontSize = s + 'pt';
+        return e.scrollHeight <= b.clientHeight + 1 && e.scrollWidth <= b.clientWidth + 1;
+      };
+      if (test(max)) return done(false);
+      if (!test(floor)) return done(true);
+      let lo = floor;
+      let hi = max;
+      while (hi - lo > 0.2) {
+        const m = (lo + hi) / 2;
+        if (test(m)) lo = m;
+        else hi = m;
+      }
+      test(lo);
+      done(false);
     };
-    const test = (s: number) => {
-      e.style.fontSize = s + 'pt';
-      return e.scrollHeight <= b.clientHeight + 1 && e.scrollWidth <= b.clientWidth + 1;
-    };
-    if (test(max)) return done(false);
-    if (!test(floor)) return done(true);
-    let lo = floor;
-    let hi = max;
-    while (hi - lo > 0.2) {
-      const m = (lo + hi) / 2;
-      if (test(m)) lo = m;
-      else hi = m;
-    }
-    test(lo);
-    done(false);
-  });
+  }); });
   const jc = place === 'end' ? 'flex-end' : 'flex-start';
   return (
     <div ref={box} className={'cm-b cm-flow' + (className ? ' ' + className : '')} data-over={over ? '' : undefined}
