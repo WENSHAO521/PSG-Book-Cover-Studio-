@@ -799,6 +799,24 @@
 .ip-book:not(.is-vertical) .ip-title-volume .ip-t-main { font-size: 2em; }
 .ip-book.is-vertical .ip-title-preliminary .ip-t-main { font-size: 1.65em; }
 
+/* 贈書頁：受贈人在前、贈言居中、贈書人與日期落在後端；留白版印書寫格線 */
+.ip-title.ip-title-presentation { justify-content: flex-start; }
+.ip-book:not(.is-vertical) .ip-title.ip-title-presentation { padding-block-start: 22%; padding-inline: 6%; }
+.ip-book.is-vertical .ip-title.ip-title-presentation { padding-block-start: 18%; padding-inline: 6%; }
+.ip-title-presentation p { margin: 0; text-indent: 0; }
+.ip-pr-to { font-family: var(--f-head); font-size: 1.25em; letter-spacing: .08em; line-height: 1.6; }
+.ip-pr-label { margin-inline-start: .6em; white-space: nowrap; }
+.ip-pr-to > .ip-pr-label:first-child, .ip-pr-from > .ip-pr-label:first-child { margin-inline: 0 .6em; }
+.ip-pr-name { overflow-wrap: anywhere; }
+.ip-pr-fill { display: inline-block; inline-size: 9em; block-size: 1em; border-block-end: .5pt solid currentColor; vertical-align: baseline; }
+.ip-pr-fill.is-short { inline-size: 2.6em; }
+.ip-pr-rules { align-self: stretch; margin-block-start: 1.6em; }
+.ip-pr-rule { display: block; block-size: 2.6em; border-block-end: .5pt solid currentColor; }
+.ip-pr-msg { margin-block-start: 2.4em; max-inline-size: 86%; line-height: 1.9; letter-spacing: .04em; }
+.ip-pr-from { margin-block-start: 3em !important; align-self: flex-end; font-size: 1.1em; letter-spacing: .08em; }
+.ip-pr-date { margin-block-start: 1em !important; align-self: flex-end; letter-spacing: .1em; }
+.ip-title-presentation.is-blank .ip-pr-from { margin-block-start: 2.4em !important; }
+
 /* R6.4 automatic part composition is opt-in. Existing explicit styles,
  * chapter artwork and body grids are unchanged. */
 .ip-book.part-auto .ip-chead.kind-part { box-sizing: border-box; max-inline-size: 100%; }

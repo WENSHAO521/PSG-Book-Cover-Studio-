@@ -13,7 +13,7 @@ import { useColophonOverflow } from './ColophonStudio';
 import { printPages, syncTypesetPages, writeVolumePages } from './pageSync';
 import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, effectiveChapterKind, guessKind, ensureInterior, findImage, findPattern, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
 import { authorNames, colophonLang, fullTitle, volumeName } from '../core/project';
-import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, FolioPosition, IndexKind, IndexSettings, Interior, InteriorLayout, OpeningArt, Project } from '../core/types';
+import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, FolioPosition, IndexKind, IndexSettings, Interior, InteriorLayout, OpeningArt, PresentationPage, Project } from '../core/types';
 import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseReferences, styleInfo } from '../interior/cite';
 import type { ComposedPage, ComposedVolume } from '../interior/compose';
 import { findPageIndex, headSources, pageHTML } from '../interior/compose';
@@ -38,7 +38,8 @@ import { interiorTemplate } from '../interior/templates';
 import { continuousPaging, manuscriptChapterNames, useTypeset, volumeChapters } from '../interior/useTypeset';
 import type { Typeset } from '../interior/useTypeset';
 import { download } from './download';
-import { ColorControl, Field, Icon, NumberInput, RangeInput, TextInput } from './fields';
+import { ColorControl, Field, Icon, NumberInput, RangeInput, TextArea, TextInput } from './fields';
+import { PRESENTATION_LABELS, presentationLang } from '../interior/presentation';
 import { TocNameInput } from './TocNameInput';
 import { droppedFiles, importFiles, readInteriorImage, replaceImage, restoreImage, type ImportResult } from './interiorFiles';
 import { ImageKind, ImageOrigin, ImageReport, PrintSpecSettings, VectorZoom } from './ImageQuality';
@@ -1894,6 +1895,39 @@ function ChaptersPanel({ project, interior, volume }: { project: Project; interi
 
 // ---------- 書前與頁碼 ----------
 
+/** 贈書頁：開關、留白手寫或印好贈言、位置與內容。關掉時保留已填的文字。 */
+function PresentationFields({ interior }: { interior: Interior }) {
+  const editInterior = useEditInterior();
+  const g: PresentationPage = interior.front.presentation ?? { on: false, mode: 'blank', place: 'first' };
+  const L = PRESENTATION_LABELS[presentationLang(interior.layout)];
+  const setG = (key: string, patch: Partial<PresentationPage>) => editInterior(`front.presentation.${key}`, (it) => {
+    const next: PresentationPage = { ...(it.front.presentation ?? { on: false, mode: 'blank', place: 'first' }), ...patch };
+    for (const k of ['recipient', 'message', 'giver', 'date'] as const) if (!next[k]) delete next[k];
+    it.front.presentation = next;
+  });
+  const empty = g.mode === 'printed' && !(g.recipient?.trim() || g.message?.trim() || g.giver?.trim() || g.date?.trim());
+  return (
+    <>
+      <Toggle label="贈書頁" checked={g.on} onChange={(v) => setG('on', { on: v })} hint="獨立奇數頁，背面留白、不印頁碼；多佔一張紙（兩頁），書脊寬度會跟著重算" />
+      {g.on && (
+        <>
+          <Segmented label="贈書頁內容" value={g.mode} options={[['blank', '留白手寫'], ['printed', '印好贈言']]} onChange={(v) => setG('mode', { mode: v })} />
+          <Segmented label="贈書頁位置" value={g.place} options={[['first', '全書第一頁'], ['after-title', '版權頁之後、目錄之前']]} onChange={(v) => setG('place', { place: v })} />
+          {g.mode === 'blank'
+            ? <p className="note">印出「{L.labelFirst ? `${L.to}＿＿＿` : `＿＿＿${L.to}`}」、三行書寫格線、「{L.labelFirst ? `${L.from}＿＿＿` : `＿＿＿${L.from}`}」與日期欄，留給贈書人手寫。只排進紙本；固定版式 PDF 與 EPUB 不收錄。</p>
+            : <>
+              <TextInput name="front.presentation.recipient" label="受贈人" value={g.recipient ?? ''} onChange={(v) => setG('recipient', { recipient: v })} placeholder="例如：王明遠先生" hint={L.labelFirst ? undefined : `後面自動加「${L.to}」；已自己寫了落款就不重複`} />
+              <TextArea name="front.presentation.message" label="贈言" value={g.message ?? ''} onChange={(v) => setG('message', { message: v })} rows={3} hint="選填；一行一句" />
+              <TextInput name="front.presentation.giver" label="贈書人" value={g.giver ?? ''} onChange={(v) => setG('giver', { giver: v })} hint={L.labelFirst ? undefined : `後面自動加「${L.from}」；已自己寫了落款就不重複`} />
+              <TextInput name="front.presentation.date" label="日期" value={g.date ?? ''} onChange={(v) => setG('date', { date: v })} placeholder="例如：二〇二六年冬" />
+              <p className={empty ? 'note is-warn' : 'note'}>{empty ? '四個欄位都空白時不排贈書頁。' : '紙本、固定版式 PDF 與 EPUB 都會收錄這一頁。'}</p>
+            </>}
+        </>
+      )}
+    </>
+  );
+}
+
 function PagesPanel({ project, interior, volume, ts }: { project: Project; interior: Interior; volume: number; ts: Typeset }) {
   const editInterior = useEditInterior();
   const edit = useEditor((s) => s.edit);
@@ -1932,6 +1966,7 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
     <>
       <fieldset className="group">
         <legend className="group-title">書前頁</legend>
+        <PresentationFields interior={interior} />
         <Toggle label="半扉頁" checked={f.halfTitle === true} onChange={(v) => setFront('halfTitle', v)} hint="僅列主書名；獨立奇數頁，背面留白" />
         <TextInput name="front.seriesTitle" label="叢書扉頁名稱（選填）" value={f.seriesTitle ?? ''} onChange={(v) => setFront('seriesTitle', v)} placeholder={project.content.seriesName?.trim() || '留空則用出版資訊的叢書名'} />
         {multi && <Toggle label="獨立分冊扉頁" checked={f.volumeTitlePage === true} onChange={(v) => setFront('volumeTitlePage', v)} hint="使用現有分冊名稱；沒有分冊名稱時不新增頁面" />}

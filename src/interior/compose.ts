@@ -13,6 +13,7 @@ import { TERMS, termsOf } from './language';
 import { tocStyleOf, type TocStyle } from './styles/toc';
 import { spacedTitleHTML } from './tocNames';
 import { pageOverlays } from './overlays';
+import { presentationActive, presentationLang, presentationPageHTML } from './presentation';
 
 export interface ComposedPage extends PageData {
   recto: boolean;
@@ -225,6 +226,15 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       pages.push({kind:'title',frames:[],notes:[],html:preliminaryTitleHTML(project,volume,kind,seriesTitle,vertical)});
       pages.push(blank());
     };
+    // 贈書頁：獨立奇數頁、背面留白；放全書第一頁，或接在正扉頁與版權頁之後
+    const gift = presentationActive(front.presentation, medium) ? front.presentation : undefined;
+    const presentation = () => {
+      if (!gift) return;
+      toRecto();
+      pages.push({ kind: 'title', frames: [], notes: [], html: presentationPageHTML(gift, presentationLang(layout), (t) => textHTML(t, vertical)) });
+      pages.push(blank());
+    };
+    if (gift?.place !== 'after-title') presentation();
     if(front.halfTitle)preliminary('half');
     if(seriesTitle)preliminary('series');
     if(front.volumeTitlePage&&project.volumes.length>1&&bookOf(project,volume).volumeLabel.trim())preliminary('volume');
@@ -240,6 +250,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     const more = cpPages.slice(1);
     for (const html of more) pages.push({ kind: 'colophon', frames: [], notes: [], html });
     if (more.length % 2) pages.push(blank());
+    if (gift?.place === 'after-title') presentation();
     const chapterStart: Record<string, number> = {};
     const chapterPages: Record<string, number[]> = {};
     const placeChapter = (c: PreparedChapter) => {
@@ -517,7 +528,9 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       head = (inChapter && optsOf.get(p.chapter!)?.noHead) || src === 'none' ? '' : src === 'book' ? bookTitle : src === 'volume' ? volName : src === 'custom' ? layout.headCustom?.trim() || bookTitle : src === 'part' ? (inChapter && part) || own : src === 'section' ? section() : own;
     }
     const titleOverflow = p.kind==='title' && !!p.html && measurer.specialOverflow(p.html,'title',recto);
-    if(titleOverflow)warnings.push(en?'Title leaf exceeds the text area; shorten metadata or adjust the trim.':'扉頁文字超出版心，請縮短文字或調整開本與版心。');
+    if(titleOverflow)warnings.push(p.html!.includes('ip-title-presentation')
+      ?(en?'Presentation leaf exceeds the text area; shorten the inscription or adjust the trim.':'贈書頁文字超出版心，請縮短贈言或調整開本與版心。')
+      :en?'Title leaf exceeds the text area; shorten metadata or adjust the trim.':'扉頁文字超出版心，請縮短文字或調整開本與版心。');
     const openingOverflow=p.kind==='opening'&&!!p.span&&measurer.openingOverflow(pageHTML({...p,recto,folio:'',head:'',showHead:false,showFolio:false},idx));
     if(openingOverflow)warnings.push(en?'Opening heading exceeds its available area; adjust title size or trim.':'編章首頁標題超出可用範圍，請調整字號或開本。');
     const special = p.kind === 'title' || p.kind === 'colophon' || p.kind === 'blank';
