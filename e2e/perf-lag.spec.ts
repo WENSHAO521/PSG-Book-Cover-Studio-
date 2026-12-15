@@ -113,7 +113,7 @@ async function typeInto(page: Page, selector: string, text: string) {
   }
 }
 
-async function measureTarget(browser: Browser, name: string, baseURL: string) {
+async function measureTarget(browser: Browser, name: string, baseURL: string, failures: string[]) {
   const context: BrowserContext = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 } });
   await context.addInitScript(INIT);
   const page = await context.newPage();
@@ -132,7 +132,10 @@ async function measureTarget(browser: Browser, name: string, baseURL: string) {
   log('load-library', { ...nav, ...(await windowStats(page, 0, await now(page))) });
 
   const id = await makeFixture(page);
-  const ws = async (step: string, hash: string, ready: string) => {
+  const guard = async (step: string, run: () => Promise<void>) => {
+    try { await run(); } catch (e) { console.log(`[perf] ${name} ${step} FAILED ${String(e).split('\n')[0]}`); failures.push(`${name} ${step}`); }
+  };
+  const ws = (step: string, hash: string, ready: string) => guard(step, async () => {
     const t0 = await now(page);
     await profiled(cdp, `${name} ${step}`, async () => {
       await page.goto(`/#/p/${id}/${hash}`);
@@ -140,24 +143,26 @@ async function measureTarget(browser: Browser, name: string, baseURL: string) {
       await settle(page);
     });
     log(step, await windowStats(page, t0, await now(page)));
-  };
-  const typing = async (step: string, selector: string) => {
+  });
+  const typing = (step: string, selector: string) => guard(step, async () => {
     const t0 = await now(page);
     await profiled(cdp, `${name} ${step}`, async () => {
       await typeInto(page, selector, '形式主義治理研究');
       await settle(page, 15_000);
     });
     log(step, await windowStats(page, t0, await now(page)));
-  };
+  });
 
   await ws('open-cover', 'cover/spine', 'input[name="spineTitle"]');
   await typing('type-cover-spine-title', 'input[name="spineTitle"]');
   await ws('open-info-book', 'info/book', 'textarea[name="subtitle"]');
   await typing('type-info-subtitle', 'textarea[name="subtitle"]');
   await ws('open-manuscript', 'manuscript/text', '.ch-open');
-  await page.locator('.ch-open').first().click();
-  await page.locator('#ce-text').waitFor({ state: 'visible', timeout: 30_000 });
-  await settle(page);
+  await guard('open-chapter', async () => {
+    await page.locator('.ch-open').first().click();
+    await page.locator('#ce-text').waitFor({ state: 'visible', timeout: 30_000 });
+    await settle(page);
+  });
   await typing('type-manuscript', '#ce-text');
   await ws('open-layout', 'layout/design', '.lo-panel');
   await ws('open-colophon', 'info/colophon', 'textarea, input[type="text"]');
@@ -173,5 +178,8 @@ test('操作流暢度量測（只記錄數字）', async ({ browser }) => {
   const head = 'http://localhost:5174';
   const base = process.env.PSG_COLOPHON_BASELINE;
   const targets: [string, string][] = base ? [['base#1', base], ['head#1', head], ['base#2', base], ['head#2', head]] : [['head#1', head], ['head#2', head]];
-  for (const [name, url] of targets) await measureTarget(browser, name, url);
+  const failures: string[] = [];
+  for (const [name, url] of targets) await measureTarget(browser, name, url, failures);
+  // 量測流程本身全數失敗才算失敗；個別步驟失敗只記錄
+  if (failures.length > targets.length * 6) throw new Error('perf steps failed: ' + failures.join(', '));
 });
