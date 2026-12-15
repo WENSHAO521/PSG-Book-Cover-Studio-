@@ -200,6 +200,8 @@ async function measureTarget(browser: Browser, name: string, baseURL: string, fa
 }
 
 test('操作流暢度量測（只記錄數字）', async ({ browser }) => {
+  // 量測要跑好幾分鐘，只在手動要求時執行：PSG_PERF=1 npx playwright test e2e/perf-lag.spec.ts
+  test.skip(!process.env.PSG_PERF, '只在設定 PSG_PERF 時量測');
   test.setTimeout(900_000);
   const head = 'http://localhost:5174';
   const base = process.env.PSG_COLOPHON_BASELINE;
