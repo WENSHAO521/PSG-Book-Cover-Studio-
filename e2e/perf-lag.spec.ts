@@ -7,18 +7,18 @@ import { test, type Browser, type BrowserContext, type CDPSession, type Page } f
  * 這支測試只在量測流程本身出錯時失敗，不因數字高低而失敗。
  */
 
-type PerfBuf = { lt: number[][]; ev: number[][] };
+type PerfBuf = { lt: number[][]; ev: number[][]; names: string[] };
 declare global { interface Window { __perf: PerfBuf } }
 
 const INIT = () => {
   const w = window as unknown as { __perf: PerfBuf };
-  w.__perf = { lt: [], ev: [] };
+  w.__perf = { lt: [], ev: [], names: [] };
   try {
     new PerformanceObserver((l) => { for (const e of l.getEntries()) w.__perf.lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true });
   } catch { /* 不支援 */ }
   try {
     new PerformanceObserver((l) => {
-      for (const e of l.getEntries() as (PerformanceEventTiming & { interactionId?: number })[]) w.__perf.ev.push([e.startTime, e.duration, e.interactionId ?? 0, e.processingEnd - e.processingStart]);
+      for (const e of l.getEntries() as (PerformanceEventTiming & { interactionId?: number })[]) { w.__perf.ev.push([e.startTime, e.duration, e.interactionId ?? 0, e.processingEnd - e.processingStart, e.processingStart - e.startTime]); w.__perf.names.push(e.name); }
     }).observe({ type: 'event', buffered: true, durationThreshold: 16 } as PerformanceObserverInit);
   } catch { /* 不支援 */ }
 };
@@ -48,9 +48,13 @@ async function windowStats(page: Page, t0: number, t1: number) {
     const byInteraction = new Map<number, number>();
     for (const [s, d, id] of window.__perf.ev) if (s! >= a! && s! <= b! && id) byInteraction.set(id, Math.max(byInteraction.get(id) ?? 0, d!));
     const inter = [...byInteraction.values()].sort((x, y) => x - y);
+    // 每個慢互動：開始時間（相對本段）、事件、總長、輸入延遲、處理時間
+    const detail = window.__perf.ev.map((e, i) => [e, window.__perf.names[i]] as const)
+      .filter(([[st, , id]]) => st! >= a! && st! <= b! && id)
+      .map(([[st, d, , proc, delay], n]) => `${Math.round(st! - a!)}:${n}:${Math.round(d!)}/${Math.round(delay ?? 0)}/${Math.round(proc!)}`).join(' ');
     const p = (q: number) => inter.length ? inter[Math.min(inter.length - 1, Math.floor(q * inter.length))]! : 0;
     const heap = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0;
-    return { ms: Math.round(b! - a!), longTasks: lt.length, longSum: Math.round(ltSum), tbt: Math.round(tbt), longMax: Math.round(ltMax), interactions: inter.length, inpP50: Math.round(p(0.5)), inpP75: Math.round(p(0.75)), inpMax: Math.round(inter.at(-1) ?? 0), heapMB: Math.round(heap / 1048576) };
+    return { ms: Math.round(b! - a!), longTasks: lt.length, longSum: Math.round(ltSum), tbt: Math.round(tbt), longMax: Math.round(ltMax), interactions: inter.length, inpP50: Math.round(p(0.5)), inpP75: Math.round(p(0.75)), inpMax: Math.round(inter.at(-1) ?? 0), detail, heapMB: Math.round(heap / 1048576) };
   }, [t0, t1]);
 }
 
