@@ -58,6 +58,15 @@ export function presentationBody(p: PresentationPage, lang: PresentationLang, te
     `<p class="${cls}">${L.labelFirst ? `${label(word)}${name(raw)}` : own.test(raw) ? name(raw) : `${name(raw)}${label(word)}`}</p>`;
   if (p.mode === 'blank') {
     const fill = (size = '') => `<span class="ip-pr-fill${size ? ` is-${size}` : ''}"></span>`;
+    if (p.blankStyle === 'name') return `<p class="ip-pr-to">${fill('long')}</p>`;
+    if (p.blankStyle === 'lines') {
+      return [
+        `<p class="ip-pr-to">${fill()}</p>`,
+        `<div class="ip-pr-rules" aria-hidden="true">${'<span class="ip-pr-rule"></span>'.repeat(3)}</div>`,
+        `<p class="ip-pr-from">${fill()}</p>`,
+        `<p class="ip-pr-date">${fill('mid')}</p>`,
+      ].join('');
+    }
     const date = L.date.length > 1 ? L.date.map((d) => `${fill('short')}${label(d)}`).join('') : `${label(L.date[0]!)}${fill()}`;
     return [
       `<p class="ip-pr-to">${L.labelFirst ? label(L.to) + fill() : fill() + label(L.to)}</p>`,
@@ -77,4 +86,4 @@ export function presentationBody(p: PresentationPage, lang: PresentationLang, te
 
 /** 印刷與固定版式 PDF 用的整頁 HTML（頁面種類沿用扉頁，不印頁碼與書眉）。 */
 export const presentationPageHTML = (p: PresentationPage, lang: PresentationLang, text: (s: string) => string) =>
-  `<div class="ip-title ip-title-presentation is-${p.mode} ip-pr-${lang}">${presentationBody(p, lang, text)}</div>`;
+  `<div class="ip-title ip-title-presentation is-${p.mode}${p.mode === 'blank' && p.blankStyle && p.blankStyle !== 'labeled' ? ` is-${p.blankStyle}-only` : ''} ip-pr-${lang}">${presentationBody(p, lang, text)}</div>`;

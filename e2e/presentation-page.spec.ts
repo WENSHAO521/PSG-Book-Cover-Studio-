@@ -5,6 +5,9 @@ const CASES = [
   { name: 'horizontal-blank', template: '', vertical: false, mode: 'blank' },
   { name: 'horizontal-printed', template: '', vertical: false, mode: 'printed' },
   { name: 'vertical-blank', template: '', vertical: true, mode: 'blank' },
+  { name: 'horizontal-name-only', template: '', vertical: false, mode: 'blank', style: 'name' },
+  { name: 'horizontal-lines', template: '', vertical: false, mode: 'blank', style: 'lines' },
+  { name: 'vertical-name-only', template: '', vertical: true, mode: 'blank', style: 'name' },
   { name: 'vertical-printed', template: '', vertical: true, mode: 'printed' },
   { name: 'guji-printed', template: 'psg-cn-guji', vertical: true, mode: 'printed' },
   { name: 'english-printed', template: 'psg-uk-penguin', vertical: false, mode: 'printed' },
@@ -29,7 +32,7 @@ test('presentation leaf fits the text area in horizontal and vertical books', as
       const interior = {
         ...base, layout,
         front: { ...base.front, toc: false, colophon: false, presentation: c.mode === 'blank'
-          ? { on: true, mode: 'blank' as const, place: 'first' as const }
+          ? { on: true, mode: 'blank' as const, place: 'first' as const, ...('style' in c ? { blankStyle: c.style } : {}) }
           : en ? { on: true, mode: 'printed' as const, place: 'first' as const, recipient: 'Professor Ann Lee', message: 'With gratitude for ten years of friendship\nand many long evenings of reading', giver: 'Hua Li', date: 'Seoul, winter 2026' }
           : { on: true, mode: 'printed' as const, place: 'first' as const, recipient: '王明遠先生', message: '願此書伴君共度長夜\n亦記我們同窗十年', giver: '李華', date: '二〇二六年冬於首爾' } },
       };

@@ -1914,7 +1914,15 @@ function PresentationFields({ interior }: { interior: Interior }) {
           <Segmented label="贈書頁內容" value={g.mode} options={[['blank', '留白手寫'], ['printed', '印好贈言']]} onChange={(v) => setG('mode', { mode: v })} />
           <Segmented label="贈書頁位置" value={g.place} options={[['first', '全書第一頁'], ['after-title', '版權頁之後、目錄之前']]} onChange={(v) => setG('place', { place: v })} />
           {g.mode === 'blank'
-            ? <p className="note">印出「{L.labelFirst ? `${L.to}＿＿＿` : `＿＿＿${L.to}`}」、三行書寫格線、「{L.labelFirst ? `${L.from}＿＿＿` : `＿＿＿${L.from}`}」與日期欄，留給贈書人手寫。只排進紙本；固定版式 PDF 與 EPUB 不收錄。</p>
+            ? <>
+              <Segmented label="手寫頁樣式" value={g.blankStyle ?? 'labeled'} options={[['labeled', `印「${L.to}」等字`], ['lines', '只有格線'], ['name', '只留名字線']]} onChange={(v) => setG('blankStyle', { blankStyle: v })} />
+              <p className="note">{(g.blankStyle ?? 'labeled') === 'labeled'
+                ? <>印出「{L.labelFirst ? `${L.to}＿＿＿` : `＿＿＿${L.to}`}」、三行書寫格線、「{L.labelFirst ? `${L.from}＿＿＿` : `＿＿＿${L.from}`}」與日期欄，留給贈書人手寫。</>
+                : g.blankStyle === 'lines'
+                  ? <>名字線、三行格線、落款線與日期線，一個字都不印，贈書人自己寫。</>
+                  : <>整頁只有一條空白名字線，不印任何字，贈書人寫上受贈人的名字。</>}
+                只排進紙本；固定版式 PDF 與 EPUB 不收錄。</p>
+            </>
             : <>
               <TextInput name="front.presentation.recipient" label="受贈人" value={g.recipient ?? ''} onChange={(v) => setG('recipient', { recipient: v })} placeholder="例如：王明遠先生" hint={L.labelFirst ? undefined : `後面自動加「${L.to}」；已自己寫了落款就不重複`} />
               <TextArea name="front.presentation.message" label="贈言" value={g.message ?? ''} onChange={(v) => setG('message', { message: v })} rows={3} hint="選填；一行一句" />

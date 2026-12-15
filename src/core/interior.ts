@@ -274,6 +274,7 @@ export function parsePresentation(v: unknown): PresentationPage | undefined {
     on: v.on === true,
     mode: v.mode === 'printed' ? 'printed' : 'blank',
     place: v.place === 'after-title' ? 'after-title' : 'first',
+    ...(v.blankStyle === 'lines' || v.blankStyle === 'name' ? { blankStyle: v.blankStyle } : {}),
     ...text('recipient'), ...text('message'), ...text('giver'), ...text('date'),
   };
 }

@@ -7,7 +7,7 @@ import { composeVolume } from '../src/interior/compose';
 import type { Measurer } from '../src/interior/engine';
 import { buildEpub } from '../src/interior/epub';
 import { esc } from '../src/interior/render';
-import { presentationActive, presentationBody, presentationLang } from '../src/interior/presentation';
+import { presentationActive, presentationBody, presentationLang, presentationPageHTML } from '../src/interior/presentation';
 
 const blank: PresentationPage = { on: true, mode: 'blank', place: 'first' };
 const printed: PresentationPage = { on: true, mode: 'printed', place: 'first', recipient: '王明遠先生', message: '願此書伴君\n共度長夜', giver: '李 華', date: '二〇二六年冬' };
@@ -45,6 +45,14 @@ describe('贈書頁設定', () => {
     const hand = presentationBody(blank, 'tc', esc);
     expect(hand.match(/ip-pr-rule"/g)).toHaveLength(3);
     expect(hand).toContain('惠存');
+    const lines = presentationBody({ ...blank, blankStyle: 'lines' }, 'tc', esc);
+    expect(lines.match(/ip-pr-rule"/g)).toHaveLength(3);
+    expect(lines).not.toMatch(/ip-pr-label|惠存|敬贈|年/);
+    const nameOnly = presentationBody({ ...blank, blankStyle: 'name' }, 'tc', esc);
+    expect(nameOnly).toBe('<p class="ip-pr-to"><span class="ip-pr-fill is-long"></span></p>');
+    expect(presentationPageHTML({ ...blank, blankStyle: 'name' }, 'tc', esc)).toContain('is-blank is-name-only');
+    expect(parsePresentation({ on: true, blankStyle: 'name' })?.blankStyle).toBe('name');
+    expect(parsePresentation({ on: true, blankStyle: 'odd' })).not.toHaveProperty('blankStyle');
     expect(presentationBody({ ...printed, recipient: '<b>' }, 'tc', esc)).toContain('&lt;b&gt;');
   });
 });
