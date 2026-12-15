@@ -74,6 +74,7 @@ function topSelf(profile: Profile, limit = 14) {
 }
 
 async function profiled<T>(cdp: CDPSession, label: string, run: () => Promise<T>): Promise<T> {
+  await cdp.send('Profiler.enable');
   await cdp.send('Profiler.setSamplingInterval', { interval: 250 });
   await cdp.send('Profiler.start');
   const r = await run();
