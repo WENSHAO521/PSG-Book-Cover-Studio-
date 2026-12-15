@@ -553,6 +553,8 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
     const e = el.current;
     // A hidden tree has no layout. Never read/write fit cache from it.
     if (!b || !e || b.getClientRects().length === 0) return;
+    // 縮圖裁在外面的框看不到：先判定，省掉計算樣式與序列化內容（每次重繪都要做）
+    if (clippedOut(b)) return;
     const params = [max, min, lines, lh, trk, v, w, h, oneFirst, fixedRows, align, field === 'spineTitle'].join(',');
     const key = fitKey('fit', b, e, params);
     if (key !== null) {
@@ -566,10 +568,6 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
         return;
       }
     } else if (measured.current && measured.current === fitSignature(b, e, params, max)) return;
-    if (clippedOut(b)) {
-      if (key !== null) measured.current = key;
-      return;
-    }
     const done = (o: boolean) => {
       if (key === null) measured.current = fitSignature(b, e, params, max);
       else if (fontsSettled()) {
@@ -695,6 +693,7 @@ export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', colo
     const e = inner.current;
     // A hidden tree has no layout. Never read/write fit cache from it.
     if (!b || !e || b.getClientRects().length === 0) return;
+    if (clippedOut(b)) return;
     const params = [max, floor].join(',');
     const key = fitKey('flow', b, e, params);
     if (key !== null) {
@@ -708,10 +707,6 @@ export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', colo
         return;
       }
     } else if (measured.current && measured.current === fitSignature(b, e, params, max)) return;
-    if (clippedOut(b)) {
-      if (key !== null) measured.current = key;
-      return;
-    }
     const done = (o: boolean) => {
       if (key === null) measured.current = fitSignature(b, e, params, max);
       else if (fontsSettled()) {

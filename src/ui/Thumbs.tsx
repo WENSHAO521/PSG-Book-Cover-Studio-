@@ -1,4 +1,4 @@
-import { memo, useDeferredValue, useRef } from 'react';
+import { memo, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { shallow } from 'zustand/shallow';
 import { useLazyMount } from './useLazyMount';
 import { geometry, PX_PER_MM } from '../core/geometry';
@@ -19,6 +19,24 @@ export function sameThumbBook(a: Book, b: Book): boolean {
   const { style: as, spec: ap, set: at, ...ar } = a;
   const { style: bs, spec: bp, set: bt, ...br } = b;
   return shallow(ar, br) && shallow(as, bs) && shallow(ap, bp) && shallow(at, bt);
+}
+
+/**
+ * 縮圖用的書稿：停手一下才更新。膠片條與目前母版縮圖每格都是一整張封面（含自動縮字量測），
+ * 打字或拖動樣式時每個字都重畫十幾張封面會拖慢輸入；畫布照常即時更新，縮圖等停手後一次跟上。
+ * 換分冊、換書稿或第一次顯示時立即更新。
+ */
+export const THUMB_SETTLE_MS = 450;
+export function useSettledBook(book: Book, ms = THUMB_SETTLE_MS): Book {
+  const [settled, setSettled] = useState(book);
+  const immediate = settled.volumeIndex !== book.volumeIndex || settled.volumeCount !== book.volumeCount;
+  useEffect(() => {
+    if (sameThumbBook(settled, book)) return;
+    if (immediate) { setSettled(book); return; }
+    const t = window.setTimeout(() => setSettled(book), ms);
+    return () => window.clearTimeout(t);
+  }, [book, settled, immediate, ms]);
+  return immediate ? book : settled;
 }
 
 /** 只顯示封面這一面的縮圖。 */

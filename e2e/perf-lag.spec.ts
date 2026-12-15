@@ -113,11 +113,13 @@ async function typeInto(page: Page, selector: string, text: string) {
   }
 }
 
-async function measureTarget(browser: Browser, name: string, baseURL: string, failures: string[]) {
+async function measureTarget(browser: Browser, name: string, baseURL: string, failures: string[], cpuRate = 1) {
   const context: BrowserContext = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 } });
   await context.addInitScript(INIT);
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
+  // CI 機器比一般筆電快很多；第二輪把 CPU 放慢 4 倍，比較接近日常電腦的感受
+  if (cpuRate > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
   const log = (step: string, s: object) => console.log(`[perf] ${name} ${step} ${JSON.stringify(s)}`);
 
   // 1. 首次載入書庫
@@ -177,9 +179,11 @@ test('操作流暢度量測（只記錄數字）', async ({ browser }) => {
   test.setTimeout(900_000);
   const head = 'http://localhost:5174';
   const base = process.env.PSG_COLOPHON_BASELINE;
-  const targets: [string, string][] = base ? [['base#1', base], ['head#1', head], ['base#2', base], ['head#2', head]] : [['head#1', head], ['head#2', head]];
+  const targets: [string, string, number][] = base
+    ? [['base#1', base, 1], ['head#1', head, 1], ['base@4x', base, 4], ['head@4x', head, 4]]
+    : [['head#1', head, 1], ['head@4x', head, 4]];
   const failures: string[] = [];
-  for (const [name, url] of targets) await measureTarget(browser, name, url, failures);
+  for (const [name, url, rate] of targets) await measureTarget(browser, name, url, failures, rate);
   // 量測流程本身全數失敗才算失敗；個別步驟失敗只記錄
   if (failures.length > targets.length * 6) throw new Error('perf steps failed: ' + failures.join(', '));
 });
