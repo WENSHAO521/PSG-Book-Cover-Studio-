@@ -1,4 +1,5 @@
 import type { LayoutSpec, ShapeSpec } from '../spec';
+import { decoDiv } from './svgbox';
 
 /**
  * E 現代平面・幾何：色塊、幾何圖形、巨大字母或編號。
@@ -61,8 +62,7 @@ export const eNumber: LayoutSpec = {
     const acc = m.tone('accent');
     const k = Math.min(m.X, m.Y);
     const rowH = 19 * m.Y;
-    return (
-      <div className="cm-b cm-l-contents" data-el="deco:contents" style={{ left: m.x(22) + 'mm', top: m.y(128) + 'mm', width: 132 * m.X + 'mm', color: ink }}>
+    return decoDiv(m, 'contents', { el: 'deco:contents', className: 'cm-b cm-l-contents', style: { left: m.x(22) + 'mm', top: m.y(128) + 'mm', width: 132 * m.X + 'mm', color: ink } }, <>
         <div style={{ font: `500 ${7.2 * k}pt/1 ${SANS}`, letterSpacing: '0.3em', color: mute, marginBottom: 4 * m.Y + 'mm' }}>本書要目</div>
         {rows.map((r, i) => (
           <div key={i} style={{ display: 'grid', gridTemplateColumns: `${12 * m.X}mm 1fr`, alignItems: 'baseline', height: rowH + 'mm', paddingTop: 3.2 * m.Y + 'mm', boxSizing: 'border-box', borderTop: `0.2mm solid ${mute}` }}>
@@ -73,8 +73,7 @@ export const eNumber: LayoutSpec = {
             </span>
           </div>
         ))}
-      </div>
-    );
+    </>);
   },
 };
 
