@@ -801,6 +801,10 @@
 
 /* 贈書頁：受贈人在前、贈言居中、贈書人與日期落在後端；留白版印書寫格線 */
 .ip-title.ip-title-presentation { justify-content: flex-start; }
+/* 贈書頁字級跟著版心縮：古籍等大字版式的版心只容得下幾行，字級上限按版心寬（直排）或高（橫排）算 */
+.ip-special:has(> .ip-title-presentation) { container-type: size; }
+.ip-book:not(.is-vertical) .ip-title.ip-title-presentation { font-size: min(1em, 3cqh); }
+.ip-book.is-vertical .ip-title.ip-title-presentation { font-size: min(1em, 4.6cqw); }
 .ip-book:not(.is-vertical) .ip-title.ip-title-presentation { padding-block-start: 22%; padding-inline: 6%; }
 .ip-book.is-vertical .ip-title.ip-title-presentation { padding-block-start: 18%; padding-inline: 6%; }
 .ip-title-presentation p { margin: 0; text-indent: 0; }
