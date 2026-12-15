@@ -150,9 +150,10 @@ async function measureTarget(browser: Browser, name: string, baseURL: string) {
     log(step, await windowStats(page, t0, await now(page)));
   };
 
-  await ws('open-cover', 'cover/cover', 'textarea[name="subtitle"]');
-  await typing('type-cover-subtitle', 'textarea[name="subtitle"]');
-  await ws('open-info-book', 'info/book', '.panel input[type="text"], main input[type="text"]');
+  await ws('open-cover', 'cover/spine', 'input[name="spineTitle"]');
+  await typing('type-cover-spine-title', 'input[name="spineTitle"]');
+  await ws('open-info-book', 'info/book', 'textarea[name="subtitle"]');
+  await typing('type-info-subtitle', 'textarea[name="subtitle"]');
   await ws('open-manuscript', 'manuscript/text', '.ch-open');
   await page.locator('.ch-open').first().click();
   await page.locator('#ce-text').waitFor({ state: 'visible', timeout: 30_000 });
@@ -161,8 +162,8 @@ async function measureTarget(browser: Browser, name: string, baseURL: string) {
   await ws('open-layout', 'layout/design', '.lo-panel');
   await ws('open-colophon', 'info/colophon', 'textarea, input[type="text"]');
   await ws('open-check', 'check/overview', 'h1, h2');
-  await ws('back-to-cover', 'cover/cover', 'textarea[name="subtitle"]');
-  await typing('type-cover-subtitle-2', 'textarea[name="subtitle"]');
+  await ws('back-to-cover', 'cover/spine', 'input[name="spineTitle"]');
+  await typing('type-cover-spine-title-2', 'input[name="spineTitle"]');
   log('heap-end', await windowStats(page, await now(page), await now(page)));
   await context.close();
 }
