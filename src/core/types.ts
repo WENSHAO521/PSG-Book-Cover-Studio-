@@ -748,8 +748,25 @@ export interface IndexSettings {
 export type IndexKind = 'subject' | 'person' | 'place' | 'term' | 'original' | 'custom';
 
 /** 書前頁與目錄。 */
+/** 贈書頁：獨立奇數頁，背面留白、不印頁碼。 */
+export interface PresentationPage {
+  on: boolean;
+  /** blank：印「謹贈／惠存／敬贈／年月日」與書寫格線，留給贈書人手寫；printed：印出下面填好的文字。 */
+  mode: 'blank' | 'printed';
+  /** first：全書第一張奇數頁（半扉頁之前）；after-title：正扉頁與版權頁之後、目錄之前。 */
+  place: 'first' | 'after-title';
+  /** 手寫頁的樣子（只用在 blank）：labeled 印「惠存／敬贈／年月日」；lines 只有格線不印字；name 只留一條名字線。舊專案沒有這個欄位，視為 labeled。 */
+  blankStyle?: 'labeled' | 'lines' | 'name';
+  recipient?: string;
+  message?: string;
+  giver?: string;
+  date?: string;
+}
+
 export interface FrontMatter {
   titlePage: boolean;
+  /** 贈書頁；舊專案沒有，視為不排。關掉時保留已填的內容。 */
+  presentation?: PresentationPage;
   /** Optional print-only preliminary recto leaves; absent in older projects. */
   halfTitle?: boolean;
   seriesTitle?: string;

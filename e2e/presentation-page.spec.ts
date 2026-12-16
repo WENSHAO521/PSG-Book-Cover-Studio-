@@ -1,0 +1,75 @@
+import { expect, test } from '@playwright/test';
+
+/** 贈書頁：橫排與直排、留白手寫與印好贈言都在版心內，獨立奇數頁、背面留白、不印頁碼。 */
+const CASES = [
+  { name: 'horizontal-blank', template: '', vertical: false, mode: 'blank' },
+  { name: 'horizontal-printed', template: '', vertical: false, mode: 'printed' },
+  { name: 'vertical-blank', template: '', vertical: true, mode: 'blank' },
+  { name: 'horizontal-name-only', template: '', vertical: false, mode: 'blank', style: 'name' },
+  { name: 'horizontal-lines', template: '', vertical: false, mode: 'blank', style: 'lines' },
+  { name: 'vertical-name-only', template: '', vertical: true, mode: 'blank', style: 'name' },
+  { name: 'vertical-printed', template: '', vertical: true, mode: 'printed' },
+  { name: 'guji-printed', template: 'psg-cn-guji', vertical: true, mode: 'printed' },
+  { name: 'english-printed', template: 'psg-uk-penguin', vertical: false, mode: 'printed' },
+] as const;
+
+test('presentation leaf fits the text area in horizontal and vertical books', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.goto('/masters/?master=psg-fr-gallimard');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master', 'psg-fr-gallimard', { timeout: 60000 });
+  for (const c of CASES) {
+    const row = await page.evaluate(async ({ c, engineURL, coreURL, composeURL, projectURL }) => {
+      const { Measurer, bookClass, bookLang, bookVars, loadFonts } = (await import(engineURL)) as typeof import('../src/interior/engine');
+      const { defaultInterior, layoutFor } = (await import(coreURL)) as typeof import('../src/core/interior');
+      const { composeVolume, pageHTML } = (await import(composeURL)) as typeof import('../src/interior/compose');
+      const { createProject } = (await import(projectURL)) as typeof import('../src/core/project');
+      const project = createProject('blank');
+      project.content.titleLine1 = '中國制度與公共治理研究';
+      const base = defaultInterior('tc');
+      const start = c.template ? layoutFor(c.template, 'tc') : base.layout;
+      const en = c.template === 'psg-uk-penguin';
+      // 英文書看書籍語言，不看版式：語言設成英文，落款才會換成 Presented to／From
+      const layout = c.vertical ? { ...start, direction: 'vertical' as const } : en ? { ...start, language: 'en' as const } : start;
+      const interior = {
+        ...base, layout,
+        front: { ...base.front, toc: false, colophon: false, presentation: c.mode === 'blank'
+          ? { on: true, mode: 'blank' as const, place: 'first' as const, ...('style' in c ? { blankStyle: c.style } : {}) }
+          : en ? { on: true, mode: 'printed' as const, place: 'first' as const, recipient: 'Professor Ann Lee', message: 'With gratitude for ten years of friendship\nand many long evenings of reading', giver: 'Hua Li', date: 'Seoul, winter 2026' }
+          : { on: true, mode: 'printed' as const, place: 'first' as const, recipient: '王明遠先生', message: '願此書伴君共度長夜\n亦記我們同窗十年', giver: '李華', date: '二〇二六年冬於首爾' } },
+      };
+      const size = { width: 148, height: 210 };
+      await loadFonts(layout, '王明遠先生惠存願此書伴君共度長夜亦記我們同窗十年李華敬贈二〇二六年冬於首爾年月日中國制度與公共治理研究ProfessorAnnLeeWithgratitude');
+      const m = new Measurer(layout, size);
+      document.getElementById('pr-proof')?.remove();
+      const book = document.createElement('div');
+      book.id = 'pr-proof';
+      book.className = bookClass(layout);
+      book.lang = bookLang(layout);
+      book.style.cssText = 'position:fixed;left:0;top:0;z-index:9999;background:#fff';
+      for (const [k, v] of Object.entries(bookVars(layout, size))) book.style.setProperty(k, v);
+      document.body.append(book);
+      try {
+        const v = composeVolume({ project, interior, volume: 0, chapters: [], layouts: new Map(), startPage: 1, measurer: m });
+        const first = v.pages[0]!;
+        book.innerHTML = pageHTML(first, 0);
+        const gift = book.querySelector<HTMLElement>('.ip-title-presentation');
+        const body = book.querySelector<HTMLElement>('.ip-body')!;
+        const box = body.getBoundingClientRect();
+        const inside = [...book.querySelectorAll<HTMLElement>('.ip-title-presentation *')].every((el) => {
+          const r = el.getBoundingClientRect();
+          return r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
+        });
+        return { gift: !!gift, recto: first.recto, folio: first.showFolio, overflow: !!first.overflow, back: v.pages[1]?.kind, inside, warnings: v.warnings };
+      } finally {
+        m.destroy();
+      }
+    }, { c, engineURL: '/src/interior/engine.ts', coreURL: '/src/core/interior.ts', composeURL: '/src/interior/compose.ts', projectURL: '/src/core/project.ts' });
+    const leaf = page.locator('#pr-proof .ip-page');
+    await leaf.screenshot({ path: test.info().outputPath(`book-title-presentation-${c.name}.png`) });
+    // 樣張縮圖也寫進 CI 日誌，artifact 下載不到時仍可取用
+    console.log(`[presentation-shot] ${c.name} ${(await leaf.screenshot({ type: 'jpeg', quality: 80 })).toString('base64')}`);
+    expect(row, c.name).toMatchObject({ gift: true, recto: true, folio: false, overflow: false, back: 'blank', inside: true });
+    expect(row.warnings.filter((w) => w.includes('贈書頁')), c.name).toEqual([]);
+    if (c.template === 'psg-uk-penguin') await expect(leaf, c.name).toContainText('Presented to');
+  }
+});

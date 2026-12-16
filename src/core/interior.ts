@@ -2,7 +2,7 @@ import { parsePaperColor } from '../interior/paperColor';
 import { DEFAULT_INTERIOR_TEMPLATE, interiorTemplate, resolveTemplateId } from '../interior/templates';
 import { isPartIntroTitle, isStructureUnit, PART_NUMERAL, PART_WORD, type StructureRules } from './structure';
 import { IMAGE_CLASSES, isSafeSvgDataUrl } from './imageAssets';
-import type { EditionMode, BibSettings, Chapter, ChapterKind, ChapterStyle, ChapterOptions, ChineseScript, CslItem, FrontMatter, IndexSettings, ImageClass, ImageOrigin, Interior, InteriorImage, InteriorImageVersion, InteriorLayout, PrintImageSpec, OpeningArt, PageOverlay, Project, VolumePaging } from './types';
+import type { EditionMode, BibSettings, Chapter, ChapterKind, ChapterStyle, ChapterOptions, ChineseScript, CslItem, FrontMatter, IndexSettings, PresentationPage, ImageClass, ImageOrigin, Interior, InteriorImage, InteriorImageVersion, InteriorLayout, PrintImageSpec, OpeningArt, PageOverlay, Project, VolumePaging } from './types';
 import { isHexColor, isPaletteId } from '../interior/palettes';
 import { isBookLanguage } from '../interior/language';
 import { parseFontFaces } from '../interior/fontFaces';
@@ -265,6 +265,19 @@ export const thousandWords = (n: number, script: ChineseScript) => `${Math.max(1
 // ---------- 讀檔驗證 ----------
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** 贈書頁設定：只收認得的欄位，文字欄位空白時不存。 */
+export function parsePresentation(v: unknown): PresentationPage | undefined {
+  if (!isObj(v)) return;
+  const text = (k: 'recipient' | 'message' | 'giver' | 'date') => (typeof v[k] === 'string' && v[k] ? { [k]: v[k] as string } : {});
+  return {
+    on: v.on === true,
+    mode: v.mode === 'printed' ? 'printed' : 'blank',
+    place: v.place === 'after-title' ? 'after-title' : 'first',
+    ...(v.blankStyle === 'lines' || v.blankStyle === 'name' ? { blankStyle: v.blankStyle } : {}),
+    ...text('recipient'), ...text('message'), ...text('giver'), ...text('date'),
+  };
+}
 const str = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback);
 const num = (v: unknown, fallback: number, min: number, max: number) =>
   typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : fallback;
@@ -434,6 +447,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
   const df = defaultFront(layout.script);
   const front: FrontMatter = {
     titlePage: typeof f.titlePage === 'boolean' ? f.titlePage : df.titlePage,
+    ...(parsePresentation(f.presentation)?{presentation:parsePresentation(f.presentation)!}:{}),
     ...(typeof f.halfTitle==='boolean'?{halfTitle:f.halfTitle}:{}),
     ...(typeof f.seriesTitle==='string'?{seriesTitle:f.seriesTitle}:{}),
     ...(typeof f.volumeTitlePage==='boolean'?{volumeTitlePage:f.volumeTitlePage}:{}),

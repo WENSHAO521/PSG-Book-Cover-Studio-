@@ -34,6 +34,7 @@ import { blockHTML, esc, rightsCreditHTML, runsHTML, plateRecordHTML, mixedBoxHT
 import type { RenderCtx } from './render';
 import { chapterNumbers, volumeChapters } from './useTypeset';
 import { paletteAccent } from './palettes';
+import { PRESENTATION_LABELS, presentationActive, presentationBody, presentationLang } from './presentation';
 import { jpegSize } from './epubAssets';
 import type { EpubFontCollector, EpubFontBundle } from './epubFonts';
 import { MASTER, pageTypeOf, renderLayout, resolveSlot, styleClasses } from './styles';
@@ -255,7 +256,17 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   };
   const coverDoc: Doc | null = opt.cover ? { file: 'text/cover.xhtml', id: 'cover', title: fullName, toc: [], html: `<section epub:type="cover" class="cover"><img src="../images/cover.jpg" alt="${esc(fullName)}"/></section>` } : null;
 
-  const all = [...(coverDoc ? [coverDoc] : []), titleDoc, colDoc, ...docs];
+  // 贈書頁：只收印好的贈言（手寫格線在電子書沒有用）；位置與紙本相同
+  const gift = presentationActive(interior.front.presentation, 'epub') ? interior.front.presentation : undefined;
+  const giftLang = presentationLang(layout);
+  const giftDoc: Doc | null = gift ? {
+    file: 'text/presentation.xhtml', id: 'presentation', title: PRESENTATION_LABELS[giftLang].name, toc: [],
+    html: `<section class="presentation ip-pr-${giftLang}">${presentationBody(gift, giftLang, esc)}</section>`,
+  } : null;
+  const giftFirst = giftDoc && gift?.place !== 'after-title' ? [giftDoc] : [];
+  const giftAfter = giftDoc && gift?.place === 'after-title' ? [giftDoc] : [];
+  const front = [...(coverDoc ? [coverDoc] : []), ...giftFirst, titleDoc, colDoc, ...giftAfter];
+  const all = [...front, ...docs];
   const tocItems = [
     { level: 1, text: labels.title, href: titleDoc.file },
     { level: 1, text: colDoc.title, href: colDoc.file },
@@ -296,7 +307,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     ...[...files.values()].map((f, i) => `<item id="img${i + 1}" href="${f.name}" media-type="${f.type}"/>`),
     ...fonts.assets.map((f,i) => `<item id="inline-font${i + 1}" href="${esc(f.name)}" media-type="font/woff2"/>`),
   ].filter(Boolean);
-  const spine = [...all.slice(0, all.indexOf(colDoc) + 1), { id: 'nav' }, ...docs].map((d) =>
+  const spine = [...front, { id: 'nav' }, ...docs].map((d) =>
     `<itemref idref="${d.id}"${d.id === 'cover' ? ' properties="rendition:layout-pre-paginated rendition:page-spread-center"' : ''}/>`);
   const opf = `<?xml version="1.0" encoding="UTF-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="${lang}" dir="${rtl ? 'rtl' : 'ltr'}">
@@ -617,6 +628,15 @@ aside[epub|type~="footnote"] p { text-indent: 0; margin-bottom: .4em; }
 .tp-sub { font-size: 1.2em; margin-bottom: 2em; }
 .tp-vol { margin-bottom: 2em; }
 .tp-author { margin-bottom: 4em; }
+.presentation { padding-top: 18%; text-align: center; }
+.presentation p { text-indent: 0; margin: 0; }
+.presentation .ip-pr-label { margin-inline-start: .6em; }
+.presentation .ip-pr-label:first-child { margin-inline: 0 .6em; }
+.ip-pr-to { font-size: 1.2em; letter-spacing: .08em; }
+.ip-pr-msg { margin: 2.4em 0; line-height: 1.9; }
+.ip-pr-from, .ip-pr-date { text-align: end; }
+.ip-pr-from { margin-top: 2.4em; letter-spacing: .08em; }
+.ip-pr-date { margin-top: .8em; }
 .colophon table { border: 0; font-size: .85em; margin: 2em 0; }
 .colophon th { text-align: start; white-space: nowrap; padding-inline-end: 1em; font-weight: normal; color: #555; }
 .colophon td { text-align: start; }
