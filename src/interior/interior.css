@@ -818,7 +818,6 @@
 .ip-pr-fill.is-long { inline-size: 12em; max-inline-size: 100%; }
 /* 只留一條名字線：線放在版心約三分之一處，不印任何字 */
 .ip-book:not(.is-vertical) .ip-title.ip-title-presentation.is-name-only { padding-block-start: 36%; }
-.ip-book.is-vertical .ip-title.ip-title-presentation.is-name-only { justify-content: center; padding-block-start: 0; }
 .ip-pr-rules { align-self: stretch; margin-block-start: 1.6em; }
 .ip-pr-rule { display: block; block-size: 2.6em; border-block-end: .5pt solid currentColor; }
 .ip-pr-msg { margin-block-start: 2.4em; max-inline-size: 86%; line-height: 1.9; letter-spacing: .04em; }

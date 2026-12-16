@@ -27,8 +27,9 @@ test('presentation leaf fits the text area in horizontal and vertical books', as
       project.content.titleLine1 = '中國制度與公共治理研究';
       const base = defaultInterior('tc');
       const start = c.template ? layoutFor(c.template, 'tc') : base.layout;
-      const layout = c.vertical ? { ...start, direction: 'vertical' as const } : start;
       const en = c.template === 'psg-uk-penguin';
+      // 英文書看書籍語言，不看版式：語言設成英文，落款才會換成 Presented to／From
+      const layout = c.vertical ? { ...start, direction: 'vertical' as const } : en ? { ...start, language: 'en' as const } : start;
       const interior = {
         ...base, layout,
         front: { ...base.front, toc: false, colophon: false, presentation: c.mode === 'blank'
@@ -69,5 +70,6 @@ test('presentation leaf fits the text area in horizontal and vertical books', as
     console.log(`[presentation-shot] ${c.name} ${(await leaf.screenshot({ type: 'jpeg', quality: 80 })).toString('base64')}`);
     expect(row, c.name).toMatchObject({ gift: true, recto: true, folio: false, overflow: false, back: 'blank', inside: true });
     expect(row.warnings.filter((w) => w.includes('贈書頁')), c.name).toEqual([]);
+    if (c.template === 'psg-uk-penguin') await expect(leaf, c.name).toContainText('Presented to');
   }
 });
