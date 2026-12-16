@@ -10,7 +10,7 @@ import { DialogHeader } from './DialogHeader';
 import { Icon } from './fields';
 import { COMMON_COVERS, useCoverPrefs } from './coverPrefs';
 import { Bookshelf, FrontThumb, SpineThumb, useSettledBook } from './Thumbs';
-import { useLazyMount } from './useLazyMount';
+import { useAfterIdle, useLazyMount } from './useLazyMount';
 
 /**
  * 封面樣式中心（Cover-07）。
@@ -305,6 +305,8 @@ export function CoverFilmstrip({ book, books, value, onPick }: { book: Book; boo
   const { favorites, recent, used } = useCoverPrefs();
   const deferred = useSettledBook(book);
   const one = useMemo(() => [deferred], [deferred]);
+  // 進封面頁時先讓主畫布畫完、頁面能操作，再開始畫縮圖
+  const ready = useAfterIdle();
   const pick = (id: string) => {
     used(id);
     onPick(id);
@@ -328,7 +330,7 @@ export function CoverFilmstrip({ book, books, value, onPick }: { book: Book; boo
       </div>
       <div className="gallery cover-film-row" role="radiogroup" aria-label="快速套用母版">
         {ids.map((id) => (
-          <LazyCard key={id}>
+          <LazyCard key={id} ready={ready}>
             <Card p={pickableOf(id)!} books={one} current={id === value || pickableOf(value)?.templateId === id} onPick={() => pick(id)} height={92} />
           </LazyCard>
         ))}
@@ -338,8 +340,8 @@ export function CoverFilmstrip({ book, books, value, onPick }: { book: Book; boo
   );
 }
 
-function LazyCard({ children }: { children: ReactNode }) {
+function LazyCard({ ready, children }: { ready: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const seen = useLazyMount(ref, '200px');
+  const seen = useLazyMount(ref, '200px', ready);
   return <div ref={ref} className="cover-film-cell">{seen ? children : <span className="cover-film-ph" aria-hidden="true" />}</div>;
 }
