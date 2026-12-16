@@ -569,13 +569,16 @@ function SeriesMark({ c, L }: { c: Ctx; L: LayoutSpec }) {
   const long = vert ? h : w;
   const short = vert ? w : h;
   const size = label ? Math.min(short * 0.46, (long - 4) / Math.max(1, [...label].length * 1.12)) : 0;
+  // 色塊裡的叢書名是另一個元素（front.series）：圖層清單會列出它，隱藏、移動、透明度與顏色照使用者的設定
+  const sel = useElem('series');
+  const sp = elemProps(sel, { color: mk.text ? mapper(c).tone(mk.text) : isDark(bg) ? c.p.paper : c.p.ink });
   return (
     <div {...attrs} className="cm-b cm-l-mark" style={{
       left: mk.box.x * X + 'mm', top: mk.box.y * Y + 'mm', width: w + 'mm', height: h + 'mm', ...es, background: bg,
       ...(label ? { display: 'flex', alignItems: 'center', justifyContent: 'flex-start', padding: vert ? '2mm 0' : '0 2mm', boxSizing: 'border-box', overflow: 'hidden' } : {}),
     }} data-shape="">
       {label && (
-        <span data-el="front.series" style={{ font: `500 ${size}mm/1 ${FONT.serif}`, letterSpacing: '0.12em', whiteSpace: 'nowrap', color: mk.text ? mapper(c).tone(mk.text) : isDark(bg) ? c.p.paper : c.p.ink, writingMode: vert ? 'vertical-rl' : undefined, margin: vert ? '0 auto' : undefined }}>
+        <span {...sp.attrs} style={{ font: `500 ${size}mm/1 ${FONT.serif}`, letterSpacing: '0.12em', whiteSpace: 'nowrap', writingMode: vert ? 'vertical-rl' : undefined, margin: vert ? '0 auto' : undefined, ...sp.style }}>
           {c.t.series}
           {c.t.seriesNo && <>{c.t.series && '　'}<span style={vert && c.t.seriesNo.length <= 3 ? { textCombineUpright: 'all' } : undefined}>{c.t.seriesNo}</span></>}
         </span>

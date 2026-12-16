@@ -94,6 +94,10 @@ describe('Cover-08 逐元素調整資料', () => {
     const pal = { paper: '#ffffff', ink: '#111111', text: '#222222', accent: '#aa0000', band: '#cccccc', price: '#333333' };
     const c = cleanCustom({ name: '  我的題簽  ', base: 'pcm-c-tiqian', palette: pal, edits: { 'front.title': { dx: 2 }, 'x.y': { dx: 1 }, 'back.isbn': {} }, noArt: true });
     expect(c).toMatchObject({ name: '我的題簽', base: 'pcm-c-tiqian', edits: { 'front.title': { dx: 2 } }, noArt: true });
+    // 母版畫的裝飾與圖像層的調整也要存（換上的圖片不存）
+    const img = { url: 'data:image/png;base64,AAAA', w: 10, h: 10 };
+    const d = cleanCustom({ name: 'b', base: 'pcm-h-shanju', palette: pal, edits: { 'deco:landscape': { hidden: true }, 'art.main': { opacity: 50, src: img }, 'art.only': { src: img } } });
+    expect(d?.edits).toEqual({ 'deco:landscape': { hidden: true }, 'art.main': { opacity: 50 } });
     // 以退役母版存的自訂款換成對應新款
     expect(cleanCustom({ name: 'a', base: 'pcm-moyun', palette: pal })?.base).toBe('pcm-d-chuangjing');
     expect(cleanCustom({ name: 'a', base: 'pcm-wenheng', palette: pal })).toBeNull();
