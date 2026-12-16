@@ -47,3 +47,29 @@ for (const [master, zh, key, label] of [
     await logShot(page, `${master}-3-moved-faded`);
   });
 }
+
+/** 文衡的書稿模板是 classic，調整存在 pcm-wenheng 下；另存自訂母版、套用回來時調整要跟著走（原本存成 0 項）。 */
+test('自訂母版：文衡的調整另存後可套用回來', async ({ page }) => {
+  test.setTimeout(120_000);
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button', { name: /瀏覽全部 \d+ 款母版/ }).click();
+  await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="classic"]').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-wenheng"]')).toBeVisible();
+
+  const pro = page.getByRole('group', { name: '專業編輯' });
+  const sub = page.locator('#canvas-jacket [data-el="front.subtitle"]').first();
+  await pro.getByRole('button', { name: '隱藏封面・副書名' }).click();
+  await expect(sub).toHaveAttribute('data-hidden', '');
+
+  await page.getByLabel('自訂母版名稱').fill('我的文衡');
+  await page.getByRole('button', { name: '另存自訂母版' }).click();
+  await expect(page.getByText('已存成「我的文衡」。')).toBeVisible();
+  await expect(page.locator('.pro-custom li', { hasText: '我的文衡' })).toContainText('1 項調整');
+
+  await page.getByRole('button', { name: /還原全部 \d+ 項調整/ }).click();
+  await expect(sub).not.toHaveAttribute('data-hidden', '');
+  await page.locator('.pro-custom li', { hasText: '我的文衡' }).getByRole('button', { name: '套用' }).click();
+  await expect(sub).toHaveAttribute('data-hidden', '');
+});
