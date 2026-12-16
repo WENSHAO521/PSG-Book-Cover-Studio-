@@ -34,7 +34,14 @@ export function cleanCustom(raw: unknown): CustomMaster | null {
   const edits: ElemEdits = {};
   for (const [k, v] of Object.entries((r.edits ?? {}) as Record<string, unknown>)) {
     const e = cleanEdit(v);
-    if (e && /^(front|back|spine|frontFlap|backFlap)\./.test(k)) edits[k] = e;
+    if (!e) continue;
+    // 面板裡的元素、母版畫的裝飾（deco:）與圖像層（art.）都存；替換上去的圖片（src）不存，免得把整張圖塞進瀏覽器存放區
+    if (/^(front|back|spine|frontFlap|backFlap)\./.test(k) || /^deco:[\w-]+$/.test(k)) edits[k] = e;
+    else if (/^art\.[\w-]+$/.test(k)) {
+      const { src: _src, ...rest } = e;
+      void _src;
+      if (Object.keys(rest).length) edits[k] = rest;
+    }
   }
   const name = typeof r.name === 'string' ? r.name.trim().slice(0, 40) : '';
   return {

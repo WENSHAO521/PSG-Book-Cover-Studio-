@@ -293,11 +293,9 @@ function CustomMasters({ project }: { project: Project }) {
   const [msg, setMsg] = useState('');
   const id = project.style.template;
   const base = coverTemplateDef(id);
-  // 調整存在母版 ID 下（文衡的書稿模板是 classic，調整存在 pcm-wenheng），另存與套用都要用同一個鍵
-  const editKey = (tpl: string) => masterForTemplate(tpl)?.id ?? tpl;
   const saveAs = () => {
     const n = name.trim() || `${base.name}（自訂）`;
-    const c = add({ name: n, base: id, palette: { ...project.style.palette }, edits: project.style.coverEdits?.[editKey(id)] ?? {}, noArt: !!project.style.coverNoArt });
+    const c = add({ name: n, base: id, palette: { ...project.style.palette }, edits: project.style.coverEdits?.[id] ?? {}, noArt: !!project.style.coverNoArt });
     setMsg(c ? `已存成「${c.name}」。` : '這款母版不能另存。');
     setName('');
   };
@@ -321,8 +319,8 @@ function CustomMasters({ project }: { project: Project }) {
                   p.style.template = c.base;
                   p.style.palette = { ...c.palette };
                   const all = (p.style.coverEdits ??= {});
-                  if (Object.keys(c.edits).length) all[editKey(c.base)] = structuredClone(c.edits);
-                  else delete all[editKey(c.base)];
+                  if (Object.keys(c.edits).length) all[c.base] = structuredClone(c.edits);
+                  else delete all[c.base];
                   if (!Object.keys(all).length) delete p.style.coverEdits;
                   if (c.noArt) p.style.coverNoArt = true;
                   else delete p.style.coverNoArt;
