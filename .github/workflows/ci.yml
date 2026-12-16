@@ -99,7 +99,7 @@ jobs:
       - name: Run end-to-end tests
         shell: bash
         run: |
-          PSG_PERF_FILM=1 npx playwright test e2e/perf-film.spec.ts --trace off 2>&1 | tee "$RUNNER_TEMP/e2e.log"  # TEMP-PERF-ONLY
+          npm run e2e 2>&1 | tee "$RUNNER_TEMP/e2e.log"
         env:
           # Only the dedicated interior refinement scope permits intentional
           # interior changes against the base. Same-build theme checks remain strict.
