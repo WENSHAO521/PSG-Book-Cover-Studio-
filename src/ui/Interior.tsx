@@ -392,7 +392,7 @@ const SETTINGS_INDEX: Record<IndexedView, string> = {
   templates: '版式模板 母版 換模板 十國版式',
   palette: '配色 主色 強調色 模板原色',
   type: '文字 排列方向 橫排 直排 書籍語言 副語言 漢字字形 字號 行距 兩端對齊 段首縮排 字體 正文字體 標題字體 扉頁字體 版權頁字體 宋體 黑體 楷體 西文 英文字體 括號 版心 欄數 雙欄 欄間分隔線 天頭 地腳 訂口 切口 出版模式 文獻再版 標點 引號 中英文間距 斷字 連字號',
-  chapters: '章首 章號 章名字號 章首插畫 奇數頁 右頁 編首頁 編首語 編號 起始號 重新起算 小標自動編號 節標題 次級標題 引文 強調 表格 注釋 尾注 頁下注 圖 樣式庫 自訂樣式 匯出樣式',
+  chapters: '章首 章首頁頁碼 章號 章名字號 章首插畫 奇數頁 右頁 編首頁 編首語 編首頁頁碼 編號 起始號 重新起算 小標自動編號 節標題 次級標題 引文 強調 表格 注釋 尾注 頁下注 圖 樣式庫 自訂樣式 匯出樣式',
   pages: '書前頁 半扉頁 扉頁 叢書 分冊扉頁 正扉頁 版權頁 目錄 目錄標題 收錄 圖目錄 表目錄 疏排 總目錄 引導線 雙語目錄 書前書後頁 書眉 頁碼 頁碼位置 頁碼符號 羅馬數字 起始頁碼 接續 統計 字數 頁面圖片 浮水印 底圖',
   refs: '參考文獻 引文 文獻 樣式 GB/T APA Chicago 語系 書目 匯入',
   index: '索引 人名索引 原著索引 原書頁碼 排序 筆畫 拼音 詞表',
@@ -1863,6 +1863,7 @@ function ChaptersPanel({ project, interior, volume }: { project: Project; interi
         hint="12 款章首，縮圖是用目前母版、開本與語言真的排出來的。可以全書套用，也可以只改一冊或一章。"
         lead={<>
           <Toggle label={`每章從奇數頁（${vertical ? '左頁' : '右頁'}）開始`} checked={l.chapterRecto} onChange={(v) => set('chapterRecto', v)} hint="前一章結束在奇數頁時，自動插入空白頁" />
+          <SelectField name="layout.chapterFolio" label="章首頁印頁碼" value={l.chapterFolio === undefined ? 'auto' : l.chapterFolio ? 'on' : 'off'} options={[['auto', '自動（頁碼在上方時不印，在下方照印）'], ['on', '印'], ['off', '不印（照樣計頁，目錄頁碼不變）']]} onChange={(v) => editInterior('layout.chapterFolio', (it) => { if (v === 'auto') delete it.layout.chapterFolio; else it.layout.chapterFolio = v === 'on'; })} />
           {((usesMasterOpening(l) && l.chapterOpening!=='inline') || (l.chapterStyle && l.direction !== 'vertical' && chapterStyleDedicated(l.chapterStyle))) && <Toggle label="獨立章首頁後的正文從奇數頁開始" checked={!!l.chapterTextRecto} onChange={(v) => editInterior('layout.chapterTextRecto', (it) => { if(v) it.layout.chapterTextRecto=true; else delete it.layout.chapterTextRecto; })} hint="需要時插入空白頁；對頁圖文仍依原有物理頁序" />}
         </>}
         after={<ChapterStyleSettings interior={interior} size={size} edit={editInterior} hidePicker>
