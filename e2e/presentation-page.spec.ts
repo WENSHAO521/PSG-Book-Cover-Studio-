@@ -4,6 +4,10 @@ import { expect, test } from '@playwright/test';
 const CASES = [
   { name: 'horizontal-blank', template: '', vertical: false, mode: 'blank' },
   { name: 'horizontal-printed', template: '', vertical: false, mode: 'printed' },
+  { name: 'horizontal-custom', template: '', vertical: false, mode: 'custom' },
+  { name: 'vertical-custom', template: '', vertical: true, mode: 'custom' },
+  { name: 'vertical-custom-170x240', template: '', vertical: true, mode: 'custom', large: true },
+  { name: 'guji-custom', template: 'psg-cn-guji', vertical: true, mode: 'custom' },
   { name: 'vertical-blank', template: '', vertical: true, mode: 'blank' },
   { name: 'horizontal-name-only', template: '', vertical: false, mode: 'blank', style: 'name' },
   { name: 'horizontal-lines', template: '', vertical: false, mode: 'blank', style: 'lines' },
@@ -34,11 +38,13 @@ test('presentation leaf fits the text area in horizontal and vertical books', as
         ...base, layout,
         front: { ...base.front, toc: false, colophon: false, presentation: c.mode === 'blank'
           ? { on: true, mode: 'blank' as const, place: 'first' as const, ...('style' in c ? { blankStyle: c.style } : {}) }
+          : c.mode === 'custom' ? { on: true, mode: 'custom' as const, place: 'first' as const, recipientMode: 'hand' as const, handLength: 6 as const, message: 'large' in c ? '謹以《中國官僚政治研究》校勘整理本奉呈。\n經典歷久，重在參詳；整理存真，敬祈教正。\n聊表寸忱，伏惟雅鑒。' : '敬請雅正', giverHand: !('large' in c), giver: '宋成文敬呈', date: '二〇二六年冬', presentationFont: 'auto' as const }
           : en ? { on: true, mode: 'printed' as const, place: 'first' as const, recipient: 'Professor Ann Lee', message: 'With gratitude for ten years of friendship\nand many long evenings of reading', giver: 'Hua Li', date: 'Seoul, winter 2026' }
           : { on: true, mode: 'printed' as const, place: 'first' as const, recipient: '王明遠先生', message: '願此書伴君共度長夜\n亦記我們同窗十年', giver: '李華', date: '二〇二六年冬於首爾' } },
       };
-      const size = { width: 148, height: 210 };
-      await loadFonts(layout, '王明遠先生惠存願此書伴君共度長夜亦記我們同窗十年李華敬贈二〇二六年冬於首爾年月日中國制度與公共治理研究ProfessorAnnLeeWithgratitude');
+      const size = 'large' in c ? { width: 170, height: 240 } : { width: 148, height: 210 };
+      const giftText = interior.front.presentation as import('../src/core/types').PresentationPage;
+      await loadFonts(layout, (giftText.message ?? '') + (giftText.giver ?? '') + '王明遠先生惠存願此書伴君共度長夜亦記我們同窗十年李華敬贈二〇二六年冬於首爾年月日中國制度與公共治理研究ProfessorAnnLeeWithgratitude敬請雅正', c.mode === 'custom' ? ['Iansui','LXGW WenKai TC','Noto Serif TC'] : []);
       const m = new Measurer(layout, size);
       document.getElementById('pr-proof')?.remove();
       const book = document.createElement('div');
@@ -59,7 +65,18 @@ test('presentation leaf fits the text area in horizontal and vertical books', as
           const r = el.getBoundingClientRect();
           return r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
         });
-        return { gift: !!gift, recto: first.recto, folio: first.showFolio, overflow: !!first.overflow, back: v.pages[1]?.kind, inside, warnings: v.warnings };
+        const main = gift?.querySelector<HTMLElement>('.ip-pr-main');
+        const signature = gift?.querySelector<HTMLElement>('.ip-pr-signature');
+        const message = main?.querySelector<HTMLElement>('.ip-pr-msg');
+        const handwriting = main?.querySelector<HTMLElement>('.ip-pr-hand');
+        const grouped = main && signature && message && handwriting ? {
+          separated: signature.getBoundingClientRect().top >= main.getBoundingClientRect().bottom + 8,
+          fontPx: parseFloat(getComputedStyle(message).fontSize),
+          handSize: c.vertical ? handwriting.getBoundingClientRect().height : handwriting.getBoundingClientRect().width,
+          noGuide: !handwriting.classList.contains('is-ruled'),
+          writingMode: getComputedStyle(message).writingMode,
+        } : null;
+        return { gift: !!gift, recto: first.recto, folio: first.showFolio, overflow: !!first.overflow, back: v.pages[1]?.kind, inside, warnings: v.warnings, grouped };
       } finally {
         m.destroy();
       }
@@ -70,6 +87,11 @@ test('presentation leaf fits the text area in horizontal and vertical books', as
     console.log(`[presentation-shot] ${c.name} ${(await leaf.screenshot({ type: 'jpeg', quality: 80 })).toString('base64')}`);
     expect(row, c.name).toMatchObject({ gift: true, recto: true, folio: false, overflow: false, back: 'blank', inside: true });
     expect(row.warnings.filter((w) => w.includes('贈書頁')), c.name).toEqual([]);
+    if (c.mode === 'custom') {
+      expect(row.grouped, c.name).toMatchObject({ separated: true, noGuide: true, writingMode: c.vertical ? 'vertical-rl' : 'horizontal-tb' });
+      expect(row.grouped!.fontPx, c.name).toBeGreaterThanOrEqual(14);
+      expect(row.grouped!.handSize, c.name).toBeGreaterThan(50);
+    }
     if (c.template === 'psg-uk-penguin') await expect(leaf, c.name).toContainText('Presented to');
   }
 });

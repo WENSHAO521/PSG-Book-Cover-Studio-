@@ -34,7 +34,7 @@ import { blockHTML, esc, rightsCreditHTML, runsHTML, plateRecordHTML, mixedBoxHT
 import type { RenderCtx } from './render';
 import { chapterNumbers, volumeChapters } from './useTypeset';
 import { paletteAccent } from './palettes';
-import { PRESENTATION_LABELS, presentationActive, presentationBody, presentationLang } from './presentation';
+import { PRESENTATION_LABELS, presentationActive, presentationBody, presentationFontAttrs, presentationFontFamilies, presentationLang } from './presentation';
 import { jpegSize } from './epubAssets';
 import type { EpubFontCollector, EpubFontBundle } from './epubFonts';
 import { MASTER, pageTypeOf, renderLayout, resolveSlot, styleClasses } from './styles';
@@ -261,7 +261,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const giftLang = presentationLang(layout);
   const giftDoc: Doc | null = gift ? {
     file: 'text/presentation.xhtml', id: 'presentation', title: PRESENTATION_LABELS[giftLang].name, toc: [],
-    html: `<section class="presentation ip-pr-${giftLang}">${presentationBody(gift, giftLang, esc)}</section>`,
+    html: `<section class="presentation ip-pr-${giftLang}${presentationFontFamilies(gift, giftLang).length ? ' ip-inline-format' : ''}"${presentationFontAttrs(gift, giftLang)}>${presentationBody(gift, giftLang, esc, 'epub')}</section>`,
   } : null;
   const giftFirst = giftDoc && gift?.place !== 'after-title' ? [giftDoc] : [];
   const giftAfter = giftDoc && gift?.place === 'after-title' ? [giftDoc] : [];
@@ -273,7 +273,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     ...docs.flatMap((d) => d.toc),
   ];
   const navDoc = navXhtml(tocItems, lang, interior.front.tocTitle.trim() || labels.contents, all, vertical, rtl);
-  const styled=fontPlan.rules.length?[...all.filter(d=>d.id!=='cover').map(d=>page(d.title,d.html,lang,vertical,rtl)),navDoc]:docs.map(d=>d.html);
+  const styled=fontPlan.rules.length?[...all.filter(d=>d.id!=='cover').map(d=>page(d.title,d.html,lang,vertical,rtl)),navDoc]:[...docs.map(d=>d.html), ...(giftDoc ? [giftDoc.html] : [])];
   if(fontPlan.rules.length&&!opt.collectFonts)throw Error('EPUB 固定字體需要可驗證的本機資源收集器');
   const hasInlineFonts = styled.some(html => html.includes('ip-inline-format') && html.includes('font-family:'));
   const fonts: EpubFontBundle = opt.collectFonts && styled.length ? await opt.collectFonts(styled, { ...fontPlan, body: fontStack(layout.bodyFont, layout), heading: fontStack(layout.headFont, layout) }) : {assets:[],licenses:[],warnings:hasInlineFonts ? ['局部 EPUB 字體未內嵌；閱讀器將使用可用字體。'] : []};

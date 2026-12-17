@@ -15,6 +15,7 @@ import { termMatcher } from './indexer';
 import { combinedTerms, indexList } from './indexes';
 import type { IndexHit } from './indexer';
 import { composeVolume } from './compose';
+import { presentationActive, presentationFontFamilies, presentationLang, PRESENTATION_LABELS } from './presentation';
 import { loadColophonFonts } from '../core/colophonPage';
 import { assignNumbers, renderLayout } from './styles';
 import type { ComposedVolume, SetTocGroup } from './compose';
@@ -315,6 +316,15 @@ export async function runTypeset(project: Project, source: Interior, volume: num
     // 版權頁自動適配要用實際字體量度：先等版權頁字體到位
     if (interior.front.colophon || medium !== 'print') {
       for (let v = first; v <= last; v++) await loadColophonFonts(p, v, false, medium).catch(() => undefined);
+      if (!alive()) return null;
+    }
+    const gift = interior.front.presentation;
+    if (presentationActive(gift, medium)) {
+      const lang = presentationLang(layout);
+      const labels = PRESENTATION_LABELS[lang];
+      const families = presentationFontFamilies(gift, lang);
+      const text = [gift.recipient, gift.message, gift.giver, gift.date, gift.recipientHonorific ?? labels.to, gift.giverHonorific ?? labels.from, ...labels.date].join(' ');
+      await loadFonts(layout, text, families);
       if (!alive()) return null;
     }
     // 頁碼交叉引用 [@名稱:頁]：分頁完成後填入錨點所在頁的頁碼

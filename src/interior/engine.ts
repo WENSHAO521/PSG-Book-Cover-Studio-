@@ -812,7 +812,7 @@ export class Measurer {
       const body=page.firstElementChild as HTMLElement;
       const bounds=body.getBoundingClientRect();
       if(body.scrollHeight>body.clientHeight+1||body.scrollWidth>body.clientWidth+1)return true;
-      return Array.from(body.querySelectorAll<HTMLElement>('.ip-t-main,.ip-t-sub,.ip-t-vol,.ip-t-authors,.ip-t-pub')).some(el=>{
+      return Array.from(body.querySelectorAll<HTMLElement>('.ip-t-main,.ip-t-sub,.ip-t-vol,.ip-t-authors,.ip-t-pub,.ip-title-presentation.is-custom :is(.ip-pr-main,.ip-pr-signature,.ip-pr-msg,.ip-pr-to,.ip-pr-from,.ip-pr-date,.ip-pr-msg p,.ip-pr-hand)')).some(el=>{
         const box=el.getBoundingClientRect();
         // 緬、藏、阿拉伯等文字的上下標、疊字會伸出行框；只把超過半個字高的溢出算作超版
         const ink=parseFloat(getComputedStyle(el).fontSize)*0.5||1;
