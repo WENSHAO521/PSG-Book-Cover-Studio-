@@ -43,7 +43,8 @@ test('presentation leaf fits the text area in horizontal and vertical books', as
           : { on: true, mode: 'printed' as const, place: 'first' as const, recipient: '王明遠先生', message: '願此書伴君共度長夜\n亦記我們同窗十年', giver: '李華', date: '二〇二六年冬於首爾' } },
       };
       const size = 'large' in c ? { width: 170, height: 240 } : { width: 148, height: 210 };
-      await loadFonts(layout, (interior.front.presentation.message ?? '') + (interior.front.presentation.giver ?? '') + '王明遠先生惠存願此書伴君共度長夜亦記我們同窗十年李華敬贈二〇二六年冬於首爾年月日中國制度與公共治理研究ProfessorAnnLeeWithgratitude敬請雅正', c.mode === 'custom' ? ['Iansui','LXGW WenKai TC','Noto Serif TC'] : []);
+      const giftText = interior.front.presentation as import('../src/core/types').PresentationPage;
+      await loadFonts(layout, (giftText.message ?? '') + (giftText.giver ?? '') + '王明遠先生惠存願此書伴君共度長夜亦記我們同窗十年李華敬贈二〇二六年冬於首爾年月日中國制度與公共治理研究ProfessorAnnLeeWithgratitude敬請雅正', c.mode === 'custom' ? ['Iansui','LXGW WenKai TC','Noto Serif TC'] : []);
       const m = new Measurer(layout, size);
       document.getElementById('pr-proof')?.remove();
       const book = document.createElement('div');
