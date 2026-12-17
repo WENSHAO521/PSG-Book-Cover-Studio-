@@ -34,5 +34,6 @@
 /* 直排書名頁：橫排用來把書名壓到頁面某一高度的留白，在直排裡會變成左右推移，直排一律從版心右上起排；
    書名行距略放寬，直排時字面不被行框裁切。 */
 /* 贈書頁自己依版心算左右安全留白（interior.css 的 .is-custom），不在這條歸零範圍內，否則兩側留白失衡 */
-.psg-v3.is-vertical .ip-title:not(.ip-title-preliminary):not(.ip-title-presentation.is-custom) { padding: 0 !important; }
+/* 有外框的母版（古籍扉頁的雙框）用 --ip-title-inset 宣告框內留白，這是框的一部分，不是定位用的留白，直排時保留 */
+.psg-v3.is-vertical .ip-title:not(.ip-title-preliminary):not(.ip-title-presentation.is-custom) { padding: var(--ip-title-inset, 0) !important; }
 .psg-v3.is-vertical .ip-title:not(.ip-title-preliminary) .ip-t-main { line-height: 1.45 !important; }

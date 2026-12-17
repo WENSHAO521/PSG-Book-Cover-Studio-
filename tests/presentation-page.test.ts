@@ -86,7 +86,7 @@ describe('贈書頁設定', () => {
 });
 
 describe('贈書頁排進書前', () => {
-  const measurer = { specialOverflow: () => false, openingOverflow: () => false } as unknown as Measurer;
+  const measurer = { specialOverflow: () => false, fitTitle: (html: string) => ({ html, scale: 1, overflow: false }), openingOverflow: () => false } as unknown as Measurer;
   const compose = (presentation?: PresentationPage, medium: 'print' | 'pdf' = 'print') => {
     const project = createProject('blank');
     project.content.titleLine1 = '書名';
