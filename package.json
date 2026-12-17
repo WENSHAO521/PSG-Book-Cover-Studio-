@@ -20,6 +20,7 @@
     "deploy": "npm run build && wrangler deploy",
     "lint": "eslint .",
     "e2e": "playwright test --trace off",
+    "e2e:adaptive": "playwright test e2e/adaptive-matrix.spec.ts --project=desktop --trace off",
     "qc:interior": "node scripts/interior-qc.mjs",
     "build:psg-packages": "python3 scripts/psg-packages/build-release-packages.py",
     "audit:resources": "python3 scripts/audit-resource-inventory.py > /dev/null && python3 scripts/audit-icc-resources.py source > /dev/null && python3 scripts/audit-icc-resources.py dist > /dev/null && echo resource audit passed",

@@ -1,4 +1,5 @@
 import { publicationTemplate, publicationOrder, type PublicationSection } from './publicationRecord';
+import { descendingSteps } from '../adaptive';
 import { colophonText, type ColophonText, type ColophonMedium } from './colophon';
 import { FIT_LIMITS } from './colophonFields';
 import { colophonMasterClass, colophonMasterFamilies, colophonMasterFontKind } from './colophonMasters';
@@ -285,17 +286,9 @@ const FIT_CACHE_MAX = 40;
 const fmt = (n: number) => String(Math.round(n * 100) / 100);
 
 /** Try every descending step and the exact configured floor, even when the
- * starting value is not on the step lattice. Never go below that floor. */
-export function fitDescending(start: number, floor: number, step: number): number[] {
-  if (start <= floor || step <= 0) return [];
-  const values: number[] = [];
-  for (let i = 1; ; i++) {
-    const candidate = Math.round((start - step * i) * 1000) / 1000;
-    if (candidate <= floor) break;
-    if (candidate < start && candidate !== values.at(-1)) values.push(candidate);
-  }
-  return [...values, floor];
-}
+ * starting value is not on the step lattice. Never go below that floor.
+ * 共用自適應引擎的 descendingSteps（src/adaptive/search.ts）。 */
+export const fitDescending = descendingSteps;
 const spacingLabel = (base: Look, l: Look) => '間距 ' + Math.round(l.gapScale * 100) + '%' + (l.leading < base.leading ? '、行距 ' + fmt(l.leading) + ' 倍' : '');
 
 /**

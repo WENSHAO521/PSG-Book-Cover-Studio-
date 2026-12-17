@@ -1,3 +1,4 @@
+import { PT_MM } from '../../adaptive/units';
 import { useContext, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { watermarkStyle } from '../../core/project';
@@ -466,7 +467,7 @@ function Shape({ c, sh, i }: { c: Ctx; sh: ShapeSpec; i: number }) {
   );
 }
 
-const PT2MM = 25.4 / 72;
+const PT2MM = PT_MM;
 /** 書名拆成字格：漢字與標點一字一格，西文與數字連續最多四個一格（LLM、2026） */
 export const glyphTokens = (t: string) => t.replace(/\s+/g, '').match(/[A-Za-z0-9]{1,4}|./gu) ?? [];
 

@@ -7,6 +7,7 @@
  */
 
 import { spineSafe } from './spineLayout';
+import { auditComposition, collectItems, inkRect, inset, overflows, pxPerMm, type CompositionReport, type Thresholds } from '../../adaptive';
 
 export interface SafeMargins {
   /** 離裁切線（含精裝書殼的灰板邊） */
@@ -33,6 +34,9 @@ export interface SafetyIssue {
 
 const ITEMS = ':is(.cm-fit-in, .cm-credit, .cm-txt, .cm-blurb, .cm-para, .cm-l-gch, .cm-barcode, .cm-logo, .cm-press-zh, .cm-press-en):not([data-deco] *, [data-deco])';
 
+/** 文衡的封面與書脊沿用原版結構（.psg-jacket）：量測其中的書稿欄位，水印屬裝飾不計。 */
+const LAYERED = '.psg-jacket [data-field]:not([data-field="watermark"]):not([data-field] [data-field]):not(.cm-b)';
+
 /** 書殼面板靠書槽一側要多讓出書槽寬。 */
 function insets(panel: HTMLElement, m: SafeMargins) {
   const key = panel.dataset.panel!;
@@ -45,23 +49,10 @@ function insets(panel: HTMLElement, m: SafeMargins) {
   return { left, right, top: m.trim, bottom: m.trim };
 }
 
+/** 實際印出的範圍：條碼、標誌量元素本身；文字量字形外框，直排的書名與署名以行框量寬（與書脊排版引擎一致）。 */
 function extent(el: Element): DOMRect | null {
-  if (el.classList.contains('cm-barcode') || el.classList.contains('cm-logo')) return el.getBoundingClientRect();
-  if (!el.textContent?.trim()) return null;
-  const r = document.createRange();
-  r.selectNodeContents(el);
-  const b = r.getBoundingClientRect();
-  if (!b.width && !b.height) return null;
-  // 直排文字：Range 的寬是字型的上下伸部（Noto 宋體約 1.36 em），比實際字面寬得多；
-  // 橫向改用文字欄本身的行框（列數 × 行高），與書脊排版引擎計算的字身寬一致
-  const view = el.ownerDocument.defaultView;
-  if ((el.classList.contains('cm-fit-in') || el.classList.contains('cm-credit')) && view?.getComputedStyle(el).writingMode.startsWith('vertical')) {
-    const er = el.getBoundingClientRect();
-    const l = Math.max(b.left, er.left);
-    const rt = Math.min(b.right, er.right);
-    if (rt > l) return new DOMRect(l, b.top, rt - l, b.height);
-  }
-  return b;
+  const graphic = el.classList.contains('cm-barcode') || el.classList.contains('cm-logo');
+  return inkRect(el, { graphic, lineBox: el.classList.contains('cm-fit-in') || el.classList.contains('cm-credit') });
 }
 
 /** 檢查一張展開面（.cm-flat）。 */
@@ -76,7 +67,7 @@ export function checkSafety(flat: HTMLElement, m: SafeMargins = DEFAULT_SAFE): S
     const ins = insets(panel, m);
     const safe = { l: pr.left + ins.left * k, r: pr.right - ins.right * k, t: pr.top + ins.top * k, b: pr.bottom - ins.bottom * k };
     // 文衡的封面與書脊沿用原版結構（.psg-jacket）：量測其中的書稿欄位，水印屬裝飾不計
-    const layered = panel.querySelectorAll('.psg-jacket [data-field]:not([data-field="watermark"]):not([data-field] [data-field]):not(.cm-b)');
+    const layered = panel.querySelectorAll(LAYERED);
     for (const el of [...panel.querySelectorAll(ITEMS), ...layered]) {
       if (el.closest('.cm-over') || el.closest('[data-hidden]')) continue;
       const box = extent(el);
@@ -88,8 +79,7 @@ export function checkSafety(flat: HTMLElement, m: SafeMargins = DEFAULT_SAFE): S
     // 原版結構的單行文字（data-fit）縮到最小仍放不下
     for (const el of panel.querySelectorAll<HTMLElement>('.psg-jacket [data-fit]')) {
       if (el.closest('[data-hidden]')) continue;
-      const vertical = getComputedStyle(el).writingMode.startsWith('vertical');
-      if (vertical ? el.scrollHeight > el.clientHeight + 2 : el.scrollWidth > el.clientWidth + 2) out.push({ panel: key, kind: 'overflow', what: (el.textContent ?? '').trim().slice(0, 16), by: 0 });
+      if (overflows(el, 'inline', 2)) out.push({ panel: key, kind: 'overflow', what: (el.textContent ?? '').trim().slice(0, 16), by: 0 });
     }
     for (const el of panel.querySelectorAll('[data-over]')) {
       if (el.closest('[data-hidden]') || el.parentElement?.closest('[data-over]')) continue;
@@ -166,6 +156,51 @@ export function checkOverlap(flat: HTMLElement): { panel: string; a: string; b: 
         if (ox > k && oy > k) out.push({ panel: panel.dataset.panel!, a: (a.el.textContent ?? '').trim().slice(0, 12), b: (b.el.textContent ?? '').trim().slice(0, 12) });
       }
     }
+  }
+  return out;
+}
+
+export interface PanelQuality {
+  panel: string;
+  report: CompositionReport;
+}
+
+/**
+ * 構圖品質（全景自適應排版引擎的 Quality Audit）：每一面量出全部文字群組的成品毫米座標，
+ * 檢查文字互相碰撞、超出安全區、過度縮字，並記錄文字跨度、重心、留白與群組間距。
+ *
+ * 同一出版元素（data-el）裡的子項（書名造型的單字、書名兩行）視為一組，互不算碰撞；
+ * 段落流（.cm-para）已由外層整框縮字，個別段落不另計縮字比例。
+ */
+export function checkComposition(flat: HTMLElement, m: SafeMargins = DEFAULT_SAFE, th: Partial<Thresholds> = {}): PanelQuality[] {
+  const out: PanelQuality[] = [];
+  for (const panel of flat.querySelectorAll<HTMLElement>('.cm-panel')) {
+    const key = panel.dataset.panel!;
+    const wmm = Number(panel.dataset.w);
+    if (!wmm || !panel.getBoundingClientRect().width) continue;
+    const k = pxPerMm({ el: panel, wMm: wmm });
+    const hmm = panel.getBoundingClientRect().height / k;
+    const ins = insets(panel, m);
+    const frame = { x: 0, y: 0, w: wmm, h: hmm };
+    const safe = inset(frame, ins);
+    const els = [...panel.querySelectorAll(ITEMS), ...panel.querySelectorAll(LAYERED)].filter((el) => !el.closest('.cm-over') && !el.closest('[data-hidden]'));
+    const items = collectItems({ el: panel, wMm: wmm }, els, {
+      // 英文社名是以 textLength 鎖定寬度的 SVG 文字，CSS 字級量不到實際字級，當圖形量範圍
+      graphic: (el) => el.classList.contains('cm-barcode') || el.classList.contains('cm-logo') || el.classList.contains('cm-press-en'),
+      em: true,
+      id: (el) => (el.closest('[data-el]') as HTMLElement | null)?.dataset.el ?? (el as HTMLElement).dataset.field ?? (el.textContent ?? '').trim().slice(0, 12),
+      maxPt: (el) => {
+        const own = Number((el as HTMLElement).dataset.fitMax);
+        if (own > 0) return own;
+        // 段落流（Flow）的設計字級記在外層 .cm-flow-in；段落另有 em 字級時按比例換算
+        const flow = el.closest<HTMLElement>('.cm-flow-in[data-fit-max]');
+        const max = Number(flow?.dataset.fitMax);
+        if (!flow || !(max > 0)) return undefined;
+        const fs = parseFloat(getComputedStyle(flow).fontSize);
+        return fs > 0 ? (max * parseFloat(getComputedStyle(el).fontSize)) / fs : undefined;
+      },
+    }).map((it) => ({ ...it, group: it.id }));
+    out.push({ panel: key, report: auditComposition({ frame, safe, items }, {}, th) });
   }
   return out;
 }

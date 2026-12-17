@@ -24,6 +24,7 @@ import {isOnlineFontId,onlineIdFromFamily} from '../../core/onlineFontIdentity';
 import {parsePinnedBookFamily,pinnedBookFamily,type OnlineFontPin} from '../../core/onlineFontReference';
 import { customFontMeta } from '../../core/customFonts';
 import type { SlotFont } from '../engine/coverType';
+import { largestFitting, PT_MM, PT_PX } from '../../adaptive';
 
 /* ---------------- 字體 ---------------- */
 
@@ -136,8 +137,6 @@ export function slotFace(slot: SlotFont | undefined, weight: number, base?: 'ser
 }
 
 /** 1 pt 在 CSS 中的像素數（不受縮放影響的版面尺寸） */
-const PT_PX = 96 / 72;
-const PT_MM = 25.4 / 72;
 
 let fontsVersion = 0;
 const fontSubs = new Set<() => void>();
@@ -605,31 +604,10 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
     // 書脊等窄欄：先試單行（單列），放不下才允許換行
     if (oneFirst && lines > 1) {
       limit = 1;
-      if (test(max)) return done(false);
-      if (test(floor)) {
-        let lo1 = floor;
-        let hi1 = max;
-        while (hi1 - lo1 > 0.25) {
-          const m = (lo1 + hi1) / 2;
-          if (test(m)) lo1 = m;
-          else hi1 = m;
-        }
-        test(lo1);
-        return done(false);
-      }
+      if (!largestFitting(floor, max, test).over) return done(false);
       limit = lines;
     }
-    if (test(max)) return done(false);
-    let lo = floor;
-    let hi = max;
-    if (!test(lo)) return done(true);
-    while (hi - lo > 0.25) {
-      const m = (lo + hi) / 2;
-      if (test(m)) lo = m;
-      else hi = m;
-    }
-    test(lo);
-    done(false);
+    done(largestFitting(floor, max, test).over);
   });
   // 書稿沒有這項資料就不輸出元素
   if (field && isEmptyNode(children)) return null;
@@ -650,7 +628,7 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
         color, ...style, ...es, fontFamily: undefined,
       }}
     >
-      <div ref={el} className="cm-fit-in" style={{ fontFamily: fontCss(f), fontWeight: el0?.e?.weight ?? weight, ...(f.includes('PSG Online ')?{fontSynthesis:'none'}:{}), lineHeight: lh, textAlign: el0?.e?.align ?? align, letterSpacing: trk ? trk + 'em' : undefined, fontSize: max + 'pt', whiteSpace: fixedRows ? (lines > 1 ? 'pre' : 'nowrap') : undefined, textWrap: fixedRows ? 'nowrap' : undefined }}>
+      <div ref={el} className="cm-fit-in" data-fit-max={max} style={{ fontFamily: fontCss(f), fontWeight: el0?.e?.weight ?? weight, ...(f.includes('PSG Online ')?{fontSynthesis:'none'}:{}), lineHeight: lh, textAlign: el0?.e?.align ?? align, letterSpacing: trk ? trk + 'em' : undefined, fontSize: max + 'pt', whiteSpace: fixedRows ? (lines > 1 ? 'pre' : 'nowrap') : undefined, textWrap: fixedRows ? 'nowrap' : undefined }}>
         <GhostCtx.Provider value={ghost || g0}><LinesCtx.Provider value={lines}>{children}</LinesCtx.Provider></GhostCtx.Provider>
       </div>
       {over && <span className="cm-over">{field === 'title' || field === 'spineTitle' ? '書名過長' : '文字過長'}</span>}
@@ -719,23 +697,13 @@ export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', colo
       e.style.fontSize = s + 'pt';
       return e.scrollHeight <= b.clientHeight + 1 && e.scrollWidth <= b.clientWidth + 1;
     };
-    if (test(max)) return done(false);
-    if (!test(floor)) return done(true);
-    let lo = floor;
-    let hi = max;
-    while (hi - lo > 0.2) {
-      const m = (lo + hi) / 2;
-      if (test(m)) lo = m;
-      else hi = m;
-    }
-    test(lo);
-    done(false);
+    done(largestFitting(floor, max, test, 0.2).over);
   });
   const jc = place === 'end' ? 'flex-end' : 'flex-start';
   return (
     <div ref={box} className={'cm-b cm-flow' + (className ? ' ' + className : '')} data-over={over ? '' : undefined}
       style={{ ...boxStyle(x, y, w, h), display: 'flex', flexDirection: 'column', justifyContent: jc, color, ...style }}>
-      <div ref={inner} className="cm-flow-in" style={{ fontFamily: fontCss(font), fontSize: max + 'pt', lineHeight: lh, textAlign: align, display: 'flex', flexDirection: 'column', minHeight: place === 'between' ? '100%' : undefined, ...innerStyle }}>
+      <div ref={inner} className="cm-flow-in" data-fit-max={max} style={{ fontFamily: fontCss(font), fontSize: max + 'pt', lineHeight: lh, textAlign: align, display: 'flex', flexDirection: 'column', minHeight: place === 'between' ? '100%' : undefined, ...innerStyle }}>
         {children}
       </div>
       {over && <span className="cm-over">文字過長</span>}

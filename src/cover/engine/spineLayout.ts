@@ -133,7 +133,8 @@ export interface SpineLayout {
   warnings: string[];
 }
 
-export const PT_MM = 25.4 / 72;
+export { PT_MM } from '../../adaptive/units';
+import { PT_MM } from '../../adaptive/units';
 const mm = (pt: number) => pt * PT_MM;
 const pt = (m: number) => m / PT_MM;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));

@@ -1,4 +1,5 @@
 import { bookSetOf, currencyOf, parsePrice, resolvedBarcode, resolvePricing, setActive, setIsbnClashes, volumeUsesSetIsbn } from './bookset';
+import { overflows } from '../adaptive';
 import { flaps, suggestedSpine } from './geometry';
 import { checkTextFonts, unquote } from './fonts';
 import { validateIsbn } from './isbn';
@@ -215,7 +216,7 @@ export function checkLayout(jacket: HTMLElement | null, fonts?: FontFaceSet): Fi
         field: `panel:${key}`,
       });
     }
-    if (panel.scrollHeight > panel.clientHeight + 2) {
+    if (overflows(panel, 'y', 2)) {
       const key = panel.dataset.panel ?? '';
       overflow.push({
         id: `overflow-${key}`,
@@ -227,8 +228,7 @@ export function checkLayout(jacket: HTMLElement | null, fonts?: FontFaceSet): Fi
     }
   });
   if (!engine) jacket.querySelectorAll<HTMLElement>('[data-fit]').forEach((el) => {
-    const vertical = getComputedStyle(el).writingMode.startsWith('vertical');
-    if (vertical ? el.scrollHeight > el.clientHeight + 2 : el.scrollWidth > el.clientWidth + 2) {
+    if (overflows(el, 'inline', 2)) {
       overflow.push({
         id: `overflow-${el.dataset.field}`,
         severity: 'error',
