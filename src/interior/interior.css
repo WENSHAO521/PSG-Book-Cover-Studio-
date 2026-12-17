@@ -878,16 +878,15 @@
 .ip-title-presentation.is-custom .ip-pr-hand { min-inline-size: 1em; }
 .ip-book:not(.is-vertical) .ip-title-presentation.is-custom .ip-pr-main { text-align: center; }
 .ip-book:not(.is-vertical) .ip-title-presentation.is-custom .ip-pr-signature { text-align: end; gap: min(6mm, 3cqh); }
-/* Vertical gift leaves have their own physical composition. Reserve height for
- * a lower-left signature, rather than forcing every paragraph into 48% of
- * the text area. The height-based type cap keeps a 20-character column
- * intact on smaller leaves; balance only paragraphs which really must wrap. */
+/* Vertical gift leaves: keep the main text and signature in adjacent physical
+ * zones. A signature no longer competes with the message for vertical space;
+ * both can keep complete columns, including the handwriting and honorific. */
 .ip-book.is-vertical .ip-title.ip-title-presentation.is-custom {
   --pr-type: min(15pt, 5cqw, 3cqh);
-  --pr-recipient-gap: min(10mm, 8cqw);
-  --pr-signature-gap: min(12mm, 4cqh);
-  --pr-signature-column-gap: min(5mm, 4cqw);
-  padding: min(9mm, 4cqh) min(6mm, 5cqw) min(5mm, 2cqh);
+  --pr-recipient-gap: min(5mm, 4cqw);
+  --pr-signature-gap: min(6mm, 5cqw);
+  --pr-signature-column-gap: min(2.5mm, 2cqw);
+  padding: min(9mm, 4cqh) min(6mm, 5cqw) min(9mm, 4cqh);
   align-items: center;
   text-align: start;
 }
@@ -900,27 +899,59 @@
 .ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-main {
   max-inline-size: 90cqh;
 }
-.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-main:has(+ .ip-pr-signature) {
-  max-inline-size: 66cqh;
+/* Source order remains recipient/message/signature. Physical right-to-left
+ * placement uses the horizontal outer flex direction, not absolute positions.
+ * On an exceptionally wide text group, wrapping remains available rather than
+ * overlapping the two groups. */
+.ip-book.is-vertical .ip-title.ip-title-presentation.is-custom:has(> .ip-pr-main + .ip-pr-signature) {
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  align-content: stretch;
+  align-items: flex-start;
+  justify-content: center;
+  column-gap: var(--pr-signature-gap);
+  row-gap: min(5mm, 3cqh);
 }
-.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-signature {
-  max-inline-size: 24cqh;
-  align-self: flex-start;
-  margin-left: min(16mm, 12cqw);
+.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-main:has(+ .ip-pr-signature) {
+  max-inline-size: 72cqh;
+}
+.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-main + .ip-pr-signature {
+  max-inline-size: 48cqh;
+  align-self: flex-end;
+  margin: 0 0 min(6mm, 3cqh);
   align-items: flex-end;
 }
 .ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-signature:only-child {
   margin-top: min(24mm, 14cqh);
-  max-inline-size: 75cqh;
+  max-inline-size: 85cqh;
+  align-items: flex-end;
 }
-.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-msg {
-  line-height: 1.6;
+/* Keep the name reservation and its honorific in one column. The inherited
+ * percentage cap on the blank is unsuitable for the vertical flex item. */
+.ip-book.is-vertical .ip-title-presentation.is-custom :is(.ip-pr-to,.ip-pr-from,.ip-pr-date):has(> .ip-pr-hand) {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: .35em;
 }
+.ip-book.is-vertical .ip-title-presentation.is-custom :is(.ip-pr-to,.ip-pr-from,.ip-pr-date):has(> .ip-pr-hand) > .ip-pr-hand {
+  flex: 0 1 auto;
+  max-inline-size: 100%;
+}
+.ip-book.is-vertical .ip-title-presentation.is-custom :is(.ip-pr-to,.ip-pr-from):has(> .ip-pr-hand) > .ip-pr-label {
+  flex: 0 0 auto;
+  margin-inline: 0;
+}
+.ip-book.is-vertical .ip-title-presentation.is-custom :is(.ip-pr-msg,.ip-pr-from,.ip-pr-date),
 .ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-msg p {
-  line-height: 1.6;
+  line-height: 1.55;
   text-wrap: balance;
   line-break: strict;
   overflow-wrap: anywhere;
+}
+.ip-book.is-vertical .ip-title-presentation.is-custom :is(.ip-pr-from,.ip-pr-date) {
+  letter-spacing: .04em;
 }
 
 
