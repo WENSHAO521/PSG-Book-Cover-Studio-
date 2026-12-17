@@ -38,6 +38,28 @@ export function presentationLang(layout: Pick<InteriorLayout, 'language' | 'scri
 const OWN_TO = /(惠存|存念|雅正|雅存|留念|指正|教正|清賞|清赏|惠鑒|惠鉴|惠览|惠覽|様|님께)\s*$/;
 const OWN_FROM = /(敬贈|敬赠|謹贈|谨赠|敬呈|謹呈|谨呈|拜贈|拜赠|贈|赠|題|题|드림)\s*$/;
 
+export const PRESENTATION_FONTS: [NonNullable<PresentationPage['presentationFont']>, string][] = [
+  ['auto', '依書籍語言選擇書法字體'], ['inherit', '沿用正文／母版'],
+  ['iansui', '芫荽（手寫楷體）'], ['wenkai', '霞鶩文楷'], ['mashanzheng', '馬善政楷（毛筆）'],
+  ['longcang', '龍藏（行書・簡體）'], ['nanumbrush', '나눔붓（韓文毛筆）'],
+  ['yujisyuku', '佑字肅（日文書法）'], ['cormorant', 'Cormorant Garamond（西文）'],
+];
+const FONT_FAMILIES = { iansui: 'Iansui', wenkai: 'LXGW WenKai TC', mashanzheng: 'Ma Shan Zheng', longcang: 'Long Cang', nanumbrush: 'Nanum Brush Script', yujisyuku: 'Yuji Syuku', cormorant: 'Cormorant Garamond' } as const;
+export function presentationFontFamilies(p: PresentationPage, lang: PresentationLang): string[] {
+  const selected = p.presentationFont ?? (p.mode === 'custom' ? 'auto' : 'inherit');
+  if (selected === 'inherit') return [];
+  const key = selected === 'auto' ? ({ tc: 'iansui', sc: 'mashanzheng', ja: 'yujisyuku', ko: 'nanumbrush', en: 'cormorant' } as const)[lang] : selected;
+  const family = FONT_FAMILIES[key];
+  if (!family) return [];
+  const fallback = ({tc:'Noto Serif TC',sc:'Noto Serif SC',ja:'Noto Serif JP',ko:'Noto Serif KR',en:'Noto Serif'} as const)[lang];
+  return [family, fallback];
+}
+/** Only vetted built-in family names are interpolated; EPUB collector recognizes the same explicit scope. */
+export function presentationFontAttrs(p: PresentationPage, lang: PresentationLang): string {
+  const families = presentationFontFamilies(p, lang);
+  return families.length ? ` style="font-family:${families.map(f => `'${f}'`).join(',')},serif;font-weight:400"` : '';
+}
+const customPrinted = (p: PresentationPage) => !!(((p.recipientMode ?? 'print') === 'print' && p.recipient?.trim()) || p.message?.trim() || (!p.giverHand && p.giver?.trim()) || (!p.dateHand && p.date?.trim()));
 const filled = (p: PresentationPage) => !!(p.recipient?.trim() || p.message?.trim() || p.giver?.trim() || p.date?.trim());
 
 /**
@@ -45,17 +67,18 @@ const filled = (p: PresentationPage) => !!(p.recipient?.trim() || p.message?.tri
  */
 export function presentationActive(p: PresentationPage | undefined, medium: 'print' | 'pdf' | 'epub'): p is PresentationPage {
   if (!p?.on) return false;
+  if (p.mode === 'custom') return medium !== 'epub' || customPrinted(p);
   if (p.mode === 'printed') return filled(p);
   return medium === 'print';
 }
 
 /** 贈書頁內文（不含外框）。text 負責跳脫，直排時轉成直排用的字元。 */
-export function presentationBody(p: PresentationPage, lang: PresentationLang, text: (s: string) => string): string {
+export function presentationBody(p: PresentationPage, lang: PresentationLang, text: (s: string) => string, medium: 'print' | 'pdf' | 'epub' = 'print'): string {
   const L = PRESENTATION_LABELS[lang];
   const label = (s: string) => `<span class="ip-pr-label">${text(s)}</span>`;
   const name = (s: string) => `<span class="ip-pr-name">${text(s.trim())}</span>`;
   const line = (cls: string, raw: string, word: string, own: RegExp) =>
-    `<p class="${cls}">${L.labelFirst ? `${label(word)}${name(raw)}` : own.test(raw) ? name(raw) : `${name(raw)}${label(word)}`}</p>`;
+    `<p class="${cls}">${!word || own.test(raw) || (L.labelFirst ? raw.trim().toLowerCase().startsWith(word.toLowerCase() + ' ') || raw.trim().toLowerCase() === word.toLowerCase() : raw.trim().endsWith(word)) ? name(raw) : L.labelFirst ? label(word) + name(raw) : name(raw) + label(word)}</p>`;
   if (p.mode === 'blank') {
     const fill = (size = '') => `<span class="ip-pr-fill${size ? ` is-${size}` : ''}"></span>`;
     if (p.blankStyle === 'name') return `<p class="ip-pr-to">${fill('long')}</p>`;
@@ -76,14 +99,29 @@ export function presentationBody(p: PresentationPage, lang: PresentationLang, te
     ].join('');
   }
   const out: string[] = [];
-  if (p.recipient?.trim()) out.push(line('ip-pr-to', p.recipient, L.to, OWN_TO));
+  const custom = p.mode === 'custom';
+  const to = custom ? (p.recipientHonorific ?? L.to).trim() : L.to;
+  const from = custom ? (p.giverHonorific ?? L.from).trim() : L.from;
+  const hand = (cls: string, word = '') => {
+    const length = p.handLength ?? 8;
+    const space = `<span aria-hidden="true" class="ip-pr-hand${p.handGuide ? ' is-ruled' : ''}" style="inline-size:${[4,6,8,12].includes(length) ? length : 8}em"></span>`;
+    const honorific = word ? label(word) : '';
+    return `<p class="${cls}">${L.labelFirst ? honorific + space : space + honorific}</p>`;
+  };
+  const recipientMode = custom ? p.recipientMode ?? 'print' : 'print';
+  if (recipientMode === 'hand' && medium !== 'epub') out.push(hand('ip-pr-to', to));
+  if (recipientMode === 'print' && p.recipient?.trim()) out.push(line('ip-pr-to', p.recipient, to, OWN_TO));
   const message = (p.message ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   if (message.length) out.push(`<div class="ip-pr-msg">${message.map((s) => `<p>${text(s)}</p>`).join('')}</div>`);
-  if (p.giver?.trim()) out.push(line('ip-pr-from', p.giver, L.from, OWN_FROM));
-  if (p.date?.trim()) out.push(`<p class="ip-pr-date">${text(p.date.trim())}</p>`);
+  if (custom && p.giverHand) {
+    if (medium !== 'epub') out.push(hand('ip-pr-from', from));
+  } else if (p.giver?.trim()) out.push(line('ip-pr-from', p.giver, from, OWN_FROM));
+  if (custom && p.dateHand) {
+    if (medium !== 'epub') out.push(hand('ip-pr-date'));
+  } else if (p.date?.trim()) out.push(`<p class="ip-pr-date">${text(p.date.trim())}</p>`);
   return out.join('');
 }
 
 /** 印刷與固定版式 PDF 用的整頁 HTML（頁面種類沿用扉頁，不印頁碼與書眉）。 */
 export const presentationPageHTML = (p: PresentationPage, lang: PresentationLang, text: (s: string) => string) =>
-  `<div class="ip-title ip-title-presentation is-${p.mode}${p.mode === 'blank' && p.blankStyle && p.blankStyle !== 'labeled' ? ` is-${p.blankStyle}-only` : ''} ip-pr-${lang}">${presentationBody(p, lang, text)}</div>`;
+  `<div class="ip-title ip-title-presentation is-${p.mode}${p.mode === 'blank' && p.blankStyle && p.blankStyle !== 'labeled' ? ` is-${p.blankStyle}-only` : ''} ip-pr-${lang}${presentationFontFamilies(p, lang).length ? ' ip-inline-format' : ''}"${presentationFontAttrs(p, lang)}>${presentationBody(p, lang, text)}</div>`;

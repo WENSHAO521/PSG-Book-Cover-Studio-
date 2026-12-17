@@ -31,6 +31,30 @@ describe('贈書頁設定', () => {
     expect(presentationActive({ on: true, mode: 'printed', place: 'first', message: '  ' }, 'print')).toBe(false);
   });
 
+  it('自訂模式獨立開關、留白、混合手寫與字體設定可往返', () => {
+    const custom: PresentationPage = { on: true, mode: 'custom', place: 'first', recipientMode: 'none', presentationFont: 'auto' };
+    expect(parsePresentation(custom)).toEqual(custom);
+    expect(presentationActive(custom, 'print')).toBe(true);
+    expect(presentationActive(custom, 'pdf')).toBe(true);
+    expect(presentationActive(custom, 'epub')).toBe(false);
+    expect(presentationActive({ ...custom, on: false }, 'print')).toBe(false);
+    expect(presentationBody(custom, 'tc', esc)).toBe('');
+    const mixed: PresentationPage = { ...custom, recipientMode: 'hand', handLength: 8, recipientHonorific: '雅正', giverHand: true, giverHonorific: '', dateHand: true, message: '謹呈拙編' };
+    expect(parsePresentation(mixed)).toEqual(mixed);
+    const html = presentationPageHTML(mixed, 'tc', esc);
+    expect(html).toContain('Iansui');
+    expect(html).toContain('inline-size:8em');
+    expect(html.match(/class="ip-pr-hand"/g)).toHaveLength(3);
+    expect(html).toContain('雅正');
+    expect(html).not.toContain('敬贈');
+    expect(html).not.toContain('is-ruled');
+    expect(presentationBody({...mixed, handGuide: true}, 'tc', esc)).toContain('is-ruled');
+    expect(presentationBody(mixed, 'tc', esc, 'epub')).toBe('<div class="ip-pr-msg"><p>謹呈拙編</p></div>');
+    expect(presentationActive(mixed, 'epub')).toBe(true);
+    expect(presentationBody({...mixed, recipientMode:'print', recipient:'王教授雅正'}, 'tc', esc).match(/雅正/g)).toHaveLength(1);
+    expect(presentationBody({...mixed, recipientMode:'none', recipient:'不可顯示'}, 'tc', esc)).not.toContain('不可顯示');
+  });
+
   it('依書籍語言印落款，已自己寫了落款時不重複', () => {
     expect(presentationLang({ language: 'zh-Hant', script: 'tc' })).toBe('tc');
     expect(presentationLang({ language: 'zh-Hans', script: 'sc' })).toBe('sc');
@@ -84,6 +108,16 @@ describe('贈書頁排進書前', () => {
     expect(k.slice(0, i)).toEqual(['half', 'blank', 'title', 'blank']);
     expect(i % 2).toBe(0);
     expect(k[i + 1]).toBe('blank');
+  });
+
+  it('自訂全空白頁計入紙本與固定 PDF 頁序，背面留白', () => {
+    const custom: PresentationPage = { on: true, mode: 'custom', place: 'first', recipientMode:'none' };
+    for (const medium of ['print','pdf'] as const) {
+      const v = compose(custom, medium);
+      expect(kinds(v).slice(0,2)).toEqual(['gift','blank']);
+      expect(v.pages[0]!.showFolio).toBe(false);
+      expect(v.pages.length - compose(undefined, medium).pages.length).toBe(2);
+    }
   });
 
   it('固定版式 PDF 不收手寫格線', () => {

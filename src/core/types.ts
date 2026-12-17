@@ -752,7 +752,16 @@ export type IndexKind = 'subject' | 'person' | 'place' | 'term' | 'original' | '
 export interface PresentationPage {
   on: boolean;
   /** blank：印「謹贈／惠存／敬贈／年月日」與書寫格線，留給贈書人手寫；printed：印出下面填好的文字。 */
-  mode: 'blank' | 'printed';
+  mode: 'blank' | 'printed' | 'custom';
+  /** Custom mode separates printed content from optional handwritten fields. */
+  recipientMode?: 'print' | 'hand' | 'none';
+  handLength?: 4 | 6 | 8 | 12;
+  handGuide?: boolean;
+  giverHand?: boolean;
+  dateHand?: boolean;
+  recipientHonorific?: string;
+  giverHonorific?: string;
+  presentationFont?: 'inherit' | 'auto' | 'wenkai' | 'iansui' | 'mashanzheng' | 'longcang' | 'nanumbrush' | 'yujisyuku' | 'cormorant';
   /** first：全書第一張奇數頁（半扉頁之前）；after-title：正扉頁與版權頁之後、目錄之前。 */
   place: 'first' | 'after-title';
   /** 手寫頁的樣子（只用在 blank）：labeled 印「惠存／敬贈／年月日」；lines 只有格線不印字；name 只留一條名字線。舊專案沒有這個欄位，視為 labeled。 */

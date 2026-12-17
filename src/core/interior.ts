@@ -272,7 +272,15 @@ export function parsePresentation(v: unknown): PresentationPage | undefined {
   const text = (k: 'recipient' | 'message' | 'giver' | 'date') => (typeof v[k] === 'string' && v[k] ? { [k]: v[k] as string } : {});
   return {
     on: v.on === true,
-    mode: v.mode === 'printed' ? 'printed' : 'blank',
+    mode: v.mode === 'custom' ? 'custom' : v.mode === 'printed' ? 'printed' : 'blank',
+    ...(v.recipientMode === 'print' || v.recipientMode === 'hand' || v.recipientMode === 'none' ? { recipientMode: v.recipientMode } : {}),
+    ...(v.handLength === 4 || v.handLength === 6 || v.handLength === 8 || v.handLength === 12 ? { handLength: v.handLength } : {}),
+    ...(typeof v.handGuide === 'boolean' ? { handGuide: v.handGuide } : {}),
+    ...(typeof v.giverHand === 'boolean' ? { giverHand: v.giverHand } : {}),
+    ...(typeof v.dateHand === 'boolean' ? { dateHand: v.dateHand } : {}),
+    ...(typeof v.recipientHonorific === 'string' ? { recipientHonorific: v.recipientHonorific } : {}),
+    ...(typeof v.giverHonorific === 'string' ? { giverHonorific: v.giverHonorific } : {}),
+    ...(['inherit','auto','wenkai','iansui','mashanzheng','longcang','nanumbrush','yujisyuku','cormorant'].includes(v.presentationFont as string) ? { presentationFont: v.presentationFont as PresentationPage['presentationFont'] } : {}),
     place: v.place === 'after-title' ? 'after-title' : 'first',
     ...(v.blankStyle === 'lines' || v.blankStyle === 'name' ? { blankStyle: v.blankStyle } : {}),
     ...text('recipient'), ...text('message'), ...text('giver'), ...text('date'),

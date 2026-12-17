@@ -812,6 +812,12 @@
 .ip-pr-label { margin-inline-start: .6em; white-space: nowrap; }
 .ip-pr-to > .ip-pr-label:first-child, .ip-pr-from > .ip-pr-label:first-child { margin-inline: 0 .6em; }
 .ip-pr-name { overflow-wrap: anywhere; }
+.ip-title-presentation.ip-inline-format .ip-pr-to { font-family: inherit; }
+.ip-pr-hand { display: inline-block; max-inline-size: 100%; block-size: 1.1em; vertical-align: baseline; }
+.ip-pr-hand.is-ruled { border-block-end: .5pt solid currentColor; }
+/* Logical dimensions preserve handwriting space in both writing directions. */
+.ip-title-presentation.is-custom .ip-pr-to:has(.ip-pr-hand), .ip-title-presentation.is-custom .ip-pr-from:has(.ip-pr-hand) { max-inline-size: 100%; }
+.ip-title-presentation.is-custom .ip-pr-to:has(.ip-pr-label) .ip-pr-hand, .ip-title-presentation.is-custom .ip-pr-from:has(.ip-pr-label) .ip-pr-hand { max-inline-size: 65%; }
 .ip-pr-fill { display: inline-block; inline-size: 9em; block-size: 1em; border-block-end: .5pt solid currentColor; vertical-align: baseline; }
 .ip-pr-fill.is-short { inline-size: 2.6em; }
 .ip-pr-fill.is-mid { inline-size: 6em; }

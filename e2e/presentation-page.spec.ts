@@ -4,6 +4,9 @@ import { expect, test } from '@playwright/test';
 const CASES = [
   { name: 'horizontal-blank', template: '', vertical: false, mode: 'blank' },
   { name: 'horizontal-printed', template: '', vertical: false, mode: 'printed' },
+  { name: 'horizontal-custom', template: '', vertical: false, mode: 'custom' },
+  { name: 'vertical-custom', template: '', vertical: true, mode: 'custom' },
+  { name: 'guji-custom', template: 'psg-cn-guji', vertical: true, mode: 'custom' },
   { name: 'vertical-blank', template: '', vertical: true, mode: 'blank' },
   { name: 'horizontal-name-only', template: '', vertical: false, mode: 'blank', style: 'name' },
   { name: 'horizontal-lines', template: '', vertical: false, mode: 'blank', style: 'lines' },
@@ -34,11 +37,12 @@ test('presentation leaf fits the text area in horizontal and vertical books', as
         ...base, layout,
         front: { ...base.front, toc: false, colophon: false, presentation: c.mode === 'blank'
           ? { on: true, mode: 'blank' as const, place: 'first' as const, ...('style' in c ? { blankStyle: c.style } : {}) }
+          : c.mode === 'custom' ? { on: true, mode: 'custom' as const, place: 'first' as const, recipientMode: 'hand' as const, handLength: 6 as const, message: '敬請雅正', giverHand: true, date: '二〇二六年冬', presentationFont: 'auto' as const }
           : en ? { on: true, mode: 'printed' as const, place: 'first' as const, recipient: 'Professor Ann Lee', message: 'With gratitude for ten years of friendship\nand many long evenings of reading', giver: 'Hua Li', date: 'Seoul, winter 2026' }
           : { on: true, mode: 'printed' as const, place: 'first' as const, recipient: '王明遠先生', message: '願此書伴君共度長夜\n亦記我們同窗十年', giver: '李華', date: '二〇二六年冬於首爾' } },
       };
       const size = { width: 148, height: 210 };
-      await loadFonts(layout, '王明遠先生惠存願此書伴君共度長夜亦記我們同窗十年李華敬贈二〇二六年冬於首爾年月日中國制度與公共治理研究ProfessorAnnLeeWithgratitude');
+      await loadFonts(layout, '王明遠先生惠存願此書伴君共度長夜亦記我們同窗十年李華敬贈二〇二六年冬於首爾年月日中國制度與公共治理研究ProfessorAnnLeeWithgratitude敬請雅正', c.mode === 'custom' ? ['Iansui','Noto Serif TC'] : []);
       const m = new Measurer(layout, size);
       document.getElementById('pr-proof')?.remove();
       const book = document.createElement('div');

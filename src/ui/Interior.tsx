@@ -39,7 +39,7 @@ import { continuousPaging, manuscriptChapterNames, useTypeset, volumeChapters } 
 import type { Typeset } from '../interior/useTypeset';
 import { download } from './download';
 import { ColorControl, Field, Icon, NumberInput, RangeInput, TextArea, TextInput } from './fields';
-import { PRESENTATION_LABELS, presentationLang } from '../interior/presentation';
+import { PRESENTATION_FONTS, PRESENTATION_LABELS, presentationLang } from '../interior/presentation';
 import { TocNameInput } from './TocNameInput';
 import { droppedFiles, importFiles, readInteriorImage, replaceImage, restoreImage, type ImportResult } from './interiorFiles';
 import { ImageKind, ImageOrigin, ImageReport, PrintSpecSettings, VectorZoom } from './ImageQuality';
@@ -1898,21 +1898,25 @@ function ChaptersPanel({ project, interior, volume }: { project: Project; interi
 /** 贈書頁：開關、留白手寫或印好贈言、位置與內容。關掉時保留已填的文字。 */
 function PresentationFields({ interior }: { interior: Interior }) {
   const editInterior = useEditInterior();
-  const g: PresentationPage = interior.front.presentation ?? { on: false, mode: 'blank', place: 'first' };
+  const defaults: PresentationPage = { on: false, mode: 'custom', place: 'first', recipientMode: 'none', presentationFont: 'auto' };
+  const g: PresentationPage = interior.front.presentation ?? defaults;
   const L = PRESENTATION_LABELS[presentationLang(interior.layout)];
   const setG = (key: string, patch: Partial<PresentationPage>) => editInterior(`front.presentation.${key}`, (it) => {
-    const next: PresentationPage = { ...(it.front.presentation ?? { on: false, mode: 'blank', place: 'first' }), ...patch };
+    const previous = it.front.presentation ?? defaults;
+    const migrate: Partial<PresentationPage> = previous.mode === 'printed' && patch.on !== false ? { mode: 'custom', recipientMode: 'print', presentationFont: 'inherit' } : {};
+    const next: PresentationPage = { ...previous, ...migrate, ...patch };
     for (const k of ['recipient', 'message', 'giver', 'date'] as const) if (!next[k]) delete next[k];
     it.front.presentation = next;
   });
-  const empty = g.mode === 'printed' && !(g.recipient?.trim() || g.message?.trim() || g.giver?.trim() || g.date?.trim());
+  const recipientMode = g.recipientMode ?? 'print';
   return (
     <>
-      <Toggle label="贈書頁" checked={g.on} onChange={(v) => setG('on', { on: v })} hint="獨立奇數頁，背面留白、不印頁碼；多佔一張紙（兩頁），書脊寬度會跟著重算" />
+      <Toggle label="啟用贈書頁" checked={g.on} onChange={(v) => setG('on', { on: v })} hint="獨立奇數頁，背面留白、不印頁碼；多佔一張紙（兩頁），書脊寬度會跟著重算" />
       {g.on && (
         <>
-          <Segmented label="贈書頁內容" value={g.mode} options={[['blank', '留白手寫'], ['printed', '印好贈言']]} onChange={(v) => setG('mode', { mode: v })} />
+          <Segmented label="贈書頁內容" value={g.mode === 'blank' ? 'blank' : 'custom'} options={[['blank', '傳統手寫格線'], ['custom', '自訂／混合贈書頁']]} onChange={(v) => setG('mode', { mode: v, ...(v === 'custom' && g.mode === 'blank' ? { recipientMode: g.recipientMode ?? 'none', presentationFont: g.presentationFont ?? 'auto' } : {}) })} />
           <Segmented label="贈書頁位置" value={g.place} options={[['first', '全書第一頁'], ['after-title', '版權頁之後、目錄之前']]} onChange={(v) => setG('place', { place: v })} />
+          <SelectField name="front.presentation.font" label="贈書頁字體" value={g.presentationFont ?? (g.mode === 'custom' ? 'auto' : 'inherit')} options={PRESENTATION_FONTS} onChange={(v) => setG('presentationFont', { presentationFont: v })} />
           {g.mode === 'blank'
             ? <>
               <Segmented label="手寫頁樣式" value={g.blankStyle ?? 'labeled'} options={[['labeled', `印「${L.to}」等字`], ['lines', '只有格線'], ['name', '只留名字線']]} onChange={(v) => setG('blankStyle', { blankStyle: v })} />
@@ -1924,11 +1928,20 @@ function PresentationFields({ interior }: { interior: Interior }) {
                 只排進紙本；固定版式 PDF 與 EPUB 不收錄。</p>
             </>
             : <>
-              <TextInput name="front.presentation.recipient" label="受贈人" value={g.recipient ?? ''} onChange={(v) => setG('recipient', { recipient: v })} placeholder="例如：王明遠先生" hint={L.labelFirst ? undefined : `後面自動加「${L.to}」；已自己寫了落款就不重複`} />
+              <SelectField name="front.presentation.recipientMode" label="受贈人姓名方式" value={recipientMode} options={[['print', '印刷姓名（選填）'], ['hand', '預留手寫空間'], ['none', '不顯示受贈人']]} onChange={(v) => setG('recipientMode', { recipientMode: v })} />
+              {recipientMode === 'print' && <TextInput name="front.presentation.recipient" label="受贈人（選填）" value={g.recipient ?? ''} onChange={(v) => setG('recipient', { recipient: v })} placeholder="例如：王明遠先生" />}
+              {recipientMode !== 'none' && <TextInput name="front.presentation.recipientHonorific" label="受贈敬語（留空不印）" value={g.recipientHonorific ?? L.to} onChange={(v) => setG('recipientHonorific', { recipientHonorific: v })} />}
+              {(recipientMode === 'hand' || g.giverHand || g.dateHand) && <>
+                <SelectField name="front.presentation.handLength" label="手寫預留長度" value={String(g.handLength ?? 8)} options={['4','6','8','12'].map((v): [string,string] => [v, v + ' 個字寬'])} onChange={(v) => setG('handLength', { handLength: Number(v) as PresentationPage['handLength'] })} />
+                <Toggle label="印刷手寫輔助線" checked={!!g.handGuide} onChange={(v) => setG('handGuide', { handGuide: v })} hint="預設不印線；啟用時線條屬於正式印刷內容。" />
+              </>}
               <TextArea name="front.presentation.message" label="贈言" value={g.message ?? ''} onChange={(v) => setG('message', { message: v })} rows={3} hint="選填；一行一句" />
-              <TextInput name="front.presentation.giver" label="贈書人" value={g.giver ?? ''} onChange={(v) => setG('giver', { giver: v })} hint={L.labelFirst ? undefined : `後面自動加「${L.from}」；已自己寫了落款就不重複`} />
-              <TextInput name="front.presentation.date" label="日期" value={g.date ?? ''} onChange={(v) => setG('date', { date: v })} placeholder="例如：二〇二六年冬" />
-              <p className={empty ? 'note is-warn' : 'note'}>{empty ? '四個欄位都空白時不排贈書頁。' : '紙本、固定版式 PDF 與 EPUB 都會收錄這一頁。'}</p>
+              <Toggle label="贈書人留白手寫" checked={!!g.giverHand} onChange={(v) => setG('giverHand', { giverHand: v })} />
+              {!g.giverHand && <TextInput name="front.presentation.giver" label="贈書人（選填）" value={g.giver ?? ''} onChange={(v) => setG('giver', { giver: v })} />}
+              <TextInput name="front.presentation.giverHonorific" label="贈書敬語（留空不印）" value={g.giverHonorific ?? L.from} onChange={(v) => setG('giverHonorific', { giverHonorific: v })} />
+              <Toggle label="日期留白手寫" checked={!!g.dateHand} onChange={(v) => setG('dateHand', { dateHand: v })} />
+              {!g.dateHand && <TextInput name="front.presentation.date" label="日期（選填）" value={g.date ?? ''} onChange={(v) => setG('date', { date: v })} placeholder="例如：二〇二六年冬" />}
+              <p className="note">自訂模式即使全部留空，也保留紙本及固定版式 PDF 的贈書頁；EPUB 只收錄實際印刷文字，不收手寫空間。舊版印好贈言設定首次編輯時自動轉換。</p>
             </>}
         </>
       )}
