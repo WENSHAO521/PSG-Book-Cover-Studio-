@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { mentionsQjyw, QjywMark } from '../../template/QjywMark';
 import { estimateTextHeight, liftTop } from '../../adaptive';
 import { BACK_TOP_MIN, B, backCodes, backPrices, BooksLogo, codeBox, OneCode, creditsShown, creditsTop, Flow, isDark, Para, Qr, ScaleCtx, slotFace, Txt } from '../masters/kit';
@@ -90,39 +90,69 @@ export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
   const qrH = qrOnBack && !qrSide ? qrS + 8 * PX : 0;
   // 左側：品牌標誌、出版資訊與定價（文衡 8.5 px、行距 2）
   const bl = c.book?.style.booksLogo ?? true;
-  const blH = 56 * PX;
-  const blW = 40 * PX;
+  const blW0 = 40 * PX;
   const gap = 14 * PX;
   // 標誌與條碼之間放不下出版資訊（小開本、兩個條碼）時，出版資訊移到它們上方，整行寬
-  const sideW = w - (bl ? blW + gap : 0) - colW - gap;
+  const sideW = w - (bl ? blW0 + gap : 0) - colW - gap;
   // 放不下時分兩排：上排品牌標誌＋出版資訊，下排 QR Code＋條碼靠右
   const stack = sideW < 30;
-  // 分兩排時出版資訊縮小、行距收緊，讓出內容提要的高度
-  const metaPt = (stack ? 7 : 8.5) * PT;
   const metaLh = stack ? 1.6 : 2;
   const metaLines = t.meta.length + (prices.length ? prices.length * 1.2 + 0.3 : 0);
-  const metaH = metaLines * metaPt * (25.4 / 72) * metaLh;
-  const mH = Math.min(metaH, 60);
-  const topH = Math.max(bl ? blH : 0, mH);
-  const footH = stack ? topH + 3 + codeH + qrH : Math.max(codeH + qrH, bl ? blH : 0, mH, 14);
-  const footTop = bottom - footH;
-  const ruleY = footTop - 13 * PX;
-  const mx = x + (bl ? blW + gap : 0);
-  const mw = stack ? w - (bl ? blW + gap : 0) : sideW;
-  const mh = stack ? topH : footH;
-  const blY = stack ? footTop + topH - blH : bottom - blH;
-  const codeX = x + w - colW;
   const mark = c.book?.style.qjywMark ?? true;
   const light = isDark(c.p.paper);
   const base = 9.8 * PT * (ty.abstractSize / 9.5);
   const absLatin = isLatinText(t.abstract.join(' '));
   const lh = 1.82 * (ty.abstractLeading / 1.8);
+  const absParas = [...t.abstract, t.keywords.join('／')];
+  const absExtra = t.heads.abstract ? 3 : 0;
+  // 底部資訊區的排法；r 為品牌標誌與出版資訊的縮放比例（條碼不縮，維持印刷下限）
+  const foot = (r: number) => {
+    // 分兩排時出版資訊縮小、行距收緊，讓出內容提要的高度
+    const metaPt = (stack ? 7 : 8.5) * PT * r;
+    const blH = 56 * PX * r;
+    const blW = blW0 * r;
+    const metaH = metaLines * metaPt * (25.4 / 72) * metaLh;
+    const mH = Math.min(metaH, 60);
+    const topH = Math.max(bl ? blH : 0, mH);
+    const footH = stack ? topH + 3 + codeH + qrH : Math.max(codeH + qrH, bl ? blH : 0, mH, 14);
+    const footTop = bottom - footH;
+    return { metaPt, blH, blW, topH, footH, footTop, ruleY: footTop - 13 * PX };
+  };
+  // 版面協調：出版資訊是次要資訊，字級不得大於內容提要（取 0.9 倍為上限）。
+  // 小開本上內容提要縮字時，品牌標誌與出版資訊跟著等比縮（最小 70%），讓出高度給提要，層次不倒置。
+  const absFit = (h: number) => {
+    let lo = base * 0.5, hi = base;
+    if (estimateTextHeight(absParas, w, hi, lh, absExtra) <= h) return hi;
+    for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (estimateTextHeight(absParas, w, m, lh, absExtra) <= h) lo = m; else hi = m; }
+    return lo;
+  };
+  // 段落流量完回報的實際字級（只取看過的最小值，避免標誌縮放與提要字級互相拉扯而來回跳動）
+  // 內容或開本改變時重新量（key 不同就不沿用舊值）
+  const absKey = [W, H, base, lh, ...absParas].join('|');
+  const [seen, setSeen] = useState<{ key: string; pt: number } | null>(null);
+  const measuredAbs = seen?.key === absKey ? seen.pt : null;
+  const metaBase = (stack ? 7 : 8.5) * PT;
+  const ratio = (absPt: number) => Math.max(0.7, Math.min(1, (absPt * 0.9) / metaBase));
+  let r = 1;
+  for (let i = 0; i < 3; i++) {
+    const want = ratio(absFit(foot(r).ruleY - 4 - Math.min(top, BACK_TOP_MIN)));
+    if (Math.abs(want - r) < 0.01) break;
+    r = want;
+  }
+  if (measuredAbs !== null) r = Math.min(r, ratio(measuredAbs));
+  const { metaPt, blH, blW, topH, footH, footTop, ruleY } = foot(r);
+  const mx = x + (bl ? blW + gap : 0);
+  const mw = stack ? w - (bl ? blW + gap : 0) : sideW;
+  const mh = stack ? topH : footH;
+  const blY = stack ? footTop + topH - blH : bottom - blH;
+  const codeX = x + w - colW;
   // 小開本：版面上方留白先讓給內容提要（估算最小字級時的高度），再交給段落流縮字
-  const need = estimateTextHeight([...t.abstract, t.keywords.join('／')], w, base * 0.6, lh, t.heads.abstract ? 3 : 0);
+  // 估算偏樂觀時以實測為準：段落流已經縮字，就把上方留白全部讓出（最高到頂端安全距離）
+  const need = measuredAbs !== null && measuredAbs < base - 0.05 ? Infinity : estimateTextHeight(absParas, w, base * 0.6, lh, absExtra);
   const textTop = liftTop(top, ruleY - 4, need, BACK_TOP_MIN);
   return (
     <ScaleCtx.Provider value={1}>
-      <Flow x={x} y={textTop} w={w} h={Math.max(8, ruleY - 4 - textTop)} size={base} min={base * 0.6} lh={lh} font="sans" color={k.body} align="justify" className="cm-wh">
+      <Flow x={x} y={textTop} w={w} h={Math.max(8, ruleY - 4 - textTop)} size={base} min={base * 0.6} lh={lh} font="sans" color={k.body} align="justify" className="cm-wh" onSize={(pt) => setSeen((p) => (p?.key === absKey && pt >= p.pt - 0.05 ? p : { key: absKey, pt }))}>
         {t.heads.abstract && <Head field="absHead" text={t.heads.abstract} color={k.main} accent={k.accent} size={9 / 9.8} tracking={0.34} weight={600} rule={[16 / 9, 1 / 9, 1]} />}
         {t.abstract.length > 0 && (
           <Para field="abstract" lang={absLatin ? 'en' : undefined} className={absLatin ? 'cm-wh-abs cm-latin' : 'cm-wh-abs'} style={{ marginTop: t.heads.abstract ? 18 / 9.8 + 'em' : 0, letterSpacing: absLatin ? 0 : '0.02em' }}>
@@ -143,7 +173,7 @@ export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
       <B x={x} y={ruleY} w={w} h={PX} style={{ background: k.hair }} className="cm-wh-rule" />
       {bl && <BooksLogo x={x} y={blY} h={blH} light={light} />}
       {(t.meta.length > 0 || prices.length > 0) && (
-        <Flow x={mx} y={footTop} w={mw} h={mh} size={metaPt} min={5} lh={metaLh} font="sans" color={k.meta} place="end" style={{ letterSpacing: '0.05em' }}>
+        <Flow x={mx} y={footTop} w={mw} h={mh} size={metaPt} min={Math.min(5, metaPt)} lh={metaLh} font="sans" color={k.meta} place="end" style={{ letterSpacing: '0.05em' }}>
           {t.meta.length > 0 && (
             <Para field="meta" className="cm-meta">
               {t.meta.map((m, i) => (

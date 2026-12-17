@@ -804,7 +804,8 @@
 /* 贈書頁：受贈人在前、贈言居中、贈書人與日期落在後端；留白版印書寫格線 */
 .ip-title.ip-title-presentation { justify-content: flex-start; }
 /* 扉頁自動適配（engine.ts fitTitle）：書名區外框、留白與位置照母版，只把各行按同一比例縮小，字級層次不變 */
-.ip-title.is-fit > * { zoom: var(--ip-title-fit, 1); }
+.ip-title.is-fit > * { zoom: var(--ip-title-fit2, var(--ip-title-fit, 1)); }
+.ip-title.is-fit > .ip-t-main { zoom: var(--ip-title-fit, 1); }
 /* 贈書頁沿用扉頁的頁面種類，但不是扉頁：各模板掛在 .ip-title 上的扉頁裝飾（雙線、花飾）不得出現在自訂贈書頁，
    否則裝飾佔掉構圖空間（直排時變成右側多一條空欄，左右留白失衡）。印好的贈言與留白格線版維持原樣。 */
 .ip-title.ip-title-presentation.is-custom::before, .ip-title.ip-title-presentation.is-custom::after { content: none !important; display: none !important; }

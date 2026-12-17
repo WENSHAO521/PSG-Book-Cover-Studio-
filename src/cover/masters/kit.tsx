@@ -693,7 +693,7 @@ export function Txt({ x, y, w, h, field, hide, size = 8, font = 'serif', weight 
  * 段落流：一個固定大小的框，裡面依序排多個出版元素（Para）。內容放不下時整框一起縮字（到 min 為止），
  * 仍放不下時標示「文字過長」。每個 Para 仍是獨立元素，可個別選取、調整與隱藏（隱藏的段落不佔位置）。
  */
-export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', color, align, place = 'start', style, inner: innerStyle, className, children }: BoxProps & { h: number; size: number; min?: number; lh?: number; font?: FontArg; color?: string; align?: CSSProperties['textAlign']; place?: 'start' | 'end' | 'between'; inner?: CSSProperties }) {
+export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', color, align, place = 'start', style, inner: innerStyle, className, onSize, children }: BoxProps & { h: number; size: number; min?: number; lh?: number; font?: FontArg; color?: string; align?: CSSProperties['textAlign']; place?: 'start' | 'end' | 'between'; inner?: CSSProperties; /** 量完後回報採用的字級（pt），供同一面的其他元素對齊層次 */ onSize?: (pt: number) => void }) {
   const k = useContext(ScaleCtx);
   const max = size * k;
   const floor = Math.max(Math.min(min, size), Math.min(min * k, max));
@@ -719,6 +719,7 @@ export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', colo
         e.style.fontSize = hit.size + 'pt';
         measured.current = key;
         setOver(hit.over);
+        onSize?.(hit.size);
         return;
       }
     } else if (measured.current && measured.current === fitSignature(b, e, params, max)) return;
@@ -729,6 +730,7 @@ export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', colo
         fitPut(key, parseFloat(e.style.fontSize), o);
       } else measured.current = key + fontsVersion;
       setOver(o);
+      onSize?.(parseFloat(e.style.fontSize));
     };
     const test = (s: number) => {
       e.style.fontSize = s + 'pt';

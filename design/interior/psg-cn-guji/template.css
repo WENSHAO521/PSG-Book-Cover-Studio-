@@ -51,11 +51,16 @@
 .psg-v3.tpl-psg-cn-guji .ip-fnref { color: var(--zhu); }
 
 /* ── 書名頁：內封，單框三欄，書名居中大字 ── */
-.psg-v3.tpl-psg-cn-guji .ip-title:not(.ip-title-half) { border: 1.4mm solid var(--gj-ink, var(--zhu)); outline: .3mm solid var(--gj-ink, var(--zhu)); outline-offset: -2.6mm; --ip-title-inset: 10mm 8mm; padding: var(--ip-title-inset); align-items: center; justify-content: center; text-align: center; }
-.psg-v3.tpl-psg-cn-guji .ip-title:not(.ip-title-half) .ip-t-main { font-family: var(--f-head); font-weight: 600; font-size: clamp(20pt, 2.2em, 34pt); letter-spacing: .3em; color: var(--ink); }
+.psg-v3.tpl-psg-cn-guji .ip-title:not(.ip-title-half) { border: 1.4mm solid var(--gj-ink, var(--zhu)); outline: .3mm solid var(--gj-ink, var(--zhu)); outline-offset: -2.6mm; --ip-title-inset: calc(var(--ph) * .042) calc(var(--pw) * .047); padding: var(--ip-title-inset); box-sizing: border-box; width: 100%; height: 100%; flex: none; min-width: 0; min-height: 0; align-items: center; justify-content: center; text-align: center; }
+.psg-v3.tpl-psg-cn-guji .ip-title:not(.ip-title-half) .ip-t-main { font-family: var(--f-head); font-weight: 600; font-size: calc(clamp(20pt, 2.2em, 34pt) * var(--ip-title-fit, 1)); letter-spacing: .3em; color: var(--ink); }
 /* 正文字級跟著界行寬放大（墨板大字近 28 pt），書名頁的副題、作者、出版者另外封頂，免得撐出版心 */
-.psg-v3.tpl-psg-cn-guji .ip-title:not(.ip-title-half) :is(.ip-t-sub, .ip-t-authors, .ip-t-pub) { font-family: var(--f-head); font-size: min(1em, 13pt); color: var(--ink); letter-spacing: .2em; }
+.psg-v3.tpl-psg-cn-guji .ip-title:not(.ip-title-half) :is(.ip-t-sub, .ip-t-authors, .ip-t-pub) { font-family: var(--f-head); font-size: calc(min(1em, 13pt) * var(--ip-title-fit2, var(--ip-title-fit, 1))); color: var(--ink); letter-spacing: .2em; }
 .psg-v3.tpl-psg-cn-guji .ip-chead.kind-part .ip-ctitle { font-size: min(2.2em, 40pt); }
+/* 直排彈性盒裡的 zoom 在 Chromium 會算錯欄位位置（縮字後各欄互相重疊），古籍扉頁改用字級變數縮字 */
+.psg-v3.tpl-psg-cn-guji .ip-title.is-fit:not(.ip-title-half) > * { zoom: 1; }
+.psg-v3.tpl-psg-cn-guji .ip-title:not(.ip-title-half) > * { flex-shrink: 0; }
+/* 版框本身就是留白；通用直排扉頁出版者的 8% 段後距在版框裡會把整組推出框外 */
+.psg-v3.tpl-psg-cn-guji .ip-title:not(.ip-title-half) .ip-t-pub { margin-block-end: 0; }
 .psg-v3.tpl-psg-cn-guji .ip-title-half .ip-t-main { font-family: var(--f-head); letter-spacing: .3em; color: var(--ink); }
 
 /* ── 目錄、序、跋：同字級，不加飾線 ── */
