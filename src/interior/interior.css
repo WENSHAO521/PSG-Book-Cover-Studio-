@@ -883,10 +883,13 @@
  * both can keep complete columns, including the handwriting and honorific. */
 .ip-book.is-vertical .ip-title.ip-title-presentation.is-custom {
   --pr-type: min(15pt, 5cqw, 3cqh);
-  --pr-recipient-gap: min(5mm, 4cqw);
-  --pr-signature-gap: min(6mm, 5cqw);
-  --pr-signature-column-gap: min(2.5mm, 2cqw);
-  padding: min(9mm, 4cqh) min(6mm, 5cqw) min(9mm, 4cqh);
+  /* cqw/cqh refer to the actual text area, not the viewport or zoom. */
+  --pr-recipient-gap: clamp(3mm, 7cqw, 10mm);
+  --pr-signature-gap: clamp(3mm, 5cqw, 8mm);
+  --pr-signature-column-gap: min(3mm, 2.5cqw);
+  --pr-paragraph-gap: min(2.5mm, 2cqw);
+  --pr-side-inset: clamp(4mm, 7cqw, 14mm);
+  padding: min(9mm, 4cqh) var(--pr-side-inset) min(9mm, 4cqh);
   align-items: center;
   text-align: start;
 }
@@ -908,7 +911,9 @@
   flex-wrap: wrap;
   align-content: stretch;
   align-items: flex-start;
-  justify-content: center;
+  /* Expand the composition to the available safe width instead of centering
+   * a cluster at its intrinsic width. Narrow pages still wrap in flow. */
+  justify-content: space-between;
   column-gap: var(--pr-signature-gap);
   row-gap: min(5mm, 3cqh);
 }
@@ -918,7 +923,7 @@
 .ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-main + .ip-pr-signature {
   max-inline-size: 48cqh;
   align-self: flex-end;
-  margin: 0 0 min(6mm, 3cqh);
+  margin: 0 auto min(6mm, 3cqh) 0;
   align-items: flex-end;
 }
 .ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-signature:only-child {
@@ -950,8 +955,27 @@
   line-break: strict;
   overflow-wrap: anywhere;
 }
+.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-msg p {
+  /* Increase inter-column rhythm, not the character height: the complete
+   * 20-character columns retain their previous vertical capacity. */
+  line-height: clamp(1.55em, 5.5cqw, 1.85em);
+}
+.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-msg p + p {
+  margin-block-start: var(--pr-paragraph-gap);
+}
 .ip-book.is-vertical .ip-title-presentation.is-custom :is(.ip-pr-from,.ip-pr-date) {
   letter-spacing: .04em;
+}
+/* In a very narrow text area reduce spacing before sacrificing text or the
+ * user's selected handwriting reservation. */
+@container (max-width: 85mm) {
+  .ip-book.is-vertical .ip-title.ip-title-presentation.is-custom {
+    --pr-recipient-gap: min(4mm, 5cqw);
+    --pr-signature-gap: min(4mm, 4cqw);
+    --pr-signature-column-gap: min(2mm, 2cqw);
+    --pr-paragraph-gap: min(1mm, 1cqw);
+    --pr-side-inset: min(4mm, 5cqw);
+  }
 }
 
 
