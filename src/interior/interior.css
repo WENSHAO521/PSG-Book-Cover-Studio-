@@ -119,8 +119,9 @@
    字號：表題、表頭、表內文字、表注同一號，比正文小一號（正文的 0.86 倍，最小 7.5pt；render.ts tableFontPt 同一公式）。
    行距 1.45；每列上下各 0.3 字；欄與欄之間約 1.1 字（render.ts CELL_PAD）；頂線、底線 1pt，欄目線 0.5pt。
    表前表後各空約 0.7 行正文。表格、圖、表題、圖說、格內文字（含換行的多行）一律置中；表注靠左。 */
-/* 表格字級：比正文小一級；欄寬（直排為欄高）每行至少容得下約 20 字，大字版式（古籍、小開本）不讓表格字大到一列都排不下；下限 7.5 pt */
-.ip-tbl { margin: calc(var(--fs) * var(--lh) * 0.7) 0; font-size: max(min(calc(var(--fs) * 0.86), 100cqi / 20), 7.5pt); line-height: 1.45; text-indent: 0; }
+/* 表格字級：比正文小一級；版心寬（直排為版心高）每行至少容得下約 20 字，大字版式（古籍、小開本）不讓表格字大到一列都排不下；下限 7.5 pt。
+   用頁面變數算，不用容器單位（cqi 在 Chromium 列印分頁時會讓頁面多出一張） */
+.ip-tbl { --ip-measure: calc(var(--pw) - var(--mi) - var(--mo)); margin: calc(var(--fs) * var(--lh) * 0.7) 0; font-size: max(min(calc(var(--fs) * 0.86), var(--ip-measure) / 20), 7.5pt); line-height: 1.45; text-indent: 0; }
 .ip-tcap { margin: 0 0 0.5em; line-height: 1.45; text-indent: 0 !important; text-align: center !important; }
 .ip-tbl table { width: 100%; border-collapse: collapse; font-size: 1em; line-height: inherit; font-variant-numeric: tabular-nums; border-top: 1pt solid var(--ink); border-bottom: 1pt solid var(--ink); }
 /* 表頭與內容格都垂直置中（直排時是左右置中）：同一列裡換成多行的格子撐高，短的格子排在正中 */
@@ -370,7 +371,7 @@
 .ip-book.is-vertical .ip-missing { width: 32cqw !important; height: 45cqh; aspect-ratio: auto; max-height: none; margin: 0; margin-inline: auto; }
 
 /* 表：直排表格，表頭在右，三線改為直線 */
-.ip-book.is-vertical .ip-tbl { margin: 0; margin-block: calc(var(--fs) * var(--lh) * 0.7); }
+.ip-book.is-vertical .ip-tbl { --ip-measure: calc(var(--ph) - var(--mt) - var(--mb)); margin: 0; margin-block: calc(var(--fs) * var(--lh) * 0.7); }
 .ip-book.is-vertical .ip-tcap { margin: 0; margin-block-end: 0.45em; text-align: center !important; }
 .ip-book.is-vertical .ip-tbl table { width: auto; inline-size: auto; max-inline-size: 100%; margin-inline: auto; border: 0; border-block-start: 1pt solid var(--ink); border-block-end: 1pt solid var(--ink); }
 .ip-book.is-vertical .ip-tbl th { border: 0; border-block-end: 0.5pt solid var(--ink); }
