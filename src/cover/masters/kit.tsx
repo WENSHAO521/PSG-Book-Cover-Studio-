@@ -735,8 +735,24 @@ export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', colo
       return e.scrollHeight <= b.clientHeight + 1 && e.scrollWidth <= b.clientWidth + 1;
     };
     let r = largestFitting(floor, max, test, 0.2);
-    // 容量規則：小開本或長文字在設計下限仍放不下時，可再縮到設計字級 50%（不低於 4.5 pt）
-    const cap = Math.min(floor, Math.max(DEFAULT_THRESHOLDS.minPt, max * DEFAULT_THRESHOLDS.capacityScale));
+    // 容量規則：小開本或長文字在設計下限仍放不下時，可再縮到設計字級 50%。
+    // 框內最小的子文字（例如關鍵詞 0.92em）也不得低於 4.5 pt，所以下限按最小子字級比例換算。
+    const smallest = () => {
+      e.style.fontSize = max + 'pt';
+      const base = parseFloat(getComputedStyle(e).fontSize) || 1;
+      let k = 1;
+      for (const c of e.querySelectorAll<HTMLElement>('*')) {
+        if (!c.textContent?.trim() || !c.getClientRects().length) continue;
+        const f = parseFloat(getComputedStyle(c).fontSize);
+        if (f > 0) k = Math.min(k, f / base);
+      }
+      return k;
+    };
+    let cap = floor;
+    if (r.over) {
+      cap = Math.min(floor, Math.max(DEFAULT_THRESHOLDS.minPt / smallest(), max * DEFAULT_THRESHOLDS.capacityScale));
+      test(r.value);
+    }
     if (r.over && cap < floor - 0.05) {
       const r2 = largestFitting(cap, max, test, 0.2);
       if (!r2.over) r = r2; else test(floor);
