@@ -1875,7 +1875,10 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
         }
         return probe.fits && (isLast || (probe.remaining >= need && shortFits));
       };
-      for(let tries=0;tries<2&&!frameEmpty()&&!keepOk();tries++){
+      // 欄首通常不搬（搬了也一樣）；但章首頁的欄位只是章名下方剩的空間，節標題放這裡而下一段放不下時，
+      // 節標題會孤零零留在章首頁（直排小開本最常見），所以章首頁也照樣把標題帶到下一欄
+      const afterOpening=()=>page.kind==='opening'&&!!page.span&&pageEmpty();
+      for(let tries=0;tries<2&&(!frameEmpty()||afterOpening())&&!keepOk();tries++){
         nextFrame();
         s=sliceOf(b,0,Infinity,false,false);
       }
