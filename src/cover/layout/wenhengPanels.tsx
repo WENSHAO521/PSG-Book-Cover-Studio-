@@ -142,7 +142,8 @@ export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
   };
   // 段落流量完回報的實際字級（只取看過的最小值，避免標誌縮放與提要字級互相拉扯而來回跳動）
   // 內容或開本改變時重新量（key 不同就不沿用舊值）
-  const absKey = [W, H, base, lh, ...absParas].join('|');
+  // 底部資訊區（出版資訊、定價、QR Code、條碼、品牌標誌）改變也要重新量，否則舊的縮字結果會一直壓住提要
+  const absKey = [W, H, base, lh, ...absParas, '§', ...t.meta, ...prices, codes.length, codeH, qrH, bl, stack].join('|');
   const [seen, setSeen] = useState<{ key: string; pt: number } | null>(null);
   const measuredAbs = seen?.key === absKey ? seen.pt : null;
   const metaBase = (stack ? 7 : 8.5) * PTs;
@@ -207,7 +208,7 @@ export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
       )}
       {qrOnBack && <Qr url={t.qr!.url} x={qrSide ? codeX + colW - codesW - 3 - qrS : codeX + colW - qrS} y={qrSide ? bottom - codeH : bottom - codeH - qrH} s={qrS} />}
       {qrCap && (
-        <Txt field="qrCaption" x={(qrSide ? codeX + colW - codesW - 3 - qrS : codeX + colW - qrS) - 5} y={qrSide ? bottom - codeH : bottom - codeH - qrH} w={4} h={qrS} size={6.5 * PTs} font="sans" color={k.meta} v tracking={0.2} style={{ display: 'flex', justifyContent: 'flex-end' }}>{t.qr!.caption}</Txt>
+        <Txt field="qrCaption" x={(qrSide ? codeX + colW - codesW - 3 - qrS : codeX + colW - qrS) - 5} y={qrSide ? bottom - codeH : bottom - codeH - qrH} w={4} h={qrS} size={Math.max(4.5, 6.5 * PTs)} font="sans" color={k.meta} v tracking={0.2} style={{ display: 'flex', justifyContent: 'flex-end' }}>{t.qr!.caption}</Txt>
       )}
       {codes.map((cd, i) => (
         <OneCode key={i} x={codeX + colW - codesW + i * (cb.w + codeGap)} y={bottom - codeH} {...cd} scale={scale} field={i === 0 ? 'isbn' : 'isbnSet'} bare={!light} />
