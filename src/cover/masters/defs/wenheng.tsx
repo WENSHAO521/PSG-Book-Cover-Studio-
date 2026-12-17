@@ -2,7 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { mmToPx, PRINT_SCALE } from '../../../core/geometry';
 import type { Book } from '../../../core/types';
 import { useClassicFit } from '../../../template/classicFit';
-import { JacketFace, JacketSpine, jacketVars, pressVarsOf } from '../../../template/Jacket';
+import { JacketFace, JacketScaleCtx, JacketSpine, jacketVars, pressVarsOf } from '../../../template/Jacket';
 import { volumeMarkDef } from '../../../template/templates';
 import { WhBack, WhFlapB, WhFlapF, type WhColors } from '../../layout/wenhengPanels';
 import type { Ctx, MasterDef } from '../types';
@@ -27,18 +27,26 @@ function colors(c: Ctx): WhColors {
 }
 
 /** 一個面板的原版結構：設計比例 px，外層縮放成毫米。 */
-function JacketPanel({ book, w, children, fit }: { book: Book; w: number; children: ReactNode; fit?: boolean }) {
+function JacketPanel({ book, w, k = 1, children, fit }: { book: Book; w: number; k?: number; children: ReactNode; fit?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   useClassicFit(root, !!fit);
   const { style } = book;
   return (
-    <div className="cm-b cm-wh-jacket" style={{ left: 0, top: 0, transform: `scale(${PRINT_SCALE})`, transformOrigin: '0 0' }}>
-      <div ref={root} className="psg-jacket tpl-classic" style={{ ...jacketVars(book), width: mmToPx(w) }} data-template="classic" data-script={style.script}
+    <div className="cm-b cm-wh-jacket" style={{ left: 0, top: 0, transform: `scale(${PRINT_SCALE * k})`, transformOrigin: '0 0' }}>
+      <div ref={root} className="psg-jacket tpl-classic" style={{ ...jacketVars(book), ...(k !== 1 ? { '--psg-h': `${mmToPx(book.spec.trimHeight / k)}px` } : null), width: mmToPx(w / k) }} data-template="classic" data-script={style.script}
         lang={style.script === 'tc' ? 'zh-Hant' : 'zh-Hans'} data-vol={volumeMarkDef(style.volumeMark).id} data-binding={book.spec.binding}>
-        {children}
+        <JacketScaleCtx.Provider value={k}>{children}</JacketScaleCtx.Provider>
       </div>
     </div>
   );
+}
+
+/**
+ * 封面以 16 開（170×240）為設計基準整體等比縮放：袖珍本就是 16 開的縮小版，
+ * 書名、副書名、社標的比例與層次不變；大開本最多放大 1.2 倍。
+ */
+function frontScale(c: Ctx): number {
+  return Math.min(1.2, c.g.W / 170, c.g.H / 240);
 }
 
 export const wenheng: MasterDef = {
@@ -49,8 +57,8 @@ export const wenheng: MasterDef = {
   spineBand: (c) => c.p.mute,
   front: (c) =>
     c.book ? (
-      <JacketPanel book={c.book} w={c.g.W} fit>
-        <JacketFace book={c.book} width={mmToPx(c.g.W)} pressVars={pressVarsOf(c.book).front} />
+      <JacketPanel book={c.book} w={c.g.W} k={frontScale(c)} fit>
+        <JacketFace book={c.book} width={mmToPx(c.g.W / frontScale(c))} pressVars={pressVarsOf(c.book).front} />
       </JacketPanel>
     ) : null,
   spine: (c) =>

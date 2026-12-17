@@ -761,7 +761,10 @@ export interface ChapterLayout {
 // ---------- 量測 ----------
 
 /** 扉頁自動適配的最小比例，與封面自適應的流式文字下限一致 */
-export const TITLE_FIT_FLOOR = 0.6;
+/** 扉頁書名區縮字下限：一般 0.6，容量規則（小開本、長書名）放寬到 0.5 */
+export const TITLE_FIT_FLOOR = 0.5;
+/** 扉頁副書名、作者、出版社的縮字下限：次要文字本來就小，只在書名縮到下限仍放不下時才縮，最多到 0.8 */
+export const SECONDARY_FIT_FLOOR = 0.8;
 
 export class Measurer {
   readonly host: HTMLDivElement;
@@ -813,8 +816,17 @@ export class Measurer {
     this.book.append(page);
     try {
       const body=page.firstElementChild as HTMLElement;
-      const bounds=body.getBoundingClientRect();
+      let bounds:{left:number;right:number;top:number;bottom:number}=body.getBoundingClientRect();
       if(body.scrollHeight>body.clientHeight+1||body.scrollWidth>body.clientWidth+1)return true;
+      // 有版框的扉頁（古籍等）：文字要留在版框的內距以內，不能壓到框線
+      const frame=kind==='title'?body.querySelector<HTMLElement>(':scope > .ip-title'):null;
+      if(frame){
+        const cs=getComputedStyle(frame);
+        if(parseFloat(cs.borderTopWidth)>0&&parseFloat(cs.borderLeftWidth)>0){
+          const r=frame.getBoundingClientRect(), n=(v:string)=>parseFloat(v)||0;
+          bounds={left:r.left+n(cs.borderLeftWidth)+n(cs.paddingLeft),right:r.right-n(cs.borderRightWidth)-n(cs.paddingRight),top:r.top+n(cs.borderTopWidth)+n(cs.paddingTop),bottom:r.bottom-n(cs.borderBottomWidth)-n(cs.paddingBottom)};
+        }
+      }
       return Array.from(body.querySelectorAll<HTMLElement>('.ip-t-main,.ip-t-sub,.ip-t-vol,.ip-t-authors,.ip-t-pub,.ip-title-presentation.is-custom :is(.ip-pr-main,.ip-pr-signature,.ip-pr-msg,.ip-pr-to,.ip-pr-from,.ip-pr-date,.ip-pr-msg p,.ip-pr-hand)')).some(el=>{
         const box=el.getBoundingClientRect();
         // 緬、藏、阿拉伯等文字的上下標、疊字會伸出行框；只把超過半個字高的溢出算作超版
@@ -824,19 +836,27 @@ export class Measurer {
     } finally {page.remove();}
   }
 
-  /** 扉頁、半書名頁放不下時的共用適配：版式（邊框、留白、位置）不動，只把書名區內各行按同一比例縮小，
-   * 保持母版原有的字級層次；最小到 TITLE_FIT_FLOOR，再小仍放不下就照實標示超版，不裁字、不硬縮。
-   * 贈書頁有自己的構圖與提示，不在這裡處理。 */
+  /** 扉頁、半書名頁放不下時的共用適配：版式（邊框、留白、位置）不動。
+   * 先只縮書名（最小 TITLE_FIT_FLOOR），副書名、作者、出版社保持原字級，免得次要文字縮到太小、整頁失衡；
+   * 書名縮到下限仍放不下，才把其餘各行一起縮（最小 SECONDARY_FIT_FLOOR）；再放不下就全部按同一比例縮到下限。
+   * 仍放不下就照實標示超版，不裁字、不硬縮。贈書頁有自己的構圖與提示，不在這裡處理。 */
   fitTitle(html: string, recto: boolean): { html: string; scale: number; overflow: boolean } {
     if (!this.specialOverflow(html, 'title', recto)) return { html, scale: 1, overflow: false };
     if (!/^\s*<div class="ip-title[ "]/.test(html) || html.includes('ip-title-presentation')) return { html, scale: 1, overflow: true };
-    const at = (k: number) => html.replace(/^(\s*<div class="ip-title)([^"]*)"/, `$1$2 is-fit" style="--ip-title-fit:${k}"`);
-    let lo = TITLE_FIT_FLOOR, hi = 1;
-    if (this.specialOverflow(at(lo), 'title', recto)) return { html, scale: 1, overflow: true };
+    const at = (k: number, k2: number) => html.replace(/^(\s*<div class="ip-title)([^"]*)"/, `$1$2 is-fit" style="--ip-title-fit:${k};--ip-title-fit2:${k2}"`);
+    const over = (k: number, k2: number) => this.specialOverflow(at(k, k2), 'title', recto);
     // 每次對半，六次後誤差小於 1%
-    for (let i = 0; i < 6; i++) { const mid = (lo + hi) / 2; if (this.specialOverflow(at(mid), 'title', recto)) hi = mid; else lo = mid; }
-    const k = Math.floor(lo * 1000) / 1000;
-    return { html: at(k), scale: k, overflow: false };
+    const search = (lo: number, test: (k: number) => boolean) => {
+      let hi = 1;
+      for (let i = 0; i < 6; i++) { const mid = (lo + hi) / 2; if (test(mid)) hi = mid; else lo = mid; }
+      return Math.floor(lo * 1000) / 1000;
+    };
+    const F = TITLE_FIT_FLOOR, F2 = SECONDARY_FIT_FLOOR;
+    if (!over(F, 1)) { const k = search(F, (k) => over(k, 1)); return { html: at(k, 1), scale: k, overflow: false }; }
+    if (!over(F, F2)) { const k2 = search(F2, (k2) => over(F, k2)); return { html: at(F, k2), scale: F, overflow: false }; }
+    if (over(F, F)) return { html, scale: 1, overflow: true };
+    const k = search(F, (k) => over(k, k));
+    return { html: at(k, k), scale: k, overflow: false };
   }
 
   /** Check the actual decorated or in-flow chapter header on its final leaf.

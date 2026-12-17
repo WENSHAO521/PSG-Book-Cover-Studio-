@@ -53,9 +53,12 @@ export interface Thresholds {
   runtRatio: number;
   /** 實際字級的絕對下限（pt），低於此一律報錯 */
   minPt: number;
+  /** 容量適配下限：小開本或長文字在 minScale 仍放不下時，可再縮到設計字級的此比例（預設 0.5）。
+   * 介於 capacityScale 與 minScale 之間只記為 info（已按容量規則適配），低於 capacityScale 才警告。 */
+  capacityScale: number;
 }
 
-export const DEFAULT_THRESHOLDS: Thresholds = { minScale: 0.6, collisionMm: 0.5, safeTolMm: 0.25, runtRatio: 1 / 3, minPt: 4.5 };
+export const DEFAULT_THRESHOLDS: Thresholds = { minScale: 0.6, collisionMm: 0.5, safeTolMm: 0.25, runtRatio: 1 / 3, minPt: 4.5, capacityScale: 0.5 };
 
 /** 母版或頁型宣告的構圖意圖（比例以 frame 為 1）。 */
 export interface CompositionExpect {
@@ -191,7 +194,11 @@ export function auditComposition(input: CompositionInput, expect: CompositionExp
     // 量測精度 0.01 pt：剛好落在下限（4.497 這類版面取整誤差）不算低於下限
     if (i.pt !== undefined && roundTo(i.pt, 2) < t.minPt) findings.push({ rule: 'min-pt', severity: 'error', items: [i.id], message: `字級 ${roundTo(i.pt, 1)} pt 低於可印刷下限 ${t.minPt} pt`, value: roundTo(i.pt, 1) });
     // 縮到正好 60%（段落框的設計下限）時，量測誤差 ±0.5% 內不算低於下限
-    else if (i.pt && i.maxPt && i.pt / i.maxPt < t.minScale - 0.005) findings.push({ rule: 'scale-floor', severity: 'warn', items: [i.id], message: `自動縮字到設計字級的 ${Math.round((i.pt / i.maxPt) * 100)}%（下限 ${Math.round(t.minScale * 100)}%）`, value: roundTo(i.pt / i.maxPt, 3) });
+    else if (i.pt && i.maxPt && i.pt / i.maxPt < t.minScale - 0.005) {
+      const r = i.pt / i.maxPt;
+      const hard = r < t.capacityScale - 0.005;
+      findings.push({ rule: 'scale-floor', severity: hard ? 'warn' : 'info', items: [i.id], message: hard ? `自動縮字到設計字級的 ${Math.round(r * 100)}%（容量下限 ${Math.round(t.capacityScale * 100)}%）` : `容量適配：縮到設計字級的 ${Math.round(r * 100)}%（一般下限 ${Math.round(t.minScale * 100)}%）`, value: roundTo(r, 3) });
+    }
     if (i.runs && i.runs.length > 1) {
       const cap = i.capacity ?? Math.max(...i.runs);
       if (isRunt(i.runs, cap, t.runtRatio)) findings.push({ rule: 'runt', severity: 'warn', items: [i.id], message: `最後一欄只有 ${i.runs.at(-1)} 字（每欄 ${cap} 字）`, value: i.runs.at(-1) });

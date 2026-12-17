@@ -101,7 +101,8 @@ export function titlePageHTML(project: Project, volume: number, vertical = false
   const credit = (l: (typeof lines)[number], cls: string) => {
     const dir = l.dir === 'rtl' ? ' dir="rtl"' : '';
     if (l.custom || !l.role) return `<p class="${cls}"${dir}>${esc(l.custom ? l.text : l.names.join(l.roleFirst ? ', ' : '\u3000'))}</p>`;
-    const names = l.names.map(esc).join(l.roleFirst ? ', ' : '\u3000');
+    // 人名不拆行：每個名字整體換行（長名單在窄版面上換到下一行，不會把「陳霏霏」拆成兩半）
+    const names = l.names.map((n) => `<span class="ip-t-name">${esc(n)}</span>`).join(l.roleFirst ? ', ' : '\u3000');
     // Keep short East Asian role labels intact, without preventing
     // wrapping of arbitrary long or custom contribution descriptions.
     const short = /^[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]{1,6}$/u.test(l.role);
