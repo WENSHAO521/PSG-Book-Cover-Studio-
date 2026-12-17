@@ -95,17 +95,20 @@ describe('自適應搜尋', () => {
 
 describe('碰撞與品質驗收', () => {
   const frame = { x: 0, y: 0, w: 100, h: 150 };
-  it('碰撞：同組、巢狀、裝飾不算；保留區侵入與超出安全區', () => {
+  it('碰撞：同組、巢狀（同 group）、裝飾不算；保留區侵入與超出安全區', () => {
     const items = [
       { id: 'title1', group: 'title', rect: { x: 10, y: 10, w: 60, h: 12 } },
       { id: 'title2', group: 'title', rect: { x: 10, y: 20, w: 60, h: 12 } },
-      { id: 'author', rect: { x: 10, y: 30, w: 30, h: 6 } },
-      { id: 'inner', rect: { x: 12, y: 33, w: 5, h: 2 } },
+      { id: 'author', group: 'author', rect: { x: 10, y: 30, w: 30, h: 6 } },
+      { id: 'inner', group: 'author', rect: { x: 12, y: 33, w: 5, h: 2 } },
       { id: 'mark', decorative: true, rect: { x: 0, y: 0, w: 100, h: 150 } },
     ];
     expect(findCollisions(items)).toEqual([{ a: 'title2', b: 'author', w: 30, h: 2 }]);
     expect(findIntrusions(items, [{ id: 'hand', rect: { x: 50, y: 100, w: 40, h: 20 } }])).toEqual([]);
     expect(findIntrusions([{ id: 'from', rect: { x: 60, y: 110, w: 10, h: 5 } }], [{ id: 'hand', rect: { x: 50, y: 100, w: 40, h: 20 } }])).toHaveLength(1);
+    // 幾何上完全落在書名範圍內、但屬於不同元素的副書名仍是碰撞
+    expect(findCollisions([{ id: 'title', rect: { x: 10, y: 10, w: 60, h: 20 } }, { id: 'sub', rect: { x: 20, y: 15, w: 30, h: 8 } }])).toHaveLength(1);
+    expect(auditComposition({ frame, items: [{ id: 'title', rect: { x: 10, y: 10, w: 60, h: 20 } }, { id: 'sub', rect: { x: 20, y: 15, w: 30, h: 8 } }] }).ok).toBe(false);
     expect(findOutside([{ id: 'x', rect: { x: 1, y: 10, w: 10, h: 10 } }], inset(frame, 3))).toEqual([{ id: 'x', by: 2 }]);
   });
   it('指標：跨度、重心、留白平衡、群組間距、縮字比例', () => {
@@ -122,6 +125,19 @@ describe('碰撞與品質驗收', () => {
     expect(m.maxGap).toBe(10);
     expect(m.minScale).toBe(0.75);
     expect(m.minPt).toBe(10);
+  });
+  it('群組間距以整組範圍量，組內行距不會掩蓋孤立的群組', () => {
+    const m = compositionMetrics(frame, [
+      { id: 't1', group: 'title', rect: { x: 10, y: 10, w: 60, h: 8 } },
+      { id: 't2', group: 'title', rect: { x: 10, y: 20, w: 60, h: 8 } },
+      { id: 'a1', group: 'author', rect: { x: 10, y: 108, w: 30, h: 4 } },
+      { id: 'a2', group: 'author', rect: { x: 10, y: 114, w: 30, h: 4 } },
+    ])!;
+    expect(m.maxGap).toBe(80);
+    expect(auditComposition({ frame, items: [
+      { id: 't1', group: 'title', rect: { x: 10, y: 10, w: 60, h: 8 } },
+      { id: 'a1', group: 'author', rect: { x: 10, y: 108, w: 30, h: 4 } },
+    ] }, { maxGapMm: 20 }).findings.map((f) => f.rule)).toContain('gap');
   });
   it('驗收：錯誤、警告與母版自己的構圖範圍；空白頁合法', () => {
     const r = auditComposition({

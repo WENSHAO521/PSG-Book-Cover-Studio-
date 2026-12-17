@@ -27,7 +27,7 @@ PR #215（直排贈書頁構圖精修，`fix/presentation-signature-refinement`�
 既有 `checkSafety` 只檢查超出安全區與縮到最小仍放不下；`checkOverlap` 只檢查專業編輯移動過的元素。
 本輪新增 `checkComposition`：每一面量全部文字群組的成品毫米座標，檢查碰撞、字級下限、縮字比例，並記錄跨度、重心、留白、群組間距。
 
-### C. 封面母版驗收矩陣基準（58 款 × 14 組，共 391 項）
+### C. 封面母版驗收矩陣基準（58 款 × 14 組，共 595 項）
 
 在 `e2e/fixtures/adaptive-baseline.json`，依規則：
 
@@ -35,8 +35,8 @@ PR #215（直排贈書頁構圖精修，`fix/presentation-signature-refinement`�
 |---|---|---|
 | `min-pt` | 250 | 封面社名在窄開本（130×190、128×182、105×148、100×210）被出版社組合整組等比縮到 4.5 pt 以下（233 項）；拼音、副書名在極窄或袖珍開本 |
 | `safety-overflow` | 63 | 袖珍 105×148：56 款封底內容提要縮到最小仍放不下；完整壓力或長書名時 pcm-h-bishan、pcm-j-shike、tazi、zhuanyin 封面副書名放不下 |
-| `scale-floor` | 62 | 長書名時書名縮到設計字級 38%–57%（a-yedu、b-wenku、e-xiaojing、g-tuanshan、g-xuege）；拼音（i-chicheng、i-mingwen、i-shuangbi）、副書名（j-liebo） |
-| `collision` | 14 | 文衡、i-mingwen 封面作者壓到社名；j-shike 副書名壓到書名；j-liebo 書名第二行壓到冊次；袖珍開本 a-zhukuang、文衡封底關鍵詞與書系標誌、條碼相碰 |
+| `scale-floor` | 263 | 長書名時書名縮到設計字級 38%–57%（a-yedu、b-wenku、e-xiaojing、g-tuanshan、g-xuege）；拼音（i-chicheng、i-mingwen、i-shuangbi）、副書名（j-liebo）；小開本封底內容提要與關鍵詞縮到 60% 以下（201 項，審查後補量段落流） |
+| `collision` | 17 | 文衡、i-mingwen 封面作者壓到社名；j-shike 副書名壓到書名；j-liebo 書名第二行壓到冊次；袖珍開本 a-zhukuang、文衡封底關鍵詞與書系標誌、條碼相碰 |
 | `outside` | 2 | 袖珍開本文衡封面署名超出安全區 |
 
 已用樣張核對：文衡 32 開完整壓力（作者與社名重疊）、j-shike 32 開（副書名壓在書名上）確實是排版缺陷，不是量測誤報。
@@ -46,7 +46,8 @@ PR #215（直排贈書頁構圖精修，`fix/presentation-signature-refinement`�
 - `src/adaptive/`：units、geometry、typography、search、collision、quality、measure（見 [README](./README.md)）。
 - `checkComposition`（`src/cover/engine/safety.ts`）與樣張庫 `data-quality`、任意開本 `t=寬x高`。
 - `Fit`、`Flow` 輸出 `data-fit-max`（設計字級），品質驗收算縮字比例。
-- `e2e/adaptive-matrix.spec.ts` 驗收矩陣與基準清單；`tests/adaptive-engine.test.ts` 13 項單元測試。
+- `e2e/adaptive-matrix.spec.ts` 驗收矩陣與基準清單；`tests/adaptive-engine.test.ts` 14 項單元測試。
+- Codex 審查後修正：碰撞不再以幾何包含當成巢狀（巢狀改由 group 表示）；段落流的段落讀外層設計字級；字級計入出版物內的 transform（文衡列印倍率、書脊署名縮放），扣掉預覽縮放；群組間距先合併同組範圍再量。基準因此由 391 增為 595 項（新增的都是原本漏量的真實問題）。
 - 行為不變：縮字搜尋結果與原實作相同（同上下限、同精度、同樣停在採用值），既有封面、書脊、列印一致性 e2e 全數通過。
 
 ## 三、後續各輪整改清單

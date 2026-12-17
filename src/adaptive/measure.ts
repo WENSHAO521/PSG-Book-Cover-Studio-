@@ -115,10 +115,30 @@ export function toMm(r: DOMRect, f: Frame, k = pxPerMm(f)): Rect {
   return { x: (r.left - o.left) / k, y: (r.top - o.top) / k, w: r.width / k, h: r.height / k };
 }
 
-/** 元素計算後的字級（pt）。 */
+/** 元素計算後的字級（pt），未計 CSS transform。 */
 export function fontPt(el: Element): number {
   const view = el.ownerDocument.defaultView;
   return view ? parseFloat(view.getComputedStyle(el).fontSize) * 0.75 : 0;
+}
+
+/**
+ * 元素在畫面上的縮放倍率（CSS transform、scale 累積）：畫面面積 ÷ 版面面積再開方，
+ * 旋轉 90° 時寬高互換、面積不變，所以直排書脊的旋轉不影響結果。
+ */
+export function renderScale(el: Element): number {
+  const h = el as HTMLElement;
+  if (!h.offsetWidth || !h.offsetHeight) return 1;
+  const r = el.getBoundingClientRect();
+  return Math.sqrt((r.width * r.height) / (h.offsetWidth * h.offsetHeight));
+}
+
+/**
+ * 實際印出的字級（pt）：計算字級 × 元素相對參考框的縮放（出版物內的 transform，例如文衡的列印倍率、
+ * 書脊署名的 scale），扣掉參考框本身的畫面縮放（樣張庫、畫布的預覽縮放）。
+ */
+export function physicalPt(el: Element, f: Frame): number {
+  const frameScale = renderScale(f.el);
+  return fontPt(el) * (frameScale ? renderScale(el) / frameScale : 1);
 }
 
 export interface CollectOptions {
@@ -155,7 +175,7 @@ export function collectItems(f: Frame, els: Iterable<Element>, o: CollectOptions
       id: (o.id ?? defaultId)(el),
       role: o.role?.(el),
       rect: toMm(ink, f, k),
-      ...(graphic ? {} : { pt: fontPt(el) }),
+      ...(graphic ? {} : { pt: physicalPt(el, f) }),
       ...(maxPt ? { maxPt } : {}),
     });
   }
