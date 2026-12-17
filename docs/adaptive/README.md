@@ -44,9 +44,11 @@
 
 `e2e/adaptive-matrix.spec.ts`：樣張庫一次畫出全部封面母版，逐款逐面量測，14 組代表性開本與內容（基準 16 開、A5、港台 32 開、大 32 開、JIS B5/B6、ISO B5、大 16 開、袖珍 105×148、A4、極窄 100×210、極寬 210×210、精裝書殼、精裝護封 × 標準、長書名、多作者、中英混排、完整壓力），約 2 分鐘。
 
-- 已知問題在 `e2e/fixtures/adaptive-baseline.json`。新問題出現 → 失敗；已修好的問題還留在清單 → 也失敗（清單只會變短）。
+- 已知問題在 `e2e/fixtures/adaptive-baseline.json`，是本機與 GitHub CI 量到的聯集。新問題出現 → 失敗。清單裡這次沒量到的項目列在 `test-results/adaptive-matrix/baseline-gone.txt` 與測試註記，確認兩邊都修好後再刪（清單只會變短）。
+- 同一份版面在不同機器上，臨界的換行偶爾差一字（字形在不同預覽縮放下的進位不同），所以有些項目只在其中一邊出現；這些都是真實的臨界版面，照樣要修。
+- 量測等版面穩定：連續兩次讀到相同結果才採用（字型切片晚到、CI 機器忙時會再重排）。
 - 報告：`test-results/adaptive-matrix/report.json`（每款每面的指標）與 `summary.md`。
-- 修好問題後更新清單：`ADAPTIVE_UPDATE_BASELINE=1 npx playwright test e2e/adaptive-matrix.spec.ts`，並在 PR 說明列出刪掉的項目。**不得為了通過測試把新問題加進清單。**
+- 修好問題後更新清單：`ADAPTIVE_UPDATE_BASELINE=1 npx playwright test e2e/adaptive-matrix.spec.ts` 會保留其他環境的項目；`ADAPTIVE_UPDATE_BASELINE=reset` 整份以本次結果重寫。在 PR 說明列出刪掉的項目。**不得為了通過測試把新問題加進清單。**
 
 樣張庫網址也可直接看單一組合：`/cover-masters/#/?v=spread&p=long&t=130x190&safe`（`t` 接受預設開本 ID 或任意 `寬x高`）。每張展開面上 `data-quality` 有完整的構圖報告。
 
