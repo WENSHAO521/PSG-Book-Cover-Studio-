@@ -553,7 +553,10 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       ...(mark ? { folioMark: mark } : {}),
       head,
       showHead: !!head,
-      showFolio: !special && !r.folioRule.get(idx)?.hide && !(p.kind === 'opening' && !!p.chapter && partOf.has(p.chapter) ? !layout.partFolio : opening && folioTop),
+      showFolio: !special && !r.folioRule.get(idx)?.hide && !(p.kind === 'opening'
+        // 編首頁看 partFolio（預設不印）；章首頁看 chapterFolio，沒設時沿用舊規則：頁碼在上方不印、在下方照印。
+        ? !!p.chapter && partOf.has(p.chapter) ? !layout.partFolio : !(layout.chapterFolio ?? !folioTop)
+        : opening && folioTop),
     };
   });
   const bodyCount = pages.length - r.bodyStart;
@@ -588,7 +591,8 @@ export function headSources(layout: InteriorLayout): [HeadSource, HeadSource] {
 export function pageHTML(p: ComposedPage, index: number): string {
   const cls = `ip-page ${p.recto ? 'is-recto' : 'is-verso'} kind-${p.kind}${p.partIntro ? ' is-part-leaf' : ''}${p.partStart ? ' is-part-first' : ''}${p.partEnd ? ' is-part-last' : ''}${p.overflow ? ' is-overflow' : ''}`;
   const head = p.showHead ? `<div class="ip-rh"><span class="ip-rh-t">${esc(p.head)}</span></div>` : '';
-  const folio = p.showFolio ? `<div class="ip-folio"><span>${esc(p.folioMark ?? p.folio)}</span></div>` : '';
+  // 編章首頁要不要印頁碼已在排版時決定；印的時候加 is-kept，讓「頁碼在上方時章首不印」的樣式放行。
+  const folio = p.showFolio ? `<div class="ip-folio${p.kind === 'opening' ? ' is-kept' : ''}"><span>${esc(p.folioMark ?? p.folio)}</span></div>` : '';
   const body = p.html
     ? `<div class="ip-body ip-special">${p.html}</div>`
     : p.kind === 'blank'
