@@ -760,6 +760,9 @@ export interface ChapterLayout {
 
 // ---------- 量測 ----------
 
+/** 扉頁自動適配的最小比例，與封面自適應的流式文字下限一致 */
+export const TITLE_FIT_FLOOR = 0.6;
+
 export class Measurer {
   readonly host: HTMLDivElement;
   private page!: HTMLDivElement;
@@ -819,6 +822,21 @@ export class Measurer {
         return box.left<bounds.left-1||box.right>bounds.right+1||box.top<bounds.top-1||box.bottom>bounds.bottom+1||el.scrollHeight>el.clientHeight+ink||el.scrollWidth>el.clientWidth+1;
       });
     } finally {page.remove();}
+  }
+
+  /** 扉頁、半書名頁放不下時的共用適配：版式（邊框、留白、位置）不動，只把書名區內各行按同一比例縮小，
+   * 保持母版原有的字級層次；最小到 TITLE_FIT_FLOOR，再小仍放不下就照實標示超版，不裁字、不硬縮。
+   * 贈書頁有自己的構圖與提示，不在這裡處理。 */
+  fitTitle(html: string, recto: boolean): { html: string; scale: number; overflow: boolean } {
+    if (!this.specialOverflow(html, 'title', recto)) return { html, scale: 1, overflow: false };
+    if (!/^\s*<div class="ip-title[ "]/.test(html) || html.includes('ip-title-presentation')) return { html, scale: 1, overflow: true };
+    const at = (k: number) => html.replace(/^(\s*<div class="ip-title)([^"]*)"/, `$1$2 is-fit" style="--ip-title-fit:${k}"`);
+    let lo = TITLE_FIT_FLOOR, hi = 1;
+    if (this.specialOverflow(at(lo), 'title', recto)) return { html, scale: 1, overflow: true };
+    // 每次對半，六次後誤差小於 1%
+    for (let i = 0; i < 6; i++) { const mid = (lo + hi) / 2; if (this.specialOverflow(at(mid), 'title', recto)) hi = mid; else lo = mid; }
+    const k = Math.floor(lo * 1000) / 1000;
+    return { html: at(k), scale: k, overflow: false };
   }
 
   /** Check the actual decorated or in-flow chapter header on its final leaf.

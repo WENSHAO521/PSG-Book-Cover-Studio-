@@ -527,7 +527,9 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       };
       head = (inChapter && optsOf.get(p.chapter!)?.noHead) || src === 'none' ? '' : src === 'book' ? bookTitle : src === 'volume' ? volName : src === 'custom' ? layout.headCustom?.trim() || bookTitle : src === 'part' ? (inChapter && part) || own : src === 'section' ? section() : own;
     }
-    const titleOverflow = p.kind==='title' && !!p.html && measurer.specialOverflow(p.html,'title',recto);
+    const fit = p.kind==='title' && !!p.html ? measurer.fitTitle(p.html,recto) : undefined;
+    if (fit && fit.html !== p.html) p = { ...p, html: fit.html };
+    const titleOverflow = !!fit?.overflow;
     if(titleOverflow)warnings.push(p.html!.includes('ip-title-presentation')
       ?(en?'Presentation leaf exceeds the text area; shorten the inscription or adjust the trim.':'贈書頁文字超出版心，請縮短贈言或調整開本與版心。')
       :en?'Title leaf exceeds the text area; shorten metadata or adjust the trim.':'扉頁文字超出版心，請縮短文字或調整開本與版心。');
