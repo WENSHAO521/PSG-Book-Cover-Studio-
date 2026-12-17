@@ -2,7 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { mmToPx, PRINT_SCALE } from '../../../core/geometry';
 import type { Book } from '../../../core/types';
 import { useClassicFit } from '../../../template/classicFit';
-import { JacketFace, JacketSpine, jacketVars, pressVarsOf } from '../../../template/Jacket';
+import { JacketFace, JacketScaleCtx, JacketSpine, jacketVars, pressVarsOf } from '../../../template/Jacket';
 import { volumeMarkDef } from '../../../template/templates';
 import { WhBack, WhFlapB, WhFlapF, type WhColors } from '../../layout/wenhengPanels';
 import type { Ctx, MasterDef } from '../types';
@@ -35,7 +35,7 @@ function JacketPanel({ book, w, k = 1, children, fit }: { book: Book; w: number;
     <div className="cm-b cm-wh-jacket" style={{ left: 0, top: 0, transform: `scale(${PRINT_SCALE * k})`, transformOrigin: '0 0' }}>
       <div ref={root} className="psg-jacket tpl-classic" style={{ ...jacketVars(book), ...(k !== 1 ? { '--psg-h': `${mmToPx(book.spec.trimHeight / k)}px` } : null), width: mmToPx(w / k) }} data-template="classic" data-script={style.script}
         lang={style.script === 'tc' ? 'zh-Hant' : 'zh-Hans'} data-vol={volumeMarkDef(style.volumeMark).id} data-binding={book.spec.binding}>
-        {children}
+        <JacketScaleCtx.Provider value={k}>{children}</JacketScaleCtx.Provider>
       </div>
     </div>
   );

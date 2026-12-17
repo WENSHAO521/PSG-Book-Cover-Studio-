@@ -1,6 +1,6 @@
 import { isolateNames } from '../cover/engine/names';
 import { mentionsQjyw, QjywMark } from './QjywMark';
-import { memo, useMemo, useRef } from 'react';
+import { createContext, memo, useContext, useMemo, useRef } from 'react';
 import { coverFontVars, elemProps, FONT, fontCss, PRESS_FONTS, slotStack, slotFace, SpineRender, useElem } from '../cover/masters/kit';
 import { computeSpineLayout } from '../cover/engine/spineLayout';
 import { spineInputOfBook } from '../cover/engine/spineInput';
@@ -277,11 +277,15 @@ export function pressVarsOf(book: Book): { front: CSSProperties; spine: CSSPrope
   return { front: logoVars(style.logoTone, frontBg) as CSSProperties, spine: logoVars(style.logoTone, spineBg) as CSSProperties };
 }
 
+/** 封面整體等比縮放的倍數（文衡母版小開本按 16 開縮小時提供）；拖移位移以實際毫米記錄，換算時要除掉。 */
+export const JacketScaleCtx = createContext(1);
+
 function useJacketElem(field: string, dataField: string, origin = 'left top') {
   const el = useElem(field);
+  const k = useContext(JacketScaleCtx);
   const { attrs, style } = elemProps(el);
   const e = el?.e;
-  if (e?.dx || e?.dy) style.translate = `${((e.dx ?? 0) * 96) / 25.4 / PRINT_SCALE}px ${((e.dy ?? 0) * 96) / 25.4 / PRINT_SCALE}px`;
+  if (e?.dx || e?.dy) style.translate = `${((e.dx ?? 0) * 96) / 25.4 / PRINT_SCALE / k}px ${((e.dy ?? 0) * 96) / 25.4 / PRINT_SCALE / k}px`;
   if (e?.size) Object.assign(style, { scale: String(e.size / 100), transformOrigin: origin });
   if (e?.font) style.fontFamily = e.font === 'sans' ? 'var(--psg-sans)' : e.font === 'kai' ? FONT.kai : e.font === 'serif' ? 'var(--psg-serif)' : fontCss(slotStack(e.font));
   if (e?.font && (isFontId(e.font)||parsePinnedBookFamily(e.font))) style.fontSynthesis = 'none';
