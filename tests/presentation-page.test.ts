@@ -43,6 +43,10 @@ describe('贈書頁設定', () => {
     expect(parsePresentation(mixed)).toEqual(mixed);
     const html = presentationPageHTML(mixed, 'tc', esc);
     expect(html).toContain('Iansui');
+    expect(html).toContain('LXGW WenKai TC');
+    expect(html).toContain('<div class="ip-pr-main">');
+    expect(html).toContain('<div class="ip-pr-signature">');
+    expect(presentationPageHTML(custom, 'tc', esc)).not.toContain('ip-pr-main');
     expect(html).toContain('inline-size:8em');
     expect(html.match(/class="ip-pr-hand"/g)).toHaveLength(3);
     expect(html).toContain('雅正');

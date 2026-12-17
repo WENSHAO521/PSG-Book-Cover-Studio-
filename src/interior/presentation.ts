@@ -52,7 +52,7 @@ export function presentationFontFamilies(p: PresentationPage, lang: Presentation
   const family = FONT_FAMILIES[key];
   if (!family) return [];
   const fallback = ({tc:'Noto Serif TC',sc:'Noto Serif SC',ja:'Noto Serif JP',ko:'Noto Serif KR',en:'Noto Serif'} as const)[lang];
-  return [family, fallback];
+  return [...new Set([family, ...(lang === 'tc' ? ['LXGW WenKai TC'] : []), fallback])];
 }
 /** Only vetted built-in family names are interpolated; EPUB collector recognizes the same explicit scope. */
 export function presentationFontAttrs(p: PresentationPage, lang: PresentationLang): string {
@@ -73,7 +73,7 @@ export function presentationActive(p: PresentationPage | undefined, medium: 'pri
 }
 
 /** 贈書頁內文（不含外框）。text 負責跳脫，直排時轉成直排用的字元。 */
-export function presentationBody(p: PresentationPage, lang: PresentationLang, text: (s: string) => string, medium: 'print' | 'pdf' | 'epub' = 'print'): string {
+export function presentationBody(p: PresentationPage, lang: PresentationLang, text: (s: string) => string, medium: 'print' | 'pdf' | 'epub' = 'print', grouped = false): string {
   const L = PRESENTATION_LABELS[lang];
   const label = (s: string) => `<span class="ip-pr-label">${text(s)}</span>`;
   const name = (s: string) => `<span class="ip-pr-name">${text(s.trim())}</span>`;
@@ -113,15 +113,20 @@ export function presentationBody(p: PresentationPage, lang: PresentationLang, te
   if (recipientMode === 'print' && p.recipient?.trim()) out.push(line('ip-pr-to', p.recipient, to, OWN_TO));
   const message = (p.message ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   if (message.length) out.push(`<div class="ip-pr-msg">${message.map((s) => `<p>${text(s)}</p>`).join('')}</div>`);
+  const signature: string[] = [];
   if (custom && p.giverHand) {
-    if (medium !== 'epub') out.push(hand('ip-pr-from', from));
-  } else if (p.giver?.trim()) out.push(line('ip-pr-from', p.giver, from, OWN_FROM));
+    if (medium !== 'epub') signature.push(hand('ip-pr-from', from));
+  } else if (p.giver?.trim()) signature.push(line('ip-pr-from', p.giver, from, OWN_FROM));
   if (custom && p.dateHand) {
-    if (medium !== 'epub') out.push(hand('ip-pr-date'));
-  } else if (p.date?.trim()) out.push(`<p class="ip-pr-date">${text(p.date.trim())}</p>`);
-  return out.join('');
+    if (medium !== 'epub') signature.push(hand('ip-pr-date'));
+  } else if (p.date?.trim()) signature.push(`<p class="ip-pr-date">${text(p.date.trim())}</p>`);
+  if (custom && grouped && medium !== 'epub') {
+    const group = (cls: string, rows: string[]) => rows.length ? `<div class="${cls}">${rows.join('')}</div>` : '';
+    return group('ip-pr-main', out) + group('ip-pr-signature', signature);
+  }
+  return [...out, ...signature].join('');
 }
 
 /** 印刷與固定版式 PDF 用的整頁 HTML（頁面種類沿用扉頁，不印頁碼與書眉）。 */
 export const presentationPageHTML = (p: PresentationPage, lang: PresentationLang, text: (s: string) => string) =>
-  `<div class="ip-title ip-title-presentation is-${p.mode}${p.mode === 'blank' && p.blankStyle && p.blankStyle !== 'labeled' ? ` is-${p.blankStyle}-only` : ''} ip-pr-${lang}${presentationFontFamilies(p, lang).length ? ' ip-inline-format' : ''}"${presentationFontAttrs(p, lang)}>${presentationBody(p, lang, text)}</div>`;
+  `<div class="ip-title ip-title-presentation is-${p.mode}${p.mode === 'blank' && p.blankStyle && p.blankStyle !== 'labeled' ? ` is-${p.blankStyle}-only` : ''} ip-pr-${lang}${presentationFontFamilies(p, lang).length ? ' ip-inline-format' : ''}"${presentationFontAttrs(p, lang)}>${presentationBody(p, lang, text, 'print', true)}</div>`;

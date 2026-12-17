@@ -831,6 +831,69 @@
 .ip-pr-date { margin-block-start: 1em !important; align-self: flex-end; letter-spacing: .1em; }
 .ip-title-presentation.is-blank .ip-pr-from { margin-block-start: 2.4em !important; }
 
+/* Default professional presentation leaf. Only the new mixed mode uses this
+ * composition; existing printed/ruled leaves retain their saved appearance.
+ * Physical size caps depend on the actual text area, not body type size. */
+.ip-book .ip-title.ip-title-presentation.is-custom {
+  --pr-type: min(15pt, 5cqw, 3.5cqh);
+  --pr-recipient-gap: min(8mm, 7cqw, 5cqh);
+  --pr-signature-gap: min(34mm, 16cqh);
+  --pr-signature-column-gap: min(6mm, 5cqw, 4cqh);
+  writing-mode: horizontal-tb;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  padding: min(14mm, 7cqh) min(8mm, 6cqw) min(7mm, 4cqh);
+  font-size: var(--pr-type);
+  line-height: 1.75;
+  letter-spacing: .06em;
+  font-weight: 400;
+  justify-content: flex-start;
+  align-items: stretch;
+}
+.ip-title-presentation.is-custom :is(.ip-pr-main,.ip-pr-signature) {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.ip-title-presentation.is-custom .ip-pr-main { gap: var(--pr-recipient-gap); }
+.ip-title-presentation.is-custom .ip-pr-signature { gap: var(--pr-signature-column-gap); align-items: flex-end; }
+.ip-title-presentation.is-custom .ip-pr-main + .ip-pr-signature { margin-top: var(--pr-signature-gap); }
+.ip-book .ip-title-presentation.is-custom :is(.ip-pr-to,.ip-pr-msg,.ip-pr-from,.ip-pr-date) {
+  margin: 0 !important;
+  max-inline-size: 100%;
+  font-family: inherit;
+  font-weight: 400;
+  letter-spacing: .06em;
+  line-height: 1.75;
+}
+.ip-book .ip-title-presentation.is-custom .ip-pr-to { font-size: min(16pt, calc(var(--pr-type) * 1.0667)); align-self: auto; }
+.ip-book .ip-title-presentation.is-custom .ip-pr-msg { font-size: var(--pr-type); }
+.ip-book .ip-title-presentation.is-custom .ip-pr-from { font-size: min(15.5pt, calc(var(--pr-type) * 1.0333)); align-self: auto; }
+.ip-book .ip-title-presentation.is-custom .ip-pr-date { font-size: min(13pt, calc(var(--pr-type) * .8667)); align-self: auto; }
+.ip-title-presentation.is-custom .ip-pr-hand { min-inline-size: 1em; }
+.ip-book:not(.is-vertical) .ip-title-presentation.is-custom .ip-pr-main { text-align: center; }
+.ip-book:not(.is-vertical) .ip-title-presentation.is-custom .ip-pr-signature { text-align: end; gap: min(6mm, 3cqh); }
+.ip-book.is-vertical .ip-title.ip-title-presentation.is-custom { align-items: flex-end; text-align: start; }
+.ip-book.is-vertical .ip-title-presentation.is-custom :is(.ip-pr-main,.ip-pr-signature) {
+  writing-mode: vertical-rl;
+  max-inline-size: 48cqh;
+  align-items: flex-start;
+}
+.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-main:has(+ .ip-pr-signature) { min-inline-size: min(42mm, 25cqh); }
+.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-signature {
+  max-inline-size: 28cqh;
+  margin-right: min(12mm, 10cqw);
+  align-items: flex-end;
+}
+.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-signature:only-child { margin-top: min(24mm, 14cqh); }
+.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-msg p { line-height: 1.75; }
+
+
 /* R6.4 automatic part composition is opt-in. Existing explicit styles,
  * chapter artwork and body grids are unchanged. */
 .ip-book.part-auto .ip-chead.kind-part { box-sizing: border-box; max-inline-size: 100%; }
