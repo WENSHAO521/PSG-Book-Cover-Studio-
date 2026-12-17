@@ -60,47 +60,58 @@ function Head({ field, text, color, accent, size, tracking, weight, rule, gap }:
 }
 
 /** 封底：內容提要、關鍵詞，細線下方是品牌標誌、出版資訊與定價、條碼（無後勒口時 QR Code 在條碼上方）。 */
+/** 封底小字的可讀下限（pt）：內容提要、出版資訊等比縮小時不低於此值 */
+const ABS_MIN_PT = 6;
+const META_MIN_PT = 5;
+
 export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
   const { W, H } = c.g;
+  // 等比縮放：以 16 開（170×240）為準，整面封底按開本等比縮小（最大放大 1.2 倍），
+  // 位置、留白、字級一起縮，比例與 16 開一致；只有條碼（80% 印刷下限）與小字（可讀下限）碰到下限才單獨處理。
+  const ks = Math.min(1.2, W / 170, H / 240);
+  const PXs = PX * ks;
+  const PTs = PT * ks;
   const t = c.t;
   const k = tones(c, col);
   const ty = c.ty;
   const hinge = c.g.hinge ?? 0;
   // 書槽在書脊一側：左翻在封底右緣，右翻在左緣
-  const x = 48 * PX + (c.g.rtl ? hinge : 0);
-  const w = W - 2 * 48 * PX - hinge;
-  const top = 74 * PX * (ty.backTop / 31);
-  const bottom0 = H - 40 * PX;
+  const x = 48 * PXs + (c.g.rtl ? hinge : 0);
+  const w = W - 2 * 48 * PXs - hinge;
+  const top = 74 * PXs * (ty.backTop / 31);
+  const bottom0 = H - 40 * PXs;
   const bottom = c.g.F <= 0 && creditsShown(c) ? Math.min(bottom0, creditsTop(c, W - 28 - hinge) - 2) : bottom0;
   // 條碼與 QR Code：本冊與全套兩個條碼時縮小並排（上下疊放太高，小開本會擠掉內容提要）；
   // QR Code 只有一個條碼時放在條碼上方（同文衡），兩個條碼時放在條碼左邊
   const codes = backCodes(t);
   const prices = backPrices(t);
-  const scale = codes.length > 1 ? 0.88 : 1.04;
+  const scale = Math.max(0.8, (codes.length > 1 ? 0.88 : 1.04) * Math.min(1, ks));
   const cb = codeBox(scale);
   const codeGap = 2;
   const qrOnBack = !!t.qr && c.g.F <= 0;
-  const qrS = 54 * PX;
+  const qrS = 54 * PXs;
   const codesW = codes.length ? codes.length * cb.w + (codes.length - 1) * codeGap : 0;
   const codeH = codes.length ? cb.h : 0;
   const qrSide = qrOnBack && codes.length > 1;
   const qrCap = qrOnBack && !!t.qr!.caption;
   const qrSideW = qrSide ? qrS + 3 + (qrCap ? 5 : 0) : 0;
   const colW = qrSide ? codesW + qrSideW : Math.max(codesW, qrOnBack ? qrS : 0);
-  const qrH = qrOnBack && !qrSide ? qrS + 8 * PX : 0;
+  const qrH = qrOnBack && !qrSide ? qrS + 8 * PXs : 0;
   // 左側：品牌標誌、出版資訊與定價（文衡 8.5 px、行距 2）
   const bl = c.book?.style.booksLogo ?? true;
-  const blW0 = 40 * PX;
-  const gap = 14 * PX;
+  const blW0 = 40 * PXs;
+  const gap = 14 * PXs;
   // 標誌與條碼之間放不下出版資訊（小開本、兩個條碼）時，出版資訊移到它們上方，整行寬
   const sideW = w - (bl ? blW0 + gap : 0) - colW - gap;
   // 放不下時分兩排：上排品牌標誌＋出版資訊，下排 QR Code＋條碼靠右
-  const stack = sideW < 30;
+  // 出版資訊最長一行在原字級需要的寬度（含字距、全景印務標記）；並排放不下一整行就改分兩排，不讓公司名斷行
+  const metaW = Math.max(0, ...t.meta.map((m) => [...m].length * Math.max(META_MIN_PT, 8.5 * PTs) * (25.4 / 72) * 1.08 + (mentionsQjyw(m) ? 3 : 0)));
+  const stack = sideW < Math.max(30 * ks, metaW);
   const metaLh = stack ? 1.6 : 2;
   const metaLines = t.meta.length + (prices.length ? prices.length * 1.2 + 0.3 : 0);
   const mark = c.book?.style.qjywMark ?? true;
   const light = isDark(c.p.paper);
-  const base = 9.8 * PT * (ty.abstractSize / 9.5);
+  const base = 9.8 * PTs * (ty.abstractSize / 9.5);
   const absLatin = isLatinText(t.abstract.join(' '));
   const lh = 1.82 * (ty.abstractLeading / 1.8);
   const absParas = [...t.abstract, t.keywords.join('／')];
@@ -108,15 +119,18 @@ export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
   // 底部資訊區的排法；r 為品牌標誌與出版資訊的縮放比例（條碼不縮，維持印刷下限）
   const foot = (r: number) => {
     // 分兩排時出版資訊縮小、行距收緊，讓出內容提要的高度
-    const metaPt = (stack ? 7 : 8.5) * PT * r;
-    const blH = 56 * PX * r;
+    const metaPt = Math.max(META_MIN_PT, (stack ? 7 : 8.5) * PTs * r);
+    const blH = 56 * PXs * r;
     const blW = blW0 * r;
     const metaH = metaLines * metaPt * (25.4 / 72) * metaLh;
     const mH = Math.min(metaH, 60);
-    const topH = Math.max(bl ? blH : 0, mH);
-    const footH = stack ? topH + 3 + codeH + qrH : Math.max(codeH + qrH, bl ? blH : 0, mH, 14);
+    // 分兩排（小開本）：上排是整行寬的出版資訊與定價，下排左邊品牌標誌、右邊條碼，兩者底邊對齊，
+    // 形成清楚的上下兩層；不再把標誌與資訊塞在上排、條碼單獨吊在下排
+    const lowH = Math.max(codeH + qrH, bl ? blH : 0);
+    const topH = stack ? mH : Math.max(bl ? blH : 0, mH);
+    const footH = stack ? mH + 4 * r + lowH : Math.max(codeH + qrH, bl ? blH : 0, mH, 14);
     const footTop = bottom - footH;
-    return { metaPt, blH, blW, topH, footH, footTop, ruleY: footTop - 13 * PX };
+    return { metaPt, blH, blW, topH, footH, footTop, ruleY: footTop - 13 * PXs };
   };
   // 版面協調：出版資訊是次要資訊，字級不得大於內容提要（取 0.9 倍為上限）。
   // 小開本上內容提要縮字時，品牌標誌與出版資訊跟著等比縮（最小 70%），讓出高度給提要，層次不倒置。
@@ -131,7 +145,7 @@ export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
   const absKey = [W, H, base, lh, ...absParas].join('|');
   const [seen, setSeen] = useState<{ key: string; pt: number } | null>(null);
   const measuredAbs = seen?.key === absKey ? seen.pt : null;
-  const metaBase = (stack ? 7 : 8.5) * PT;
+  const metaBase = (stack ? 7 : 8.5) * PTs;
   const ratio = (absPt: number) => Math.max(0.7, Math.min(1, (absPt * 0.9) / metaBase));
   let r = 1;
   for (let i = 0; i < 3; i++) {
@@ -141,18 +155,18 @@ export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
   }
   if (measuredAbs !== null) r = Math.min(r, ratio(measuredAbs));
   const { metaPt, blH, blW, topH, footH, footTop, ruleY } = foot(r);
-  const mx = x + (bl ? blW + gap : 0);
-  const mw = stack ? w - (bl ? blW + gap : 0) : sideW;
+  const mx = stack ? x : x + (bl ? blW + gap : 0);
+  const mw = stack ? w : sideW;
   const mh = stack ? topH : footH;
-  const blY = stack ? footTop + topH - blH : bottom - blH;
+  const blY = bottom - blH;
   const codeX = x + w - colW;
   // 小開本：版面上方留白先讓給內容提要（估算最小字級時的高度），再交給段落流縮字
   // 估算偏樂觀時以實測為準：段落流已經縮字，就把上方留白全部讓出（最高到頂端安全距離）
-  const need = measuredAbs !== null && measuredAbs < base - 0.05 ? Infinity : estimateTextHeight(absParas, w, base * 0.6, lh, absExtra);
+  const need = measuredAbs !== null && measuredAbs < base - 0.05 ? Infinity : estimateTextHeight(absParas, w, Math.max(base * 0.6, ABS_MIN_PT), lh, absExtra);
   const textTop = liftTop(top, ruleY - 4, need, BACK_TOP_MIN);
   return (
     <ScaleCtx.Provider value={1}>
-      <Flow x={x} y={textTop} w={w} h={Math.max(8, ruleY - 4 - textTop)} size={base} min={base * 0.6} lh={lh} font="sans" color={k.body} align="justify" className="cm-wh" onSize={(pt) => setSeen((p) => (p?.key === absKey && pt >= p.pt - 0.05 ? p : { key: absKey, pt }))}>
+      <Flow x={x} y={textTop} w={w} h={Math.max(8, ruleY - 4 - textTop)} size={base} min={Math.min(base, Math.max(base * 0.6, ABS_MIN_PT))} lh={lh} font="sans" color={k.body} align="justify" className="cm-wh" onSize={(pt) => setSeen((p) => (p?.key === absKey && pt >= p.pt - 0.05 ? p : { key: absKey, pt }))}>
         {t.heads.abstract && <Head field="absHead" text={t.heads.abstract} color={k.main} accent={k.accent} size={9 / 9.8} tracking={0.34} weight={600} rule={[16 / 9, 1 / 9, 1]} />}
         {t.abstract.length > 0 && (
           <Para field="abstract" lang={absLatin ? 'en' : undefined} className={absLatin ? 'cm-wh-abs cm-latin' : 'cm-wh-abs'} style={{ marginTop: t.heads.abstract ? 18 / 9.8 + 'em' : 0, letterSpacing: absLatin ? 0 : '0.02em' }}>
@@ -170,7 +184,7 @@ export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
           </Para>
         )}
       </Flow>
-      <B x={x} y={ruleY} w={w} h={PX} style={{ background: k.hair }} className="cm-wh-rule" />
+      <B x={x} y={ruleY} w={w} h={PXs} style={{ background: k.hair }} className="cm-wh-rule" />
       {bl && <BooksLogo x={x} y={blY} h={blH} light={light} />}
       {(t.meta.length > 0 || prices.length > 0) && (
         <Flow x={mx} y={footTop} w={mw} h={mh} size={metaPt} min={Math.min(5, metaPt)} lh={metaLh} font="sans" color={k.meta} place="end" style={{ letterSpacing: '0.05em' }}>
@@ -193,7 +207,7 @@ export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
       )}
       {qrOnBack && <Qr url={t.qr!.url} x={qrSide ? codeX + colW - codesW - 3 - qrS : codeX + colW - qrS} y={qrSide ? bottom - codeH : bottom - codeH - qrH} s={qrS} />}
       {qrCap && (
-        <Txt field="qrCaption" x={(qrSide ? codeX + colW - codesW - 3 - qrS : codeX + colW - qrS) - 5} y={qrSide ? bottom - codeH : bottom - codeH - qrH} w={4} h={qrS} size={6.5 * PT} font="sans" color={k.meta} v tracking={0.2} style={{ display: 'flex', justifyContent: 'flex-end' }}>{t.qr!.caption}</Txt>
+        <Txt field="qrCaption" x={(qrSide ? codeX + colW - codesW - 3 - qrS : codeX + colW - qrS) - 5} y={qrSide ? bottom - codeH : bottom - codeH - qrH} w={4} h={qrS} size={6.5 * PTs} font="sans" color={k.meta} v tracking={0.2} style={{ display: 'flex', justifyContent: 'flex-end' }}>{t.qr!.caption}</Txt>
       )}
       {codes.map((cd, i) => (
         <OneCode key={i} x={codeX + colW - codesW + i * (cb.w + codeGap)} y={bottom - codeH} {...cd} scale={scale} field={i === 0 ? 'isbn' : 'isbnSet'} bare={!light} />

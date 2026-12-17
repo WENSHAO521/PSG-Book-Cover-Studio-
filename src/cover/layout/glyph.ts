@@ -118,7 +118,14 @@ export function glyphLayout(n: number, G: GlyphSpec, sMax: number): GlyphLayout 
   const stg = G.stagger ?? 0;
   const min = G.min ?? MIN;
   const lay = G.mode === 'cols' ? cols(n, G, sMax, stg) : G.mode === 'rows' ? rows(n, G, sMax, stg) : G.mode === 'stair' ? stair(n, G, sMax) : split(n, G, sMax);
-  if (lay.s >= min || G.mode === 'cols' || G.mode === 'rows') return lay;
+  if (lay.s >= min) return lay;
+  if (G.mode === 'cols' || G.mode === 'rows') {
+    // 容量規則：長書名縮到最小字格以下時，同一個框裡先多排一到兩行（欄），字格較大就採用，
+    // 免得書名縮到跟作者、副書名一樣大，層次倒塌
+    const more = { ...G, maxLines: (G.maxLines ?? n) + 2 };
+    const alt = G.mode === 'cols' ? cols(n, more, sMax, stg) : rows(n, more, sMax, stg);
+    return alt.s > lay.s + 0.01 ? alt : lay;
+  }
   // 長書名：退回一般分欄（直排造型）或分行（橫排造型），不錯落
   const F = { ...G, box: G.fallback ?? G.box, align: undefined, valign: undefined, maxLines: undefined, minLines: undefined };
   return G.mode === 'split' && (G.dir ?? 'v') === 'v' ? cols(n, F, sMax, 0) : rows(n, F, sMax, 0);

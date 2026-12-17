@@ -13,7 +13,7 @@
 .psg-v3.tpl-psg-cn-songya .ip-title:not(.ip-title-preliminary) .ip-t-vol { grid-column: 2 / -1; grid-row: 2; align-self: start; justify-self: end; margin-block-start: 4mm; color: var(--ink); }
 /* 署名可能有多行（著者、譯者…）：不指定列，依序自動排進第 3 列之後，社名永遠在最後；::after 佔住第 2 列彈性空白，署名一定落在下方 */
 .psg-v3.tpl-psg-cn-songya .ip-title:not(.ip-title-preliminary)::after { content: ""; grid-column: 1 / -1; grid-row: 2; }
-.psg-v3.tpl-psg-cn-songya .ip-title:not(.ip-title-preliminary) .ip-t-authors { grid-column: 1 / -1; justify-self: end; margin: 0; font-family: var(--f-head); letter-spacing: .2em; color: var(--ink); }
+.psg-v3.tpl-psg-cn-songya .ip-title:not(.ip-title-preliminary) .ip-t-authors { grid-column: 1 / -1; justify-self: end; text-align: end; margin: 0; font-family: var(--f-head); letter-spacing: .2em; color: var(--ink); }
 .psg-v3.tpl-psg-cn-songya .ip-title:not(.ip-title-preliminary) .ip-t-pub { grid-column: 1 / -1; justify-self: end; margin-block-start: 1.2em; font-size: .82em; color: var(--ink); opacity: .7; letter-spacing: .12em; }
 /* 直排書：整頁本來就由右往左排，格線會轉向，改用順排——書名、副書名在右，署名（多行依序）與社名往左、靠下 */
 .psg-v3.tpl-psg-cn-songya.is-vertical .ip-title:not(.ip-title-preliminary) { display: flex; flex-direction: column; padding-block: 0; padding-inline: 6% 0; }
