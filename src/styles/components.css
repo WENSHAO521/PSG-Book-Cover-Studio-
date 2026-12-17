@@ -529,7 +529,11 @@ select:is(.vol-select, .ms-role, .select, .chip):focus-visible { outline: var(--
 @media (pointer: coarse) {
   :is(.input, .btn, .chip, .seg > button, .segmented .segment, .seg-item, select.vol-select, select.ms-role, select.select) { min-height: var(--ui-touch-target); }
   .ui-color-control > :is(.swatch, .hex-input) { height: var(--ui-touch-target); }
+  :root { --ui-hit-text: var(--ui-touch-target); }
 }
+/* 文字型按鈕（link-btn）與展開標題（summary）：用上下留白補足點擊高度，不改字級與排版方式，summary 仍保留展開箭頭。
+   滑鼠 24 px（WCAG 2.2 目標尺寸最低要求），觸控裝置補到觸控目標高度 */
+:is(button.link-btn, summary) { padding-block: max(0px, calc((var(--ui-hit-text, 24px) - 1lh) / 2)); }
 @media (prefers-reduced-motion: reduce) {
   :is(.btn, .input, .icon-btn, .chip, .seg > button, .segmented .segment, .seg-item) { transition: none; }
 }
