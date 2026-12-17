@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   auditComposition, balanceRuns, blockExtent, charsPerLine, compositionMetrics, contains, descendingSteps, findCollisions, findIntrusions, findOutside,
   firstFitting, fontForChars, inset, intersection, isRunt, largestFitting, linesIn, mmToPt, outsideBy, ptToMm, safeArea, squeezeGap, styleDrift,
-  textBlock, trimScale, trimShape, union, adaptSize,
+  textBlock, trimScale, trimShape, union, adaptSize, estimateTextHeight, liftTop,
 } from '../src/adaptive';
 import { designScale } from '../src/cover/engine/geometry';
 import { fitDescending } from '../src/core/colophonPage';
@@ -168,5 +168,20 @@ describe('碰撞與品質驗收', () => {
     expect(styleDrift(base, base)).toBe(0);
     const moved = compositionMetrics(frame, [{ id: 'a', rect: { x: 20, y: 80, w: 60, h: 20 } }])!;
     expect(styleDrift(base, moved)).toBe(0.4);
+  });
+});
+
+describe('封底文字區起點', () => {
+  it('估計高度：字數越多、欄越窄越高；段距計入', () => {
+    const one = estimateTextHeight(['字'.repeat(40)], 60, 9, 1.7);
+    expect(estimateTextHeight(['字'.repeat(80)], 60, 9, 1.7)).toBeGreaterThan(one);
+    expect(estimateTextHeight(['字'.repeat(40)], 30, 9, 1.7)).toBeGreaterThan(one);
+    expect(estimateTextHeight(['字'.repeat(40), '字'], 60, 9, 1.7)).toBeGreaterThan(one);
+  });
+  it('起點上移：放得下不動，放不下往上移、最多到下限，母版本來就更高時不往下推', () => {
+    expect(liftTop(40, 200, 100, 12)).toBe(40);
+    expect(liftTop(40, 200, 180, 12)).toBe(20);
+    expect(liftTop(40, 200, 300, 12)).toBe(12);
+    expect(liftTop(8, 200, 300, 12)).toBe(8);
   });
 });
