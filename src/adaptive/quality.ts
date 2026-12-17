@@ -80,7 +80,7 @@ export interface CompositionMetrics {
   /** 左右、上下留白比（小 / 大，1 為完全對稱） */
   balanceX: number;
   balanceY: number;
-  /** 各群組到最近群組距離的最大、最小值（毫米） */
+  /** 各群組（同 group 合併）到最近群組距離的最大、最小值（毫米） */
   maxGap: number;
   minGap: number;
   /** 最小縮字比例（實際 / 設計），沒有設計字級時為 1 */
@@ -131,15 +131,21 @@ export function compositionMetrics(frame: Rect, items: readonly AuditItem[]): Co
   }
   const fc = center(frame);
   const margins = { top: u.y - frame.y, right: frame.x + frame.w - (u.x + u.w), bottom: frame.y + frame.h - (u.y + u.h), left: u.x - frame.x };
-  // 群組間距：每個文字群組到最近另一群組的距離（兩向分離距離取大者，重疊為 0）。
-  // 與排列方向無關：直排、橫排、左右分欄的構圖用同一個量法。最大值大表示有群組孤立（過度分散）。
+  // 群組間距：先把同一 group 的子項合成一個範圍，再量每個群組到最近另一群組的距離
+  // （兩向分離距離取大者，重疊為 0）。與排列方向無關；最大值大表示有群組孤立（過度分散）。
+  const groups = new Map<string, Rect[]>();
+  text.forEach((i, n) => {
+    const key = i.group ?? `\u0000${n}`;
+    groups.set(key, [...(groups.get(key) ?? []), i.rect]);
+  });
+  const boxes = [...groups.values()].map((rs) => union(rs)!);
   const gaps: number[] = [];
-  for (const a of text) {
+  for (const a of boxes) {
     let best = Infinity;
-    for (const b of text) {
+    for (const b of boxes) {
       if (a === b) continue;
-      const gx = Math.max(b.rect.x - (a.rect.x + a.rect.w), a.rect.x - (b.rect.x + b.rect.w), 0);
-      const gy = Math.max(b.rect.y - (a.rect.y + a.rect.h), a.rect.y - (b.rect.y + b.rect.h), 0);
+      const gx = Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w), 0);
+      const gy = Math.max(b.y - (a.y + a.h), a.y - (b.y + b.h), 0);
       best = Math.min(best, Math.max(gx, gy));
     }
     if (Number.isFinite(best)) gaps.push(best);

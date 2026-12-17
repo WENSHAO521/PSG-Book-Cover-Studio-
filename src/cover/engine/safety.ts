@@ -190,8 +190,14 @@ export function checkComposition(flat: HTMLElement, m: SafeMargins = DEFAULT_SAF
       em: true,
       id: (el) => (el.closest('[data-el]') as HTMLElement | null)?.dataset.el ?? (el as HTMLElement).dataset.field ?? (el.textContent ?? '').trim().slice(0, 12),
       maxPt: (el) => {
-        const max = Number((el as HTMLElement).dataset.fitMax);
-        return max > 0 ? max : undefined;
+        const own = Number((el as HTMLElement).dataset.fitMax);
+        if (own > 0) return own;
+        // 段落流（Flow）的設計字級記在外層 .cm-flow-in；段落另有 em 字級時按比例換算
+        const flow = el.closest<HTMLElement>('.cm-flow-in[data-fit-max]');
+        const max = Number(flow?.dataset.fitMax);
+        if (!flow || !(max > 0)) return undefined;
+        const fs = parseFloat(getComputedStyle(flow).fontSize);
+        return fs > 0 ? (max * parseFloat(getComputedStyle(el).fontSize)) / fs : undefined;
       },
     }).map((it) => ({ ...it, group: it.id }));
     out.push({ panel: key, report: auditComposition({ frame, safe, items }, {}, th) });
