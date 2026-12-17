@@ -66,3 +66,21 @@ export function adaptSize(designPt: number, k: number, opts: { minPt?: number; u
   const pt = Math.max(min, designPt * k);
   return { pt, userSet: false, belowMin: false };
 }
+
+/**
+ * 估算段落文字（以全形字計）排在 widthMm 欄寬、fontPt 字級、leading 行距時的高度（毫米）。
+ * extraLines 為標題等另外佔的行數；paraGapEm 為段間距（字級的倍數）。只作版面初值，實際以量測為準。
+ */
+export function estimateTextHeight(paragraphs: readonly string[], widthMm: number, fontPt: number, leading: number, extraLines = 0, paraGapEm = 0.8): number {
+  const cpl = Math.max(1, charsPerLine(widthMm, fontPt));
+  const lines = paragraphs.reduce((n, p) => n + Math.max(1, Math.ceil([...p].length / cpl)), 0) + extraLines;
+  return blockExtent(lines, fontPt, leading) + paragraphs.length * paraGapEm * fontPt * PT_MM;
+}
+
+/**
+ * 文字區起點自適應：母版給的起點 top 以下放不下 need 高度時，起點往上移，最多到 minTop。
+ * 先用掉版面上方的留白，再交給段落流縮字（不裁字）。
+ */
+export function liftTop(top: number, bottom: number, need: number, minTop: number): number {
+  return Math.max(Math.min(top, minTop), Math.min(top, bottom - need));
+}

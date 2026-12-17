@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const [url, sel, out] = process.argv.slice(2);
+const b = await chromium.launch();
+const page = await b.newPage({ viewport: { width: 1400, height: 1000 }, deviceScaleFactor: 2 });
+await page.goto('http://localhost:5174/cover-masters/' + url);
+await page.waitForSelector('.cm-flat');
+await page.evaluate(() => document.fonts.ready);
+await page.waitForTimeout(2500);
+await page.locator(sel).first().screenshot({ path: out });
+await b.close();

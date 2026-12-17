@@ -25,8 +25,6 @@ const kx = (c: Ctx) => c.g.W / BASE.W;
 const ky = (c: Ctx) => c.g.H / BASE.H;
 /** Fit 會再乘 designScale；先除掉，讓字級在 B5 等於樣式表的值、其他開本按比例。 */
 const pt = (c: Ctx, v: number) => (v * Math.min(kx(c), ky(c))) / designScale(c.g);
-/** 不經 Fit 的字級（樣式表值按開本比例） */
-const ptRaw = (c: Ctx, v: number) => v * Math.min(kx(c), ky(c));
 
 export function toneOf(c: Ctx, t: Tone): string {
   return t === 'paper' || t === 'ink' || t === 'accent' || t === 'mute' ? c.p[t] : t;
@@ -134,6 +132,28 @@ function colsOver(b: HTMLElement, i: HTMLElement) {
   return lo < br.left - s || hi > br.right + s;
 }
 
+/**
+ * 書名造型（F、J 系列）另外定位在文字區旁；文字區（副書名、作者）內容變長時不得壓到書名造型。
+ * 只檢查起點在書名造型之前（橫排在上方、直排在右方）的文字區，量各塊的實際範圍。
+ */
+function hitsGlyph(b: HTMLElement, i: HTMLElement, v: boolean): boolean {
+  const glyph = b.closest('.cm-panel')?.querySelector<HTMLElement>(':scope > .cm-l-glyph, .cm-l-glyph');
+  if (!glyph || b.contains(glyph)) return false;
+  const g = glyph.getBoundingClientRect();
+  const br = b.getBoundingClientRect();
+  if (!g.width || !g.height) return false;
+  const s = b.clientWidth ? br.width / b.clientWidth : 1;
+  const gap = 1.5 * 96 / 25.4 * s;
+  for (const e of i.children) {
+    const r = e.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    const xo = Math.min(r.right, g.right) - Math.max(r.left, g.left);
+    const yo = Math.min(r.bottom, g.bottom) - Math.max(r.top, g.top);
+    if (v ? (br.right > g.right && yo > 0 && r.left < g.right + gap) : (br.top < g.top && xo > 0 && r.bottom > g.top - gap)) return true;
+  }
+  return false;
+}
+
 /** 封面文字區：依版式順序排出版元素，塊與塊之間用樣式表的間距；放不下時逐步縮小書名。 */
 function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
   const T0 = L.text;
@@ -183,7 +203,7 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
     const b = box.current;
     const i = inner.current;
     if (!b || !i || b.getClientRects().length === 0) return;
-    const over = v ? (T.slip ? Math.max(i.offsetWidth, i.scrollWidth) > b.clientWidth + 1 : colsOver(b, i)) : i.offsetHeight > b.clientHeight + 1;
+    const over = (v ? (T.slip ? Math.max(i.offsetWidth, i.scrollWidth) > b.clientWidth + 1 : colsOver(b, i)) : i.offsetHeight > b.clientHeight + 1) || hitsGlyph(b, i, v);
     // Fit measures each block separately; the stack must also fit their combined width.
     if (over && k > 0.56) {
       setStackOver(false);
@@ -223,7 +243,8 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
     if (blk === 'volume') return ty.gapSub;
     return ty.gapSub;
   };
-  const fitted = (size: number, floor: number) => pt(c, v ? Math.max(Math.min(size, floor), size * k) : size);
+  // 整區縮放 k 也套用到橫排的副書名、作者等（放不下時整組一起縮，不再只縮書名），不低於各自的下限
+  const fitted = (size: number, floor: number) => pt(c, Math.max(Math.min(size, floor), size * k));
   const present = order.filter((b) => (b === 'pinyin' ? !!c.t.titleEn : b === 'subtitle' ? !!c.t.subtitle : b === 'authors' ? !!(c.t.authors.length || c.t.credits?.length || c.t.credits2?.length) : b === 'volume' ? hasVolMark(c) : true));
   const sp = (mm: number): CSSProperties => (v
     ? { position: 'relative', left: 0, top: 0, marginRight: mm + 'mm', flex: 'none' }
@@ -238,19 +259,19 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
     switch (blk) {
       case 'pinyin':
         return (
-          <Fit key={blk} field="pinyin" x={0} y={0} w={fw} h={fh} v={v} max={fitted(ty.pinyinSize, 4.5)} min={4.5} lines={v ? 2 : 3} oneFirst lh={1.45} color={col.mute} align={ta} tracking={ty.pinyinTracking} style={{ ...s, textTransform: ty.pinyinUpper ? 'uppercase' : undefined }}>
+          <Fit key={blk} field="pinyin" x={0} y={0} w={fw} h={fh} v={v} max={fitted(ty.pinyinSize, 4.5)} min={4.5} lines={v ? 2 : 3} extraLines={1} oneFirst lh={1.45} color={col.mute} align={ta} tracking={ty.pinyinTracking} style={{ ...s, textTransform: ty.pinyinUpper ? 'uppercase' : undefined }}>
             {c.t.titleEn}
           </Fit>
         );
       case 'title':
         return (
-          <Fit key={blk} field="title" x={0} y={0} w={fw} h={fh} v={v} max={tMax} min={Math.min(14, tMax)} lines={T.titleLines ?? (v ? 2 : 3)} lh={ty.titleLeading} font={tf.font} weight={tf.weight} tracking={ty.titleTracking} color={T.titleTone ? toneOf(c, T.titleTone) : col.main} align={ta} style={{ ...s, ...tf.style }}>
+          <Fit key={blk} field="title" x={0} y={0} w={fw} h={fh} v={v} max={tMax} min={Math.min(14, tMax)} lines={T.titleLines ?? (v ? 2 : 3)} extraLines={1} lh={ty.titleLeading} font={tf.font} weight={tf.weight} tracking={ty.titleTracking} color={T.titleTone ? toneOf(c, T.titleTone) : col.main} align={ta} style={{ ...s, ...tf.style }}>
             {v ? <TitleText c={c} accent2={ty.titleAccent2 ? col.accent : undefined} /> : <HTitle c={c} accent={col.accent} />}
           </Fit>
         );
       case 'subtitle':
         return (
-          <Fit key={blk} field="subtitle" x={0} y={0} w={fw} h={fh} v={v} max={fitted(ty.subSize, 6.5)} min={6.5} lines={2} oneFirst={v} lh={1.45} font={subF?.font ?? (v ? sideFont : 'serif')} weight={subF?.weight} color={col.mute} align={ta} tracking={ty.subTracking} style={{ ...s, ...subF?.style }}>
+          <Fit key={blk} field="subtitle" x={0} y={0} w={fw} h={fh} v={v} max={fitted(ty.subSize, 6.5)} min={6.5} lines={2} extraLines={1} oneFirst={v} lh={1.45} font={subF?.font ?? (v ? sideFont : 'serif')} weight={subF?.weight} color={col.mute} align={ta} tracking={ty.subTracking} style={{ ...s, ...subF?.style }}>
             {c.t.subtitle}
           </Fit>
         );
@@ -318,14 +339,16 @@ function PressBlock({ c, L }: { c: Ctx; L: LayoutSpec }) {
   const Y = ky(c);
   const col = inks(c, P.on);
   const s = (P.s ?? 8) * X;
-  const size = ptRaw(c, P.pt ?? 9);
+  // Press 會再乘開本係數 designScale；先除掉，避免字級被開本比例縮兩次（窄開本社名曾縮到 4 pt）
+  const size = pt(c, P.pt ?? 9);
+  const design = P.pt ?? 9;
   // 貼著書脊側的出版社字樣讓出書槽寬（右翻時書槽在封面右緣）
   const x = P.x * X + (c.g.hinge ?? 0) * (c.g.rtl ? (P.x + P.w > BASE.W - 1 ? -1 : 0) : P.x < 1 ? 1 : 0);
   const w = P.w * X;
-  if (P.stack) return <Press c={c} x={x} y={P.y * Y} w={w} s={s} layout="col" color={col.main} size={size} />;
-  if (P.align === 'right') return <Press c={c} x={x} y={P.y * Y} w={w} s={s} layout="rowR" color={col.main} size={size} />;
-  if (P.align === 'left') return <Press c={c} x={x} y={P.y * Y} w={w} s={s} layout="row" color={col.main} size={size} />;
-  return <Press c={c} x={x} y={P.y * Y} w={w} s={s} layout="rowC" color={col.main} size={size} />;
+  if (P.stack) return <Press c={c} x={x} y={P.y * Y} w={w} s={s} layout="col" color={col.main} size={size} design={design} />;
+  if (P.align === 'right') return <Press c={c} x={x} y={P.y * Y} w={w} s={s} layout="rowR" color={col.main} size={size} design={design} />;
+  if (P.align === 'left') return <Press c={c} x={x} y={P.y * Y} w={w} s={s} layout="row" color={col.main} size={size} design={design} />;
+  return <Press c={c} x={x} y={P.y * Y} w={w} s={s} layout="rowC" color={col.main} size={size} design={design} />;
 }
 
 const enc = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
