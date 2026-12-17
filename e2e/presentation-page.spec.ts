@@ -139,3 +139,41 @@ test('presentation leaf fits the text area in horizontal and vertical books', as
     if (c.template === 'psg-uk-penguin') await expect(leaf, c.name).toContainText('Presented to');
   }
 });
+
+
+test('gift position and content segmented controls fill two tracks without a phantom third', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const id = await page.evaluate(async ({ projectURL, coreURL, storageURL }) => {
+    const { createProject } = (await import(projectURL)) as typeof import('../src/core/project');
+    const { defaultInterior } = (await import(coreURL)) as typeof import('../src/core/interior');
+    const { saveProject } = (await import(storageURL)) as typeof import('../src/core/storage');
+    const project = createProject('blank');
+    project.content.titleLine1 = '贈書頁介面驗收';
+    project.interior = defaultInterior('tc');
+    project.interior.front.presentation = { on: true, mode: 'custom', place: 'first', recipientMode: 'hand' };
+    await saveProject(project);
+    return project.id;
+  }, { projectURL: '/src/core/project.ts', coreURL: '/src/core/interior.ts', storageURL: '/src/core/storage.ts' });
+  await page.goto('/#/p/' + encodeURIComponent(id) + '/layout/pages');
+  const position = page.getByRole('radiogroup', { name: '贈書頁位置', exact: true });
+  const content = page.getByRole('radiogroup', { name: '贈書頁內容', exact: true });
+  for (const group of [position, content]) {
+    await expect(group.getByRole('radio')).toHaveCount(2);
+    await expect(group).toBeVisible();
+    const tracks = await group.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const items = [...el.querySelectorAll<HTMLElement>(':scope > .segment')].map((x) => x.getBoundingClientRect());
+      return { columns: style.gridTemplateColumns.split(' ').length, widths: items.map((r) => r.width), rightGap: el.getBoundingClientRect().right - items[1]!.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth) };
+    });
+    expect(tracks.columns).toBe(2);
+    expect(Math.abs(tracks.widths[0]! - tracks.widths[1]!)).toBeLessThan(1);
+    expect(Math.abs(tracks.rightGap)).toBeLessThan(1);
+  }
+  await position.getByRole('radio', { name: '版權頁之後、目錄之前' }).click();
+  await expect(position.getByRole('radio', { name: '版權頁之後、目錄之前' })).toHaveAttribute('aria-checked', 'true');
+  await content.getByRole('radio', { name: '傳統手寫格線' }).click();
+  const three = page.getByRole('radiogroup', { name: '手寫頁樣式', exact: true });
+  await expect(three.getByRole('radio')).toHaveCount(3);
+  expect(await three.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(3);
+});
