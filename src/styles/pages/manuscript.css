@@ -250,6 +250,9 @@
 .ce-format-pop .ms-pop-body .note { margin: 0; }
 @media (pointer: coarse) {
   .ce-format-bar { --ce-control: var(--ui-touch-target); }
+  /* 觸控沒有游標停留：章節拖曳把手一直看得到，寬高補到觸控目標 */
+  .ms-chap-col .ch-row { grid-template-columns: 28px minmax(0, 1fr) 28px; }
+  .ms-chap-col .ch-grip, .ch-grip { width: 28px; min-block-size: var(--ui-touch-target); opacity: 1; }
 }
 @media (max-width: 60rem) {
   .ce-format-view { margin-inline-start: 0; }
