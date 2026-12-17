@@ -174,7 +174,7 @@
 .folio-top-outer .is-recto > .ip-folio { right: var(--mo); }
 .folio-top-outer .is-verso > .ip-folio { left: var(--mo); }
 .folio-top-outer .ip-rh { justify-content: center !important; }
-.folio-top-outer .kind-opening > .ip-folio, .folio-top-outer .kind-toc-first > .ip-folio { display: none; }
+.folio-top-outer .kind-opening > .ip-folio:not(.is-kept), .folio-top-outer .kind-toc-first > .ip-folio { display: none; }
 
 /* 扉頁 */
 .ip-special { display: flex; flex-direction: column; }
@@ -481,7 +481,7 @@
 .folio-top-inner .is-recto > .ip-folio { left: var(--mi); }
 .folio-top-inner .is-verso > .ip-folio { right: var(--mi); }
 .folio-top-inner .ip-rh { justify-content: center !important; }
-.folio-top-inner .kind-opening > .ip-folio, .folio-top-inner .kind-toc-first > .ip-folio { display: none; }
+.folio-top-inner .kind-opening > .ip-folio:not(.is-kept), .folio-top-inner .kind-toc-first > .ip-folio { display: none; }
 /* 頂部頁碼與書眉在同一水平帶：保留對稱的頁碼安全區，不截斷書眉飾線。
    只在真正有頁碼的橫排頁面生效，底部頁碼與獨立章首頁維持原版。 */
 .ip-book:not(.is-vertical):is(.folio-top-inner, .folio-top-outer) .ip-page:not(.kind-opening, .kind-toc-first):has(> .ip-folio) > .ip-rh {

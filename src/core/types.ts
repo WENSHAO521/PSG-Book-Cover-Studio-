@@ -605,7 +605,7 @@ export interface InteriorLayout {
   partIntro?: 'same' | 'next';
   /** 編首頁印頁碼（預設不印，但照樣計數） */
   partFolio?: boolean;
-  /** A01: dedicated chapter folio visibility. */
+  /** 章首頁印頁碼：true 印、false 不印（照樣計數）；沒設時頁碼在上方不印、在下方照印 */
   chapterFolio?: boolean;
   /** A01: independent part opening artwork. */
   partArt?: OpeningArt;
