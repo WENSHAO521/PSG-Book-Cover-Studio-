@@ -38,7 +38,7 @@ test('presentation leaf fits the text area in horizontal and vertical books', as
         ...base, layout,
         front: { ...base.front, toc: false, colophon: false, presentation: c.mode === 'blank'
           ? { on: true, mode: 'blank' as const, place: 'first' as const, ...('style' in c ? { blankStyle: c.style } : {}) }
-          : c.mode === 'custom' ? { on: true, mode: 'custom' as const, place: 'first' as const, recipientMode: 'hand' as const, handLength: 6 as const, message: 'large' in c ? '謹以《中國官僚政治研究》校勘整理本奉呈。\n經典歷久，重在參詳；整理存真，敬祈教正。\n聊表寸忱，伏惟雅鑒。' : '敬請雅正', giverHand: !('large' in c), giver: '宋成文敬呈', date: '二〇二六年冬', presentationFont: 'auto' as const }
+          : c.mode === 'custom' ? { on: true, mode: 'custom' as const, place: 'first' as const, recipientMode: 'hand' as const, handLength: ('large' in c ? 8 : 6) as 8 | 6, message: 'large' in c ? '謹以《中國官僚政治研究》校勘整理本奉呈。\n經典歷久，重在參詳；整理存真，敬祈教正。\n聊表寸忱，伏惟雅鑒。' : '敬請雅正', giverHand: !('large' in c), giver: '宋成文 敬呈', date: 'large' in c ? '丙午年冬月於首爾' : '二〇二六年冬', presentationFont: 'auto' as const }
           : en ? { on: true, mode: 'printed' as const, place: 'first' as const, recipient: 'Professor Ann Lee', message: 'With gratitude for ten years of friendship\nand many long evenings of reading', giver: 'Hua Li', date: 'Seoul, winter 2026' }
           : { on: true, mode: 'printed' as const, place: 'first' as const, recipient: '王明遠先生', message: '願此書伴君共度長夜\n亦記我們同窗十年', giver: '李華', date: '二〇二六年冬於首爾' } },
       };
@@ -76,7 +76,43 @@ test('presentation leaf fits the text area in horizontal and vertical books', as
           noGuide: !handwriting.classList.contains('is-ruled'),
           writingMode: getComputedStyle(message).writingMode,
         } : null;
-        return { gift: !!gift, recto: first.recto, folio: first.showFolio, overflow: !!first.overflow, back: v.pages[1]?.kind, inside, warnings: v.warnings, grouped };
+        // Measure actual glyph columns, not only the containing boxes: an
+        // in-bounds leaf can still contain a visually broken two-character column.
+        const composition = main && signature && message && handwriting && c.vertical ? (() => {
+          const mBox = main.getBoundingClientRect();
+          const sBox = signature.getBoundingClientRect();
+          const fontPx = parseFloat(getComputedStyle(message).fontSize);
+          const columns = (el: Element) => {
+            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            const counts: { x: number; count: number }[] = [];
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              let offset = 0;
+              for (const ch of Array.from(node.textContent ?? '')) {
+                const range = document.createRange();
+                range.setStart(node, offset);
+                offset += ch.length;
+                range.setEnd(node, offset);
+                const r = range.getBoundingClientRect();
+                if (!ch.trim() || !r.width || !r.height) continue;
+                const x = (r.left + r.right) / 2;
+                const existing = counts.find((col) => Math.abs(col.x - x) < fontPx * .45);
+                if (existing) existing.count++;
+                else counts.push({ x, count: 1 });
+              }
+            }
+            return counts.map((col) => col.count);
+          };
+          const recipient = main.querySelector<HTMLElement>('.ip-pr-to')!;
+          const honorific = recipient.querySelector<HTMLElement>('.ip-pr-label')!;
+          return {
+            paragraphColumns: [...message.querySelectorAll('p')].map(columns),
+            centerOffset: Math.abs((mBox.left + mBox.right - box.left - box.right) / 2) / box.width,
+            signatureGap: sBox.top - mBox.bottom,
+            signatureOnLeft: sBox.left < mBox.left && sBox.right < mBox.right,
+            handwritingBeforeHonorific: handwriting.getBoundingClientRect().bottom <= honorific.getBoundingClientRect().top + 1,
+          };
+        })() : null;
+        return { gift: !!gift, recto: first.recto, folio: first.showFolio, overflow: !!first.overflow, back: v.pages[1]?.kind, inside, warnings: v.warnings, grouped, composition };
       } finally {
         m.destroy();
       }
@@ -91,6 +127,14 @@ test('presentation leaf fits the text area in horizontal and vertical books', as
       expect(row.grouped, c.name).toMatchObject({ separated: true, noGuide: true, writingMode: c.vertical ? 'vertical-rl' : 'horizontal-tb' });
       expect(row.grouped!.fontPx, c.name).toBeGreaterThanOrEqual(14);
       expect(row.grouped!.handSize, c.name).toBeGreaterThan(50);
+    }
+    if (c.name === 'vertical-custom-170x240') {
+      expect(row.composition, c.name).not.toBeNull();
+      expect(row.composition!.paragraphColumns, 'three intact vertical paragraphs').toEqual([[20], [20], [10]]);
+      expect(row.composition!.centerOffset, 'main composition centered').toBeLessThan(.12);
+      expect(row.composition!.signatureGap, 'compact signature spacing').toBeLessThanOrEqual(12 * 96 / 25.4 + 1);
+      expect(row.composition!.signatureOnLeft, 'signature lower left').toBe(true);
+      expect(row.composition!.handwritingBeforeHonorific, 'handwriting and honorific remain in order').toBe(true);
     }
     if (c.template === 'psg-uk-penguin') await expect(leaf, c.name).toContainText('Presented to');
   }
