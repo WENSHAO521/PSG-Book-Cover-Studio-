@@ -66,6 +66,31 @@ async function measure(page: Page, q: string) {
   })));
 }
 
+/** 超出安全區的組合：存下該卡的截圖與各文字框量測（位置、字級、實際用到的字型），供 CI 與本機對照。
+ * 有些項目只在 CI 機器上出現（例如文衡大 32 開出版社名），本機重現不了，只能看 CI 存下的證據。 */
+async function diagnose(page: Page, q: string, idx: number, master: string) {
+  const dir = join(OUT, 'diag');
+  mkdirSync(dir, { recursive: true });
+  const name = `${master}__${q.replace(/[^a-z0-9]+/gi, '-')}`;
+  const card = page.locator('[data-safety]').nth(idx);
+  await card.scrollIntoViewIfNeeded();
+  await card.screenshot({ path: join(dir, name + '.png') }).catch(() => undefined);
+  const data = await card.evaluate(async (root) => {
+    const r0 = root.getBoundingClientRect();
+    const box = (e: Element) => { const r = e.getBoundingClientRect(); return [r.x - r0.x, r.y - r0.y, r.width, r.height].map((v) => Math.round(v * 10) / 10); };
+    const els = [...root.querySelectorAll<HTMLElement>('[data-field], .cm-b')].filter((e) => e.getClientRects().length);
+    const fams = new Set<string>();
+    const items = els.map((e) => {
+      const cs = getComputedStyle(e);
+      fams.add(cs.fontFamily);
+      return { field: e.dataset.field ?? null, cls: e.className.toString().slice(0, 60), box: box(e), scroll: [e.scrollWidth, e.clientWidth, e.scrollHeight, e.clientHeight], fontSize: cs.fontSize, fontFamily: cs.fontFamily.slice(0, 120), text: (e.textContent ?? '').trim().slice(0, 30) };
+    });
+    const fonts = [...fams].map((f) => ({ family: f.slice(0, 120), ready: document.fonts.check('12px ' + f, '全景學術出版集團') }));
+    return { dpr: devicePixelRatio, viewport: [innerWidth, innerHeight], card: box(root), safety: (root as HTMLElement).dataset.safety, quality: JSON.parse((root as HTMLElement).dataset.quality ?? '[]'), fonts, items };
+  });
+  writeFileSync(join(dir, name + '.json'), JSON.stringify(data, null, 1));
+}
+
 test('自適應驗收矩陣：全部封面母版 × 代表性開本與內容，不得出現基準以外的問題', async ({ page }) => {
   test.setTimeout(1_800_000);
   const report: Record<string, unknown> = {};
@@ -76,7 +101,10 @@ test('自適應驗收矩陣：全部封面母版 × 代表性開本與內容，�
     expect(rows.length, q).toBeGreaterThanOrEqual(58);
     let errors = 0;
     let warns = 0;
-    for (const r of rows) {
+    for (const [idx, r] of rows.entries()) {
+      const outside = r.safety.includes('"outside"') || r.quality.some((p) => p.report.findings.some((f) => f.rule === 'outside-safe'));
+      // ADAPTIVE_DIAG=<母版 id> 可強制存下指定母版的證據（本機對照用）
+      if (outside || process.env.ADAPTIVE_DIAG === r.master) await diagnose(page, q, idx, r.master);
       // 既有的安全區檢查（超出安全區、縮到最小仍放不下）也納入同一份基準
       if (r.safety !== 'ok') for (const s of JSON.parse(r.safety) as { panel: string; kind: string; what: string }[]) {
         keys.add(`${q}|${r.master}|${s.panel}|safety-${s.kind}|${s.what}`);

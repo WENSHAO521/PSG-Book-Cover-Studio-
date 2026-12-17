@@ -186,7 +186,7 @@ function fitSignature(box: HTMLElement, inner: HTMLElement, params: string, max:
  * 命中快取就直接套用字級，不必反覆試排（每次試排都會強迫瀏覽器重排版面，是開頁卡頓的主因）。
  * 只收字型全部載入完成後量到的結果；存在 localStorage，重新整理後書庫第一次打開也不必重量。
  */
-const FIT_STORE = 'psg-fit-cache-v3';
+const FIT_STORE = 'psg-fit-cache-v4';
 const FIT_MAX = 3000;
 let fitCache: Map<string, string> | null = null;
 let fitSaveQueued = false;
@@ -627,6 +627,23 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
       limit = best;
       test(r.value);
     }
+    // 容量規則：設計下限仍放不下時，依序試「多排一行」與「縮到設計字級 50%」，取字級最大的可行解。
+    // 書脊單列（oneFirst）與固定列數的書脊書名由書脊引擎處理，不在此加行。
+    if (r.over) {
+      const cap = Math.min(floor, Math.max(DEFAULT_THRESHOLDS.minPt, max * DEFAULT_THRESHOLDS.capacityScale));
+      const addLine = !oneFirst && !fixedRows && field !== 'spineTitle';
+      const tries: [number, number][] = [];
+      if (addLine) tries.push([lines + extraLines + 1, floor]);
+      if (cap < floor - 0.05) { tries.push([lines + extraLines, cap]); if (addLine) tries.push([lines + extraLines + 1, cap]); }
+      let best: { n: number; r: typeof r } | null = null;
+      for (const [n, f0] of tries) {
+        limit = n;
+        const r2 = largestFitting(f0, max, test);
+        if (!r2.over && (!best || r2.value > best.r.value + 0.25)) best = { n, r: r2 };
+      }
+      if (best) { limit = best.n; test(best.r.value); r = best.r; }
+      else { limit = lines + extraLines; test(r.value); }
+    }
     done(r.over);
   });
   // 書稿沒有這項資料就不輸出元素
@@ -717,7 +734,14 @@ export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', colo
       e.style.fontSize = s + 'pt';
       return e.scrollHeight <= b.clientHeight + 1 && e.scrollWidth <= b.clientWidth + 1;
     };
-    done(largestFitting(floor, max, test, 0.2).over);
+    let r = largestFitting(floor, max, test, 0.2);
+    // 容量規則：小開本或長文字在設計下限仍放不下時，可再縮到設計字級 50%（不低於 4.5 pt）
+    const cap = Math.min(floor, Math.max(DEFAULT_THRESHOLDS.minPt, max * DEFAULT_THRESHOLDS.capacityScale));
+    if (r.over && cap < floor - 0.05) {
+      const r2 = largestFitting(cap, max, test, 0.2);
+      if (!r2.over) r = r2; else test(floor);
+    }
+    done(r.over);
   });
   const jc = place === 'end' ? 'flex-end' : 'flex-start';
   return (

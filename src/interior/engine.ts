@@ -761,7 +761,8 @@ export interface ChapterLayout {
 // ---------- 量測 ----------
 
 /** 扉頁自動適配的最小比例，與封面自適應的流式文字下限一致 */
-export const TITLE_FIT_FLOOR = 0.6;
+/** 扉頁書名區縮字下限：一般 0.6，容量規則（小開本、長書名）放寬到 0.5 */
+export const TITLE_FIT_FLOOR = 0.5;
 
 export class Measurer {
   readonly host: HTMLDivElement;

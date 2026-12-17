@@ -162,6 +162,12 @@ describe('碰撞與品質驗收', () => {
     expect(sc(5.98)).not.toContain('scale-floor');
     expect(sc(5.9)).toContain('scale-floor');
   });
+  it('容量規則：縮到 50%–60% 記為 info（已按容量適配），低於 50% 才警告', () => {
+    const sev = (pt: number) => auditComposition({ frame, items: [{ id: 'p', rect: { x: 10, y: 10, w: 40, h: 2 }, pt, maxPt: 10 }] }).findings.filter((f) => f.rule === 'scale-floor').map((f) => f.severity);
+    expect(sev(5.5)).toEqual(['info']);
+    expect(sev(4.98)).toEqual(['info']);
+    expect(sev(4.9)).toEqual(['warn']);
+  });
   it('風格保持度：同構圖為 0，重心移動時增加', () => {
     const items = [{ id: 'a', rect: { x: 20, y: 20, w: 60, h: 20 } }];
     const base = compositionMetrics(frame, items)!;

@@ -123,6 +123,7 @@ jobs:
             test-results/**/ui-proof-*.png
             test-results/**/library-legal-*.png
             test-results/**/error-context.md
+            test-results/adaptive-matrix/**
           if-no-files-found: ignore
           retention-days: 3
       - name: Verify searchable proof PDFs
