@@ -24,7 +24,7 @@ import {isOnlineFontId,onlineIdFromFamily} from '../../core/onlineFontIdentity';
 import {parsePinnedBookFamily,pinnedBookFamily,type OnlineFontPin} from '../../core/onlineFontReference';
 import { customFontMeta } from '../../core/customFonts';
 import type { SlotFont } from '../engine/coverType';
-import { largestFitting, PT_MM, PT_PX } from '../../adaptive';
+import { DEFAULT_THRESHOLDS, estimateTextHeight, liftTop, largestFitting, PT_MM, PT_PX } from '../../adaptive';
 
 /* ---------------- 字體 ---------------- */
 
@@ -186,7 +186,7 @@ function fitSignature(box: HTMLElement, inner: HTMLElement, params: string, max:
  * 命中快取就直接套用字級，不必反覆試排（每次試排都會強迫瀏覽器重排版面，是開頁卡頓的主因）。
  * 只收字型全部載入完成後量到的結果；存在 localStorage，重新整理後書庫第一次打開也不必重量。
  */
-const FIT_STORE = 'psg-fit-cache-v2';
+const FIT_STORE = 'psg-fit-cache-v3';
 const FIT_MAX = 3000;
 let fitCache: Map<string, string> | null = null;
 let fitSaveQueued = false;
@@ -513,6 +513,8 @@ interface FitProps extends BoxProps {
   oneFirst?: boolean;
   /** 按已計算的直排列數呈現；放不下時提示，不自動增加列數。 */
   fixedRows?: boolean;
+  /** 縮字過度時最多可再多排幾行（列）；0 為不增加 */
+  extraLines?: number;
   /** 疊印副本（不成為可選取元素，見 GhostCtx） */
   ghost?: boolean;
   /** 沒有編輯情境時也要輸出的 data-field（舊 Jacket 模板的特殊工藝靠它選取，例如 volumeLabel） */
@@ -527,15 +529,20 @@ interface FitProps extends BoxProps {
 export const isEmptyNode = (n: ReactNode): boolean =>
   n === null || n === undefined || n === false || n === true || (typeof n === 'string' && !n.trim()) || (Array.isArray(n) && n.every(isEmptyNode));
 
-export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, hide, oneFirst = false, fixedRows = false, ghost = false, dataField, children, style, className }: FitProps) {
+export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, hide, oneFirst = false, fixedRows = false, extraLines = 0, ghost = false, dataField, children, style, className }: FitProps) {
   const el1 = useElem(field, hide);
   const g0 = useContext(GhostCtx);
   const el0 = el1 && ghost ? { ...el1, ghost: true } : el1;
   const ek = (el0?.e?.size ?? 100) / 100;
   const lh = el0?.e?.leading ?? lh0;
   const trk = el0?.e?.tracking ?? tracking;
-  const k = useContext(ScaleCtx) * ek;
-  const max = max0 * k;
+  const sc = useContext(ScaleCtx);
+  const k = sc * ek;
+  // 開本縮小時最大字級跟著縮，但不低於可印刷下限（設計本來就更小的保留原值）；
+  // 使用者在專業編輯設定的字級百分比 ek 仍照套用（尊重使用者設定）
+  // 母版給了 min 時以 min 為準（欄位本身要求的最小字級，例如拼音 4.5 pt），上限仍是可印刷下限
+  const printFloor = Math.min(DEFAULT_THRESHOLDS.minPt, Math.max(max0, min0 ?? 0));
+  const max = Math.max(max0 * sc, printFloor) * ek;
   // 最小字級跟著縮，但不低於 6 pt（原本就更小的保留原值）
   const min = min0 === undefined ? undefined : Math.max(min0 * k, Math.min(min0, 6));
   const { attrs, style: es } = elemProps(el0, { color });
@@ -554,7 +561,7 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
     if (!b || !e || b.getClientRects().length === 0) return;
     // 縮圖裁在外面的框看不到：先判定，省掉計算樣式與序列化內容（每次重繪都要做）
     if (clippedOut(b)) return;
-    const params = [max, min, lines, lh, trk, v, w, h, oneFirst, fixedRows, align, field === 'spineTitle'].join(',');
+    const params = [max, min, lines, lh, trk, v, w, h, oneFirst, fixedRows, extraLines, align, field === 'spineTitle'].join(',');
     const key = fitKey('fit', b, e, params);
     if (key !== null) {
       // 字型還在載入時量到的結果不可靠：記下字型版本，載入後再量
@@ -607,7 +614,20 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
       if (!largestFitting(floor, max, test).over) return done(false);
       limit = lines;
     }
-    done(largestFitting(floor, max, test).over);
+    let r = largestFitting(floor, max, test);
+    // 內容驅動：長文字縮到設計字級的 60% 以下仍要縮時，先試多排一行（列），字級較大就採用。
+    // 行數上限由母版給（extraLines），不無限增加；最後以採用的行數與字級重新排一次。
+    if (extraLines > 0 && (r.over || r.value < max * DEFAULT_THRESHOLDS.minScale)) {
+      let best = lines;
+      for (let n = 1; n <= extraLines; n++) {
+        limit = lines + n;
+        const r2 = largestFitting(floor, max, test);
+        if (!r2.over && (r.over || r2.value > r.value + 0.25)) { r = r2; best = limit; }
+      }
+      limit = best;
+      test(r.value);
+    }
+    done(r.over);
   });
   // 書稿沒有這項資料就不輸出元素
   if (field && isEmptyNode(children)) return null;
@@ -821,6 +841,24 @@ export function Logo({ x, y, s = 7, color, red = true, field = 'logo', hide }: {
 /** 英文社名的估算寬度（每 pt 字級的毫米數，襯線體平均字寬約 0.5 em）。只用來決定組合寬度，實際寬度由 textLength 鎖定。 */
 const enWidth = (s: string, pt: number) => [...s].reduce((n, ch) => n + (ch === ' ' ? 0.27 : /[A-Z]/.test(ch) ? 0.68 : /[ilj.,]/.test(ch) ? 0.28 : 0.5), 0) * pt * PT_MM;
 
+/** 封底內容提要往上移時，離成品頂端的最小距離（毫米） */
+export const BACK_TOP_MIN = 12;
+
+/** 封面出版社組合中文社名的最小字級（pt）。英文社名以 SVG textLength 鎖寬，另按比例。 */
+export const PRESS_MIN_PT = 5;
+/** 出版社組合向外延伸時離面板裁切線或折線的最小距離（毫米，與安全區檢查一致）。 */
+const PRESS_SAFE = 3;
+
+/** 目前面板的成品寬度（毫米）；不在面板裡時為 0。 */
+function panelWidth(c: Ctx, key: string | null): number {
+  const g = c.g;
+  if (key === 'front' || key === 'back') return g.W;
+  if (key === 'spine') return g.S;
+  if (key === 'backFlap') return g.F;
+  if (key === 'frontFlap') return g.Ff;
+  return 0;
+}
+
 /** 出版社組合的幾何（毫米）：標誌高度＝中英兩行社名的總高，中英文社名左右兩端對齊。 */
 export function pressGeom(t: { publisher: string; publisherEn: string }, size: number, en = true, logo = true) {
   const zhN = [...t.publisher.trim()].length;
@@ -845,16 +883,46 @@ export function pressGeom(t: { publisher: string; publisherEn: string }, size: n
  * - 放不下時整組等比縮小，不拆開。
  * layout：row 標誌在左；rowR 整組靠右（標誌仍在社名左邊）；rowC 整組置中；col 標誌在上、社名在下置中。
  */
-export function Press({ c, x, y, w, color, red = true, layout = 'row', size = 7, en = true, logo = true }: {
+export function Press({ c, x, y, w, color, red = true, layout = 'row', size = 7, en = true, logo = true, design }: {
   c: Ctx; x: number; y: number; w: number; s?: number; color?: string; red?: boolean; layout?: 'row' | 'rowR' | 'rowC' | 'col'; size?: number; en?: boolean; logo?: boolean | 'hide'; tracking?: number;
+  /** 母版在設計開本的字級（pt）：開本縮小時的下限不高於它 */
+  design?: number;
 }) {
   const t = c.t;
   const sc = useContext(ScaleCtx);
   const showEn = en && !!t.publisherEn;
   const hasLogo = logo !== false;
-  let g = pressGeom(t, size * sc, showEn, hasLogo && layout !== 'col');
-  const avail = layout === 'col' ? g.nw : g.total;
-  if (avail > w && avail > 0) g = pressGeom(t, (size * sc * w) / avail, showEn, hasLogo && layout !== 'col');
+  const panel = useContext(PanelCtx);
+  const row = hasLogo && layout !== 'col';
+  // 開本縮小時字級跟著縮，但不低於「設計字級與 PRESS_MIN_PT 較小者」（設計本來就更小的保留原值）
+  const floor = Math.min(design ?? size, PRESS_MIN_PT);
+  let g = pressGeom(t, Math.max(size * sc, floor), showEn, row);
+  const span = (gg: typeof g) => (layout === 'col' ? gg.nw : gg.total);
+  // 放不下時整組等比縮小（不拆開），但中文社名不低於可印刷下限 PRESS_MIN_PT。
+  // 到下限仍比母版給的欄寬寬：組合向面板安全區內延伸（靠左、靠右、置中照原對齊），
+  // 安全區也放不下才繼續縮到剛好放進安全區。字級只由成品尺寸決定，不看視窗。
+  let ww = w;
+  let xx = x;
+  if (span(g) > w && span(g) > 0) {
+    const fitPt = (g.zhPt * w) / span(g);
+    if (fitPt >= floor) g = pressGeom(t, fitPt, showEn, row);
+    else {
+      const pw = panelWidth(c, panel);
+      // 精裝書殼：靠書脊一側還要讓出書槽（左翻是封面左緣、封底右緣，右翻相反）
+      const hinge = c.g.hinge ?? 0;
+      const spineLeft = panel === (c.g.rtl ? 'back' : 'front');
+      const spineRight = panel === (c.g.rtl ? 'front' : 'back');
+      const lo = pw > 0 ? PRESS_SAFE + (spineLeft ? hinge : 0) : -Infinity;
+      const hi = pw > 0 ? pw - PRESS_SAFE - (spineRight ? hinge : 0) : Infinity;
+      g = pressGeom(t, floor, showEn, row);
+      if (span(g) > hi - lo) g = pressGeom(t, (floor * (hi - lo)) / span(g), showEn, row);
+      ww = span(g);
+      xx = layout === 'rowR' ? x + w - ww : layout === 'rowC' || layout === 'col' ? x + (w - ww) / 2 : x;
+      xx = Math.min(Math.max(xx, lo), hi - ww);
+    }
+  }
+  x = xx;
+  w = ww;
   const elZh = useElem('publisher');
   const elEn = useElem('publisherEn', !en);
   const zh = elemProps(elZh, { color });
@@ -1151,8 +1219,13 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
   const textBottom = (inline ? footTop : iTop) - 6;
   const light = o.dark ?? isDark(c.p.paper);
   const codeX = gx + (qrOnBack ? qrS + 3 : 0);
-  const ttop = y;
-  const textH = Math.max(8, Math.min(o.textBottom ?? Infinity, textBottom) - ttop);
+  // 內容驅動：估算內容提要在最小字級時需要的高度；母版給的起點以下放不下時，起點往上移（不低於頂端安全距離），
+  // 先用掉版面上方的留白，再交給段落流縮字。小開本（袖珍本）封底上方原本留白 30% 以上，提要卻縮到放不下。
+  const minPt = o.min ?? 5.5;
+  const bottomEdge = Math.min(o.textBottom ?? Infinity, textBottom);
+  const need = o.textHide ? 0 : estimateTextHeight([...t.abstract, t.keywords.join('／')], w, minPt, o.lh ?? 1.75, t.heads.abstract && head ? 2 : 0);
+  const ttop = liftTop(y, bottomEdge, need, BACK_TOP_MIN);
+  const textH = Math.max(8, bottomEdge - ttop);
   // 封底外緣是裁切線（無勒口）時橫帶延伸到出血
   const bx0 = c.g.rtl ? 0 : -outer;
   const bx1 = W + (c.g.rtl ? outer : 0);

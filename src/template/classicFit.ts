@@ -35,6 +35,7 @@ export function useClassicFit(root: RefObject<HTMLElement | null>, enabled: bool
     if (!el) return;
     fitBack(el.querySelector<HTMLElement>(':scope > .back'), enabled);
     fitLines(el, enabled);
+    fitFront(el.querySelector<HTMLElement>('.face'), enabled);
   });
   return fonts;
 }
@@ -44,6 +45,7 @@ const overflows = (back: HTMLElement) => overflowsBox(back, 'y');
 function fitBack(back: HTMLElement | null, enabled: boolean) {
   if (!back) return;
   back.style.removeProperty('--psg-back-k');
+  back.style.removeProperty('--psg-back-top');
   delete back.dataset.fitK;
   if (!enabled || !overflows(back)) return;
   const set = (k: number) => {
@@ -52,8 +54,15 @@ function fitBack(back: HTMLElement | null, enabled: boolean) {
   };
   // 下限也放不下時停在下限，交給印前檢查報錯
   const r = largestFitting(BACK_MIN, 1, (k) => (set(k), !overflows(back)), 0.01);
-  if (!r.over) set(Math.floor(r.value * 1000) / 1000);
+  if (!r.over) return set(Math.floor(r.value * 1000) / 1000);
+  // 字級縮到下限仍放不下（袖珍本）：再把上方留白讓出來，最少留 BACK_TOP_MIN 倍（約 9 mm），仍不行才交給印前檢查
+  const top = (k: number) => back.style.setProperty('--psg-back-top', String(k));
+  const t = largestFitting(BACK_TOP_MIN, BACK_MIN, (k) => (top(k), !overflows(back)), 0.01);
+  if (!t.over) top(Math.floor(t.value * 1000) / 1000);
 }
+
+/** 封底上方留白（74 px）可讓出到的比例下限。 */
+export const BACK_TOP_MIN = 0.3;
 
 const lineOverflows = (el: HTMLElement) => overflowsBox(el, 'x');
 
@@ -96,3 +105,27 @@ function wrapLine(el: HTMLElement, base: number) {
   el.style.fontSize = base * LINE_MIN + 'px';
 }
 
+
+/** 封面文字區起點（拼音上方的留白，px）與往上移的下限（約 12 mm）。 */
+export const FRONT_TOP = 118;
+export const FRONT_TOP_MIN = 30;
+const FRONT_GAP = 8;
+
+/**
+ * 封面文字（拼音、書名、冊次、副書名、作者）往下長到壓住底部出版社標誌時：
+ * 先把整個文字區往上移（用掉上方留白，最多到 FRONT_TOP_MIN），不縮字、不裁字。
+ * 量 offset 尺寸（不受畫面縮放影響）；放得下的開本不介入。
+ */
+function fitFront(face: HTMLElement | null, enabled: boolean) {
+  const content = face?.querySelector<HTMLElement>(':scope > .content');
+  const press = face?.querySelector<HTMLElement>(':scope > .press-wrap');
+  if (!content) return;
+  content.style.removeProperty('top');
+  delete content.dataset.fitLift;
+  if (!enabled || !press || !press.offsetHeight) return;
+  const over = content.offsetTop + content.offsetHeight - (press.offsetTop - FRONT_GAP);
+  if (over <= 0) return;
+  const lift = Math.min(over, FRONT_TOP - FRONT_TOP_MIN);
+  content.style.top = -lift + 'px';
+  content.dataset.fitLift = String(Math.round(lift));
+}

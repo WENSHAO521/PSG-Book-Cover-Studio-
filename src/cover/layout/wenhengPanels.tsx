@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { mentionsQjyw, QjywMark } from '../../template/QjywMark';
-import { B, backCodes, backPrices, BooksLogo, codeBox, OneCode, creditsShown, creditsTop, Flow, isDark, Para, Qr, ScaleCtx, slotFace, Txt } from '../masters/kit';
+import { estimateTextHeight, liftTop } from '../../adaptive';
+import { BACK_TOP_MIN, B, backCodes, backPrices, BooksLogo, codeBox, OneCode, creditsShown, creditsTop, Flow, isDark, Para, Qr, ScaleCtx, slotFace, Txt } from '../masters/kit';
 import type { Ctx } from '../masters/types';
 import { isLatinText } from '../../core/worldFonts';
 
@@ -116,9 +117,12 @@ export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
   const base = 9.8 * PT * (ty.abstractSize / 9.5);
   const absLatin = isLatinText(t.abstract.join(' '));
   const lh = 1.82 * (ty.abstractLeading / 1.8);
+  // 小開本：版面上方留白先讓給內容提要（估算最小字級時的高度），再交給段落流縮字
+  const need = estimateTextHeight([...t.abstract, t.keywords.join('／')], w, base * 0.6, lh, t.heads.abstract ? 3 : 0);
+  const textTop = liftTop(top, ruleY - 4, need, BACK_TOP_MIN);
   return (
     <ScaleCtx.Provider value={1}>
-      <Flow x={x} y={top} w={w} h={Math.max(8, ruleY - 4 - top)} size={base} min={base * 0.6} lh={lh} font="sans" color={k.body} align="justify" className="cm-wh">
+      <Flow x={x} y={textTop} w={w} h={Math.max(8, ruleY - 4 - textTop)} size={base} min={base * 0.6} lh={lh} font="sans" color={k.body} align="justify" className="cm-wh">
         {t.heads.abstract && <Head field="absHead" text={t.heads.abstract} color={k.main} accent={k.accent} size={9 / 9.8} tracking={0.34} weight={600} rule={[16 / 9, 1 / 9, 1]} />}
         {t.abstract.length > 0 && (
           <Para field="abstract" lang={absLatin ? 'en' : undefined} className={absLatin ? 'cm-wh-abs cm-latin' : 'cm-wh-abs'} style={{ marginTop: t.heads.abstract ? 18 / 9.8 + 'em' : 0, letterSpacing: absLatin ? 0 : '0.02em' }}>

@@ -188,8 +188,10 @@ export function auditComposition(input: CompositionInput, expect: CompositionExp
   }
   for (const i of input.items) {
     if (i.decorative) continue;
-    if (i.pt !== undefined && i.pt < t.minPt) findings.push({ rule: 'min-pt', severity: 'error', items: [i.id], message: `字級 ${roundTo(i.pt, 1)} pt 低於可印刷下限 ${t.minPt} pt`, value: roundTo(i.pt, 1) });
-    else if (i.pt && i.maxPt && i.pt / i.maxPt < t.minScale) findings.push({ rule: 'scale-floor', severity: 'warn', items: [i.id], message: `自動縮字到設計字級的 ${Math.round((i.pt / i.maxPt) * 100)}%（下限 ${Math.round(t.minScale * 100)}%）`, value: roundTo(i.pt / i.maxPt, 3) });
+    // 量測精度 0.01 pt：剛好落在下限（4.497 這類版面取整誤差）不算低於下限
+    if (i.pt !== undefined && roundTo(i.pt, 2) < t.minPt) findings.push({ rule: 'min-pt', severity: 'error', items: [i.id], message: `字級 ${roundTo(i.pt, 1)} pt 低於可印刷下限 ${t.minPt} pt`, value: roundTo(i.pt, 1) });
+    // 縮到正好 60%（段落框的設計下限）時，量測誤差 ±0.5% 內不算低於下限
+    else if (i.pt && i.maxPt && i.pt / i.maxPt < t.minScale - 0.005) findings.push({ rule: 'scale-floor', severity: 'warn', items: [i.id], message: `自動縮字到設計字級的 ${Math.round((i.pt / i.maxPt) * 100)}%（下限 ${Math.round(t.minScale * 100)}%）`, value: roundTo(i.pt / i.maxPt, 3) });
     if (i.runs && i.runs.length > 1) {
       const cap = i.capacity ?? Math.max(...i.runs);
       if (isRunt(i.runs, cap, t.runtRatio)) findings.push({ rule: 'runt', severity: 'warn', items: [i.id], message: `最後一欄只有 ${i.runs.at(-1)} 字（每欄 ${cap} 字）`, value: i.runs.at(-1) });
