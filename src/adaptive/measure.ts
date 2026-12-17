@@ -128,8 +128,28 @@ export function fontPt(el: Element): number {
 export function renderScale(el: Element): number {
   const h = el as HTMLElement;
   if (!h.offsetWidth || !h.offsetHeight) return 1;
+  const [w, hh] = layoutSize(h);
   const r = el.getBoundingClientRect();
-  return Math.sqrt((r.width * r.height) / (h.offsetWidth * h.offsetHeight));
+  return Math.sqrt((r.width * r.height) / (w * hh));
+}
+
+/**
+ * 未經 transform 的版面尺寸（CSS px）。offsetWidth/Height 會取整數，小元素（例如 4.5 pt 的一行拼音）
+ * 誤差可達幾個百分點，會把剛好 4.5 pt 的字量成 4.4 pt；改讀計算樣式的寬高（不取整），讀不到才退回 offset。
+ */
+function layoutSize(h: HTMLElement): [number, number] {
+  const cs = typeof getComputedStyle === 'function' ? getComputedStyle(h) : null;
+  let w = cs ? parseFloat(cs.width) : NaN;
+  let hh = cs ? parseFloat(cs.height) : NaN;
+  if (!cs || !Number.isFinite(w) || !Number.isFinite(hh) || w <= 0 || hh <= 0) return [h.offsetWidth, h.offsetHeight];
+  if (cs.boxSizing !== 'border-box') {
+    const n = (k: string) => parseFloat(cs.getPropertyValue(k)) || 0;
+    w += n('padding-left') + n('padding-right') + n('border-left-width') + n('border-right-width');
+    hh += n('padding-top') + n('padding-bottom') + n('border-top-width') + n('border-bottom-width');
+  }
+  // 計算樣式與 offset 差太多（例如 inline 元素、display: contents）時不採用
+  if (Math.abs(w - h.offsetWidth) > 1.5 || Math.abs(hh - h.offsetHeight) > 1.5) return [h.offsetWidth, h.offsetHeight];
+  return [w, hh];
 }
 
 /**

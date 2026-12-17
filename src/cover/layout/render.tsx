@@ -1,5 +1,5 @@
 import { PT_MM } from '../../adaptive/units';
-import { useContext, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { watermarkStyle } from '../../core/project';
 import { titleWeightOf } from '../engine/coverType';
@@ -118,8 +118,15 @@ const DEFAULT_ORDER: Block[] = ['pinyin', 'title', 'subtitle', 'authors'];
  * 直排塊放在橫排 flex 裡時，瀏覽器算外層寬度會用另一個假設的列高，常比各塊實際寬很多，量它會誤報溢出。
  */
 function colsOver(b: HTMLElement, i: HTMLElement) {
+  return colsNeed(b, i) > 0;
+}
+
+const PX_MM = 25.4 / 96;
+
+/** 直排文字區超出框的寬度（毫米，未超出為 0）。 */
+function colsNeed(b: HTMLElement, i: HTMLElement): number {
   const kids = [...i.children].filter((e): e is HTMLElement => e instanceof HTMLElement && !e.classList.contains('cm-l-slipbg'));
-  if (!kids.length) return Math.max(i.offsetWidth, i.scrollWidth) > b.clientWidth + 1;
+  if (!kids.length) return Math.max(0, Math.max(i.offsetWidth, i.scrollWidth) - b.clientWidth - 1) * PX_MM;
   const br = b.getBoundingClientRect();
   const s = b.clientWidth ? br.width / b.clientWidth : 1;
   let lo = Infinity;
@@ -129,7 +136,8 @@ function colsOver(b: HTMLElement, i: HTMLElement) {
     lo = Math.min(lo, r.left - Math.max(0, e.scrollWidth - e.clientWidth) * s);
     hi = Math.max(hi, r.right);
   }
-  return lo < br.left - s || hi > br.right + s;
+  const over = Math.max(br.left - s - lo, hi - br.right - s, 0);
+  return over > 0 ? (over / s + 1) * PX_MM : 0;
 }
 
 /**
@@ -137,21 +145,42 @@ function colsOver(b: HTMLElement, i: HTMLElement) {
  * 只檢查起點在書名造型之前（橫排在上方、直排在右方）的文字區，量各塊的實際範圍。
  */
 function hitsGlyph(b: HTMLElement, i: HTMLElement, v: boolean): boolean {
+  return glyphClash(b, i, v) > 0.1;
+}
+
+/** 文字區壓到書名造型的深度（毫米，含 1.5 mm 間隙）：橫排在上方時是往下要讓出的距離，直排在左方時是往左要讓出的距離。 */
+function glyphClash(b: HTMLElement, i: HTMLElement, v: boolean): number {
   const glyph = b.closest('.cm-panel')?.querySelector<HTMLElement>(':scope > .cm-l-glyph, .cm-l-glyph');
-  if (!glyph || b.contains(glyph)) return false;
+  if (!glyph || b.contains(glyph)) return 0;
   const g = glyph.getBoundingClientRect();
   const br = b.getBoundingClientRect();
-  if (!g.width || !g.height) return false;
+  if (!g.width || !g.height) return 0;
   const s = b.clientWidth ? br.width / b.clientWidth : 1;
-  const gap = 1.5 * 96 / 25.4 * s;
+  const gap = 1.5 / PX_MM * s;
+  let need = 0;
   for (const e of i.children) {
     const r = e.getBoundingClientRect();
     if (!r.width || !r.height) continue;
     const xo = Math.min(r.right, g.right) - Math.max(r.left, g.left);
     const yo = Math.min(r.bottom, g.bottom) - Math.max(r.top, g.top);
-    if (v ? (br.right > g.right && yo > 0 && r.left < g.right + gap) : (br.top < g.top && xo > 0 && r.bottom > g.top - gap)) return true;
+    if (v && yo > 0) {
+      // 直排：在書名造型右方（先讀）時不得伸進它右緣；在左方（後讀）時不得伸進它左緣
+      if (br.right > g.right && r.left < g.right + gap) need = Math.max(need, g.right + gap - r.left);
+      else if (br.right <= g.right && br.left < g.left && r.right > g.left - gap) need = Math.max(need, r.right + gap - g.left);
+    } else if (!v && br.top < g.top && xo > 0 && r.bottom > g.top - gap) need = Math.max(need, r.bottom + gap - g.top);
   }
-  return false;
+  return need > 0 ? (need / s) * PX_MM : 0;
+}
+
+/**
+ * 文字區與書名造型之間的讓位：橫排文字區在書名造型上方、縮到下限仍壓到書名時，
+ * 書名造型整組往下讓出這段距離（毫米），在自己的框裡重新排字。
+ */
+export const GlyphPushCtx = createContext<{ push: number; set: (mm: number) => void } | null>(null);
+
+function FrontText({ children }: { children: ReactNode }) {
+  const [push, set] = useState(0);
+  return <GlyphPushCtx.Provider value={{ push, set }}>{children}</GlyphPushCtx.Provider>;
 }
 
 /** 封面文字區：依版式順序排出版元素，塊與塊之間用樣式表的間距；放不下時逐步縮小書名。 */
@@ -178,6 +207,10 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
   const w = Math.max(10, T.box.w * X - (atSpine ? hinge : 0));
   const h = Math.max(12, y1 - y0);
   const [k, setK] = useState(1);
+  // 縮到下限仍放不下：直排往空白一側加寬、橫排往下加高（毫米），不再只靠縮字或被裁掉
+  const [grow, setGrow] = useState(0);
+  const [shift, setShift] = useState(0);
+  const gp = useContext(GlyphPushCtx);
   const [stackOver, setStackOver] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
@@ -193,12 +226,54 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
     ty.pinyinSize, ty.pinyinTracking, ty.pinyinUpper,
   ]);
   const last = useRef(sig);
+  // 讓出空間：直排靠右（或靠左）時往另一側的空白加寬，不越過書名造型與版心邊（10 mm）；
+  // 橫排在書名造型上方時往下加高，書名造型往下讓位（最多讓出自身框高的四成）。回傳是否還有調整。
+  const makeRoom = (b: HTMLElement, i: HTMLElement): boolean => {
+    if (v) {
+      if (align === 'center') return false;
+      const glyph = b.closest('.cm-panel')?.querySelector<HTMLElement>('.cm-l-glyph');
+      const br = b.getBoundingClientRect();
+      const s = b.clientWidth ? br.width / b.clientWidth : 1;
+      const g = glyph?.getBoundingClientRect();
+      const left = align === 'right';
+      const clash = glyphClash(b, i, true);
+      // 在書名造型左方、靠右對齊：整區往左讓開（書名造型排成多欄時會伸到文字區上）
+      if (clash > 0 && left && g && br.right <= g.right) {
+        const add = Math.min(clash + 0.2, x0 - grow - shift - 10);
+        if (add < 0.2) return false;
+        setShift((x) => Math.round((x + add) * 100) / 100);
+        return true;
+      }
+      const need = colsNeed(b, i) + clash;
+      // 這一側若有書名造型，最多長到它旁邊 1.5 mm
+      const gRoom = g && g.width ? (left ? (br.left - g.right) : (g.left - br.right)) / s * PX_MM - 1.5 : Infinity;
+      const edge = left ? x0 - grow - shift - 10 : c.g.W - 10 - (x0 + w + grow);
+      const room = Math.min(edge, gRoom < -1 ? Infinity : gRoom);
+      const add = Math.min(need, room);
+      if (add < 0.2) return false;
+      setGrow((x) => Math.round((x + add) * 100) / 100);
+      return true;
+    }
+    if (by || !gp || !L.glyph || valign !== 'top') return false;
+    const need = Math.max(0, i.offsetHeight - b.clientHeight) * PX_MM;
+    const clash = glyphClash(b, i, false);
+    const maxPush = L.glyph.box.h * Y * 0.4;
+    const push = Math.min(maxPush, gp.push + clash);
+    const changed = (need > 0.2 && grow + need <= maxPush + 0.01) || push - gp.push > 0.2;
+    if (!changed) return false;
+    if (need > 0.2) setGrow((x) => Math.round((x + need) * 100) / 100);
+    if (push - gp.push > 0.2) gp.set(Math.round(push * 100) / 100);
+    return true;
+  };
   // 每次渲染都量（字型載入、Fit 縮字都會改尺寸）；只在溢出時縮小，k 有下限，不會無限迴圈
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     if (last.current !== sig) {
       last.current = sig;
-      if (k !== 1) return setK(1);
+      if (!by && gp?.push) gp.set(0);
+      if (grow) setGrow(0);
+      if (shift) setShift(0);
+      if (k !== 1 || grow || shift) return setK(1);
     }
     const b = box.current;
     const i = inner.current;
@@ -208,7 +283,10 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
     if (over && k > 0.56) {
       setStackOver(false);
       setK((x) => Math.round(x * 0.93 * 1000) / 1000);
-    } else setStackOver(v && over);
+      return;
+    }
+    if (over && !T.slip && makeRoom(b, i)) return;
+    setStackOver(v && over);
   });
   // 裡面的 Fit 自己縮字後不會讓這一層重新渲染；尺寸一變就重量一次，免得留下過時的溢出標記
   const [, remeasure] = useReducer((x: number) => x + 1, 0);
@@ -300,7 +378,7 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
   const slip: CSSProperties = T.slip ? { padding: pad + 'mm', isolation: 'isolate', boxSizing: 'border-box', ...(v ? {} : { height: 'auto' }) } : {};
   const slipBg: CSSProperties | null = T.slip ? { position: 'absolute', inset: 0, zIndex: -1, pointerEvents: 'none', background: T.slip.bg ? toneOf(c, T.slip.bg) : undefined, outline: T.slip.line ? `0.3mm solid ${toneOf(c, T.slip.line)}` : undefined, outlineOffset: T.slip.line ? -1.3 * X + 'mm' : undefined } : null;
   return (
-    <div ref={box} className={'cm-b cm-u-stack' + (by ? ' cm-u-byline' : '')} data-layout={L.id} data-over={stackOver ? '' : undefined} style={{ left: x0 + 'mm', top: y0 + 'mm', width: w + 'mm', height: h + 'mm', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: justify }}>
+    <div ref={box} className={'cm-b cm-u-stack' + (by ? ' cm-u-byline' : '')} data-layout={L.id} data-over={stackOver ? '' : undefined} style={{ left: (v && align === 'right' ? x0 - grow - shift : x0) + 'mm', top: y0 + 'mm', width: (v ? w + grow : w) + 'mm', height: (v ? h : h + grow) + 'mm', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: justify }}>
       <div ref={inner} className={T.slip ? 'cm-l-slip' : undefined} style={{ ...innerStyle, ...slip }}>{slipBg && <i className="cm-l-slipbg" data-fx={by ? undefined : 'front.slip'} aria-hidden="true" style={slipBg} />}{present.map(node)}</div>
     </div>
   );
@@ -501,6 +579,7 @@ export const glyphTokens = (t: string) => t.replace(/\s+/g, '').match(/[A-Za-z0-
 function Glyphs({ c, L }: { c: Ctx; L: LayoutSpec }) {
   const G = L.glyph!;
   const el = useElem('title');
+  const pushMm = useContext(GlyphPushCtx)?.push ?? 0;
   const col = inks(c, G.on ?? L.text.on);
   const main = G.tone ? toneOf(c, G.tone) : col.main;
   const { attrs, style: es } = elemProps(el, { color: main });
@@ -515,7 +594,11 @@ function Glyphs({ c, L }: { c: Ctx; L: LayoutSpec }) {
   const K = Math.min(X, Y);
   const ek = (el?.e?.size ?? 100) / 100;
   // 字格上限：樣式表書名字級（B5 基準，pt→mm）× 版式倍數；在 B5 座標排好，再按開本比例換算
-  const lay = glyphLayout(n, G, c.ty.titleSize * PT2MM * (G.scale ?? 1) * ek);
+  // 上方文字區放不下時，書名造型在自己的框裡往下讓位（框頂下移、框高減少）
+  const push = pushMm / Y;
+  const shift = (bx: Box): Box => ({ ...bx, y: bx.y + push, h: Math.max(bx.h * 0.5, bx.h - push) });
+  const G2 = push ? { ...G, box: shift(G.box), fallback: G.fallback && shift(G.fallback) } : G;
+  const lay = glyphLayout(n, G2, c.ty.titleSize * PT2MM * (G.scale ?? 1) * ek);
   const s = lay.s * K;
   const pts = lay.cells.map((p) => ({ x: p.x * X, y: p.y * Y }));
   const bbox = (ps: { x: number; y: number }[]) => {
@@ -666,7 +749,7 @@ export function fromSpec(M: MasterSpec): MasterDef {
     spineBg: (c0) => toneOf(c0, L.spineBg ?? 'paper'),
     front: (c) => {
       return (
-        <>
+        <FrontText>
           {L.shapes?.map((sh, i) => <Shape key={i} c={c} sh={sh} i={i} />)}
           {L.big?.map((b, i) => <Big key={i} c={c} b={b} i={i} />)}
           {L.mark && <SeriesMark c={c} L={L} />}
@@ -674,7 +757,7 @@ export function fromSpec(M: MasterSpec): MasterDef {
           <TextStack c={c} L={L} />
           {L.text.byline && <TextStack c={c} L={L} by />}
           <PressBlock c={c} L={L} />
-        </>
+        </FrontText>
       );
     },
     // 封底與前後勒口一律用文衡的版式，顏色取各母版配色

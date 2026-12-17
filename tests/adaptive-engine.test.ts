@@ -154,6 +154,14 @@ describe('碰撞與品質驗收', () => {
     expect(r.ok).toBe(false);
     expect(auditComposition({ frame, items: [] })).toMatchObject({ ok: true, metrics: null, findings: [{ rule: 'empty', severity: 'info' }] });
   });
+  it('可印刷下限：量測取整誤差（4.497 pt）不算低於 4.5 pt，4.45 pt 仍報錯', () => {
+    const at = (pt: number) => auditComposition({ frame, items: [{ id: 'py', rect: { x: 10, y: 10, w: 40, h: 2 }, pt }] }).findings.map((f) => f.rule);
+    expect(at(4.497)).not.toContain('min-pt');
+    expect(at(4.45)).toContain('min-pt');
+    const sc = (pt: number) => auditComposition({ frame, items: [{ id: 'p', rect: { x: 10, y: 10, w: 40, h: 2 }, pt, maxPt: 10 }] }).findings.map((f) => f.rule);
+    expect(sc(5.98)).not.toContain('scale-floor');
+    expect(sc(5.9)).toContain('scale-floor');
+  });
   it('風格保持度：同構圖為 0，重心移動時增加', () => {
     const items = [{ id: 'a', rect: { x: 20, y: 20, w: 60, h: 20 } }];
     const base = compositionMetrics(frame, items)!;

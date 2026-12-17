@@ -97,3 +97,27 @@ test('自適應驗收矩陣：全部封面母版 × 代表性開本與內容，�
   expect(found.filter((k) => !baseline.has(k)), '新出現的排版問題（不得退步）').toEqual([]);
   expect([...baseline].filter((k) => !keys.has(k)), '已修好的問題，請從 e2e/fixtures/adaptive-baseline.json 刪除').toEqual([]);
 });
+
+test('文字區放不下時讓出空間：書名造型往下讓位、直排文字區往空白一側加寬或讓開，不壓字也不裁字', async ({ page }) => {
+  test.setTimeout(180_000);
+  const cases: [string, string][] = [
+    ['pcm-j-shike', 'v=front&p=full&t=32k'],
+    ['pcm-h-bishan', 'v=front&p=full&t=32k'],
+    ['pcm-f-yuanyue', 'v=case&p=full&t=a5&sp=thick'],
+    ['pcm-j-liebo', 'v=case&p=full&t=a5&sp=thick'],
+  ];
+  for (const [id, q] of cases) {
+    await page.goto(`/cover-masters/#/m/${id}?${q}`);
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForFunction(() => [...document.querySelectorAll<HTMLElement>('[data-safety]')].every((e) => e.dataset.safety !== 'pending' && e.dataset.quality), null, { timeout: 120_000 });
+    await page.waitForTimeout(1000);
+    const r = await page.$eval('[data-safety]', (e) => ({
+      safety: (e as HTMLElement).dataset.safety,
+      front: (JSON.parse((e as HTMLElement).dataset.quality!) as PanelQuality[]).filter((p) => p.panel === 'front').flatMap((p) => p.report.findings.filter((f) => f.rule === 'collision')),
+      over: e.querySelectorAll('.cm-u-stack[data-over]').length,
+    }));
+    expect(r.safety, id).toBe('ok');
+    expect(r.front, id).toEqual([]);
+    expect(r.over, id).toBe(0);
+  }
+});
