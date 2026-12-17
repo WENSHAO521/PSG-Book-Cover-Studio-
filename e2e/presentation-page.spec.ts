@@ -38,7 +38,7 @@ test('presentation leaf fits the text area in horizontal and vertical books', as
         ...base, layout,
         front: { ...base.front, toc: false, colophon: false, presentation: c.mode === 'blank'
           ? { on: true, mode: 'blank' as const, place: 'first' as const, ...('style' in c ? { blankStyle: c.style } : {}) }
-          : c.mode === 'custom' ? { on: true, mode: 'custom' as const, place: 'first' as const, recipientMode: 'hand' as const, handLength: 6 as const, message: 'large' in c ? '謹以《中國官僚政治研究》校勘整理本奉呈。\n經典歷久，重在參詳；整理存真，敬祈教正。\n聊表寸忱，伏惟雅鑒。' : '敬請雅正', giverHand: !('large' in c), giver: '宋成文敬呈', date: '二〇二六年冬', presentationFont: 'auto' as const }
+          : c.mode === 'custom' ? { on: true, mode: 'custom' as const, place: 'first' as const, recipientMode: 'hand' as const, handLength: ('large' in c ? 8 : 6) as 8 | 6, message: 'large' in c ? '謹以《中國官僚政治研究》校勘整理本奉呈。\n經典歷久，重在參詳；整理存真，敬祈教正。\n聊表寸忱，伏惟雅鑒。' : '敬請雅正', giverHand: !('large' in c), giver: '宋成文 敬呈', date: 'large' in c ? '丙午年冬月於首爾' : '二〇二六年冬', presentationFont: 'auto' as const }
           : en ? { on: true, mode: 'printed' as const, place: 'first' as const, recipient: 'Professor Ann Lee', message: 'With gratitude for ten years of friendship\nand many long evenings of reading', giver: 'Hua Li', date: 'Seoul, winter 2026' }
           : { on: true, mode: 'printed' as const, place: 'first' as const, recipient: '王明遠先生', message: '願此書伴君共度長夜\n亦記我們同窗十年', giver: '李華', date: '二〇二六年冬於首爾' } },
       };
@@ -76,7 +76,43 @@ test('presentation leaf fits the text area in horizontal and vertical books', as
           noGuide: !handwriting.classList.contains('is-ruled'),
           writingMode: getComputedStyle(message).writingMode,
         } : null;
-        return { gift: !!gift, recto: first.recto, folio: first.showFolio, overflow: !!first.overflow, back: v.pages[1]?.kind, inside, warnings: v.warnings, grouped };
+        // Measure actual glyph columns, not only the containing boxes: an
+        // in-bounds leaf can still contain a visually broken two-character column.
+        const composition = main && signature && message && handwriting && c.vertical ? (() => {
+          const mBox = main.getBoundingClientRect();
+          const sBox = signature.getBoundingClientRect();
+          const fontPx = parseFloat(getComputedStyle(message).fontSize);
+          const columns = (el: Element) => {
+            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            const counts: { x: number; count: number }[] = [];
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              let offset = 0;
+              for (const ch of Array.from(node.textContent ?? '')) {
+                const range = document.createRange();
+                range.setStart(node, offset);
+                offset += ch.length;
+                range.setEnd(node, offset);
+                const r = range.getBoundingClientRect();
+                if (!ch.trim() || !r.width || !r.height) continue;
+                const x = (r.left + r.right) / 2;
+                const existing = counts.find((col) => Math.abs(col.x - x) < fontPx * .45);
+                if (existing) existing.count++;
+                else counts.push({ x, count: 1 });
+              }
+            }
+            return counts.map((col) => col.count);
+          };
+          const recipient = main.querySelector<HTMLElement>('.ip-pr-to')!;
+          const honorific = recipient.querySelector<HTMLElement>('.ip-pr-label')!;
+          return {
+            paragraphColumns: [...message.querySelectorAll('p')].map(columns),
+            centerOffset: Math.abs((mBox.left + mBox.right - box.left - box.right) / 2) / box.width,
+            signatureGap: sBox.top - mBox.bottom,
+            signatureOnLeft: sBox.left < mBox.left && sBox.right < mBox.right,
+            handwritingBeforeHonorific: handwriting.getBoundingClientRect().bottom <= honorific.getBoundingClientRect().top + 1,
+          };
+        })() : null;
+        return { gift: !!gift, recto: first.recto, folio: first.showFolio, overflow: !!first.overflow, back: v.pages[1]?.kind, inside, warnings: v.warnings, grouped, composition };
       } finally {
         m.destroy();
       }
@@ -92,6 +128,52 @@ test('presentation leaf fits the text area in horizontal and vertical books', as
       expect(row.grouped!.fontPx, c.name).toBeGreaterThanOrEqual(14);
       expect(row.grouped!.handSize, c.name).toBeGreaterThan(50);
     }
+    if (c.name === 'vertical-custom-170x240') {
+      expect(row.composition, c.name).not.toBeNull();
+      expect(row.composition!.paragraphColumns, 'three intact vertical paragraphs').toEqual([[20], [20], [10]]);
+      expect(row.composition!.centerOffset, 'main composition centered').toBeLessThan(.12);
+      expect(row.composition!.signatureGap, 'compact signature spacing').toBeLessThanOrEqual(12 * 96 / 25.4 + 1);
+      expect(row.composition!.signatureOnLeft, 'signature lower left').toBe(true);
+      expect(row.composition!.handwritingBeforeHonorific, 'handwriting and honorific remain in order').toBe(true);
+    }
     if (c.template === 'psg-uk-penguin') await expect(leaf, c.name).toContainText('Presented to');
   }
+});
+
+
+test('gift position and content segmented controls fill two tracks without a phantom third', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const id = await page.evaluate(async ({ projectURL, coreURL, storageURL }) => {
+    const { createProject } = (await import(projectURL)) as typeof import('../src/core/project');
+    const { defaultInterior } = (await import(coreURL)) as typeof import('../src/core/interior');
+    const { saveProject } = (await import(storageURL)) as typeof import('../src/core/storage');
+    const project = createProject('blank');
+    project.content.titleLine1 = '贈書頁介面驗收';
+    project.interior = defaultInterior('tc');
+    project.interior.front.presentation = { on: true, mode: 'custom', place: 'first', recipientMode: 'hand' };
+    await saveProject(project);
+    return project.id;
+  }, { projectURL: '/src/core/project.ts', coreURL: '/src/core/interior.ts', storageURL: '/src/core/storage.ts' });
+  await page.goto('/#/p/' + encodeURIComponent(id) + '/layout/pages');
+  const position = page.getByRole('radiogroup', { name: '贈書頁位置', exact: true });
+  const content = page.getByRole('radiogroup', { name: '贈書頁內容', exact: true });
+  for (const group of [position, content]) {
+    await expect(group.getByRole('radio')).toHaveCount(2);
+    await expect(group).toBeVisible();
+    const tracks = await group.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const items = [...el.querySelectorAll<HTMLElement>(':scope > .segment')].map((x) => x.getBoundingClientRect());
+      return { columns: style.gridTemplateColumns.split(' ').length, widths: items.map((r) => r.width), rightGap: el.getBoundingClientRect().right - items[1]!.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth) };
+    });
+    expect(tracks.columns).toBe(2);
+    expect(Math.abs(tracks.widths[0]! - tracks.widths[1]!)).toBeLessThan(1);
+    expect(Math.abs(tracks.rightGap)).toBeLessThan(1);
+  }
+  await position.getByRole('radio', { name: '版權頁之後、目錄之前' }).click();
+  await expect(position.getByRole('radio', { name: '版權頁之後、目錄之前' })).toHaveAttribute('aria-checked', 'true');
+  await content.getByRole('radio', { name: '傳統手寫格線' }).click();
+  const three = page.getByRole('radiogroup', { name: '手寫頁樣式', exact: true });
+  await expect(three.getByRole('radio')).toHaveCount(3);
+  expect(await three.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(3);
 });

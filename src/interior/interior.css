@@ -878,20 +878,50 @@
 .ip-title-presentation.is-custom .ip-pr-hand { min-inline-size: 1em; }
 .ip-book:not(.is-vertical) .ip-title-presentation.is-custom .ip-pr-main { text-align: center; }
 .ip-book:not(.is-vertical) .ip-title-presentation.is-custom .ip-pr-signature { text-align: end; gap: min(6mm, 3cqh); }
-.ip-book.is-vertical .ip-title.ip-title-presentation.is-custom { align-items: flex-end; text-align: start; }
+/* Vertical gift leaves have their own physical composition. Reserve height for
+ * a lower-left signature, rather than forcing every paragraph into 48% of
+ * the text area. The height-based type cap keeps a 20-character column
+ * intact on smaller leaves; balance only paragraphs which really must wrap. */
+.ip-book.is-vertical .ip-title.ip-title-presentation.is-custom {
+  --pr-type: min(15pt, 5cqw, 3cqh);
+  --pr-recipient-gap: min(10mm, 8cqw);
+  --pr-signature-gap: min(12mm, 4cqh);
+  --pr-signature-column-gap: min(5mm, 4cqw);
+  padding: min(9mm, 4cqh) min(6mm, 5cqw) min(5mm, 2cqh);
+  align-items: center;
+  text-align: start;
+}
 .ip-book.is-vertical .ip-title-presentation.is-custom :is(.ip-pr-main,.ip-pr-signature) {
   writing-mode: vertical-rl;
-  max-inline-size: 48cqh;
   align-items: flex-start;
+  min-inline-size: 0;
+  min-block-size: 0;
 }
-.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-main:has(+ .ip-pr-signature) { min-inline-size: min(42mm, 25cqh); }
+.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-main {
+  max-inline-size: 90cqh;
+}
+.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-main:has(+ .ip-pr-signature) {
+  max-inline-size: 66cqh;
+}
 .ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-signature {
-  max-inline-size: 28cqh;
-  margin-right: min(12mm, 10cqw);
+  max-inline-size: 24cqh;
+  align-self: flex-start;
+  margin-left: min(16mm, 12cqw);
   align-items: flex-end;
 }
-.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-signature:only-child { margin-top: min(24mm, 14cqh); }
-.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-msg p { line-height: 1.75; }
+.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-signature:only-child {
+  margin-top: min(24mm, 14cqh);
+  max-inline-size: 75cqh;
+}
+.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-msg {
+  line-height: 1.6;
+}
+.ip-book.is-vertical .ip-title-presentation.is-custom .ip-pr-msg p {
+  line-height: 1.6;
+  text-wrap: balance;
+  line-break: strict;
+  overflow-wrap: anywhere;
+}
 
 
 /* R6.4 automatic part composition is opt-in. Existing explicit styles,
