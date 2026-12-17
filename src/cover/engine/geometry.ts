@@ -1,3 +1,4 @@
+import { trimScale } from '../../adaptive/geometry';
 import { DEFAULT_HARDCOVER, effectiveSpec } from '../../core/hardcover';
 import type { Book, Spec } from '../../core/types';
 import type { Geo, Part } from '../masters/types';
@@ -62,6 +63,5 @@ export function sampleSpec(part: Part, W: number = DESIGN_TRIM.W, H: number = DE
  * 自動縮字欄（Fit）的最大字級乘上此係數，版面位置則由各母版以開本比例或固定邊距決定。
  */
 export function designScale(g: Pick<Geo, 'W' | 'H'>): number {
-  const k = Math.min(g.W / DESIGN_TRIM.W, g.H / DESIGN_TRIM.H);
-  return Math.round(Math.min(1.2, Math.max(0.8, k)) * 1000) / 1000;
+  return trimScale(g, DESIGN_TRIM, 0.8, 1.2);
 }

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
-import { checkSafety, SPINES, TRIMS, type SafetyIssue } from '../src/cover/engine';
+import { checkComposition, checkSafety, SPINES, TRIMS, type PanelQuality, type SafetyIssue } from '../src/cover/engine';
 import { ARTWORKS } from '../src/cover/masters/artworks';
 import { PRESETS, sampleBook, type PresetId } from '../src/cover/masters/content';
 import { MasterCover } from '../src/cover/engine/MasterCover';
@@ -76,7 +76,8 @@ function parse(): State {
   s.safe = q.has('safe');
   s.showAll = q.has('all');
   const t = q.get('t');
-  if (t && TRIMS.some((x) => x.id === t)) s.trim = t;
+  // 驗收矩陣：除了預設開本，也接受任意成品尺寸 t=寬x高（毫米），例如 t=130x190、極窄 t=100x210
+  if (t && (TRIMS.some((x) => x.id === t) || customTrim(t))) s.trim = t;
   const sp = q.get('sp');
   if (sp && SPINES.some((x) => x.id === sp)) s.spine = sp;
   const z = Number(q.get('z'));
@@ -104,14 +105,24 @@ function toHash(s: State) {
 /* ---------------- 渲染元件 ---------------- */
 
 
+/** 自訂開本 t=寬x高（毫米，60–420）。 */
+function customTrim(t: string): { W: number; H: number } | null {
+  const m = /^(\d{2,3}(?:\.\d+)?)x(\d{2,3}(?:\.\d+)?)$/.exec(t);
+  if (!m) return null;
+  const W = Number(m[1]);
+  const H = Number(m[2]);
+  return W >= 60 && W <= 420 && H >= 60 && H <= 420 ? { W, H } : null;
+}
+
 const dims = (o: Opts) => {
-  const t = TRIMS.find((x) => x.id === o.trim)!;
+  const t = TRIMS.find((x) => x.id === o.trim) ?? customTrim(o.trim) ?? TRIMS[0]!;
   return { W: t.W, H: t.H, S: SPINES.find((x) => x.id === o.spine)!.S };
 };
 
 /** 安全區檢查：渲染並量測後，把結果寫在 data-safety 上（e2e 讀取），開啟時顯示標籤。 */
 function useSafety(ref: RefObject<HTMLDivElement | null>, deps: unknown[]) {
   const [issues, setIssues] = useState<SafetyIssue[] | null>(null);
+  const [quality, setQuality] = useState<PanelQuality[] | null>(null);
   const fonts = useFontsVersion();
   useLayoutEffect(() => {
     let alive = true;
@@ -121,6 +132,8 @@ function useSafety(ref: RefObject<HTMLDivElement | null>, deps: unknown[]) {
       // 文衡由 Jacket 渲染，沒有母版面板，不做此檢查
       if (flat.dataset.renderer === 'jacket') return setIssues([]);
       setIssues(checkSafety(flat));
+      // 全景自適應排版引擎的構圖品質：碰撞、縮字下限、跨度、重心（驗收矩陣讀 data-quality）
+      setQuality(checkComposition(flat));
     };
     const id = requestAnimationFrame(() => requestAnimationFrame(run));
     return () => {
@@ -129,17 +142,17 @@ function useSafety(ref: RefObject<HTMLDivElement | null>, deps: unknown[]) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fonts, ...deps]);
-  return issues;
+  return { issues, quality };
 }
 
 /** 一份展開面（文衡經 MasterCover 走正式 Jacket，其他走母版定義）。 */
 function AnyFlat({ def, g, o, vol = 0, vols = 1 }: { def: MasterDef; g: Geo; o: Opts; vol?: number; vols?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const book = useMemo(() => sampleBook({ masterId: def.id, templateId: def.id === 'pcm-wenheng' ? 'classic' : def.id, preset: o.preset, part: g.part, trim: dims(o), vols, vol, noArt: o.noArt, own: true }), [def.id, o.preset, g.part, o, vols, vol]);
-  const issues = useSafety(ref, [def.id, g.W, g.H, g.S, g.part, o.preset, o.noArt, vol, vols]);
+  const { issues, quality } = useSafety(ref, [def.id, g.W, g.H, g.S, g.part, o.preset, o.noArt, vol, vols]);
   const crop = useContext(CropCtx);
   return (
-    <div ref={ref} style={{ position: 'relative' }} data-safety={issues === null ? 'pending' : issues.length ? JSON.stringify(issues) : 'ok'}>
+    <div ref={ref} style={{ position: 'relative' }} data-safety={issues === null ? 'pending' : issues.length ? JSON.stringify(issues) : 'ok'} data-quality={quality ? JSON.stringify(quality) : undefined}>
       <MasterCover book={book} masterId={def.id} noArt={o.noArt} showAll={o.showAll} />
       {o.guides && <Guides g={g} />}
       {o.safe && issues && (

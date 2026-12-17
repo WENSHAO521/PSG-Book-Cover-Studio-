@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
 import type { RefObject } from 'react';
+import { largestFitting, overflows as overflowsBox } from '../adaptive';
 
 /**
  * 文衡（classic）在小開本的自動調整。版面本身不變，只在放不下時才介入，所以 16 開等原本放得下的開本畫面零改動：
@@ -38,7 +39,7 @@ export function useClassicFit(root: RefObject<HTMLElement | null>, enabled: bool
   return fonts;
 }
 
-const overflows = (back: HTMLElement) => back.scrollHeight > back.clientHeight + 1;
+const overflows = (back: HTMLElement) => overflowsBox(back, 'y');
 
 function fitBack(back: HTMLElement | null, enabled: boolean) {
   if (!back) return;
@@ -49,20 +50,12 @@ function fitBack(back: HTMLElement | null, enabled: boolean) {
     back.dataset.fitK = '';
     back.style.setProperty('--psg-back-k', String(k));
   };
-  set(BACK_MIN);
-  if (overflows(back)) return;
-  let lo = BACK_MIN;
-  let hi = 1;
-  while (hi - lo > 0.01) {
-    const m = (lo + hi) / 2;
-    set(m);
-    if (overflows(back)) hi = m;
-    else lo = m;
-  }
-  set(Math.floor(lo * 1000) / 1000);
+  // 下限也放不下時停在下限，交給印前檢查報錯
+  const r = largestFitting(BACK_MIN, 1, (k) => (set(k), !overflows(back)), 0.01);
+  if (!r.over) set(Math.floor(r.value * 1000) / 1000);
 }
 
-const lineOverflows = (el: HTMLElement) => el.scrollWidth > el.clientWidth + 1;
+const lineOverflows = (el: HTMLElement) => overflowsBox(el, 'x');
 
 function fitLines(root: HTMLElement, enabled: boolean) {
   for (const el of root.querySelectorAll<HTMLElement>('.face [data-fit]')) {
