@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { suggestedSpine } from '../src/core/geometry';
-import { ALL_PAPERS, outdatedPaper, PAPER_GROUPS, paperById, paperDetail, paperGroupOf, paperOf, PREVIOUS_THICKNESS } from '../src/core/papers';
+import { ALL_PAPERS, CUSTOM_PAPER, outdatedPaper, PAPER_GROUPS, paperById, paperDetail, paperGroupOf, paperOf, PREVIOUS_THICKNESS } from '../src/core/papers';
 import { checkContent } from '../src/core/preflight';
 import { createProject, parseProject, serializeProject } from '../src/core/project';
 import { diffProjects } from '../src/core/diff';
@@ -87,6 +87,17 @@ describe('全球內文印刷用紙', () => {
     expect(outdatedPaper({ paper: 'light70', paperThickness: 0.122 })).toBeNull();
     expect(outdatedPaper({ paperThickness: 0.1 })).toBeNull();
     expect(outdatedPaper({ paperThickness: 0.123 })).toBeNull();
+  });
+
+  it('手動填的紙厚是自訂紙厚，和舊紙厚相同也不提示、不猜紙種', () => {
+    expect(outdatedPaper({ paper: CUSTOM_PAPER, paperThickness: 0.085 })).toBeNull();
+    expect(paperOf({ paper: CUSTOM_PAPER, paperThickness: 0.085 })).toBeUndefined();
+    expect(paperOf({ paper: CUSTOM_PAPER, paperThickness: 0.1 })).toBeUndefined();
+    const p = createProject('sample');
+    Object.assign(p.volumes[0]!.spec, { paper: CUSTOM_PAPER, paperThickness: 0.085, pages: 320 });
+    const back = parseProject(serializeProject(p));
+    expect(back.volumes[0]!.spec.paper).toBe(CUSTOM_PAPER);
+    expect(checkContent(back, 'print').find((x) => x.id === 'paper-data')).toBeUndefined();
   });
 
   it('預檢提示舊紙厚與更正後的書脊，書脊本身不自動改', () => {

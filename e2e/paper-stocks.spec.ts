@@ -46,6 +46,11 @@ for (const theme of ['light', 'dark'] as const) {
     await thick.fill('0.123');
     await thick.blur();
     await expect(select).toHaveValue('custom');
+    // 手動填的值剛好等於某種紙的舊紙厚（0.085），也不會跳出「舊數據」提示
+    await thick.fill('0.085');
+    await thick.blur();
+    await expect(select).toHaveValue('custom');
+    await expect(page.getByTestId('paper-outdated')).toHaveCount(0);
 
     await select.selectOption('jp-shoseki72');
     await field.scrollIntoViewIfNeeded();

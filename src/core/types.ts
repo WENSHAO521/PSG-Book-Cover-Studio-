@@ -25,7 +25,7 @@ export interface Spec {
   /** 頁數與紙張厚度只用於書脊試算，不直接影響版面。 */
   pages: number;
   paperThickness: number;
-  /** 選用的內文紙種代號（papers.ts）；沒有時依紙厚對應，自訂紙厚時不存 */
+  /** 選用的內文紙種代號（papers.ts）；手動填紙厚時為 'custom'；沒有時（舊書稿）依紙厚對應 */
   paper?: string;
   bindingAllowance: number;
   /** 改頁數、紙厚或裝訂預留時，自動把試算結果寫入書脊 */

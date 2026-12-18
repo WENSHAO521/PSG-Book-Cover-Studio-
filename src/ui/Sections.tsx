@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { autoSpineValue, flaps, geometry, SPINE_RANGE, suggestedSpine } from '../core/geometry';
-import { outdatedPaper, PAPER_GROUPS, paperById, paperDetail, paperOf } from '../core/papers';
+import { CUSTOM_PAPER, outdatedPaper, PAPER_GROUPS, paperById, paperDetail, paperOf } from '../core/papers';
 import { remapChapterVolumes } from '../core/interior';
 import { applySeries, seriesSeed } from '../core/series';
 import { deleteSeries, listSeries, saveSeries, type SeriesPreset } from '../core/storage';
@@ -537,8 +537,8 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
         <NumberInput name="paperThickness" label="每張紙厚（兩頁）" value={spec.paperThickness} min={0} max={2} step={0.001}
           onChange={(v) => editVol('spec.paperThickness', (x) => {
             x.spec.paperThickness = v;
-            // 手動改了紙厚：和選的紙不一致就不再記紙種
-            if (x.spec.paper && paperById(x.spec.paper)?.thickness !== v) delete x.spec.paper;
+            // 手動改了紙厚：和選的紙不一致就記成自訂，之後不再當成舊書稿的紙去推測
+            if (paperById(x.spec.paper)?.thickness !== v) x.spec.paper = CUSTOM_PAPER;
             if (x.spec.autoSpine) { const auto = autoSpineValue(x.spec); if (auto !== null) x.spec.spine = auto; }
           })}
           hint="選紙會帶入約值；紙廠或印廠提供的數據最準" />

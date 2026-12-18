@@ -161,6 +161,9 @@ const ORIGINAL_NINE: readonly [string, number][] = [
 
 export const ALL_PAPERS: PaperStock[] = PAPER_GROUPS.flatMap((g) => g.papers);
 
+/** 使用者手動填了紙厚（不是選紙帶入）時存的紙種代號；有這個標記就不當成舊書稿去推測紙種。 */
+export const CUSTOM_PAPER = 'custom';
+
 export const paperById = (id: string | undefined) => (id ? ALL_PAPERS.find((p) => p.id === id) : undefined);
 
 export const paperGroupOf = (id: string) => PAPER_GROUPS.find((g) => g.papers.some((p) => p.id === id));
@@ -176,7 +179,7 @@ export interface PaperMatch {
 /**
  * 書稿目前用的紙：先看存下的紙種代號（厚度要相符，或是更正前的舊厚度），
  * 舊書稿沒有代號時，先依最早九種紙當時的厚度對應，再依現行紙厚對到第一種相同厚度的紙；
- * 都對不到就是自訂紙厚。
+ * 手動填的紙厚（CUSTOM_PAPER）一律是自訂紙厚，不會被當成舊數據；都對不到也是自訂紙厚。
  */
 export function paperMatchOf(spec: { paper?: string; paperThickness: number }): PaperMatch | undefined {
   const t = spec.paperThickness;
@@ -186,6 +189,8 @@ export function paperMatchOf(spec: { paper?: string; paperThickness: number }): 
     const prev = PREVIOUS_THICKNESS[byId.id];
     if (prev !== undefined && sameThickness(prev, t)) return { paper: byId, outdated: true };
   }
+  // 使用者自己填的紙厚：照實當自訂，不猜紙種、不提示舊數據
+  if (spec.paper === CUSTOM_PAPER) return undefined;
   if (!spec.paper) {
     const legacy = ORIGINAL_NINE.find(([, old]) => sameThickness(old, t));
     const p = legacy && paperById(legacy[0]);
