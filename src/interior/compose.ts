@@ -305,7 +305,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     }
     fronts.forEach(placeChapter);
     toRecto();
-    const bodyStart = pages.length;
+    let bodyStart = pages.length;
     const indexStarts: { def: IndexDef; start: number; pages: number }[] = [];
     const placeIndexes = (where: 'end' | 'before-back') => {
       for (const slot of indexSlots) {
@@ -323,6 +323,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     if (lead && pages.length === lead) {
       pages.length = 0;
       lead = 0;
+      bodyStart = 0;
     }
     const contentEnd = pages.length;
     // 書末空白紙：印刷版在最後一頁之後補到偶數，再加一整張空白紙（兩頁），翻到最後不直接碰到封底

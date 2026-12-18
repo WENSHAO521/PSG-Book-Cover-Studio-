@@ -100,6 +100,20 @@ describe('書前空白紙', () => {
     expect(compose(4, { presentation: { ...blank, on: false } }).frontBlank).toBe(2);
   });
 
+  it('整冊沒有內容時不留空白紙，頁碼範圍和沒加時一樣（下一冊接續頁碼不受影響）', () => {
+    const project = createProject('blank');
+    const base = defaultInterior('tc');
+    const interior = { ...base, front: { ...base.front, toc: false, colophon: false, titlePage: false } };
+    const empty = (front: Partial<FrontMatter>) => composeVolume({ project, interior: { ...interior, front: { ...interior.front, ...front } }, volume: 0, chapters: [], layouts: new Map(), startPage: 1, measurer, medium: 'print' });
+    const on = empty({});
+    const off = empty({ frontLeaf: false, endLeaf: false });
+    expect(on.pages).toEqual([]);
+    expect(on.frontBlank).toBe(0);
+    expect(on.frontCount).toBe(0);
+    expect(on.bodyLast).toBe(off.bodyLast);
+    expect(on.bodyLast).toBe(0);
+  });
+
   it('品質檢查不把書前空白紙當成連續空白頁', () => {
     const on = compose(4);
     expect(pageFindings(on).filter((f) => f.id.startsWith('blank-'))).toEqual([]);
