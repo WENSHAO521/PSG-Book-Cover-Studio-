@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { autoSpineValue, flaps, geometry, SPINE_RANGE, suggestedSpine } from '../core/geometry';
-import { PAPER_GROUPS, paperById, paperDetail, paperOf } from '../core/papers';
+import { outdatedPaper, PAPER_GROUPS, paperById, paperDetail, paperOf } from '../core/papers';
 import { remapChapterVolumes } from '../core/interior';
 import { applySeries, seriesSeed } from '../core/series';
 import { deleteSeries, listSeries, saveSeries, type SeriesPreset } from '../core/storage';
@@ -405,6 +405,8 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
     }
   });
   const paper = paperOf(spec);
+  // 書稿存的是紙種更正前的舊紙厚：提示，按了才改，不自動動書脊
+  const stale = outdatedPaper(spec);
   // 選紙：同時記下紙種與紙厚，自動書脊時跟著重算
   const pickPaper = (pid: string) => {
     const pp = paperById(pid);
@@ -511,7 +513,7 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
           <NumberInput name="pages" label="頁數" value={spec.pages} min={0} max={5000} step={2} unit="頁"
             onChange={(v) => editVol('spec.pages', (x) => { x.spec.pages = v; x.spec.pagesManual = true; if (x.spec.autoSpine) { const w = autoSpineValue(x.spec); if (w !== null) x.spec.spine = w; } })}
             hint={spec.pagesManual ? '手動填寫，不跟正文排版同步' : '排版後自動寫入'} />
-          <NumberInput name="bindingAllowance" label="裝訂預留" value={spec.bindingAllowance} min={0} max={20} step={0.5} onChange={(v) => setSpec('bindingAllowance', v)} hint="膠裝一般 1 mm" />
+          <NumberInput name="bindingAllowance" label="裝訂預留" value={spec.bindingAllowance} min={0} max={20} step={0.5} onChange={(v) => setSpec('bindingAllowance', v)} hint="膠裝約 1 mm，鎖線膠裝約 2 mm" />
         </div>
         <Field name="paper" label="內文紙張" hint={paper ? paperDetail(paper) : '自訂紙厚：填入紙廠或印廠提供的每張厚度'}>
           {(id) => (
@@ -525,7 +527,14 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
             </select>
           )}
         </Field>
-        <NumberInput name="paperThickness" label="每張紙厚（兩頁）" value={spec.paperThickness} min={0} max={2} step={0.005}
+        {stale && (
+          <div className="callout" data-testid="paper-outdated">
+            <p>「{stale.paper.label}」的每張厚度已依紙廠資料更正為 <b className="num">{stale.current} mm</b>，這本書還是舊數據 <span className="num">{stale.old} mm</span>
+              {spec.pages > 0 && <>；{spec.pages} 頁的書脊試算由 <span className="num">{suggestedSpine(spec)} mm</span> 變為 <b className="num">{suggestedSpine({ ...spec, paperThickness: stale.current })} mm</b></>}。</p>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => pickPaper(stale.paper.id)}>改用更正後的紙厚</button>
+          </div>
+        )}
+        <NumberInput name="paperThickness" label="每張紙厚（兩頁）" value={spec.paperThickness} min={0} max={2} step={0.001}
           onChange={(v) => editVol('spec.paperThickness', (x) => {
             x.spec.paperThickness = v;
             // 手動改了紙厚：和選的紙不一致就不再記紙種
