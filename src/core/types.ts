@@ -807,6 +807,11 @@ export interface FrontMatter {
   setTocPartFolio?: boolean;
   setTocPartIntro?: boolean;
   setTocChapterBold?: boolean;
+  /**
+   * 書末空白紙：印刷版在全書最後（書後資料、索引之後）補一張空白紙（兩頁），翻到最後不直接碰到封底。
+   * 未設定視為要加（舊專案重新排版後也會加）；設成 false 才不加。螢幕 PDF 與 EPUB 不加。
+   */
+  endLeaf?: boolean;
 }
 
 /** 每冊的頁碼設定：正文從第幾頁起算，或接續上一冊。 */

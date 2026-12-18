@@ -459,6 +459,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     ...(typeof f.halfTitle==='boolean'?{halfTitle:f.halfTitle}:{}),
     ...(typeof f.seriesTitle==='string'?{seriesTitle:f.seriesTitle}:{}),
     ...(typeof f.volumeTitlePage==='boolean'?{volumeTitlePage:f.volumeTitlePage}:{}),
+    ...(typeof f.endLeaf==='boolean'?{endLeaf:f.endLeaf}:{}),
     colophon: typeof f.colophon === 'boolean' ? f.colophon : df.colophon,
     toc: typeof f.toc === 'boolean' ? f.toc : df.toc,
     tocDepth: f.tocDepth === 1 || f.tocDepth === 3 ? f.tocDepth : 2,
