@@ -368,8 +368,8 @@ export function pageFindings(result: ComposedVolume): InteriorFinding[] {
     });
     let run = 0;
     result.pages.forEach((p, i) => {
-      // 書末空白紙是刻意留的，不算連續空白頁
-      run = p.kind === 'blank' && !p.endLeaf ? run + 1 : 0;
+      // 書前、書末空白紙是刻意留的，不算連續空白頁
+      run = p.kind === 'blank' && !p.endLeaf && !p.frontLeaf ? run + 1 : 0;
       if (run === 2) out.push({ id: `blank-${i}`, severity: 'warning', title: `連續空白頁（#${i}–#${i + 1}）`, detail: '通常是章首必須在右頁、加上前一章剛好結束在右頁造成。可關閉「每章從右頁開始」或調整前一章。', page: i });
     });
     // 缺圖已在上面逐張列出

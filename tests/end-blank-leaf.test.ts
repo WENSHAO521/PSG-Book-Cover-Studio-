@@ -48,7 +48,7 @@ describe('書末空白紙', () => {
     expect(endLeafActive({}, 'pdf')).toBe(false);
     expect(endLeafActive({}, 'epub')).toBe(false);
     expect(compose(4, {}, 'pdf').endBlank).toBe(0);
-    expect(compose(4, {}, 'pdf').pages.length).toBe(compose(4, { endLeaf: false }).pages.length);
+    expect(compose(4, {}, 'pdf').pages.length).toBe(compose(4, { endLeaf: false, frontLeaf: false }).pages.length);
   });
 
   it('最後一頁在偶數頁（左）時，直接加兩頁空白', () => {

@@ -739,6 +739,8 @@ export interface PageData {
   overflow?: boolean;
   /** 書末空白紙（含補成偶數的那一頁）：品質檢查不當成「連續空白頁」 */
   endLeaf?: boolean;
+  /** 書前空白紙：品質檢查不當成「連續空白頁」，也不計頁碼 */
+  frontLeaf?: boolean;
 }
 
 export interface HeadingMark {

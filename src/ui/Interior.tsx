@@ -39,7 +39,7 @@ import { continuousPaging, manuscriptChapterNames, useTypeset, volumeChapters } 
 import type { Typeset } from '../interior/useTypeset';
 import { download } from './download';
 import { ColorControl, Field, Icon, NumberInput, RangeInput, TextArea, TextInput } from './fields';
-import { PRESENTATION_FONTS, PRESENTATION_LABELS, presentationLang } from '../interior/presentation';
+import { PRESENTATION_FONTS, PRESENTATION_LABELS, presentationActive, presentationLang } from '../interior/presentation';
 import { TocNameInput } from './TocNameInput';
 import { droppedFiles, importFiles, readInteriorImage, replaceImage, restoreImage, type ImportResult } from './interiorFiles';
 import { ImageKind, ImageOrigin, ImageReport, PrintSpecSettings, VectorZoom } from './ImageQuality';
@@ -2006,7 +2006,11 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
         <p className="note">頁碼：扉頁、版權頁、目錄與書前章節（序、前言）用羅馬數字 i、ii、iii；正文與書後從下面設定的頁碼起算，正文第一頁一定在奇數頁（{isRightBound(interior.layout) ? '右翻書在左手邊' : '右手邊'}）。</p>
       </fieldset>
       <fieldset className="group">
-        <legend className="group-title">書末頁</legend>
+        <legend className="group-title">空白紙</legend>
+        <Toggle label="書前空白紙" checked={f.frontLeaf !== false} onChange={(v) => setFront('frontLeaf', v)}
+          hint={presentationActive(f.presentation, 'print')
+            ? '已開贈書頁，書前不再另加空白紙；關掉贈書頁後才會加。'
+            : '翻開封面先見一整張空白紙（兩頁），可以手寫贈言，再接扉頁。這兩頁不印頁碼，書前頁碼照舊從扉頁起算。書脊寬度跟著多算一張紙；開了贈書頁時不加；只加在印刷版，電子 PDF 與 EPUB 不加。'} />
         <Toggle label="書末空白紙" checked={f.endLeaf !== false} onChange={(v) => setFront('endLeaf', v)}
           hint="在全書最後一頁之後留一整張空白紙（兩頁），翻到最後不會直接碰到封底。最後一頁落在奇數頁時先補背面，再加這一張。書脊寬度跟著多算一張紙；只加在印刷版，電子 PDF 與 EPUB 不加。" />
       </fieldset>
@@ -2089,8 +2093,9 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
         <legend className="group-title">{multi ? `${volumeName(project, volume)}統計` : '統計'}</legend>
         {r ? (
           <dl className="readout">
-            <dt>書前</dt><dd className="num">{r.frontCount} 頁{r.frontCount ? `（i–${r.pages[r.frontCount - 1]?.folio ?? ''}）` : ''}</dd>
-            <dt>正文與書後</dt><dd className="num">{total - r.frontCount - r.endBlank} 頁{total - r.endBlank > r.frontCount ? `（${r.bodyFirst}–${r.bodyLast}）` : ''}</dd>
+            {r.frontBlank > 0 && <><dt>書前空白</dt><dd className="num">{r.frontBlank} 頁</dd></>}
+            <dt>書前</dt><dd className="num">{r.frontCount} 頁{r.frontCount ? `（i–${r.pages[r.frontBlank + r.frontCount - 1]?.folio ?? ''}）` : ''}</dd>
+            <dt>正文與書後</dt><dd className="num">{total - r.frontBlank - r.frontCount - r.endBlank} 頁{total - r.endBlank > r.frontBlank + r.frontCount ? `（${r.bodyFirst}–${r.bodyLast}）` : ''}</dd>
             {r.endBlank > 0 && <><dt>書末空白</dt><dd className="num">{r.endBlank} 頁{r.endBlank > 2 ? '（含補成偶數的一頁）' : ''}</dd></>}
             <dt>共計</dt><dd className="num">{total} 頁{total % 2 ? `，印刷時補成 ${even} 頁` : ''}{even % 16 ? `；湊滿 16 頁一帖需 ${Math.ceil(even / 16) * 16} 頁` : ''}</dd>
             <dt>字數</dt><dd className="num">{volWords.toLocaleString('zh-Hant')}{multi ? `（全書 ${words.toLocaleString('zh-Hant')}）` : ''}</dd>
