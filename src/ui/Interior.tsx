@@ -2094,8 +2094,8 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
         {r ? (
           <dl className="readout">
             {r.frontBlank > 0 && <><dt>書前空白</dt><dd className="num">{r.frontBlank} 頁</dd></>}
-            <dt>書前</dt><dd className="num">{r.frontCount} 頁{r.frontCount ? `（i–${r.pages[r.frontBlank + r.frontCount - 1]?.folio ?? ''}）` : ''}</dd>
-            <dt>正文與書後</dt><dd className="num">{total - r.frontBlank - r.frontCount - r.endBlank} 頁{total - r.endBlank > r.frontBlank + r.frontCount ? `（${r.bodyFirst}–${r.bodyLast}）` : ''}</dd>
+            <dt>書前</dt><dd className="num">{r.frontCount - r.frontBlank} 頁{r.frontCount > r.frontBlank ? `（i–${r.pages[r.frontCount - 1]?.folio ?? ''}）` : ''}</dd>
+            <dt>正文與書後</dt><dd className="num">{total - r.frontCount - r.endBlank} 頁{total - r.endBlank > r.frontCount ? `（${r.bodyFirst}–${r.bodyLast}）` : ''}</dd>
             {r.endBlank > 0 && <><dt>書末空白</dt><dd className="num">{r.endBlank} 頁{r.endBlank > 2 ? '（含補成偶數的一頁）' : ''}</dd></>}
             <dt>共計</dt><dd className="num">{total} 頁{total % 2 ? `，印刷時補成 ${even} 頁` : ''}{even % 16 ? `；湊滿 16 頁一帖需 ${Math.ceil(even / 16) * 16} 頁` : ''}</dd>
             <dt>字數</dt><dd className="num">{volWords.toLocaleString('zh-Hant')}{multi ? `（全書 ${words.toLocaleString('zh-Hant')}）` : ''}</dd>
@@ -2990,7 +2990,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
           <ColorOutputPanel state={color} onChange={setColor} onDecide={onDecide} layout={layout} size={size} paper={paperOutputColor(layout, includePaper)} results={ready} ready={allReady} />
           <dl className="readout">
             <dt>範圍</dt><dd>{project.volumes.length > 1 ? volumeName(project, volume) : '全書'}，{proofMatch ? <>校樣印 <span className="num">{proofCount}</span> / {r.pages.length} 頁</> : <>共 <span className="num">{r.pages.length}</span> 頁</>}</dd>
-            <dt>頁碼</dt><dd className="num">書前 {r.frontCount} 頁，正文 {r.bodyFirst}–{r.bodyLast}</dd>
+            <dt>頁碼</dt><dd className="num">書前 {r.frontCount - r.frontBlank} 頁{r.frontBlank ? `（另有空白紙 ${r.frontBlank} 頁）` : ''}，正文 {r.bodyFirst}–{r.bodyLast}</dd>
             <dt>印刷帖數</dt><dd>{fill.blanks ? `每帖 ${fill.signature} 頁，${fill.signatures} 帖還差 ${fill.blanks} 頁，印廠會補空白頁；可加內封、廣告頁或微調版心湊齊` : `每帖 ${fill.signature} 頁，剛好 ${fill.signatures} 帖`}</dd>
           </dl>
           {colophonErrors.map((error) => <p className="dialog-alert" role="alert" key={error}>{error}</p>)}

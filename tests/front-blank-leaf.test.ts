@@ -71,7 +71,10 @@ describe('書前空白紙', () => {
   it('不計書前頁碼：序言的羅馬數字頁碼、書前頁數與正文頁碼範圍都和沒加時一樣', () => {
     const off = compose(4, { frontLeaf: false }, 'print', 3);
     const on = compose(4, {}, 'print', 3);
-    expect(on.frontCount).toBe(off.frontCount);
+    // frontCount 是正文第一頁的位置（含空白紙）；扣掉空白紙後的書前頁數不變
+    expect(on.frontCount).toBe(off.frontCount + 2);
+    expect(on.frontCount - on.frontBlank).toBe(off.frontCount);
+    expect(on.pages[on.frontCount]!.chapter).toBe('c1');
     expect(on.bodyFirst).toBe(off.bodyFirst);
     expect(on.bodyLast).toBe(off.bodyLast);
     const folios = (v: typeof on) => v.pages.filter((p) => p.chapter === 'p1').map((p) => p.folio);

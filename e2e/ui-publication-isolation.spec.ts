@@ -63,7 +63,8 @@ async function capture(browser: Browser, baseURL: string | undefined, theme: 'li
     snap.sheet = await stableStyles(page, '.psg-sheet', 1);
     await page.goto(`/#/p/${id}/layout/design`);
     await expect(page.locator('.pv-page:not(.is-void) > div:not(.pv-placeholder)').first()).toBeVisible({ timeout: 90_000 });
-    snap.interior = await stableStyles(page, '.pv-page:not(.is-void) > div:not(.pv-placeholder)', 4);
+    // 只比有內容的頁：空白頁沒有出版物樣式可比，書前、書末空白紙的有無也不該讓比對錯位
+    snap.interior = await stableStyles(page, '.pv-page:not(.is-void):not(:has(.kind-blank)) > div:not(.pv-placeholder)', 4);
     await page.goto(`/#/p/${id}/info/colophon`);
     await expect(page.locator('.cp-page').first()).toBeVisible({ timeout: 60_000 });
     snap.colophon = await stableStyles(page, '.cp-page', 1);

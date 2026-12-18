@@ -64,7 +64,9 @@ test('front blank leaf opens the printed book, skipped with a presentation leaf 
           for (const [k, v] of Object.entries(bookVars(interior.layout, size))) book.style.setProperty(k, v);
           const p = idx === null ? undefined : pages[idx];
           const label = idx === null ? '封面內側' : `#${idx + 1}${p?.frontLeaf ? '・書前空白' : p?.kind === 'blank' ? '・空白' : p?.folio ? `・${p.folio}` : ''}`;
-          book.innerHTML = (p && idx !== null ? pageHTML(p, idx) : '') + `<div style="position:absolute;left:0;right:0;bottom:-22px;text-align:center;font:12px sans-serif;color:#555">${label}</div>`;
+          // 封面內側沒有書頁：借一張空白頁撐出同樣的尺寸，底色換成紙板色
+          const leaf = p && idx !== null ? pageHTML(p, idx) : pageHTML({ ...pages[0]!, kind: 'blank', html: undefined, frontLeaf: false, showFolio: false, showHead: false }, -1).replace('class="ip-page', 'style="background:#c9c2b4" class="ip-page');
+          book.innerHTML = leaf + `<div style="position:absolute;left:0;right:0;bottom:-22px;text-align:center;font:12px sans-serif;color:#555">${label}</div>`;
           spread.append(book);
         }
         wrap.append(spread);
@@ -78,7 +80,7 @@ test('front blank leaf opens the printed book, skipped with a presentation leaf 
         headKinds: print.pages.slice(0, 2).map((p) => p.kind),
         headLeaf: print.pages.slice(0, 2).every((p) => p.frontLeaf && !p.showFolio),
         firstRecto: print.pages[0]!.recto,
-        frontCount: print.frontCount,
+        frontCount: print.frontCount - print.frontBlank,
         offFrontCount: off.frontCount,
         prefaceFolio: prefaceFolio(print),
         offPrefaceFolio: prefaceFolio(off),

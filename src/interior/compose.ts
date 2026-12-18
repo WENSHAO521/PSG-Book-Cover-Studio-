@@ -48,7 +48,7 @@ export interface ComposedVolume {
   /** 正文第一頁與最後一頁的頁碼（沒有正文時 last = first - 1） */
   bodyFirst: number;
   bodyLast: number;
-  /** 書前頁（羅馬數字頁碼）頁數；不含書前空白紙 */
+  /** 正文之前的頁數（書前頁，含最前面的書前空白紙）；正文第一頁在本冊的位置 */
   frontCount: number;
   /** 書前空白紙頁數（全書最前面的一整張空白紙）；沒加時為 0 */
   frontBlank: number;
@@ -595,7 +595,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     pages,
     bodyFirst: startPage,
     bodyLast: startPage + bodyCount - 1,
-    frontCount: r.bodyStart - r.lead,
+    frontCount: r.bodyStart,
     frontBlank: r.lead,
     endBlank: pages.length - r.contentEnd,
     toc,
