@@ -1,6 +1,7 @@
 import { bookSetOf, currencyOf, parsePrice, resolvedBarcode, resolvePricing, setActive, setIsbnClashes, volumeUsesSetIsbn } from './bookset';
 import { overflows } from '../adaptive';
 import { flaps, suggestedSpine } from './geometry';
+import { outdatedPaper } from './papers';
 import { checkTextFonts, unquote } from './fonts';
 import { validateIsbn } from './isbn';
 import { checkInk, checkOverlap, checkSafety, type SafetyIssue } from '../cover/engine/safety';
@@ -81,6 +82,18 @@ export function checkContent(p: Project, mode: OutputMode, volume = 0, typeset: 
       title: `書脊與頁數不符`,
       detail: `依 ${block.pages} 頁、紙厚 ${block.paperThickness} mm 試算約 ${suggested} mm，目前設定 ${block.spine} mm${book.part ? '（書芯厚）' : ''}。`,
       field: 'spine',
+    });
+  }
+  const stale = outdatedPaper(block);
+  if (stale) {
+    const next = suggestedSpine({ ...block, paperThickness: stale.current });
+    out.push({
+      id: 'paper-data',
+      severity: 'warning',
+      title: '內文紙厚是更正前的舊數據',
+      detail: `「${stale.paper.label}」每張厚度已依紙廠資料更正為 ${stale.current} mm，這本書仍用 ${stale.old} mm` +
+        (next !== null ? `；依 ${block.pages} 頁試算書脊約 ${next} mm，目前設定 ${block.spine} mm` : '') + '。請在開本的書脊厚度試算改用新數據，或依印廠打樣填寫。',
+      field: 'paper',
     });
   }
   if (spec.spine < 12) {
