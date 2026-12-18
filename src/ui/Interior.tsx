@@ -2005,6 +2005,11 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
         {multi && <Segmented label="總目錄" value={f.setToc} options={[['off', '不排'], ['first', `只排在${volumeName(project, 0)}`], ['every', '每冊都排']]} onChange={(v) => setFront('setToc', v)} />}
         <p className="note">頁碼：扉頁、版權頁、目錄與書前章節（序、前言）用羅馬數字 i、ii、iii；正文與書後從下面設定的頁碼起算，正文第一頁一定在奇數頁（{isRightBound(interior.layout) ? '右翻書在左手邊' : '右手邊'}）。</p>
       </fieldset>
+      <fieldset className="group">
+        <legend className="group-title">書末頁</legend>
+        <Toggle label="書末空白紙" checked={f.endLeaf !== false} onChange={(v) => setFront('endLeaf', v)}
+          hint="在全書最後一頁之後留一整張空白紙（兩頁），翻到最後不會直接碰到封底。最後一頁落在奇數頁時先補背面，再加這一張。書脊寬度跟著多算一張紙；只加在印刷版，電子 PDF 與 EPUB 不加。" />
+      </fieldset>
       {f.toc || (multi && f.setToc !== 'off') ? (
         <EditorialStylePicker project={project} interior={interior} kind="toc" size={{ width: spec.trimWidth, height: spec.trimHeight }} edit={editInterior} title="目錄" defaultOpen
           hint="12 款目錄，縮圖用目前母版與開本真的排出來。分冊目錄與總目錄可以各用一款；也可以只改引導線、頁碼位置、欄數或開啟雙語目錄。"
@@ -2085,7 +2090,8 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
         {r ? (
           <dl className="readout">
             <dt>書前</dt><dd className="num">{r.frontCount} 頁{r.frontCount ? `（i–${r.pages[r.frontCount - 1]?.folio ?? ''}）` : ''}</dd>
-            <dt>正文與書後</dt><dd className="num">{total - r.frontCount} 頁{total > r.frontCount ? `（${r.bodyFirst}–${r.bodyLast}）` : ''}</dd>
+            <dt>正文與書後</dt><dd className="num">{total - r.frontCount - r.endBlank} 頁{total - r.endBlank > r.frontCount ? `（${r.bodyFirst}–${r.bodyLast}）` : ''}</dd>
+            {r.endBlank > 0 && <><dt>書末空白</dt><dd className="num">{r.endBlank} 頁{r.endBlank > 2 ? '（含補成偶數的一頁）' : ''}</dd></>}
             <dt>共計</dt><dd className="num">{total} 頁{total % 2 ? `，印刷時補成 ${even} 頁` : ''}{even % 16 ? `；湊滿 16 頁一帖需 ${Math.ceil(even / 16) * 16} 頁` : ''}</dd>
             <dt>字數</dt><dd className="num">{volWords.toLocaleString('zh-Hant')}{multi ? `（全書 ${words.toLocaleString('zh-Hant')}）` : ''}</dd>
           </dl>

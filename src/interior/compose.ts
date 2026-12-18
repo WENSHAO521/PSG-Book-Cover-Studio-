@@ -2,7 +2,7 @@
 import { colophonPages } from '../core/colophonPage';
 import { bookLanguageOf, bookOf, creditLang, fullTitle, volumeName } from '../core/project';
 import { creditLines } from '../core/contributors';
-import type { HeadSource, IndexKind, Interior, InteriorLayout, Project } from '../core/types';
+import type { FrontMatter, HeadSource, IndexKind, Interior, InteriorLayout, Project } from '../core/types';
 import { indexList, isOriginal, mapOriginalPage, MAIN_INDEX, parseOriginalEntries, splitHits, type IndexDef } from './indexes';
 import type { ChapterLayout, Measurer, PageData, PreparedChapter } from './engine';
 import { flowAtoms, isEnglishLayout, isVertical } from './engine';
@@ -50,6 +50,8 @@ export interface ComposedVolume {
   bodyLast: number;
   /** 書前頁（羅馬數字頁碼）頁數 */
   frontCount: number;
+  /** 書末空白頁數（補偶數的一頁加上書末空白紙兩頁）；沒加時為 0 */
+  endBlank: number;
   toc: TocEntry[];
   /** 各章第一頁在本冊的位置（0 起） */
   chapterStart: Record<string, number>;
@@ -80,6 +82,9 @@ export interface SetTocGroup {
 export interface SetTocInput {
   groups: SetTocGroup[];
 }
+
+/** 這一份輸出要不要在書末加空白紙：只有印刷版，且沒有關掉（舊專案沒有這一項，視為要加）。 */
+export const endLeafActive = (front: Pick<FrontMatter, 'endLeaf'>, medium: 'print' | 'pdf' | 'epub') => medium === 'print' && front.endLeaf !== false;
 
 export type PreliminaryTitleKind = 'half' | 'series' | 'volume';
 
@@ -305,6 +310,13 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     placeIndexes('before-back');
     mains.filter((c) => c.kind === 'back').forEach(placeChapter);
     placeIndexes('end');
+    const contentEnd = pages.length;
+    // 書末空白紙：印刷版在最後一頁之後補到偶數，再加一整張空白紙（兩頁），翻到最後不直接碰到封底
+    if (endLeafActive(front, medium) && pages.length > 0) {
+      toRecto();
+      pages.push(blank(), blank());
+      for (let i = contentEnd; i < pages.length; i++) pages[i] = { ...pages[i]!, endLeaf: true };
+    }
     const indexStart = indexStarts[0]?.start ?? -1;
     // 單章獨立頁碼（例如附錄「附 1」起算、導讀改阿拉伯數字、某章不印頁碼）
     const folioRule = new Map<number, { style: 'roman' | 'arabic'; value: number; prefix: string; hide: boolean }>();
@@ -318,7 +330,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
         folioRule.set(idx, { style, value: o.folioStart ? o.folioStart + k : base, prefix: o.folioPrefix ?? '', hide: o.folioStyle === 'none' });
       });
     }
-    return { pages, chapterStart, chapterPages, bodyStart, tocStart, indexStart, indexStarts, setTocStart, folioRule };
+    return { pages, chapterStart, chapterPages, bodyStart, tocStart, indexStart, indexStarts, setTocStart, folioRule, contentEnd };
   };
 
   const folioAt = (idx: number, rr: { bodyStart: number; folioRule?: Map<number, { style: 'roman' | 'arabic'; value: number; prefix: string }> }) => {
@@ -559,12 +571,14 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
         : opening && folioTop),
     };
   });
-  const bodyCount = pages.length - r.bodyStart;
+  // 書末空白紙不算進正文頁碼範圍，下一冊「接續上一冊」的頁碼不受影響
+  const bodyCount = r.contentEnd - r.bodyStart;
   return {
     pages,
     bodyFirst: startPage,
     bodyLast: startPage + bodyCount - 1,
     frontCount: r.bodyStart,
+    endBlank: pages.length - r.contentEnd,
     toc,
     chapterStart: r.chapterStart,
     warnings,

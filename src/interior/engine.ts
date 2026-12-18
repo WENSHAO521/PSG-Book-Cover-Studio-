@@ -737,6 +737,8 @@ export interface PageData {
   /** 編首語的最後一頁：只在這頁收尾線 */
   partEnd?: boolean;
   overflow?: boolean;
+  /** 書末空白紙（含補成偶數的那一頁）：品質檢查不當成「連續空白頁」 */
+  endLeaf?: boolean;
 }
 
 export interface HeadingMark {
