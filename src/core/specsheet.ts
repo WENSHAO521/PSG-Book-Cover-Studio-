@@ -20,7 +20,8 @@ export function signatureFill(pages: number, sheetsPerSheet: number, signatureOv
 export const paperLabel = (spec: Spec) => {
   const p = paperOf(spec);
   if (!p) return `每張厚 ${spec.paperThickness} mm 的紙`;
-  return `${p.label}（${paperGroupOf(p.id)?.label ?? ''}，約 ${p.gsm} g/m²，每張約 ${p.thickness} mm）`;
+  // 厚度寫書稿實際用來算書脊的值（紙種數據更正前的舊書稿也照實寫）
+  return `${p.label}（${paperGroupOf(p.id)?.label ?? ''}，約 ${p.gsm} g/m²，每張約 ${spec.paperThickness} mm）`;
 };
 
 const BLANK = '＿＿＿＿＿＿';
