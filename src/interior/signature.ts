@@ -33,6 +33,8 @@ export function typesetSignature(project: Project, volume: number): string | nul
     interior.front,
     // 加入書末空白紙（預設開）以前存下的排版結果頁數不同，一律視為過期
     'end-leaf-v1',
+    // 加入書前空白紙（預設開）以前存下的排版結果頁數不同，一律視為過期
+    'front-leaf-v1',
     interior.paging,
     interior.index,
     interior.indexes ?? null, interior.printImages ?? null,

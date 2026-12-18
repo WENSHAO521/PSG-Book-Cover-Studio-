@@ -96,13 +96,16 @@ describe('贈書頁排進書前', () => {
   };
   const kinds = (v: ReturnType<typeof compose>) => v.pages.map((p) => (p.html?.includes('ip-title-presentation') ? 'gift' : p.html?.includes('ip-title-half') ? 'half' : p.kind));
 
-  it('預設放全書第一張奇數頁，背面留白、不印頁碼，多出兩頁', () => {
+  it('預設放全書第一張奇數頁，背面留白、不印頁碼；印刷版取代書前空白紙，頁數不變', () => {
     const before = compose();
     const after = compose(blank);
     expect(kinds(after).slice(0, 3)).toEqual(['gift', 'blank', 'half']);
     expect(after.pages[0]!.recto).toBe(true);
     expect(after.pages[0]!.showFolio).toBe(false);
-    expect(after.pages.length - before.pages.length).toBe(2);
+    expect(after.pages.some((p) => p.frontLeaf)).toBe(false);
+    expect(before.frontBlank).toBe(2);
+    expect(after.frontBlank).toBe(0);
+    expect(after.pages.length - before.pages.length).toBe(0);
   });
 
   it('可放在正扉頁與版權頁之後，仍在奇數頁', () => {
@@ -120,7 +123,8 @@ describe('贈書頁排進書前', () => {
       const v = compose(custom, medium);
       expect(kinds(v).slice(0,2)).toEqual(['gift','blank']);
       expect(v.pages[0]!.showFolio).toBe(false);
-      expect(v.pages.length - compose(undefined, medium).pages.length).toBe(2);
+      // 印刷版的贈書頁取代書前空白紙（兩頁），固定版式 PDF 沒有書前空白紙，多出兩頁
+      expect(v.pages.length - compose(undefined, medium).pages.length).toBe(medium === 'print' ? 0 : 2);
     }
   });
 

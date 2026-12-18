@@ -48,8 +48,10 @@ export interface ComposedVolume {
   /** 正文第一頁與最後一頁的頁碼（沒有正文時 last = first - 1） */
   bodyFirst: number;
   bodyLast: number;
-  /** 書前頁（羅馬數字頁碼）頁數 */
+  /** 正文之前的頁數（書前頁，含最前面的書前空白紙）；正文第一頁在本冊的位置 */
   frontCount: number;
+  /** 書前空白紙頁數（全書最前面的一整張空白紙）；沒加時為 0 */
+  frontBlank: number;
   /** 書末空白頁數（補偶數的一頁加上書末空白紙兩頁）；沒加時為 0 */
   endBlank: number;
   toc: TocEntry[];
@@ -82,6 +84,9 @@ export interface SetTocGroup {
 export interface SetTocInput {
   groups: SetTocGroup[];
 }
+
+/** 書前空白紙的開關：只有印刷版，且沒有關掉（舊專案沒有這一項，視為要加）。有贈書頁時 composeVolume 另外略過。 */
+export const frontLeafActive = (front: Pick<FrontMatter, 'frontLeaf'>, medium: 'print' | 'pdf' | 'epub') => medium === 'print' && front.frontLeaf !== false;
 
 /** 這一份輸出要不要在書末加空白紙：只有印刷版，且沒有關掉（舊專案沒有這一項，視為要加）。 */
 export const endLeafActive = (front: Pick<FrontMatter, 'endLeaf'>, medium: 'print' | 'pdf' | 'epub') => medium === 'print' && front.endLeaf !== false;
@@ -225,6 +230,10 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     const toRecto = () => {
       if (pages.length % 2 === 1) pages.push(blank());
     };
+    // 書前空白紙：印刷版在全書最前面（扉頁之前）先放一整張空白紙（兩頁），翻開封面不直接碰到第一頁印字，也可以手寫贈言。
+    // 已經有贈書頁時不加：贈書頁本來就是寫贈言的那一張。
+    let lead = frontLeafActive(front, medium) && !presentationActive(front.presentation, medium) ? 2 : 0;
+    for (let i = 0; i < lead; i++) pages.push({ ...blank(), frontLeaf: true });
     // 叢書扉頁：正文另填的叢書名優先，沒填時用出版資訊的叢書名
     const seriesTitle = front.seriesTitle?.trim() || project.content.seriesName?.trim() || '';
     const preliminary = (kind: PreliminaryTitleKind) => {
@@ -296,7 +305,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     }
     fronts.forEach(placeChapter);
     toRecto();
-    const bodyStart = pages.length;
+    let bodyStart = pages.length;
     const indexStarts: { def: IndexDef; start: number; pages: number }[] = [];
     const placeIndexes = (where: 'end' | 'before-back') => {
       for (const slot of indexSlots) {
@@ -310,6 +319,12 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     placeIndexes('before-back');
     mains.filter((c) => c.kind === 'back').forEach(placeChapter);
     placeIndexes('end');
+    // 整冊沒有任何內容時不留書前空白紙
+    if (lead && pages.length === lead) {
+      pages.length = 0;
+      lead = 0;
+      bodyStart = 0;
+    }
     const contentEnd = pages.length;
     // 書末空白紙：印刷版在最後一頁之後補到偶數，再加一整張空白紙（兩頁），翻到最後不直接碰到封底
     if (endLeafActive(front, medium) && pages.length > 0) {
@@ -325,19 +340,22 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       if (!o?.folioStyle && !o?.folioStart && !o?.folioPrefix) continue;
       (chapterPages[c.id] ?? []).forEach((idx, k) => {
         const front = idx < bodyStart;
-        const base = front ? idx + 1 : startPage + idx - bodyStart;
+        const base = front ? idx + 1 - lead : startPage + idx - bodyStart;
         const style = o.folioStyle === 'roman' || o.folioStyle === 'arabic' ? o.folioStyle : front || layout.folioStyle === 'roman' ? 'roman' : 'arabic';
         folioRule.set(idx, { style, value: o.folioStart ? o.folioStart + k : base, prefix: o.folioPrefix ?? '', hide: o.folioStyle === 'none' });
       });
     }
-    return { pages, chapterStart, chapterPages, bodyStart, tocStart, indexStart, indexStarts, setTocStart, folioRule, contentEnd };
+    return { pages, chapterStart, chapterPages, bodyStart, tocStart, indexStart, indexStarts, setTocStart, folioRule, contentEnd, lead };
   };
 
-  const folioAt = (idx: number, rr: { bodyStart: number; folioRule?: Map<number, { style: 'roman' | 'arabic'; value: number; prefix: string }> }) => {
+  const folioAt = (idx: number, rr: { bodyStart: number; lead?: number; folioRule?: Map<number, { style: 'roman' | 'arabic'; value: number; prefix: string }> }) => {
     const own = rr.folioRule?.get(idx);
     if (own) return own.prefix + (own.style === 'roman' ? roman(own.value) : String(own.value));
     const bodyStart = rr.bodyStart;
-    return idx < bodyStart ? roman(idx + 1) : layout.folioStyle === 'roman' ? roman(startPage + idx - bodyStart) : String(startPage + idx - bodyStart);
+    // 書前空白紙不計頁碼：書前頁的羅馬數字頁碼從空白紙之後的第一頁起算，和沒加時一樣
+    const lead = rr.lead ?? 0;
+    if (idx < lead) return '';
+    return idx < bodyStart ? roman(idx + 1 - lead) : layout.folioStyle === 'roman' ? roman(startPage + idx - bodyStart) : String(startPage + idx - bodyStart);
   };
 
   const entriesFor = (r: ReturnType<typeof build>, depth: number = front.tocDepth, showPartIntro = front.tocPartIntro === true): TocEntry[] => {
@@ -553,7 +571,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     const folio = folioAt(idx, r);
     const mark = layout.folioPrefix || layout.folioSuffix ? `${layout.folioPrefix ?? ''}${folio}${layout.folioSuffix ?? ''}` : undefined;
     const ov = interior.overlays?.length
-      ? pageOverlays(interior.overlays, interior.images, { index: idx, kind: p.kind, chapter: p.chapter, folio, recto, front: idx < r.bodyStart, part: !!p.chapter && partOf.has(p.chapter), matter: p.chapter ? matterOf.get(p.chapter) : undefined })
+      ? pageOverlays(interior.overlays, interior.images, { index: idx - r.lead, kind: p.kind, chapter: p.chapter, folio, recto, front: idx < r.bodyStart, part: !!p.chapter && partOf.has(p.chapter), matter: p.chapter ? matterOf.get(p.chapter) : undefined })
       : null;
     return {
       ...p,
@@ -578,6 +596,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     bodyFirst: startPage,
     bodyLast: startPage + bodyCount - 1,
     frontCount: r.bodyStart,
+    frontBlank: r.lead,
     endBlank: pages.length - r.contentEnd,
     toc,
     chapterStart: r.chapterStart,

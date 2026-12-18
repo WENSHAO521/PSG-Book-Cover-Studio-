@@ -812,6 +812,11 @@ export interface FrontMatter {
    * 未設定視為要加（舊專案重新排版後也會加）；設成 false 才不加。螢幕 PDF 與 EPUB 不加。
    */
   endLeaf?: boolean;
+  /**
+   * 書前空白紙：印刷版在全書最前面（扉頁之前）先放一整張空白紙（兩頁），可以手寫贈言。
+   * 未設定視為要加（舊專案重新排版後也會加）；設成 false 才不加。開了贈書頁時不加；螢幕 PDF 與 EPUB 不加。
+   */
+  frontLeaf?: boolean;
 }
 
 /** 每冊的頁碼設定：正文從第幾頁起算，或接續上一冊。 */
