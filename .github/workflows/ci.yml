@@ -56,12 +56,12 @@ jobs:
     if: ${{ needs.scope.outputs.run_checks == 'true' && !startsWith(github.head_ref || github.ref_name, 'feat/font-registry-') }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
       - run: npm ci
       - run: npm run typecheck
@@ -75,12 +75,12 @@ jobs:
     if: ${{ needs.scope.outputs.run_checks == 'true' && !startsWith(github.head_ref || github.ref_name, 'feat/font-registry-') }}
     runs-on: ubuntu-24.04  # ubuntu-latest（26.04）缺 Playwright 依賴的字型套件，install --with-deps 會失敗
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
@@ -114,7 +114,7 @@ jobs:
       - name: Upload form layout evidence
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: form-layout-evidence
           path: |
@@ -147,7 +147,7 @@ jobs:
       - name: Upload copyright page proofs
         continue-on-error: true
         if: always() && github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: copyright-page-proofs
           path: |
@@ -161,7 +161,7 @@ jobs:
       - name: Upload professional colophon master proofs
         if: always() && github.event_name == 'workflow_dispatch' && (startsWith(github.ref_name, 'feat/colophon-masters-') || startsWith(github.ref_name, 'feat/colophon-polish-'))
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: colophon-master-proofs
           path: |
@@ -172,7 +172,7 @@ jobs:
       - name: Upload Font Studio visual proofs
         if: always() && github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'feat/font-studio-')
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: font-studio-visual-proofs
           path: test-results/**/font-studio-*.png
@@ -181,7 +181,7 @@ jobs:
       - name: Upload finish engine evidence
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: finish-engine-evidence
           path: test-results/finish-evidence/**
@@ -189,7 +189,7 @@ jobs:
           retention-days: 7
       - name: Upload performance evidence
         if: always() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/studio-performance-')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         continue-on-error: true
         with:
           name: studio-performance-evidence
@@ -206,12 +206,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
@@ -227,7 +227,7 @@ jobs:
       - name: Upload acceptance summary
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: publication-acceptance
           path: |
@@ -245,12 +245,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
@@ -271,7 +271,7 @@ jobs:
         run: npx playwright test e2e/interior-master-pdf.spec.ts --project=desktop --workers=2
       - name: Upload native interior proofs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: interior-native-pdf-proofs
           path: |
@@ -283,7 +283,7 @@ jobs:
           retention-days: 14
       - name: Upload interior matrix report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: interior-master-qc
           path: |

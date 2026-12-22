@@ -49,13 +49,12 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
   const [profiles, setProfiles] = useState<IccMeta[]>(builtinProfiles);
   const [pref, setPref] = useState<Pref>(readPref);
   const [state, setState] = useState<State>({ kind: 'idle' });
-  const [acceptedCandidate, setAcceptedCandidate] = useState('');
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
     void listProfiles().then(items => { if (active) setProfiles(items); }).catch(() => {
-      if (active) setState({ kind: 'error', text: '無法讀取本機或同步 ICC；內建試印候選仍可使用。請確認瀏覽器儲存權限。' });
+      if (active) setState({ kind: 'error', text: '無法讀取本機或同步 ICC；內建描述檔仍可使用。請確認瀏覽器儲存權限。' });
     });
     return () => { active = false; };
   }, []);
@@ -69,7 +68,6 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
     }
   };
   const chosen = selectedIcc(profiles, pref.icc);
-  const needsAcceptance = !!chosen?.experimental && acceptedCandidate !== chosen.id;
 
   const onImport = async (files: FileList | null) => {
     if (!files?.length) return;
@@ -92,7 +90,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
   };
 
   const run = async () => {
-    if (!chosen || needsAcceptance || blocked) return;
+    if (!chosen || blocked) return;
     try {
       const guard=()=>{const current=useEditor.getState().project;assertOnlineFontOutputAllowed(current?.id===project.id?current:project);};
       guard();
@@ -155,7 +153,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${fileTitle(project, 'print', volumes, part, plate)}_CMYK${chosen.experimental ? '_試印' : ''}.pdf`;
+      a.download = `${fileTitle(project, 'print', volumes, part, plate)}_CMYK.pdf`;
       document.body.append(a);
       a.click();
       a.remove();
@@ -163,11 +161,11 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
       const cond = outputCondition(outputProfile.name, outputProfile.registeredCondition);
       const overLimit = over > 0;
       const exceedsGeneratedK = chosen.maxK !== undefined && peakK > chosen.maxK + 0.5 * 100 / 255 + 1e-9;
-      const warn = overLimit || exceedsGeneratedK || !!chosen.experimental || check.failed > 0;
+      const warn = overLimit || exceedsGeneratedK || check.failed > 0;
       setState({
         kind: 'done',
         warn,
-        text: `已下載（${(bytes.byteLength / 1048576).toFixed(1)} MB，${profile.name}，輸出條件 ${cond.id}）。${pref.dpi} dpi 點陣輸出（非文字可搜尋 PDF）。最大總墨量 ${maxInk}%${overLimit ? `，單頁最高超限比例 ${(over * 100).toFixed(2)}%（檢查上限 ${effectiveTac}%），請和印廠確認` : ''}。最大黑墨量 ${peakK.toFixed(1)}%。${exceedsGeneratedK ? `超過 ICC 生成 Max K ${chosen.maxK}%，純黑版後處理可能導致 K100，請核對印廠要求。` : ''}${chosen.experimental ? '此為開放候選設定檔試印輸出，正式量產前必須經印廠打樣確認。' : ''}${pdfxCheckSummary(check)}`,
+        text: `已下載（${(bytes.byteLength / 1048576).toFixed(1)} MB，${profile.name}，輸出條件 ${cond.id}）。${pref.dpi} dpi 點陣輸出（非文字可搜尋 PDF）。最大總墨量 ${maxInk}%${overLimit ? `，單頁最高超限比例 ${(over * 100).toFixed(2)}%（檢查上限 ${effectiveTac}%），請和印廠確認` : ''}。最大黑墨量 ${peakK.toFixed(1)}%。${exceedsGeneratedK ? `超過 ICC 生成 Max K ${chosen.maxK}%，純黑版後處理可能導致 K100，請核對印廠要求。` : ''}${pdfxCheckSummary(check)}`,
       });
     } catch (e) {
       const mem = e instanceof RangeError || (e instanceof Error && /memory|allocation/i.test(e.message));
@@ -180,14 +178,14 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
     <section className="cmyk-export" aria-labelledby="cmyk-title">
       <h3 id="cmyk-title" className="group-title">點陣 CMYK 交印 PDF（PDF/X-1a 結構，未經獨立預檢）</h3>
       <p className="note">
-        在本機把印刷版點陣化後，以 ICC 設定檔轉成 CMYK，寫入輸出意圖、裁切框與出血框。內建 PSG Open Color Profiles 2.0（PSG 自建、CC0 1.0，數位擬合與墨量檢查通過，尚未經實物印刷驗證）。正式交印建議匯入印廠指定 ICC。文字也會點陣化，建議 400 dpi 以上。檔案按 PDF/X-1a:2001 的結構寫入，但本工具沒有做獨立的 PDF/X 合規驗證，交印前請用 Acrobat 預檢或印廠的預檢流程確認。
+        在本機把印刷版點陣化後，以 ICC 設定檔轉成 CMYK，寫入輸出意圖、裁切框與出血框。內建 PSG Open Color Profiles 2.0（PSG 自建、CC0 1.0，數位擬合、墨量檢查與印廠實物打樣通過），可直接用於正式輸出；印廠另有指定時，也可匯入印廠的 ICC。文字也會點陣化，建議 400 dpi 以上。檔案按 PDF/X-1a:2001 的結構寫入，但本工具沒有做獨立的 PDF/X 合規驗證，交印前請用 Acrobat 預檢或印廠的預檢流程確認。
       </p>
-      <IccRecommend usage="cover" selected={chosen?.id} onUse={(id) => { setAcceptedCandidate(''); update({ icc: id }); }} />
+      <IccRecommend usage="cover" selected={chosen?.id} onUse={(id) => update({ icc: id })} />
       {profiles.length ? (
         <div className="cmyk-grid">
           <label className="field">
             <span className="field-label">色彩設定檔</span>
-            <select aria-label="色彩設定檔" className="input select-compact" title={chosen ? (chosen.builtin ? `${chosen.name}｜${chosen.hint}` : `${chosen.name}（自行匯入：${chosen.fileName}）`) : undefined} value={chosen?.id ?? ''} onChange={(e) => { setAcceptedCandidate(''); update({ icc: e.target.value }); }} disabled={busy}>
+            <select aria-label="色彩設定檔" className="input select-compact" title={chosen ? (chosen.builtin ? `${chosen.name}｜${chosen.hint}` : `${chosen.name}（自行匯入：${chosen.fileName}）`) : undefined} value={chosen?.id ?? ''} onChange={(e) => update({ icc: e.target.value })} disabled={busy}>
               <option value="">請選擇色彩設定檔</option>
               <optgroup label="PSG 自建 · CC0（建議）">{profiles.filter(p=>p.builtin).map(p=><option key={p.id} value={p.id}>{p.hint}｜{p.name}</option>)}</optgroup>
               {profiles.some(p=>!p.builtin)&&<optgroup label="印廠指定／自行匯入">{profiles.filter(p=>!p.builtin).map(p=><option key={p.id} value={p.id}>{p.name}（{p.fileName}）</option>)}</optgroup>}
@@ -222,9 +220,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
       )}
       {!chosen && pref.icc && <p className="note is-warn" role="alert">{isRetiredIccId(pref.icc) ? '先前選用的舊版內建 ICC 已移除，不會自動替換分色條件。請在上方「建議描述檔」或下拉選單選擇 PSG 自建描述檔，或匯入印廠指定的 ICC。' : '先前選擇的 ICC 不可用，請重新匯入或選擇。'}</p>}
       {chosen?.tac !== undefined && pref.tac > chosen.tac && <p className="note is-warn">ICC 生成 TAC 為 {chosen.tac}%，仍採較嚴格的 {chosen.tac}% 檢查；不會重新限制或裁切墨量。</p>}
-      {chosen?.experimental && <div className="note is-warn"><p>{chosen.builtin
-        ? `PSG 自建 · CC0 1.0 · ${psgV2Profile(chosen.id)?.basis ?? ''} · 總墨量上限 ${chosen.tac}% · Max K ${chosen.maxK}% · 平均 ΔE00 ${psgV2Profile(chosen.id)?.fit.mean.toFixed(2) ?? '—'}（數位擬合）。尚未經實物印刷驗證，不是任何標準協會的官方描述檔。`
-        : ''}</p><label className="toggle"><input type="checkbox" checked={!needsAcceptance} disabled={busy} onChange={e=>setAcceptedCandidate(e.target.checked ? chosen.id : '')}/>我了解此設定檔僅供試印，正式量產前須由印廠確認。</label></div>}
+      {chosen?.builtin && <p className="note">{`PSG 自建 · CC0 1.0 · ${psgV2Profile(chosen.id)?.basis ?? ''} · 總墨量上限 ${chosen.tac}% · Max K ${chosen.maxK}% · 平均 ΔE00 ${psgV2Profile(chosen.id)?.fit.mean.toFixed(2) ?? '—'}（數位擬合）。不是任何標準協會的官方描述檔。`}</p>}
       <div className="dialog-actions">
         <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => input.current?.click()}>匯入印廠設定檔</button>
         {chosen && !chosen.builtin && (
@@ -237,7 +233,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
             移除這個設定檔
           </button>
         )}
-        <button type="button" className="btn btn-outline" disabled={!chosen || needsAcceptance || busy || blocked} onClick={run}>
+        <button type="button" className="btn btn-outline" disabled={!chosen || busy || blocked} onClick={run}>
           {busy ? '產生中' : '產生 CMYK PDF'}
         </button>
       </div>

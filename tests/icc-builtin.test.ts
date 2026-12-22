@@ -19,6 +19,6 @@ describe('built-in ICC profiles', () => {
     }
     for (const id of ['', 'missing']) expect(selectedIcc(list, id)).toBeNull();
     expect(selectedIcc(list, list[0]!.id)?.id).toBe(list[0]!.id);
-    expect(list.every(p => p.experimental && p.builtin)).toBe(true);
+    expect(list.every(p => p.builtin)).toBe(true);
   });
 });

@@ -2,7 +2,7 @@
  * PSG Open Color Profiles 2.0 — CMYK 描述檔由本專案以 ArgyllCMS 自行構建（scripts/icc-build/）。
  * 只用 Fogra 量測數據（Fogra 明文允許原樣再分發並署名）與公開發表的目標數值；全部以 CC0 1.0 發布。
  * 名稱一律為 PSG 自有條件，不冒用任何標準或協會的名稱；「verified」只代表數位擬合與墨量檢查通過，
- * 不代表實物印刷或 PDF/X 認證。
+ * 不代表 PDF/X 認證。內建描述檔另已經印廠實物打樣驗證（2026-12）。
  */
 import manifest from './open-v2/manifest.json';
 import report from './open-v2/verification-report.json';

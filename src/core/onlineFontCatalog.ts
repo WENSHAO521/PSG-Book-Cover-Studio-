@@ -102,15 +102,15 @@ async function getJsonFrom(url:string,signal?:AbortSignal):Promise<unknown>{
 async function getJson(path:string,signal?:AbortSignal):Promise<unknown>{
   try{return await getJsonFrom(API+path,signal);}
   catch(e){
-    if(signal?.aborted)throw Error('已取消同步');
+    if(signal?.aborted)throw Error('已取消同步',{cause:e});
     const transportFailure=e instanceof TypeError||(e instanceof Error&&(e.name==='AbortError'||/^Fontsource HTTP (408|5\d\d)$/.test(e.message)));
     if(!transportFailure)throw e;
     if(!import.meta.env.PROD)throw e;
     try{return await getJsonFrom('/api/fontsource/'+path,signal);}
     catch(fallback){
-      if(signal?.aborted)throw Error('已取消同步');
+      if(signal?.aborted)throw Error('已取消同步',{cause:fallback});
       throw Error('Fontsource 直連及同源備援均未成功：'+
-        (fallback instanceof Error&&/^Fontsource HTTP \d+$/.test(fallback.message)?fallback.message:'連線、逾時或回應格式異常'));
+        (fallback instanceof Error&&/^Fontsource HTTP \d+$/.test(fallback.message)?fallback.message:'連線、逾時或回應格式異常'),{cause:fallback});
     }
   }
 }

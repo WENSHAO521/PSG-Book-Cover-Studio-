@@ -26,7 +26,7 @@ export function sniffFormat(buf: ArrayBuffer): CustomFontFormat | undefined {
 
 async function inflate(data: Uint8Array): Promise<Uint8Array> {
   const ds = new DecompressionStream('deflate');
-  const stream = new ReadableStream<Uint8Array>({ start(c) { c.enqueue(data); c.close(); } }).pipeThrough(ds);
+  const stream = new ReadableStream<BufferSource>({ start(c) { c.enqueue(new Uint8Array(data)); c.close(); } }).pipeThrough(ds);
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 

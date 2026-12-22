@@ -190,7 +190,7 @@ describe('Codex review fixes', () => {
     const main = renderToStaticMarkup(createElement(Sheet, { book, mode: 'print' }));
     expect(main).toContain('.psg-sheet[data-mode]:not([data-effect]):not([data-plate])');
     const plate = renderToStaticMarkup(createElement(Sheet, { book, mode: 'print', plate: 'gold' }));
-    expect(plate).toContain('.psg-sheet[data-plate=&quot;gold&quot;]');
+    expect(plate).toContain('.psg-sheet[data-plate="gold"]');
     expect(plate).not.toMatch(/\.psg-sheet\[data-plate\]\s/);
   });
 

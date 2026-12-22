@@ -10,10 +10,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
       - name: Offline validator tests
         run: node --test scripts/font-registry-preflight.test.mjs scripts/font-registry-installed.test.mjs
       - name: Verify pinned upstream and npm archive integrity
@@ -29,7 +29,7 @@ jobs:
           node scripts/font-registry-installed.mjs "$STAGE" "$RUNNER_TEMP/font-registry-report/preflight.json" > "$RUNNER_TEMP/font-registry-report/installed.json"
           cp "$STAGE/package-lock.json" "$RUNNER_TEMP/font-registry-report/staging-package-lock.json"
           git diff --exit-code
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: success()
         with:
           name: font-registry-verified-candidates
@@ -42,10 +42,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
       - run: npm ci
       - run: npm run build
@@ -73,7 +73,7 @@ jobs:
         env:
           PSG_REAL_FONT_PROOF: '1'
         run: npx playwright test --project=desktop --workers=1 --retries=0 --trace off --output=test-results-real-font e2e/real-online-font-proof.spec.ts
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         continue-on-error: true
         with:
@@ -98,10 +98,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
       - name: Report all and production dependency advisories
         run: |
           mkdir -p audit-results
@@ -119,7 +119,7 @@ jobs:
               }
               if(summary.total>0) process.exitCode=1;
             }'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: dependency-audit-reports
@@ -131,10 +131,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
       - run: npm ci
       - run: npm run lint
@@ -151,17 +151,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Full desktop and mobile regression shard
         run: npx playwright test --workers=2 --fail-on-flaky-tests --trace retain-on-failure --shard=${{ matrix.shard }}/4
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: studio-regression-failures-${{ matrix.shard }}
@@ -176,10 +176,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
       - name: Generate compatible dependency remediation candidate
         run: |
           mkdir -p "$RUNNER_TEMP/dependency-candidate"
@@ -194,7 +194,7 @@ jobs:
       - run: npm run build
       - run: npm run lint
       - run: npm test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: dependency-compatible-candidate
@@ -209,10 +209,10 @@ jobs:
     env:
       PSG_CMYK_PROOF: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
       - name: Verify pinned local package and lockfile
         run: |
@@ -229,7 +229,7 @@ jobs:
           mkdir -p "$OUT"
           PSG_CMYK_REPORT="$OUT/actual.json" npx playwright test --project=desktop --workers=1 --retries=0 --trace retain-on-failure e2e/cmyk-engine-proof.spec.ts
           echo "db9d0b415b06642de43a3b645388b634dd3707abf2de40bf18ce2e56ee718dac  $OUT/actual.json" | sha256sum -c -
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: lcms-runtime-proof

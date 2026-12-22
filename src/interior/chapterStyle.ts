@@ -38,7 +38,7 @@ export function chapterStyleDeco(cs: ChapterStyle, num: number, images: Interior
   const img = cs.imageId ? images.find((i) => i.id === cs.imageId) : undefined;
   const pic = img ? `<img src="${esc(img.src)}" alt="" style="object-fit:${cs.fit};opacity:${cs.opacity / 100}">` : '';
   const size = `${cs.imageSize}%`;
-  let inner = '';
+  let inner: string;
   switch (cs.kind) {
     case 'image-top': inner = pic && `<div class="cs-img" style="left:0;right:0;top:0;height:${size}">${pic}</div>`; break;
     case 'image-bottom': inner = pic && `<div class="cs-img" style="left:0;right:0;bottom:0;height:${size}">${pic}</div>`; break;

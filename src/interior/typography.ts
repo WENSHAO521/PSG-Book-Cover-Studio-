@@ -174,7 +174,7 @@ export function fixChars(chars: string[], locked: boolean[], opt: PunctOptions):
     const rawNext = kindOf(nextSig(i, false));
     // 數字中的 , . : 不動（3,000、3.14、12:30）
     if ((c === ',' || c === '.' || c === ':') && rawPrev === 'dig' && rawNext === 'dig') continue;
-    let full = false;
+    let full: boolean;
     if (c === '.') full = (pk === 'han' || /[）」』》〉】〕]/.test(pr ?? '') || (/[”’]/.test(pr ?? '') && isHan(prevSig(i - 1)))) && nk !== 'lat' && nk !== 'dig';
     else full = cjkSide(pk) || nk === 'han' || (pk === 'quote' && /[」』”’]/.test(pr ?? '') && nk !== 'lat');
     if (!full) continue;

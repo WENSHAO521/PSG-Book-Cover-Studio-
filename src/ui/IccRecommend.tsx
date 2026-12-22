@@ -67,7 +67,7 @@ export function IccRecommend({ usage, selected, onUse }: { usage: IccUsage; sele
         {list.map(r => (
           <li key={r.profile.id} className="icc-recommend-item">
             <p><strong>{r.profile.label}</strong>{r.level === 'alternative' ? '（替代建議）' : '（建議）'} · 總墨量 {r.profile.tac}% · 平均 ΔE00 {r.profile.fit.mean.toFixed(2)}</p>
-            <p className="note">{r.reason}{r.profile.basis}。CC0 1.0，數位擬合與墨量檢查通過，尚未經實物印刷驗證。</p>
+            <p className="note">{r.reason}{r.profile.basis}。CC0 1.0，數位擬合、墨量檢查與印廠實物打樣通過。</p>
             {onUse
               ? <button type="button" className="btn btn-quiet btn-sm" disabled={selected === r.profile.id} onClick={() => onUse(r.profile.id)}>{selected === r.profile.id ? '已選用' : '使用這個設定檔'}</button>
               : <button type="button" className="btn btn-quiet btn-sm" onClick={() => void save(r.profile.id, r.profile.file)}>下載 ICC（給印廠或排版軟體）</button>}

@@ -22,7 +22,7 @@ const MINI_HTML = (script: 'sc' | 'tc', deco = '') => {
 };
 
 /** 量測元素的內容寬度（容器變寬變窄時跟著更新）。 */
-function useContentWidth<T extends HTMLElement>(): [RefObject<T>, number] {
+function useContentWidth<T extends HTMLElement>(): [RefObject<T | null>, number] {
   const ref = useRef<T>(null);
   const [w, setW] = useState(0);
   useEffect(() => {
