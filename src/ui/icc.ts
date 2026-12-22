@@ -6,7 +6,7 @@ import { listSyncResources, removeSyncResource, saveSyncResource } from '../core
 
 /**
  * 印刷色彩設定檔（ICC）。
- * 內建：PSG Open Color Profiles 2.0（本專案以 ArgyllCMS 自建，CC0），使用前需確認試印風險。
+ * 內建：PSG Open Color Profiles 2.0（本專案以 ArgyllCMS 自建，CC0），數位擬合、墨量檢查與印廠實物打樣通過，可直接用於正式輸出。
  * 匯入：印廠另給的 .icc／.icm 存在這個瀏覽器的 IndexedDB，不放進書稿。
  */
 const store = typeof indexedDB !== 'undefined' ? createStore('qjyw-icc', 'profiles') : undefined;
@@ -37,7 +37,7 @@ async function syncedProfiles(): Promise<IccProfile[]> {
   return Promise.all(all.map(async ({ data, ...meta }) => ({ ...meta, bytes: new Uint8Array(await data.arrayBuffer()) })));
 }
 
-export type IccMeta = Omit<IccProfile, 'bytes'> & { size: number; builtin?: boolean; hint?: string; experimental?: boolean; license?: string; sha256?: string; condition?: string; tac?: number; maxK?: number;
+export type IccMeta = Omit<IccProfile, 'bytes'> & { size: number; builtin?: boolean; hint?: string; license?: string; sha256?: string; condition?: string; tac?: number; maxK?: number;
 };
 
 /** PSG 自建描述檔：只打包 manifest 驗證通過的檔案（open-v2.ts 會拒絕未通過者）。 */
@@ -59,7 +59,6 @@ export function builtinProfiles(): IccMeta[] {
     size: b.size,
     builtin: true,
     hint: b.hint,
-    experimental: true,
     license: b.license,
     sha256: b.sha256,
     condition: b.condition,

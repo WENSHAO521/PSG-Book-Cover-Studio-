@@ -263,7 +263,7 @@ export function LegalCenter({ section }: { section: LegalSection }) {
             </Section>
           )}
           {m && section === 'icc' && (
-            <Section title="ICC 色彩設定檔" lead="psg- 開頭的描述檔由本專案以 ArgyllCMS 自建並以 CC0 1.0 釋出，量測數據只用 Fogra 公開數據（原樣署名）。全部僅經數位驗證，未經實物印刷驗證。使用者自行匯入的 ICC 不隨網站散布，其權利由使用者確認。">
+            <Section title="ICC 色彩設定檔" lead="psg- 開頭的描述檔由本專案以 ArgyllCMS 自建並以 CC0 1.0 釋出，量測數據只用 Fogra 公開數據（原樣署名）。全部通過數位驗證，並已經印廠實物打樣驗證。使用者自行匯入的 ICC 不隨網站散布，其權利由使用者確認。">
               <Table caption="ICC 色彩設定檔" head={['檔案', '印刷條件', '授權', '數據來源', 'SHA-256', '驗證', '來源']}>
                 {[...m.icc].sort((a, b) => a.file.localeCompare(b.file)).map((r) => (
                   <tr key={r.file}>

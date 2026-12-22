@@ -86,14 +86,14 @@
     <td valign="top" width="50%"><h3>PSG Font Registry 4.0</h3><sub>字體資源管理</sub><p>Fontsource 資源發現、固定版本、授權與完整性核查、本機保存及書稿引用。</p></td>
   </tr>
   <tr>
-    <td valign="top"><h3>PSG Open Color Profiles 1.0</h3><sub>開放色彩資源</sub><p>以 Little CMS / WASM 執行 ICC 色彩轉換。14 種國際印刷條件列入目錄，9 份 CC0 ICC 可選擇試印，其餘 5 份尚未准入。</p></td>
+    <td valign="top"><h3>PSG Open Color Profiles 1.0</h3><sub>開放色彩資源</sub><p>以 Little CMS / WASM 執行 ICC 色彩轉換。14 種國際印刷條件列入目錄，9 份 CC0 ICC 可用於正式 CMYK 輸出，其餘 5 份尚未准入。</p></td>
     <td valign="top"><h3>PSG Cloud Sync 2.0</h3><sub>本機優先的資料保存</sub><p>本機資料夾同步、專案備份、歷史版本、衝突處理、回收站及復原。可配合桌面雲端同步資料夾使用，並非託管雲端書庫。</p></td>
   </tr>
 </table>
 
 <h3>國際色彩管理</h3>
-<p align="center"><img src="docs/project-introduction/color.png" alt="國際色彩管理：十四種印刷條件，九份准入試印，兩份待參考數據，三份墨量超限隔離。" width="100%"></p>
-<p><sub>九份 ICC 僅供試印；另支援合法匯入印廠指定 ICC。</sub></p>
+<p align="center"><img src="docs/project-introduction/color.png" alt="國際色彩管理：十四種印刷條件，九份准入正式輸出，兩份待參考數據，三份墨量超限隔離。" width="100%"></p>
+<p><sub>九份 ICC 可用於正式 CMYK 輸出；另支援合法匯入印廠指定 ICC。</sub></p>
 <p>字體及 ICC 資源以固定版本、來源與完整性證據管理；正式輸出須遵循適用的字形、嵌入及印刷條件限制。使用者匯入資源的授權須自行確認。</p>
 <p><a href="docs/architecture/font-registry.md">字體資源架構</a> · <a href="src/icc/README.md">開放 ICC 資源與驗收證據</a> · <a href="docs/architecture/compatibility.md">資料相容性</a></p>
 
@@ -105,7 +105,7 @@
 
 <blockquote>
   <p><strong>專業輸出與責任邊界</strong></p>
-  <p>點陣 CMYK PDF 具備 OutputIntent、TrimBox、BleedBox 及 PDF/X-1a:2001 結構，未經獨立 PDF/X 合規預檢；一般正文瀏覽器 PDF 仍為 RGB。內建 ICC 僅供試印，正式量產須由印廠驗收。可重排 EPUB 依閱讀器呈現，不保證與紙本逐頁一致，上架前仍需實機驗收；需逐頁保留紙本版面時請使用電子版 PDF。自動檢查不取代編輯審定、資源授權、書號核發或實物印刷驗收。</p>
+  <p>點陣 CMYK PDF 具備 OutputIntent、TrimBox、BleedBox 及 PDF/X-1a:2001 結構，未經獨立 PDF/X 合規預檢；一般正文瀏覽器 PDF 仍為 RGB。內建 ICC 經數位擬合、墨量檢查與印廠實物打樣驗證，可用於正式 CMYK 輸出；印廠另有指定時請匯入其 ICC。可重排 EPUB 依閱讀器呈現，不保證與紙本逐頁一致，上架前仍需實機驗收；需逐頁保留紙本版面時請使用電子版 PDF。自動檢查不取代編輯審定、資源授權、書號核發或實物印刷驗收。</p>
 </blockquote>
 
 ## 06 / 技術與開源
