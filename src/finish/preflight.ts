@@ -49,7 +49,7 @@ function bgUrl(el: HTMLElement): string | null {
 
 function naturalWidth(el: HTMLElement, cache: Map<string, ImageSize>): number | null {
   const cut = !!el.dataset.fx?.endsWith('.cut');
-  let size: ImageSize | null = null;
+  let size: ImageSize | null;
   const img = el instanceof HTMLImageElement ? el : el.querySelector('img');
   if (img) size = img.naturalWidth ? { w: img.naturalWidth, h: img.naturalHeight } : null;
   else {
