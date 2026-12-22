@@ -113,7 +113,7 @@
     "@psg/lcms-wasm": "file:vendor/psg-lcms-wasm-1.0.0.tgz",
     "chiron-hei-hk-webfont-truetype": "2.6.9",
     "chiron-sung-hk-webfont-truetype": "1.0.24",
-    "html-to-image": "^1.11.13",
+    "html-to-image": "^2.2.5",
     "idb-keyval": "^6.3.0",
     "immer": "^11.2.24",
     "jszip": "^3.10.2",
