@@ -275,7 +275,7 @@ describe('立體翻頁：影片腳本與封裝', () => {
 
   it('編碼收尾時才按取消，也不會產出影片', async () => {
     const g = globalThis as Record<string, unknown>;
-    const old = { VideoEncoder: g.VideoEncoder, VideoFrame: g.VideoFrame, document: g.document };
+    const old = { VideoEncoder: g.VideoEncoder, VideoFrame: g.VideoFrame };
     const ctl = new AbortController();
     let closed = 0;
     class Encoder {
@@ -288,7 +288,6 @@ describe('立體翻頁：影片腳本與封裝', () => {
     try {
       g.VideoEncoder = Encoder;
       g.VideoFrame = class {};
-      g.document = { createElement: () => ({ getContext: () => null }) };
       let name = '';
       await makeClip({
         renderer: {} as StageRenderer, script: { seconds: 0, spreads: [], cues: [] }, leaves: 1, width: 1280, height: 720,
