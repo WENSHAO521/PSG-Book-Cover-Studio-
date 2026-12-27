@@ -41,6 +41,8 @@ const diff = (a: number[], b: number[]) => a.reduce((n, v, i) => n + Math.abs(v 
 test('立體翻頁：旋轉、固定視角、翻看內頁，輸出透明底圖片與影片', async ({ page }) => {
   test.setTimeout(420_000);
   mkdirSync(DIR, { recursive: true });
+  const warnings: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'warning' && m.text().includes('立體翻頁')) warnings.push(m.text()); });
   const id = await newBook(page, true);
   await confirmIsbns(page, id);
   await page.goto(`/#/p/${id}/cover/style`);
@@ -96,17 +98,29 @@ test('立體翻頁：旋轉、固定視角、翻看內頁，輸出透明底圖�
   await shot('open-cover');
   await nav.getByRole('button', { name: '往後翻' }).click();
   await expect(canvasOf(page)).toHaveAttribute('data-spread', '1', { timeout: 30_000 });
-  await nav.getByRole('textbox', { name: '跳到頁碼' }).fill('2');
+  await nav.getByRole('textbox', { name: '跳到頁碼' }).fill('1');
   await nav.getByRole('button', { name: '跳到' }).click();
-  await expect(nav.getByRole('status')).toContainText('第 2 頁', { timeout: 60_000 });
-  const inside = await still(page);
-  await shot('inside-pages');
-  await page.screenshot({ path: `${DIR}/page-inside.png` });
-  // 鍵盤翻頁
+  await expect(nav.getByRole('status')).toContainText('第 1 頁', { timeout: 60_000 });
+  await still(page);
+  await shot('inside-opening');
+  // 鍵盤往後翻：翻到的頁面上要看得到這本書的正文（深色筆畫），不是空白紙
   await canvasOf(page).focus();
   await page.keyboard.press('PageDown');
-  await expect(nav.getByRole('status')).toContainText('第 4 頁', { timeout: 60_000 });
-  expect(diff(await still(page), inside)).toBeGreaterThan(0.2);
+  await expect(nav.getByRole('status')).toContainText('第 2 頁', { timeout: 60_000 });
+  await still(page);
+  await shot('inside-pages');
+  await page.screenshot({ path: `${DIR}/page-inside.png` });
+  expect(warnings).toEqual([]);
+  const ink = await canvasOf(page).evaluate((el) => {
+    // 只看右頁中間一塊，避開書溝與影子
+    const c = el as HTMLCanvasElement, x = c.getContext('2d')!;
+    const w = Math.round(c.width * 0.12), h = Math.round(c.height * 0.2);
+    const d = x.getImageData(Math.round(c.width * 0.56), Math.round(c.height * 0.4), w, h).data;
+    let dark = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i]! < 170) dark++;
+    return dark / (w * h);
+  });
+  expect(ink).toBeGreaterThan(0.02);
 
   // 透明底 PNG：尺寸正確、四角透明、中間有書
   await page.getByRole('button', { name: '輸出圖片或影片' }).click();
@@ -153,4 +167,46 @@ test('立體翻頁：旋轉、固定視角、翻看內頁，輸出透明底圖�
   // 回到固定場景，照舊可用
   await scenes.getByRole('radio', { name: '立放' }).click();
   await expect(page.locator('.mockup-view[data-mode="photo"]')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+});
+
+test('設計檔與模板：下載 PSD 模板、匯入成封面、移除後改回書稿封面', async ({ page }) => {
+  test.setTimeout(240_000);
+  mkdirSync(DIR, { recursive: true });
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await expect(page.locator('#canvas-jacket [data-panel="front"]').first()).toBeVisible();
+  await page.getByRole('radiogroup', { name: '工藝預覽' }).getByRole('radio', { name: '成品樣張' }).click();
+  await page.getByRole('radiogroup', { name: '成品樣張場景' }).getByRole('radio', { name: '立體翻頁' }).click();
+  await ready(page);
+  await page.getByRole('group', { name: '固定視角' }).getByRole('button', { name: '正面' }).click();
+  const own = await still(page);
+
+  await page.getByRole('button', { name: '設計檔與模板' }).click();
+  const dialog = page.getByRole('dialog', { name: '設計檔與模板' });
+  await dialog.getByRole('radiogroup', { name: '模板解析度' }).getByRole('radio', { name: '150 ppi' }).click();
+  const [psd] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), dialog.getByRole('button', { name: '下載 PSD 模板' }).click()]);
+  expect(psd.suggestedFilename()).toMatch(/_封面展開面模板_150ppi\.psd$/);
+  const file = `${DIR}/template.psd`;
+  await psd.saveAs(file);
+
+  // 模板直接匯入：認得出是整張展開面、含出血，並提醒參考圖層還開著
+  await dialog.locator('input[type="file"][aria-label="封面檔"]').setInputFiles(file);
+  await expect(dialog.getByRole('img', { name: /匯入的封面檔/ })).toBeVisible({ timeout: 60_000 });
+  await expect(dialog.getByRole('combobox', { name: '檔案內容' })).toHaveValue('spread');
+  await expect(dialog.getByRole('checkbox', { name: /出血/ })).toBeChecked();
+  await expect(dialog).toContainText('「參考」圖層群組還開著');
+  await dialog.screenshot({ path: `${DIR}/dialog-art.png` });
+  await dialog.getByRole('button', { name: '關閉' }).click();
+  const imported = await still(page);
+  expect(diff(imported, own)).toBeGreaterThan(1.5);
+  await canvasOf(page).screenshot({ path: `${DIR}/imported.png` });
+
+  // 重新整理後仍在；移除後改回書稿封面
+  await page.reload();
+  await page.getByRole('radiogroup', { name: '工藝預覽' }).getByRole('radio', { name: '成品樣張' }).click();
+  await page.getByRole('button', { name: '已匯入封面檔' }).click();
+  await dialog.getByRole('button', { name: '移除，改回書稿封面' }).click();
+  await expect(dialog.getByRole('img', { name: /匯入的封面檔/ })).toHaveCount(0);
+  await dialog.getByRole('button', { name: '關閉' }).click();
+  await expect(page.getByRole('button', { name: '設計檔與模板' })).toBeVisible();
 });

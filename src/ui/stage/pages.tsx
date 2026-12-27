@@ -9,6 +9,8 @@ import type { PageSize } from '../../interior/engine';
 import { paperColorOf } from '../../interior/paperColor';
 import { renderLayout } from '../../interior/styles';
 import { useTypeset } from '../../interior/useTypeset';
+import { pageFromArt } from '../coverArtStore';
+import type { PageArt } from '../coverArtStore';
 import { renderToCanvas } from '../snapshot';
 
 /** 立體翻頁要用的內頁：正文排版的同一份結果，不另外排。 */
@@ -33,8 +35,10 @@ export function InteriorFeed({ project, volume, onPages }: { project: Project; v
   return null;
 }
 
-/** 把一頁畫成影像（與正文預覽同一套樣式），寬約 width 像素。 */
-export function renderPage(p: InteriorPages, index: number, width = 1200): Promise<HTMLCanvasElement> {
+/** 把一頁畫成影像（與正文預覽同一套樣式），寬約 width 像素；有匯入的內頁圖時改用那張圖。 */
+export async function renderPage(p: InteriorPages, index: number, { width = 1200, art = null, bleed = 0 }: { width?: number; art?: PageArt | null; bleed?: number } = {}): Promise<HTMLCanvasElement> {
+  const file = art?.files[index - (art.start - 1)];
+  if (file) return pageFromArt(file, { ...p.size, bleed }, width);
   const w = p.size.width * PX_PER_MM, h = p.size.height * PX_PER_MM;
   const node = (
     <div className={bookClass(p.layout)} lang={bookLang(p.layout)} style={bookVars(p.layout, p.size) as CSSProperties}>
@@ -48,6 +52,8 @@ export function renderPage(p: InteriorPages, index: number, width = 1200): Promi
 export class PageStore {
   private readonly done = new Map<number, HTMLCanvasElement>();
   private readonly failed = new Set<number>();
+  /** 最近一次畫不出來的原因；那一頁會保持空白 */
+  error: string | null = null;
   private queue: number[] = [];
   private current: Promise<void> | null = null;
   private alive = true;
@@ -89,7 +95,7 @@ export class PageStore {
       .then((c) => {
         this.done.set(index, c);
         while (this.done.size > this.limit) this.done.delete(this.done.keys().next().value!);
-      }, () => { this.failed.add(index); })
+      }, (e: unknown) => { this.failed.add(index); this.error = e instanceof Error ? e.message : '內頁影像產生失敗'; console.warn('立體翻頁：內頁影像產生失敗', index, e); })
       .then(() => { this.current = null; if (this.alive) { this.onChange(); this.run(); } });
   }
 

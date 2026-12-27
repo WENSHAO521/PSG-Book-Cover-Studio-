@@ -6,6 +6,7 @@ import { authorNames, bookOf, createProject, createVolume, fullTitle, parseProje
 import { backupOverdue, formatBytes, lastBackupAt, markBackedUp, parseLibrary, projectBackups, serializeLibrary } from '../core/backup';
 import { BackupDialog, BackupStatus } from './BackupDialog';
 import { editorLock, onCloudLibraryChange } from './autoBackup';
+import { deleteCoverArt } from './coverArtStore';
 import { deleteProject, listProjects, listSeries, requestPersistence, saveProject, storageAvailable, storageUsage, type Persistence, type SeriesPreset } from '../core/storage';
 import type { ChineseScript, Project } from '../core/types';
 import { fromSeries } from '../core/series';
@@ -109,6 +110,7 @@ export function Library() {
       setNotice({ text: '刪除失敗，請稍後再試。' });
       return;
     }
+    void deleteCoverArt(p.id).catch(() => undefined);
     refresh();
     setNotice({
       text: `已刪除「${p.name}」`,

@@ -8,6 +8,7 @@ import type { Frame, RatioId } from '../../finish/stage/compose';
 import { CLIPS, clipScript, presetView, showcaseSpreads, spreadPages } from '../../finish/stage/motion';
 import type { ClipId, StageMotion } from '../../finish/stage/motion';
 import type { StageRenderer, StageTextures } from '../../finish/stage/renderer';
+import type { CoverArt, PageArt } from '../coverArtStore';
 import { DialogHeader } from '../DialogHeader';
 import { renderMockupFaces } from '../ProductMockup';
 import { useEditor } from '../store';
@@ -33,9 +34,9 @@ function save(name: string, blob: Blob) {
 const busyText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
 /** 輸出立體書的圖片（目前的角度與翻到的頁）或影片（固定腳本）。 */
-export function StageExport({ project, volume, book, motion, renderer, base, covers, interior, onClose }: {
+export function StageExport({ project, volume, book, motion, renderer, base, covers, art, pageArt, interior, onClose }: {
   project: Project; volume: number; book: Book; motion: StageMotion; renderer: StageRenderer;
-  base: Omit<Frame, 'state' | 'view' | 'textures'>; covers: StageTextures; interior: InteriorPages | null; onClose: () => void;
+  base: Omit<Frame, 'state' | 'view' | 'textures'>; covers: StageTextures; art: CoverArt | null; pageArt: PageArt | null; interior: InteriorPages | null; onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const preview = useRef<HTMLCanvasElement>(null);
@@ -62,7 +63,7 @@ export function StageExport({ project, volume, book, motion, renderer, base, cov
 
   // 對話框自己的一份內頁影像：輸出時畫得比畫面細，也不影響畫面上的快取
   const [drawn, setDrawn] = useState(0);
-  const store = useMemo(() => (interior ? new PageStore(interior.pages.length, (i) => renderPage(interior, i, 1600), () => setDrawn((n) => n + 1), 20) : null), [interior]);
+  const store = useMemo(() => (interior ? new PageStore(interior.pages.length, (i) => renderPage(interior, i, { width: 1600, art: pageArt, bleed: book.block.bleed }), () => setDrawn((n) => n + 1), 20) : null), [interior, pageArt, book.block.bleed]);
   useEffect(() => () => store?.dispose(), [store]);
   const now = useMemo(() => ({ state: motion.book, view: motion.view, faces: motion.faces }), [motion]);
   const imagePages = [now.faces.left, now.faces.right, now.faces.leafFront, now.faces.leafBack].filter((i): i is number => i !== null);
@@ -95,7 +96,7 @@ export function StageExport({ project, volume, book, motion, renderer, base, cov
   const guard = () => { const current = useEditor.getState().project; assertOnlineFontOutputAllowed(current?.id === project.id ? current : project); };
 
   /** 大圖用較細的封面影像重畫一次。 */
-  const sharpCovers = async (px: number) => (px <= 1300 ? covers : coverTextures(await renderMockupFaces(book, Math.min(2600, px)), base.look.paper));
+  const sharpCovers = async (px: number) => (px <= 1300 ? covers : coverTextures(await renderMockupFaces(book, Math.min(2600, px), { flaps: true, art }), base.look.paper));
 
   const saveImage = async () => {
     setNote(null);

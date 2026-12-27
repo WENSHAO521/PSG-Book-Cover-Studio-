@@ -65,7 +65,7 @@ export function cameraOf(view: View, target: Vec3, radius: number, aspect: numbe
 function lightDirs(view: View, rtl: boolean) {
   const y = rad(view.yaw), c = Math.cos(y), s = Math.sin(y), m = rtl ? -1 : 1;
   const turn = (v: Vec3): Vec3 => unit([v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]);
-  return { key: turn([0.5 * m, 1.25, 0.85]), fill: turn([-0.9 * m, 0.35, 0.5]) };
+  return { key: turn([0.5 * m, 1.05, 1.0]), fill: turn([-0.9 * m, 0.35, 0.5]) };
 }
 
 const VERT = `
@@ -164,10 +164,10 @@ export function edgePattern(make: (w: number, h: number) => Surface = makeCanvas
   while (y < H) {
     // 一張紙約 0.1 mm，對應 4 到 5 像素：紙邊亮、紙縫暗
     const n = 3 + Math.floor(r() * 3);
-    const tone = 214 + r() * 40;
+    const tone = 230 + r() * 25;
     for (let k = 0; k < n && y < H; k++, y++) {
       for (let x = 0; x < W; x++) {
-        const v = (k === n - 1 ? tone - 90 : tone) + (r() - 0.5) * 7;
+        const v = (k === n - 1 ? tone - 70 : tone) + (r() - 0.5) * 7;
         const i = (y * W + x) * 4;
         img.data[i] = v; img.data[i + 1] = v - 2; img.data[i + 2] = v - 6; img.data[i + 3] = 255;
       }

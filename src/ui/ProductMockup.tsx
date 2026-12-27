@@ -8,6 +8,9 @@ import { finishSettingsOf } from '../finish/model';
 import { bookBox, drawMockup, mockupAspect, MOCKUP_BACKDROPS, MOCKUP_PAPERS, MOCKUP_SCENES } from '../finish/mockup';
 import type { MockupFaces, MockupOptions } from '../finish/mockup';
 import { useFinishView } from '../finish/viewStore';
+import { CoverArtDialog } from './CoverArtDialog';
+import { facesFromArt, useCoverArt } from './coverArtStore';
+import type { CoverArt } from './coverArtStore';
 import { renderToCanvas } from './snapshot';
 import type { ImageFormat } from './snapshot';
 
@@ -30,8 +33,10 @@ const CANVAS_MAX = 16000;
  * 渲染整張展開面一次，再裁出封面、書脊、封底三面。
  * faceWidthPx：封面一面希望的像素寬；會依展開面寬度與畫布上限自動降低。
  * flaps：連同前後勒口一起裁出（立體翻頁掀開封面時看得到）。
+ * art：改用匯入的封面檔（只影響成品樣張）。
  */
-export async function renderMockupFaces(book: Book, faceWidthPx: number, flaps = false): Promise<MockupFaces> {
+export async function renderMockupFaces(book: Book, faceWidthPx: number, { flaps = false, art = null }: { flaps?: boolean; art?: CoverArt | null } = {}): Promise<MockupFaces> {
+  if (art) return facesFromArt(book, art, faceWidthPx, flaps);
   const front = panelBox(book, 'front');
   const spreadPx = (book.spec.frontFlap + book.spec.backFlap + 2 * book.spec.trimWidth + book.spec.spine) * PX_PER_MM;
   const pr = Math.max(1, Math.min(faceWidthPx / front.w, CANVAS_MAX / spreadPx, 6));
@@ -59,9 +64,9 @@ export async function renderMockupFaces(book: Book, faceWidthPx: number, flaps =
 }
 
 /** 輸出成品樣張圖片（寬 width 像素，高依場景的長寬比）。 */
-export async function renderMockupImage(book: Book, opt: MockupOptions, width: number, format: ImageFormat): Promise<string> {
+export async function renderMockupImage(book: Book, opt: MockupOptions, width: number, format: ImageFormat, art: CoverArt | null = null): Promise<string> {
   const height = Math.round(width / mockupAspect(opt.scene));
-  const faces = await renderMockupFaces(book, Math.min(width * 0.7, 2400));
+  const faces = await renderMockupFaces(book, Math.min(width * 0.7, 2400), { art });
   const c = Object.assign(document.createElement('canvas'), { width, height });
   try {
     drawMockup(c.getContext('2d')!, width, height, faces, bookBox(book.spec, book.block), opt);
@@ -111,6 +116,8 @@ export function MockupView({ book }: { book: Book }) {
   const stage = useFinishView((s) => s.stage);
   const setStage = useFinishView((s) => s.setStage);
   const [state, setState] = useState<MockupState>('busy');
+  const art = useCoverArt().cover;
+  const [files, setFiles] = useState(false);
 
   return (
     <div className="mockup-view" data-state={state} data-mode={stage ? 'stage' : 'photo'}>
@@ -133,7 +140,9 @@ export function MockupView({ book }: { book: Book }) {
             {MOCKUP_BACKDROPS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
           </select>
         </label>
+        <button type="button" className="btn btn-quiet btn-sm" title={art ? `成品樣張正在使用匯入的「${art.name}」` : '匯入 PSD、PNG、JPG 設計檔，或下載 PSD 模板'} onClick={() => setFiles(true)}>{art ? '已匯入封面檔' : '設計檔與模板'}</button>
       </div>
+      {files && <CoverArtDialog book={book} onClose={() => setFiles(false)} />}
       {stage
         ? <Suspense fallback={<p className="mockup-status" aria-live="polite">載入立體翻頁中…</p>}><BookStage book={book} state={state} onState={setState} /></Suspense>
         : <PhotoMockup book={book} state={state} onState={setState} />}
@@ -149,18 +158,19 @@ function PhotoMockup({ book, state, onState: setState }: { book: Book; state: Mo
   const [faces, setFaces] = useState<MockupFaces | null>(null);
   const [error, setError] = useState<string | null>(null);
   const room = useMockupRoom(stage);
+  const art = useCoverArt().cover;
 
   // 書稿改動：稍等後重新取三面影像（舊的結果若晚到就丟掉）
   useEffect(() => {
     let alive = true;
     setState('busy');
     const t = window.setTimeout(() => {
-      renderMockupFaces(book, 1100)
+      renderMockupFaces(book, 1100, { art })
         .then((f) => { if (alive) { setFaces(f); setError(null); } })
         .catch((e: unknown) => { if (alive) { setState('error'); setError(e instanceof Error ? e.message : '成品樣張產生失敗'); } });
     }, 450);
     return () => { alive = false; window.clearTimeout(t); };
-  }, [book, setState]);
+  }, [book, art, setState]);
 
   useEffect(() => {
     const c = canvas.current;

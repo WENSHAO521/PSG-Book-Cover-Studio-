@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { geometry } from '../../core/geometry';
 import type { Book } from '../../core/types';
 import { bookBox, edgeColor } from '../../finish/mockup';
 import type { MockupFaces } from '../../finish/mockup';
@@ -12,12 +13,18 @@ import { findPageIndex } from '../../interior/compose';
 import { Icon } from '../fields';
 import { renderMockupFaces, useMockupRoom } from '../ProductMockup';
 import type { MockupState } from '../ProductMockup';
+import { useCoverArt } from '../coverArtStore';
 import { useEditor } from '../store';
 import { InteriorFeed, PageStore, renderPage } from './pages';
 import type { InteriorPages } from './pages';
 import { StageExport } from './StageExport';
 
-const shapeOf = (book: Book): BookShape => ({ box: bookBox(book.spec, book.block), frontFlap: book.spec.frontFlap, backFlap: book.spec.backFlap });
+/** 立體書的尺寸：沒有勒口的裝訂方式，規格裡留著的勒口寬不算。 */
+const shapeOf = (book: Book): BookShape => {
+  const { panels } = geometry(book.spec, 'digital');
+  const wide = (key: 'frontFlap' | 'backFlap') => panels.find((p) => p.key === key)?.width ?? 0;
+  return { box: bookBox(book.spec, book.block), frontFlap: wide('frontFlap'), backFlap: wide('backFlap') };
+};
 
 const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -26,6 +33,7 @@ export function BookStage({ book, state, onState }: { book: Book; state: MockupS
   const project = useEditor((s) => s.project);
   const volume = useEditor((s) => s.volume);
   const opt = useFinishView((s) => s.mockup);
+  const { cover: art, pages: pageArt } = useCoverArt();
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const room = useMockupRoom(root);
@@ -110,17 +118,17 @@ export function BookStage({ book, state, onState }: { book: Book; state: MockupS
     if (!renderer.current) return;
     onState('busy');
     const t = window.setTimeout(() => {
-      renderMockupFaces(book, 1400, true)
+      renderMockupFaces(book, 1400, { flaps: true, art })
         .then((f) => { if (alive) { setFaces(f); setError(null); } })
         .catch((e: unknown) => { if (alive) { onState('error'); setError(e instanceof Error ? e.message : '成品樣張產生失敗'); } });
     }, 450);
     return () => { alive = false; window.clearTimeout(t); };
-  }, [book, onState]);
+  }, [book, art, onState]);
 
   // 內頁排好（或重排）後換一批書頁
   useEffect(() => {
     if (!interior) return;
-    const s = new PageStore(interior.pages.length, (i) => renderPage(interior, i), kick);
+    const s = new PageStore(interior.pages.length, (i) => renderPage(interior, i, { art: pageArt, bleed: book.block.bleed }), kick);
     store.current = s;
     motion.current.setLeaves(Math.max(1, Math.ceil(interior.pages.length / 2)));
     const at = motion.current.spreadGoal ?? 0;
@@ -128,7 +136,7 @@ export function BookStage({ book, state, onState }: { book: Book; state: MockupS
     refresh((n) => n + 1);
     kick();
     return () => { s.dispose(); if (store.current === s) store.current = null; };
-  }, [interior, kick]);
+  }, [interior, pageArt, book.block.bleed, kick]);
 
   // 畫布大小
   useEffect(() => {
@@ -268,26 +276,27 @@ export function BookStage({ book, state, onState }: { book: Book; state: MockupS
           onContextMenu={(e) => e.preventDefault()} onKeyDown={onKeyDown} />
         {state === 'busy' && <p className="mockup-status" aria-live="polite">產生立體書中…</p>}
         {state === 'error' && <p className="dialog-alert" role="alert">{error}</p>}
-        {covers && (
-          <div className={`stage-nav${rtl ? ' is-rtl' : ''}`} role="group" aria-label="翻頁">
-            <button type="button" className="icon-btn" aria-label="往前翻" title={spread === 0 ? '闔上封面' : '往前翻'} disabled={spread === null || turning} onClick={() => step(-1)}><Icon name={rtl ? 'chevron' : 'back'} /></button>
-            <span className="stage-where num" role="status">{turning ? '準備內頁中…' : where}</span>
-            <button type="button" className="icon-btn" aria-label={spread === null ? '掀開封面' : '往後翻'} title={spread === null ? '掀開封面' : '往後翻'} disabled={turning || (spread !== null && (!interior || spread >= lastSpread))} onClick={() => step(1)}><Icon name={rtl ? 'back' : 'chevron'} /></button>
-            {spread !== null && interior && (
-              <>
-                <form onSubmit={(e) => { e.preventDefault(); jump(String(new FormData(e.currentTarget).get('page') ?? '')); }}>
-                  <input name="page" className="input input-sm stage-jump" aria-label="跳到頁碼" placeholder="頁碼" inputMode="text" autoComplete="off" />
-                  <button type="submit" className="btn btn-quiet btn-sm" disabled={turning}>跳到</button>
-                </form>
-                <button type="button" className="btn btn-quiet btn-sm" onClick={() => act((m) => m.close())}>回到封面</button>
-              </>
-            )}
-          </div>
-        )}
       </div>
-      <p className="field-hint" data-fixed>拖曳旋轉，滾輪或雙指縮放，按右鍵或 Shift 拖曳平移；點封面掀開，點左右頁翻頁。內頁是目前的正文排版。螢幕示意，非印刷打樣。</p>
+      <div className="stage-foot" data-fixed>
+        <div className={`stage-nav${rtl ? ' is-rtl' : ''}`} role="group" aria-label="翻頁">
+          <button type="button" className="icon-btn" aria-label="往前翻" title={spread === 0 ? '闔上封面' : '往前翻'} disabled={!covers || spread === null || turning} onClick={() => step(-1)}><Icon name={rtl ? 'chevron' : 'back'} /></button>
+          <span className="stage-where num" role="status">{turning ? '準備內頁中…' : where}</span>
+          <button type="button" className="icon-btn" aria-label={spread === null ? '掀開封面' : '往後翻'} title={spread === null ? '掀開封面' : '往後翻'} disabled={!covers || turning || (spread !== null && (!interior || spread >= lastSpread))} onClick={() => step(1)}><Icon name={rtl ? 'back' : 'chevron'} /></button>
+          {spread !== null && interior && (
+            <>
+              <form onSubmit={(e) => { e.preventDefault(); jump(String(new FormData(e.currentTarget).get('page') ?? '')); }}>
+                <input name="page" className="input input-sm stage-jump" aria-label="跳到頁碼" placeholder="頁碼" inputMode="text" autoComplete="off" />
+                <button type="submit" className="btn btn-quiet btn-sm" disabled={turning}>跳到</button>
+              </form>
+              <button type="button" className="btn btn-quiet btn-sm" onClick={() => act((m) => m.close())}>回到封面</button>
+            </>
+          )}
+        </div>
+        <p className="field-hint">拖曳旋轉，滾輪或雙指縮放，按右鍵或 Shift 拖曳平移；點封面掀開，點左右頁翻頁。內頁是目前的正文排版。螢幕示意，非印刷打樣。</p>
+        {store.current?.error && <p className="note is-warn" role="status">有內頁的影像產生失敗，暫時顯示為空白頁：{store.current.error}</p>}
+      </div>
       {exporting && project && covers && renderer.current && (
-        <StageExport project={project} volume={volume} book={book} motion={motion.current} renderer={renderer.current} base={frameBase} covers={covers} interior={interior} onClose={() => { setExporting(false); kick(); }} />
+        <StageExport project={project} volume={volume} book={book} motion={motion.current} renderer={renderer.current} base={frameBase} covers={covers} art={art} pageArt={pageArt} interior={interior} onClose={() => { setExporting(false); kick(); }} />
       )}
     </>
   );
