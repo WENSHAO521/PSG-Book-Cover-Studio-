@@ -165,7 +165,7 @@ export function StageExport({ project, volume, book, motion, renderer, base, cov
       </div>
     </div>
   );
-  const waiting = clip === 'flip' && !interior;
+  const waiting = kind === 'video' ? clip === 'flip' && !interior : opened && !interior;
 
   return (
     <dialog ref={dialog} className="dialog dialog-stage" aria-labelledby="stage-export-title" onClose={onClose} onCancel={(e) => { if (busy) { e.preventDefault(); abort.current?.abort(); } }}>
@@ -192,7 +192,7 @@ export function StageExport({ project, volume, book, motion, renderer, base, cov
             )}
             <label className="toggle"><input type="checkbox" checked={label} disabled={busy} onChange={(e) => setLabel(e.target.checked)} /><span>右下角標示「螢幕示意，非印刷打樣」</span></label>
             {kind === 'image'
-              ? <button type="button" className="btn btn-primary" disabled={busy} onClick={saveImage}>{busy ? '產生中…' : '下載圖片'}</button>
+              ? <button type="button" className="btn btn-primary" disabled={busy || waiting} onClick={saveImage}>{busy ? '產生中…' : waiting ? '正文排版中…' : '下載圖片'}</button>
               : busy
                 ? <button type="button" className="btn btn-outline" onClick={() => abort.current?.abort()}>取消</button>
                 : <button type="button" className="btn btn-primary" disabled={!canEncode() || waiting} onClick={saveVideo}>{waiting ? '正文排版中…' : '製作影片'}</button>}

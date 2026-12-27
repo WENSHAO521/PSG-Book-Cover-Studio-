@@ -316,12 +316,26 @@ export function bookMesh(shape: BookShape, s: BookState): Batch[] {
   return [...m.parts].map(([part, data]) => ({ part, data }));
 }
 
+/** 書頁翻過去時會到達的位置（書的座標：左右、厚度方向）。 */
+function leafReach(b: BookBox): Pt[] {
+  const out: Pt[] = [];
+  for (const turned of [0, 0.5, 1]) {
+    const sec = sectionOf(b, { cover: 1, turned });
+    for (const tau of [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]) leafCurve(b, sec, turned, tau).forEach((p, i) => { if (i % 4 === 0) out.push(p); });
+  }
+  return out;
+}
+
 /** 把書擺到場景裡：立放時書脊直立、封面朝前；平放時封面朝上、天頭朝遠處。 */
 export interface Placed {
   matrix: number[];
-  /** 相機看的中心與可完整入鏡的半徑（毫米） */
+  /** 相機看的中心，以及以它為圓心、包住整本書的半徑（毫米） */
   target: Vec3;
   radius: number;
+  /** 改用攤開取景的程度（0 到 1），與攤開時要入鏡的輪廓：左右與高低（相對於中心）的點，前後各延伸 depth */
+  open: number;
+  outline: Pt[];
+  depth: number;
   /** 書落在地面的範圍：中心 x、中心 z、半寬、半深 */
   foot: [number, number, number, number];
 }
@@ -343,11 +357,22 @@ export function placeBook(shape: BookShape, s: BookState): Placed {
   const matrix = [1, 0, 0, 0, 0, cos, -sin, 0, 0, sin, cos, 0, -cx, lift - cz * sin, -cz * cos, 1];
   const top = Math.max(...lows) + lift;
   const closed = 0.5 * Math.hypot(b.w, b.h, b.t);
-  const radius = lerp(closed, Math.hypot(w, b.h / 2) * 0.9, open);
+  // 攤開後書脊會左右移動半個厚度；封面掀到一半時立得和封面一樣高
+  const swing = w * Math.sin(Math.PI * Math.min(1, Math.max(0, s.cover)));
+  // 攤開時鏡頭中心略高於書，上方留給立起來的書頁，下方不空著
+  const eyeY = top / 2 + 0.3 * w * open;
+  const x = w + b.t / 2, low = -eyeY, high = top - eyeY + swing;
+  const outline: Pt[] = [[-x, low], [x, low], [-x, high], [x, high]];
+  // 翻頁時書頁會立起來。不論現在有沒有在翻都留好位置，翻頁時鏡頭才不會忽遠忽近
+  if (open > 0) outline.push(...leafReach(b).map(([px, pz]): Pt => [px, pz - cz + lift - eyeY]));
+  const radius = lerp(closed, Math.hypot(x, Math.max(high, -low), b.h / 2), open);
   return {
     matrix,
-    target: [0, top / 2, 0],
+    target: [0, eyeY, 0],
     radius,
+    open: smooth(Math.min(1, s.cover * 1.6)), // 封面還沒立直就先讓出高度
+    outline,
+    depth: b.h / 2,
     foot: [0, 0, lerp(b.w / 2, w, open), lerp(b.t / 2, b.h / 2, smooth(s.pose))],
   };
 }

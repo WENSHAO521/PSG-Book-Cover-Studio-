@@ -1,7 +1,7 @@
 import type { MockupPaper } from '../mockup';
 import { rng } from '../mockup';
 import { bookMesh, placeBook, STRIDE } from './mesh';
-import type { BookShape, BookState, Part, Vec3 } from './mesh';
+import type { BookShape, BookState, Part, Placed, Vec3 } from './mesh';
 import type { View } from './motion';
 
 /**
@@ -45,13 +45,27 @@ function lookAt(eye: Vec3, at: Vec3, up: Vec3): M4 {
 
 const FOV = 26;
 
-/** 相機：以書的外接球完整入鏡為準，轉動時大小不會忽大忽小。 */
-export function cameraOf(view: View, target: Vec3, radius: number, aspect: number) {
+/**
+ * 相機：整本書完整入鏡。闔上時以外接球為準，轉動時大小不會忽大忽小；
+ * 攤開時改依輪廓在這個角度的投影，書才不會顯得太小。
+ */
+export function cameraOf(view: View, { target, radius, open, outline, depth }: Pick<Placed, 'target' | 'radius' | 'open' | 'outline' | 'depth'>, aspect: number) {
   const yaw = rad(view.yaw), pitch = rad(view.pitch);
   const half = Math.min(rad(FOV) / 2, Math.atan(Math.tan(rad(FOV) / 2) * aspect));
-  const distance = (radius * 1.06) / Math.sin(half) / view.zoom;
   const dir: Vec3 = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
   const up: Vec3 = [-Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), -Math.cos(yaw) * Math.sin(pitch)];
+  const right: Vec3 = [Math.cos(yaw), 0, -Math.sin(yaw)];
+  let fit = (radius * 1.06) / Math.sin(half);
+  if (open > 0) {
+    const ty = Math.tan(rad(FOV) / 2) * 0.94, tx = ty * aspect;
+    let near = 0;
+    for (const [x, y] of outline) for (const z of [-depth, depth]) {
+      const o: Vec3 = [x, y, z];
+      near = Math.max(near, dot(o, dir) + Math.max(Math.abs(dot(o, right)) / tx, Math.abs(dot(o, up)) / ty));
+    }
+    fit += (near - fit) * open;
+  }
+  const distance = fit / view.zoom;
   const eye: Vec3 = [target[0] + dir[0] * distance, target[1] + dir[1] * distance, target[2] + dir[2] * distance];
   const near = Math.max(distance - radius * 4, distance * 0.05), far = distance + radius * 8;
   const f = 1 / Math.tan(rad(FOV) / 2);
@@ -285,7 +299,7 @@ export class StageRenderer {
   /** 畫一格。畫布先設成要輸出的像素尺寸。 */
   render(width: number, height: number, shape: BookShape, state: BookState, view: View, look: StageLook, textures: StageTextures) {
     const gl = this.gl;
-    if (gl.isContextLost()) return;
+    if (gl.isContextLost()) throw new Error('顯示卡暫時無法繼續畫立體書。請先切到其他場景，再回到立體翻頁。');
     if (this.canvas.width !== width) this.canvas.width = width;
     if (this.canvas.height !== height) this.canvas.height = height;
     if (gl.drawingBufferWidth !== width || gl.drawingBufferHeight !== height) throw new Error('這台裝置畫不出這麼大的圖。請把尺寸調小後再試。');
@@ -294,7 +308,7 @@ export class StageRenderer {
 
     const batches = bookMesh(shape, state);
     const placed = placeBook(shape, state);
-    const cam = cameraOf(view, placed.target, placed.radius, width / height);
+    const cam = cameraOf(view, placed, width / height);
     const dirs = lightDirs(view, !!shape.box.rtl);
     // 主燈的正交投影：剛好罩住書與它的影子
     const reach = placed.radius * 1.5;
@@ -413,7 +427,7 @@ export class StageRenderer {
  */
 export function hitBook(shape: BookShape, state: BookState, view: View, aspect: number, x: number, y: number): 'cover' | 'next' | 'prev' | null {
   const placed = placeBook(shape, state);
-  const cam = cameraOf(view, placed.target, placed.radius, aspect);
+  const cam = cameraOf(view, placed, aspect);
   const m = shape.box.rtl ? -1 : 1;
   const h = shape.box.h / 2, w = shape.box.w;
   const inside = (x0: number, x1: number, z: number) => {

@@ -139,7 +139,7 @@ export function BookStage({ book, state, onState }: { book: Book; state: MockupS
     s.want([...spreadPages(at, interior.pages.length), ...spreadPages(at + 1, interior.pages.length)]);
     refresh((n) => n + 1);
     kick();
-    return () => { s.dispose(); if (store.current === s) store.current = null; };
+    return () => { s.dispose(); if (store.current === s) store.current = null; kick(); };
   }, [interior, pageArt, book.block.bleed, kick]);
 
   // 畫布大小

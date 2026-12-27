@@ -21,12 +21,12 @@ export interface InteriorPages {
   paper: string;
 }
 
-/** 需要內頁時才掛上：排好後（或稿件改動重排後）回報一次。 */
-export function InteriorFeed({ project, volume, onPages }: { project: Project; volume: number; onPages: (p: InteriorPages) => void }) {
+/** 需要內頁時才掛上：排好後回報一次；稿件、開本或分冊改變、還在重排時回報 null，舊的內頁不能再用。 */
+export function InteriorFeed({ project, volume, onPages }: { project: Project; volume: number; onPages: (p: InteriorPages | null) => void }) {
   const ts = useTypeset(project, volume);
   const result = ts.fresh ? ts.result : null;
   useEffect(() => {
-    if (!result) return;
+    if (!result) { onPages(null); return; }
     const layout = renderLayout(interiorOf(project));
     onPages({ pages: result.pages, layout, size: ts.size, paper: paperColorOf(layout) });
     // 只在排版結果更新時回報

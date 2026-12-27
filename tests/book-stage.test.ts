@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BookBox } from '../src/finish/mockup';
 import { arcs, blockOf, bookMesh, leafCurve, placeBook, sectionOf, stackCurve, STRIDE } from '../src/finish/stage/mesh';
 import type { BookShape, BookState, Part } from '../src/finish/stage/mesh';
-import { CLIPS, clipScript, presetView, showcaseSpreads, spreadOfPage, spreadPages, StageMotion } from '../src/finish/stage/motion';
+import { CLIPS, clipScript, presetView, readingView, showcaseSpreads, spreadOfPage, spreadPages, StageMotion } from '../src/finish/stage/motion';
 import { apply, cameraOf, hitBook, mul, potSize } from '../src/finish/stage/renderer';
 import { imageSize, videoSize } from '../src/finish/stage/compose';
 import { muxMp4, runs } from '../src/finish/stage/mp4';
@@ -103,7 +103,7 @@ describe('立體翻頁：擺放與鏡頭', () => {
       const cases: [BookState, ReturnType<typeof presetView>][] = [...(['oblique', 'front', 'spine', 'back'] as const).map((id): [BookState, ReturnType<typeof presetView>] => [closed, presetView(id)]), [{ ...closed, pose: 1 }, presetView('top')], [open(0.5), presetView('top')]];
       for (const [st, view] of cases) {
         const p = placeBook(shape(b), st);
-        const cam = cameraOf(view, p.target, p.radius, ratio);
+        const cam = cameraOf(view, p, ratio);
         for (const m of bookMesh(shape(b), st)) for (let i = 0; i < m.data.length; i += STRIDE) {
           const w = apply(p.matrix, [m.data[i]!, m.data[i + 1]!, m.data[i + 2]!]);
           const c = apply(cam.matrix, [w[0], w[1], w[2]]);
@@ -111,6 +111,23 @@ describe('立體翻頁：擺放與鏡頭', () => {
         }
       }
     }
+  });
+
+  it('橫開本、厚書攤開時也不裁切：各種比例、翻到各處、掀封面途中', () => {
+    const wide: BookBox = { w: 297, h: 210, t: 28, board: 0.35, square: 0 };
+    let most = 0;
+    for (const b of [wide, { ...wide, rtl: true }, hard, paperback]) for (const ratio of [16 / 9, 1, 3 / 4, 9 / 16]) for (const st of [open(0), open(0.5), open(1), ...[0.2, 0.35, 0.5, 0.65, 0.8].flatMap((leaf) => [0, 0.5, 1].map((turned) => ({ pose: 1, cover: 1, turned, leaf }))), ...[0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 0.9].map((cover) => ({ pose: 1, cover, turned: 0, leaf: null }))]) {
+      const p = placeBook(shape(b), st);
+      const cam = cameraOf(readingView(), p, ratio);
+      for (const m of bookMesh(shape(b), st)) for (let i = 0; i < m.data.length; i += STRIDE) {
+        const w = apply(p.matrix, [m.data[i]!, m.data[i + 1]!, m.data[i + 2]!]);
+        const c = apply(cam.matrix, [w[0], w[1], w[2]]);
+        most = Math.max(most, Math.abs(c[0] / c[3]), Math.abs(c[1] / c[3]));
+      }
+    }
+    expect(most).toBeLessThanOrEqual(0.99);
+    // 也不會留太多空白
+    expect(most).toBeGreaterThan(0.85);
   });
 
   it('矩陣相乘與單位矩陣', () => {

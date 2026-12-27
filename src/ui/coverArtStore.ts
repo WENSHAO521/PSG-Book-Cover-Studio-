@@ -59,10 +59,19 @@ async function openCoverArt(key: string) {
   // 讀到一半又換了書稿時，只留最後要的那一冊
   if (wanted === key) useArtState.setState({ ...saved, key });
 }
-/** 刪除書稿時一併清掉它的設計檔。 */
-export async function deleteCoverArt(projectId: string) {
-  if (!db) return;
-  for (const k of await keys(db)) if (String(k).startsWith(`${projectId}:`)) await del(k, db);
+/** 刪除書稿時一併拿掉它的設計檔；回傳拿掉的內容，按「復原」時用 restoreCoverArt 放回去。 */
+export async function takeCoverArt(projectId: string): Promise<[string, Saved][]> {
+  const out: [string, Saved][] = [];
+  if (!db) return out;
+  for (const k of await keys(db)) if (String(k).startsWith(`${projectId}:`)) {
+    const saved = await get<Saved>(k, db);
+    if (saved) out.push([String(k), saved]);
+    await del(k, db);
+  }
+  return out;
+}
+export async function restoreCoverArt(items: [string, Saved][]) {
+  if (db) for (const [k, saved] of items) await set(k, saved, db);
 }
 export async function saveCoverArt(key: string, change: Partial<Saved>) {
   const now = await loadCoverArt(key);
