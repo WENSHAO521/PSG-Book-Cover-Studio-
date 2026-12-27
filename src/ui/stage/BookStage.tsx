@@ -14,6 +14,7 @@ import { Icon } from '../fields';
 import { renderMockupFaces, useMockupRoom } from '../ProductMockup';
 import type { MockupState } from '../ProductMockup';
 import { useCoverArt } from '../coverArtStore';
+import type { CoverArt } from '../coverArtStore';
 import { useEditor } from '../store';
 import { InteriorFeed, PageStore, renderPage } from './pages';
 import type { InteriorPages } from './pages';
@@ -37,7 +38,9 @@ export function BookStage({ book, state, onState }: { book: Book; state: MockupS
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const room = useMockupRoom(root);
-  const [faces, setFaces] = useState<MockupFaces | null>(null);
+  /** 封面各面，與它們是照哪一版書稿和設計檔畫的 */
+  const [drawn, setDrawn] = useState<{ faces: MockupFaces; book: Book; art: CoverArt | null } | null>(null);
+  const faces = drawn?.faces ?? null;
   const [error, setError] = useState<string | null>(null);
   const [wantPages, setWantPages] = useState(false);
   const [interior, setInterior] = useState<InteriorPages | null>(null);
@@ -55,6 +58,8 @@ export function BookStage({ book, state, onState }: { book: Book; state: MockupS
   const last = useRef(0);
 
   const covers = useMemo(() => (faces ? coverTextures(faces, opt.paper) : null), [faces, opt.paper]);
+  /** 書稿或設計檔剛改、封面還沒重畫好：畫面先留著舊的，但不能輸出 */
+  const stale = !drawn || drawn.book !== book || drawn.art !== art;
   const boardColor = useMemo(() => (faces ? edgeColor(faces.front) : '#888888'), [faces]);
   const pageColor = interior?.paper ?? '#ffffff';
   const frameBase = useMemo((): Omit<Frame, 'state' | 'view' | 'textures'> => ({ shape, look: { paper: opt.paper, pageColor, boardColor, shadow: true }, backdrop: opt.backdrop, label: true }), [shape, opt.paper, opt.backdrop, pageColor, boardColor]);
@@ -123,7 +128,7 @@ export function BookStage({ book, state, onState }: { book: Book; state: MockupS
     onState('busy');
     const t = window.setTimeout(() => {
       renderMockupFaces(book, 1400, { flaps: true, art })
-        .then((f) => { if (alive) { setFaces(f); setError(null); } })
+        .then((f) => { if (alive) { setDrawn({ faces: f, book, art }); setError(null); } })
         .catch((e: unknown) => { if (alive) { onState('error'); setError(e instanceof Error ? e.message : '成品樣張產生失敗'); } });
     }, 450);
     return () => { alive = false; window.clearTimeout(t); };
@@ -272,7 +277,7 @@ export function BookStage({ book, state, onState }: { book: Book; state: MockupS
           <button type="button" role="radio" aria-checked={flat} className="segment" disabled={!covers} onClick={() => act((m) => m.setPose(1))}>平放</button>
         </div>
         <button type="button" className="btn btn-quiet btn-sm" disabled={!covers} onClick={reset}>視角復位</button>
-        <button type="button" className="btn btn-outline btn-sm stage-export-open" disabled={!covers || !project} onClick={() => { setWantPages(true); setExporting(true); }}>輸出圖片或影片</button>
+        <button type="button" className="btn btn-outline btn-sm stage-export-open" disabled={!covers || stale || !project} onClick={() => { setWantPages(true); setExporting(true); }}>輸出圖片或影片</button>
       </div>
       <div className="mockup-stage stage-stage">
         <canvas ref={canvas} className="mockup-canvas stage-canvas" role="application" tabIndex={0} hidden={!covers}
@@ -302,7 +307,7 @@ export function BookStage({ book, state, onState }: { book: Book; state: MockupS
         {store.current?.error && <p className="note is-warn" role="status">有內頁的影像產生失敗，暫時顯示為空白頁：{store.current.error}</p>}
       </div>
       {exporting && project && covers && renderer.current && (
-        <StageExport project={project} volume={volume} book={book} motion={motion.current} renderer={renderer.current} base={frameBase} covers={covers} art={art} pageArt={pageArt} interior={interior} onClose={() => { setExporting(false); kick(); }} />
+        <StageExport project={project} volume={volume} book={book} motion={motion.current} renderer={renderer.current} base={frameBase} covers={covers} stale={stale} art={art} pageArt={pageArt} interior={interior} onClose={() => { setExporting(false); kick(); }} />
       )}
     </>
   );

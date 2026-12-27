@@ -34,9 +34,9 @@ function save(name: string, blob: Blob) {
 const busyText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
 /** 輸出立體書的圖片（目前的角度與翻到的頁）或影片（固定腳本）。 */
-export function StageExport({ project, volume, book, motion, renderer, base, covers, art, pageArt, interior, onClose }: {
+export function StageExport({ project, volume, book, motion, renderer, base, covers, stale, art, pageArt, interior, onClose }: {
   project: Project; volume: number; book: Book; motion: StageMotion; renderer: StageRenderer;
-  base: Omit<Frame, 'state' | 'view' | 'textures'>; covers: StageTextures; art: CoverArt | null; pageArt: PageArt | null; interior: InteriorPages | null; onClose: () => void;
+  base: Omit<Frame, 'state' | 'view' | 'textures'>; covers: StageTextures; stale: boolean; art: CoverArt | null; pageArt: PageArt | null; interior: InteriorPages | null; onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const preview = useRef<HTMLCanvasElement>(null);
@@ -165,7 +165,8 @@ export function StageExport({ project, volume, book, motion, renderer, base, cov
       </div>
     </div>
   );
-  const waiting = kind === 'video' ? clip === 'flip' && !interior : opened && !interior;
+  /** 還不能輸出的原因：封面正在重畫，或要用的內頁還沒排好 */
+  const waiting = stale ? '封面更新中…' : (kind === 'video' ? clip === 'flip' : opened) && !interior ? '正文排版中…' : null;
 
   return (
     <dialog ref={dialog} className="dialog dialog-stage" aria-labelledby="stage-export-title" onClose={onClose} onCancel={(e) => { if (busy) { e.preventDefault(); abort.current?.abort(); } }}>
@@ -192,10 +193,10 @@ export function StageExport({ project, volume, book, motion, renderer, base, cov
             )}
             <label className="toggle"><input type="checkbox" checked={label} disabled={busy} onChange={(e) => setLabel(e.target.checked)} /><span>右下角標示「螢幕示意，非印刷打樣」</span></label>
             {kind === 'image'
-              ? <button type="button" className="btn btn-primary" disabled={busy || waiting} onClick={saveImage}>{busy ? '產生中…' : waiting ? '正文排版中…' : '下載圖片'}</button>
+              ? <button type="button" className="btn btn-primary" disabled={busy || !!waiting} onClick={saveImage}>{busy ? '產生中…' : waiting ?? '下載圖片'}</button>
               : busy
                 ? <button type="button" className="btn btn-outline" onClick={() => abort.current?.abort()}>取消</button>
-                : <button type="button" className="btn btn-primary" disabled={!canEncode() || waiting} onClick={saveVideo}>{waiting ? '正文排版中…' : '製作影片'}</button>}
+                : <button type="button" className="btn btn-primary" disabled={!canEncode() || !!waiting} onClick={saveVideo}>{waiting ?? '製作影片'}</button>}
             {busy && kind === 'video' && <progress max={1} value={progress || undefined} aria-label="影片製作進度" />}
             {kind === 'video' && !canEncode() && <p className="note is-warn">這個瀏覽器不支援影片輸出。請用新版的 Chrome、Edge 或 Safari。</p>}
             {note && <p className={note.kind === 'error' ? 'dialog-alert' : 'note'} role={note.kind === 'error' ? 'alert' : 'status'}>{note.text}</p>}

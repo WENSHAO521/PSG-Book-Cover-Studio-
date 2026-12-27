@@ -4,7 +4,9 @@ import { arcs, blockOf, bookMesh, leafCurve, placeBook, sectionOf, stackCurve, S
 import type { BookShape, BookState, Part } from '../src/finish/stage/mesh';
 import { CLIPS, clipScript, presetView, readingView, showcaseSpreads, spreadOfPage, spreadPages, StageMotion } from '../src/finish/stage/motion';
 import { apply, cameraOf, hitBook, mul, potSize } from '../src/finish/stage/renderer';
+import { makeClip } from '../src/finish/stage/clip';
 import { imageSize, videoSize } from '../src/finish/stage/compose';
+import type { StageRenderer } from '../src/finish/stage/renderer';
 import { muxMp4, runs } from '../src/finish/stage/mp4';
 
 const paperback: BookBox = { w: 148, h: 210, t: 18, board: 0.35, square: 0 };
@@ -269,5 +271,33 @@ describe('立體翻頁：影片腳本與封裝', () => {
     expect(String.fromCharCode(...out)).toContain('ctts');
     expect(() => muxMp4({ codec: 'avc1.640033', width: 640, height: 360, fps: 30 }, [mk(0, 0)])).toThrow('H.264');
     expect(() => muxMp4({ codec: 'vp09.00.51.08', width: 640, height: 360, fps: 30 }, [])).toThrow();
+  });
+
+  it('編碼收尾時才按取消，也不會產出影片', async () => {
+    const g = globalThis as Record<string, unknown>;
+    const old = { VideoEncoder: g.VideoEncoder, VideoFrame: g.VideoFrame, document: g.document };
+    const ctl = new AbortController();
+    let closed = 0;
+    class Encoder {
+      static isConfigSupported = async () => ({ supported: true });
+      state = 'configured';
+      configure() { /* 測試用 */ }
+      async flush() { ctl.abort(); }
+      close() { this.state = 'closed'; closed++; }
+    }
+    try {
+      g.VideoEncoder = Encoder;
+      g.VideoFrame = class {};
+      g.document = { createElement: () => ({ getContext: () => null }) };
+      let name = '';
+      await makeClip({
+        renderer: {} as StageRenderer, script: { seconds: 0, spreads: [], cues: [] }, leaves: 1, width: 1280, height: 720,
+        frame: { shape: shape(paperback) } as Parameters<typeof makeClip>[0]['frame'], covers: {}, page: () => undefined, signal: ctl.signal, onProgress: () => undefined,
+      }).catch((e: Error) => { name = e.name; });
+      expect(name).toBe('AbortError');
+      expect(closed).toBe(1);
+    } finally {
+      Object.assign(g, old);
+    }
   });
 });

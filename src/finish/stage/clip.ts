@@ -68,6 +68,10 @@ export async function makeClip(o: ClipInput): Promise<Clip> {
     },
     error: (e) => { failure = e; },
   });
+  const check = () => {
+    if (o.signal.aborted) throw new DOMException('已取消', 'AbortError');
+    if (failure) throw failure;
+  };
   const canvas = Object.assign(document.createElement('canvas'), { width: o.width, height: o.height });
   try {
     encoder.configure(config);
@@ -76,8 +80,7 @@ export async function makeClip(o: ClipInput): Promise<Clip> {
     const total = Math.round(o.script.seconds * FPS);
     const cues = [...o.script.cues];
     for (let i = 0; i < total; i++) {
-      if (o.signal.aborted) throw new DOMException('已取消', 'AbortError');
-      if (failure) throw failure;
+      check();
       const t = i / FPS;
       while (cues.length && cues[0]!.at <= t) cues.shift()!.run(motion);
       if (i) motion.step(1 / FPS);
@@ -94,8 +97,9 @@ export async function makeClip(o: ClipInput): Promise<Clip> {
       // 讓出主執行緒：畫面更新進度、收編好的畫格；編碼器來不及時等它
       do await new Promise((r) => setTimeout(r, 0)); while (encoder.encodeQueueSize > 6 && !failure && !o.signal.aborted);
     }
+    check();
     await encoder.flush();
-    if (failure) throw failure;
+    check(); // 收尾時才按取消，也不能再下載
     const bytes = muxMp4({ codec: config.codec, width: o.width, height: o.height, fps: FPS, description }, samples);
     return { blob: new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'video/mp4' }), codec: config.codec.startsWith('avc1') ? 'H.264' : 'VP9' };
   } finally {
