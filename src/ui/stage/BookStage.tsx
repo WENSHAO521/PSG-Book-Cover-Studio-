@@ -165,7 +165,7 @@ export function BookStage({ book, state, onState }: { book: Book; state: MockupS
     if (s) {
       // 先把要看的兩頁畫好再翻；等太久就先翻，畫好會自動補上
       setTurning(true);
-      await Promise.race([s.load(spreadPages(to, pages)), new Promise((r) => setTimeout(r, 1500))]);
+      await Promise.race([s.load(spreadPages(to, pages)), new Promise((r) => setTimeout(r, 6000))]);
       setTurning(false);
       if (store.current !== s) return;
       s.want([...spreadPages(to + 1, pages), ...spreadPages(to - 1, pages)]);
@@ -178,6 +178,9 @@ export function BookStage({ book, state, onState }: { book: Book; state: MockupS
     else if (spread + d < 0) act((m) => m.close());
     else if (interior && spread + d <= lastSpread) void goSpread(spread + d);
   };
+  // 翻到了、但頁面影像還沒畫好：說一聲，不要讓人以為是空白頁
+  const shown = motion.current.faces;
+  const pending = spread !== null && !!store.current && !store.current.ready([shown.left, shown.right]);
   const where = spread === null ? '封面' : !interior ? '正文排版中…' : spreadPages(spread, pages).map((i) => interior.pages[i]!.kind === 'blank' ? '空白頁' : `第 ${interior.pages[i]!.folio} 頁`).join('、') || '封底內側';
   const jump = (text: string) => {
     if (!interior || !text.trim()) return;
@@ -271,7 +274,7 @@ export function BookStage({ book, state, onState }: { book: Book; state: MockupS
       <div className="mockup-stage stage-stage">
         <canvas ref={canvas} className="mockup-canvas stage-canvas" role="application" tabIndex={0} hidden={!covers}
           aria-label="立體翻頁：方向鍵旋轉，加號與減號縮放，Page Down 與 Page Up 翻頁（螢幕示意，非印刷打樣）"
-          data-spread={spread ?? 'closed'}
+          data-spread={spread ?? 'closed'} data-pages={turning || pending ? 'busy' : 'ready'}
           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
           onContextMenu={(e) => e.preventDefault()} onKeyDown={onKeyDown} />
         {state === 'busy' && <p className="mockup-status" aria-live="polite">產生立體書中…</p>}
@@ -280,7 +283,7 @@ export function BookStage({ book, state, onState }: { book: Book; state: MockupS
       <div className="stage-foot" data-fixed>
         <div className={`stage-nav${rtl ? ' is-rtl' : ''}`} role="group" aria-label="翻頁">
           <button type="button" className="icon-btn" aria-label="往前翻" title={spread === 0 ? '闔上封面' : '往前翻'} disabled={!covers || spread === null || turning} onClick={() => step(-1)}><Icon name={rtl ? 'chevron' : 'back'} /></button>
-          <span className="stage-where num" role="status">{turning ? '準備內頁中…' : where}</span>
+          <span className="stage-where num" role="status">{turning || pending ? '準備內頁中…' : where}</span>
           <button type="button" className="icon-btn" aria-label={spread === null ? '掀開封面' : '往後翻'} title={spread === null ? '掀開封面' : '往後翻'} disabled={!covers || turning || (spread !== null && (!interior || spread >= lastSpread))} onClick={() => step(1)}><Icon name={rtl ? 'back' : 'chevron'} /></button>
           {spread !== null && interior && (
             <>

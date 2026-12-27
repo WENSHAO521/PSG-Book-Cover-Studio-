@@ -98,29 +98,33 @@ test('立體翻頁：旋轉、固定視角、翻看內頁，輸出透明底圖�
   await shot('open-cover');
   await nav.getByRole('button', { name: '往後翻' }).click();
   await expect(canvasOf(page)).toHaveAttribute('data-spread', '1', { timeout: 30_000 });
-  await nav.getByRole('textbox', { name: '跳到頁碼' }).fill('1');
+  // 跳到正文第 2 頁：頁面影像畫好後，左頁要看得到這本書的正文（深色筆畫），不是空白紙
+  await nav.getByRole('textbox', { name: '跳到頁碼' }).fill('2');
   await nav.getByRole('button', { name: '跳到' }).click();
-  await expect(nav.getByRole('status')).toContainText('第 1 頁', { timeout: 60_000 });
-  await still(page);
-  await shot('inside-opening');
-  // 鍵盤往後翻：翻到的頁面上要看得到這本書的正文（深色筆畫），不是空白紙
-  await canvasOf(page).focus();
-  await page.keyboard.press('PageDown');
   await expect(nav.getByRole('status')).toContainText('第 2 頁', { timeout: 60_000 });
-  await still(page);
+  await expect(canvasOf(page)).toHaveAttribute('data-pages', 'ready', { timeout: 60_000 });
+  const inside = await still(page);
   await shot('inside-pages');
   await page.screenshot({ path: `${DIR}/page-inside.png` });
   expect(warnings).toEqual([]);
   const ink = await canvasOf(page).evaluate((el) => {
-    // 只看右頁中間一塊，避開書溝與影子
+    // 只看左頁中間一塊，避開書溝與影子
     const c = el as HTMLCanvasElement, x = c.getContext('2d')!;
-    const w = Math.round(c.width * 0.12), h = Math.round(c.height * 0.2);
-    const d = x.getImageData(Math.round(c.width * 0.56), Math.round(c.height * 0.4), w, h).data;
+    const w = Math.round(c.width * 0.12), h = Math.round(c.height * 0.24);
+    const d = x.getImageData(Math.round(c.width * 0.33), Math.round(c.height * 0.34), w, h).data;
     let dark = 0;
     for (let i = 0; i < d.length; i += 4) if (d[i]! < 170) dark++;
     return dark / (w * h);
   });
   expect(ink).toBeGreaterThan(0.02);
+
+  // 鍵盤往回翻
+  await canvasOf(page).focus();
+  await page.keyboard.press('PageUp');
+  await expect(nav.getByRole('status')).toContainText('第 1 頁', { timeout: 60_000 });
+  await expect(canvasOf(page)).toHaveAttribute('data-pages', 'ready', { timeout: 60_000 });
+  expect(diff(await still(page), inside)).toBeGreaterThan(0.2);
+  await shot('inside-opening');
 
   // 透明底 PNG：尺寸正確、四角透明、中間有書
   await page.getByRole('button', { name: '輸出圖片或影片' }).click();

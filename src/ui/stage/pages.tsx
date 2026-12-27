@@ -68,6 +68,9 @@ export class PageStore {
     return c;
   }
 
+  /** 這幾頁是不是都畫好了（畫不出來的也算，會保持空白） */
+  ready(pages: (number | null)[]) { return !pages.some((i) => i !== null && this.missing(i)); }
+
   private missing = (i: number) => i >= 0 && i < this.count && !this.done.has(i) && !this.failed.has(i);
 
   /** 排入要用的頁：這次要的排在最前面，之前排的往後。 */
