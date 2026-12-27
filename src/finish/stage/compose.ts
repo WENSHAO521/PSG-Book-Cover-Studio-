@@ -15,7 +15,7 @@ export interface Frame {
   shape: BookShape;
   state: BookState;
   view: View;
-  look: Omit<StageLook, 'shadowStrength'>;
+  look: Omit<StageLook, 'shadowStrength' | 'fadeEdge'>;
   textures: StageTextures;
   /** null 為透明底 */
   backdrop: MockupBackdrop | null;
@@ -37,7 +37,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, renderer: StageRenderer
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, width, height);
   }
-  renderer.render(width, height, f.shape, f.state, f.view, { ...f.look, shadowStrength: Math.min(1, bd.shadow * 1.45) }, f.textures);
+  renderer.render(width, height, f.shape, f.state, f.view, { ...f.look, shadowStrength: Math.min(1, bd.shadow * 1.45), fadeEdge: !f.backdrop }, f.textures);
   ctx.drawImage(renderer.canvas, 0, 0);
   if (f.label) {
     const fs = Math.max(11, Math.round(Math.min(width, height * 1.3) / 80));

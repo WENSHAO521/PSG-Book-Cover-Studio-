@@ -360,7 +360,7 @@ export function placeBook(shape: BookShape, s: BookState): Placed {
   // 攤開後書脊會左右移動半個厚度；封面掀到一半時立得和封面一樣高
   const swing = w * Math.sin(Math.PI * Math.min(1, Math.max(0, s.cover)));
   // 攤開時鏡頭中心略高於書，上方留給立起來的書頁，下方不空著
-  const eyeY = top / 2 + 0.3 * w * open;
+  const eyeY = top / 2 + 0.22 * w * open;
   const x = w + b.t / 2, low = -eyeY, high = top - eyeY + swing;
   const outline: Pt[] = [[-x, low], [x, low], [-x, high], [x, high]];
   // 翻頁時書頁會立起來。不論現在有沒有在翻都留好位置，翻頁時鏡頭才不會忽遠忽近
@@ -370,7 +370,7 @@ export function placeBook(shape: BookShape, s: BookState): Placed {
     matrix,
     target: [0, eyeY, 0],
     radius,
-    open: smooth(Math.min(1, s.cover * 1.6)), // 封面還沒立直就先讓出高度
+    open: smooth(Math.min(1, s.cover * 1.8)), // 封面還沒立直就先讓出高度
     outline,
     depth: b.h / 2,
     foot: [0, 0, lerp(b.w / 2, w, open), lerp(b.t / 2, b.h / 2, smooth(s.pose))],

@@ -21,6 +21,8 @@ export interface StageLook {
   shadow: boolean;
   /** 影子濃度（依背景深淺） */
   shadowStrength: number;
+  /** 影子到畫面邊緣要淡到全透明（透明底用，貼到別的底色上才不會看到切邊） */
+  fadeEdge?: boolean;
 }
 
 type M4 = number[];
@@ -136,7 +138,7 @@ const FLOOR_VERT = `
 attribute vec3 aPos; uniform mat4 uCamera, uLight; varying vec2 vXZ; varying vec4 vLight;
 void main() { vXZ = aPos.xz; vLight = uLight * vec4(aPos, 1.0); gl_Position = uCamera * vec4(aPos, 1.0); }`;
 const FLOOR_FRAG = `${SHADOW}
-varying vec2 vXZ; varying vec4 vLight; uniform vec4 uFoot; uniform float uSoft, uStrength, uReach;
+varying vec2 vXZ; varying vec4 vLight; uniform vec4 uFoot; uniform float uSoft, uStrength, uReach; uniform vec3 uFrame;
 void main() {
   vec3 q = vLight.xyz / vLight.w * 0.5 + 0.5;
   vec2 d2 = abs(vXZ - uFoot.xy) - uFoot.zw;
@@ -148,6 +150,8 @@ void main() {
   float contact = 0.5 * exp(-d / (uSoft * 0.35)) + 0.28 * exp(-d / (uSoft * 1.6));
   float a = 1.0 - (1.0 - 0.34 * thrown) * (1.0 - contact);
   a *= smoothstep(uReach, uReach * 0.55, length(vXZ - uFoot.xy));
+  vec2 e = min(gl_FragCoord.xy, uFrame.xy - gl_FragCoord.xy);
+  if (uFrame.z > 0.0) a *= smoothstep(4.0, uFrame.z, min(e.x, e.y));
   gl_FragColor = vec4(0.0, 0.0, 0.0, clamp(a * uStrength, 0.0, 1.0));
 }`;
 
@@ -382,6 +386,7 @@ export class StageRenderer {
       gl.uniform4fv(f.u.uFoot!, placed.foot);
       gl.uniform1f(f.u.uSoft!, shape.box.h * 0.055);
       gl.uniform1f(f.u.uReach!, R * 0.95);
+      gl.uniform3f(f.u.uFrame!, width, height, look.fadeEdge ? 4 + Math.min(width, height) * 0.08 : 0);
       gl.uniform1f(f.u.uStrength!, look.shadowStrength);
       gl.uniform1i(f.u.uShadow!, 1);
       gl.uniform1f(f.u.uTexel!, 1 / this.shadowSize);
