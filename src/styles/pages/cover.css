@@ -251,6 +251,31 @@
 .mockup-stage { position: relative; min-block-size: 240px; display: grid; place-items: center; }
 .mockup-canvas { display: block; max-inline-size: 100%; block-size: auto; border-radius: var(--radius-xs); box-shadow: var(--shadow-card); }
 .mockup-status { position: absolute; inset: auto 0 0; text-align: center; font-size: var(--ui-text-xs); color: var(--color-muted); }
+/* 立體翻頁：可旋轉的立體書，翻頁列浮在畫布下緣 */
+.stage-canvas { cursor: grab; touch-action: none; }
+.stage-canvas:active { cursor: grabbing; }
+.stage-canvas:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: 2px; }
+.stage-tools .stage-export-open { margin-inline-start: auto; }
+.stage-nav { position: absolute; inset: auto auto var(--space-sm) 50%; translate: -50% 0; display: flex; align-items: center; gap: var(--space-2xs); max-inline-size: calc(100% - 16px); padding: 3px 6px; border-radius: calc(var(--ui-control-radius) + 4px); background: var(--ui-surface); box-shadow: var(--shadow-card); }
+.stage-nav.is-rtl > .icon-btn:first-child { order: 2; }
+.stage-nav.is-rtl > .stage-where { order: 1; }
+.stage-nav.is-rtl > .icon-btn ~ .icon-btn { order: 0; }
+.stage-nav.is-rtl > form, .stage-nav.is-rtl > .btn { order: 3; }
+.stage-nav > form { display: flex; align-items: center; gap: 2px; }
+.stage-where { min-inline-size: 7em; text-align: center; font-size: var(--ui-text-xs); color: var(--color-ink-2); }
+.stage-jump { inline-size: 4.5em; }
+.dialog-stage { max-width: 52rem; }
+.stage-export { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 18rem); gap: var(--space-md); align-items: start; }
+.stage-preview { display: grid; place-items: center; min-block-size: 16rem; border-radius: var(--radius-xs); overflow: hidden; background: var(--color-canvas); }
+.stage-preview.is-clear { background: repeating-conic-gradient(var(--color-rule) 0 25%, var(--ui-surface) 0 50%) 0 0 / 16px 16px; }
+.stage-preview canvas { display: block; max-inline-size: 100%; max-block-size: 26rem; }
+.stage-form { display: grid; gap: var(--space-sm); }
+.stage-form .segmented { flex-wrap: wrap; }
+.stage-form progress { inline-size: 100%; }
+@media (max-width: 720px) {
+  .stage-export { grid-template-columns: minmax(0, 1fr); }
+  .stage-nav { position: static; translate: none; margin-block-start: var(--space-xs); flex-wrap: wrap; justify-content: center; }
+}
 .finish-group { display: grid; gap: var(--space-xs); min-width: 0; }
 .finish-group > .segmented-wrap { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5em), 1fr)); }
 .finish-preset { display: grid; gap: var(--space-xs); padding: var(--space-xs) var(--space-sm); border: 1px solid var(--color-rule); border-radius: var(--ui-control-radius); }

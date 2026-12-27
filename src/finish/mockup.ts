@@ -498,6 +498,9 @@ export interface MockupFaces {
   front: HTMLCanvasElement;
   spine: HTMLCanvasElement;
   back: HTMLCanvasElement;
+  /** 勒口（只有立體翻頁需要：掀開封面看得到） */
+  frontFlap?: HTMLCanvasElement;
+  backFlap?: HTMLCanvasElement;
   pxPerMm: number;
 }
 
@@ -521,7 +524,7 @@ export function texturedFace(src: HTMLCanvasElement, paper: MockupPaper, pxPerMm
   return c;
 }
 
-const BACKDROPS: Record<MockupBackdrop, { top: string; bottom: string; glow: string; shadow: number; label: string }> = {
+export const BACKDROPS: Record<MockupBackdrop, { top: string; bottom: string; glow: string; shadow: number; label: string }> = {
   light: { top: '#ededeb', bottom: '#c4c3c0', glow: 'rgba(255,255,255,0.6)', shadow: 0.55, label: 'rgba(60,60,60,.7)' },
   dark: { top: '#3a3a3a', bottom: '#151515', glow: 'rgba(255,255,255,0.12)', shadow: 0.8, label: 'rgba(230,230,230,.7)' },
   white: { top: '#ffffff', bottom: '#f4f4f4', glow: 'rgba(255,255,255,0)', shadow: 0.35, label: 'rgba(60,60,60,.7)' },
