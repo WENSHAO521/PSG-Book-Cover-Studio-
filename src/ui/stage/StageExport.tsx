@@ -63,8 +63,13 @@ export function StageExport({ project, volume, book, motion, renderer, base, cov
 
   // 對話框自己的一份內頁影像：輸出時畫得比畫面細，也不影響畫面上的快取
   const [drawn, setDrawn] = useState(0);
-  const store = useMemo(() => (interior ? new PageStore(interior.pages.length, (i) => renderPage(interior, i, { width: 1600, art: pageArt, bleed: book.block.bleed }), () => setDrawn((n) => n + 1), 20) : null), [interior, pageArt, book.block.bleed]);
-  useEffect(() => () => store?.dispose(), [store]);
+  const [store, setStore] = useState<PageStore | null>(null);
+  useEffect(() => {
+    if (!interior) return;
+    const s = new PageStore(interior.pages.length, (i) => renderPage(interior, i, { width: 1600, art: pageArt, bleed: book.block.bleed }), () => setDrawn((n) => n + 1), 20);
+    setStore(s);
+    return () => { s.dispose(); setStore(null); };
+  }, [interior, pageArt, book.block.bleed]);
   const now = useMemo(() => ({ state: motion.book, view: motion.view, faces: motion.faces }), [motion]);
   const imagePages = [now.faces.left, now.faces.right, now.faces.leafFront, now.faces.leafBack].filter((i): i is number => i !== null);
   const opened = now.state.cover > 0;

@@ -125,6 +125,9 @@ test('立體翻頁：旋轉、固定視角、翻看內頁，輸出透明底圖�
   await expect(canvasOf(page)).toHaveAttribute('data-pages', 'ready', { timeout: 60_000 });
   expect(diff(await still(page), inside)).toBeGreaterThan(0.2);
   await shot('inside-opening');
+  await page.keyboard.press('PageDown');
+  await expect(nav.getByRole('status')).toContainText('第 2 頁', { timeout: 60_000 });
+  await still(page);
 
   // 透明底 PNG：尺寸正確、四角透明、中間有書
   await page.getByRole('button', { name: '輸出圖片或影片' }).click();
@@ -142,10 +145,17 @@ test('立體翻頁：旋轉、固定視角、翻看內頁，輸出透明底圖�
     const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height });
     const x = c.getContext('2d')!;
     x.drawImage(img, 0, 0);
+    // 左頁中間一塊的深色比例：匯出的書頁上要有正文
+    const ink = (g: CanvasRenderingContext2D, w: number, h: number) => {
+      const d = g.getImageData(Math.round(w * 0.25), Math.round(h * 0.35), Math.round(w * 0.2), Math.round(h * 0.25)).data;
+      let dark = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i]! < 170) dark++;
+      return dark / (d.length / 4);
+    };
     const at = (px: number, py: number) => x.getImageData(px, py, 1, 1).data[3]!;
-    return { w: img.width, h: img.height, corners: [at(2, 2), at(img.width - 3, 2), at(2, img.height - 3), at(img.width - 3, img.height - 3)], middle: at(Math.round(img.width * 0.4), Math.round(img.height * 0.5)) };
+    return { w: img.width, h: img.height, corners: [at(2, 2), at(img.width - 3, 2), at(2, img.height - 3), at(img.width - 3, img.height - 3)], middle: at(Math.round(img.width * 0.4), Math.round(img.height * 0.5)), ink: ink(x, img.width, img.height) > 0.02 };
   }, readFileSync(`${DIR}/clear.png`).toString('base64'));
-  expect(alpha).toEqual({ w: 1200, h: 900, corners: [0, 0, 0, 0], middle: 255 });
+  expect(alpha).toEqual({ w: 1200, h: 900, corners: [0, 0, 0, 0], middle: 255, ink: true });
 
   // 影片：能播放、尺寸與長度正確
   await dialog.getByRole('radiogroup', { name: '種類' }).getByRole('radio', { name: '影片' }).click();

@@ -109,7 +109,11 @@ export function BookStage({ book, state, onState }: { book: Book; state: MockupS
       onState('error');
       return;
     }
-    return () => { renderer.current?.dispose(); renderer.current = null; };
+    // 顯示卡重置或記憶體不足時瀏覽器會收回 WebGL：說明原因，不要留一塊空白
+    const gpu = renderer.current.canvas;
+    const lost = () => { setError('顯示卡暫時無法繼續畫立體書。請先切到其他場景，再回到立體翻頁。'); onState('error'); };
+    gpu.addEventListener('webglcontextlost', lost);
+    return () => { gpu.removeEventListener('webglcontextlost', lost); renderer.current?.dispose(); renderer.current = null; };
   }, [onState]);
 
   // 書稿改動：稍等後重新取封面各面（舊的結果若晚到就丟掉）
@@ -179,8 +183,7 @@ export function BookStage({ book, state, onState }: { book: Book; state: MockupS
     else if (interior && spread + d <= lastSpread) void goSpread(spread + d);
   };
   // 翻到了、但頁面影像還沒畫好：說一聲，不要讓人以為是空白頁
-  const shown = motion.current.faces;
-  const pending = spread !== null && !!store.current && !store.current.ready([shown.left, shown.right]);
+  const pending = spread !== null && !!store.current && !store.current.ready(spreadPages(spread, pages));
   const where = spread === null ? '封面' : !interior ? '正文排版中…' : spreadPages(spread, pages).map((i) => interior.pages[i]!.kind === 'blank' ? '空白頁' : `第 ${interior.pages[i]!.folio} 頁`).join('、') || '封底內側';
   const jump = (text: string) => {
     if (!interior || !text.trim()) return;
