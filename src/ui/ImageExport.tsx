@@ -14,6 +14,7 @@ import { finishSettingsOf } from '../finish/model';
 import { EFFECT_PROOF_LABEL } from '../template/Sheet';
 import type { Book } from '../core/types';
 import { renderMockupImage } from './ProductMockup';
+import { artKey, loadCoverArt } from './coverArtStore';
 import { useFinishView } from '../finish/viewStore';
 import { MOCKUP_SCENES } from '../finish/mockup';
 
@@ -84,7 +85,7 @@ export function ImageExport({ project, volume }: { project: Project; volume: num
       let url: string;
       const mockup = useFinishView.getState().mockup;
       if (target === 'mockup') {
-        url = await renderMockupImage(book, mockup, width, format);
+        url = await renderMockupImage(book, mockup, width, format, (await loadCoverArt(artKey(project, volume))).cover);
       } else if (target === 'shelf') {
         const books = project.volumes.map((_, i) => bookOf(project, i));
         url = await renderToImage(<Bookshelf books={books} height={600} />, { width, format, background: '#ffffff', select: (h) => h.querySelector('.bookshelf') });

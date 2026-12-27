@@ -25,6 +25,9 @@ interface FinishViewState {
   /** 成品樣張的場景、紙張與背景（光源沿用特殊工藝設定） */
   mockup: MockupOptions;
   setMockup: (m: Partial<MockupOptions>) => void;
+  /** 成品樣張改用「立體翻頁」（可旋轉、可翻內頁）；false 為固定場景 */
+  stage: boolean;
+  setStage: (on: boolean) => void;
 }
 
 const same = (a: FinishElement[], b: FinishElement[]) => a.length === b.length && a.every((x, i) => x.key === b[i]!.key && x.hidden === b[i]!.hidden && x.label === b[i]!.label);
@@ -38,4 +41,6 @@ export const useFinishView = create<FinishViewState>((set, get) => ({
   setElements: (elements) => { if (!same(get().elements, elements)) set({ elements }); },
   mockup: { scene: DEFAULT_MOCKUP.scene, paper: DEFAULT_MOCKUP.paper, backdrop: DEFAULT_MOCKUP.backdrop },
   setMockup: (m) => set({ mockup: { ...get().mockup, ...m } }),
+  stage: false,
+  setStage: (stage) => set({ stage }),
 }));
